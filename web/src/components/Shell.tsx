@@ -10,7 +10,9 @@
 // anchored there. Keys 1 to 5 switch tabs in every
 // shape, and "/" jumps to Ask Leeway. The page carries the place of the tab
 // it belongs to (data-place), which colors its card labels, card tints and
-// charts (styles/places.css); pages outside the tabs carry none.
+// charts (styles/places.css); pages outside the tabs carry none. A tab's own
+// page can ask for columns: on a wide screen its cards then sit two abreast
+// under the heading and lead (styles/shell.css), and a single stack elsewhere.
 
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -78,12 +80,26 @@ function shellClass(frame: Frame, ask: AskControls | null): string {
   return ['shell', `shell-${frame}`, ...(ask ? ['shell-ask'] : [])].join(' ')
 }
 
+/** The page's classes: columns lays its cards out two abreast on a wide screen. */
+function pageClass(columns: boolean): string {
+  return columns ? 'page page-columns' : 'page'
+}
+
 /**
  * Every screen inside the app's frame. `actions` are the screen's own buttons
  * for the top row (Home's Edit layout); beside a sidebar, which holds the
- * logo and links, that row shows only when there are some.
+ * logo and links, that row shows only when there are some. `columns` is for a
+ * tab's own page whose first two children are its heading and its lead card.
  */
-export function Shell({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function Shell({
+  children,
+  actions,
+  columns = false,
+}: {
+  children: ReactNode
+  actions?: ReactNode
+  columns?: boolean
+}) {
   const frame = useFrame()
   const place = tabFor(useLocation().pathname)?.place
   // Asks the server whether Chat is on, once; Ask Leeway's provider listens for the answer.
@@ -96,7 +112,7 @@ export function Shell({ children, actions }: { children: ReactNode; actions?: Re
   return (
     <div className={shellClass(frame, ask)}>
       {frame === 'sidebar' && <Sidebar />}
-      <div className="page" data-place={place}>
+      <div className={pageClass(columns)} data-place={place}>
         {frame === 'sidebar' ? (
           actions && <div className="topbar topbar-actions">{actions}</div>
         ) : (

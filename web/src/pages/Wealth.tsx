@@ -51,7 +51,7 @@ export function Wealth() {
   const selected = useSelectedAccount()
   if (selected) return <Navigate to={selected} replace />
   return (
-    <Shell>
+    <Shell columns>
       <h1>Wealth</h1>
       <NetWorthSection />
       <LinkRows label="More on wealth" rows={DEEPER} />

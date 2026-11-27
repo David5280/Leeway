@@ -135,6 +135,17 @@ describe('on a computer', () => {
     )
   })
 
+  it('marks a page that asks for columns, for the wide screen layout, and only that page', () => {
+    windowOf(COMPUTER)
+    fakeServer({ count_notifications: () => ({ unread: 0 }) })
+    const page = () => screen.getByText(/Cards/).closest('.page')
+    const plain = renderSignedIn(<Shell>Cards in a stack</Shell>)
+    expect(page()).not.toHaveClass('page-columns')
+    plain.unmount()
+    renderSignedIn(<Shell columns>Cards in columns</Shell>)
+    expect(page()).toHaveClass('page', 'page-columns')
+  })
+
   it('swaps the sidebar for the tab bar when the window narrows, and back', () => {
     const resize = windowOf(COMPUTER)
     renderShell()

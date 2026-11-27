@@ -44,7 +44,7 @@ export function Payday() {
   const playbook = usePaydayPlaybook()
   const { money, settings } = useApp()
   return (
-    <Shell>
+    <Shell columns>
       <h1>Payday</h1>
       <Playbook />
       <CashFlowCard />

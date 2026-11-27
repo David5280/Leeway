@@ -132,8 +132,33 @@
   background: var(--surface);
 }
 
+/* A grid item with auto side margins shrinks to its content, which made each
+   screen as wide as its widest card. Filling the column first keeps every
+   screen, and every Settings group, at one width, centered by the margins. */
 .shell-sidebar .page {
+  width: 100%;
   padding-left: 40px;
+}
+
+/* A wide screen ---------------------------------------------------------- */
+
+/* The page grows a little wider, short of a line too long to read. A tab's
+   own page (Shell's columns) puts its heading and lead card across the top,
+   then the rest two abreast, in reading order, each at its own height. */
+@media (min-width: 1280px) {
+  .shell-sidebar .page {
+    max-width: 1400px;
+  }
+
+  .shell-sidebar .page-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .shell-sidebar .page-columns > :nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The sidebar: the logo at the top, the tabs under it, Chat, the Inbox and

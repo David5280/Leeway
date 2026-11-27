@@ -14,7 +14,7 @@ import { YearlyCosts } from './plan/goals/yearly/YearlyCosts'
 export function Goals() {
   const { editing, open, close } = useGoalEditing()
   return (
-    <Shell>
+    <Shell columns>
       <h1>Goals</h1>
       <GoalsLead />
       <AffordCheck onSaveFor={(draft) => open({ goal: null, kind: 'purchase', draft })} />

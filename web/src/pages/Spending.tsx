@@ -36,7 +36,7 @@ export function Spending() {
   const ready = budget.data && categories.data
 
   return (
-    <Shell>
+    <Shell columns>
       <SpendingHeader period={period} budget={budget.data} onStep={setPeriod} />
       {!ready ? (
         <LoadingOrError error={budget.error ?? categories.error} />
