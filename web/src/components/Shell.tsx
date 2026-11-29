@@ -11,10 +11,11 @@
 // shape, and "/" jumps to Ask Leeway. The page carries the place of the tab
 // it belongs to (data-place), which colors its card labels, card tints and
 // charts (styles/places.css); pages outside the tabs carry none. A tab's own
-// page can ask for columns: on a wide screen its cards then sit two abreast
-// under the heading and lead (styles/shell.css), and a single stack elsewhere.
+// page can ask for columns: on a wide screen its cards then sit in two
+// balanced columns under the heading, the lead card first on the left
+// (shell/useColumns.ts), and a single stack elsewhere.
 
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useChatAvailable } from '../api/chat'
 import { paths } from '../routes'
@@ -25,6 +26,7 @@ import { type Frame, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
 import { TabLinks } from './shell/TabLinks'
 import { tabFor } from './shell/tabs'
+import { useColumns } from './shell/useColumns'
 import { useTabKeys } from './shell/useTabKeys'
 import { Logo } from './ui'
 
@@ -80,7 +82,7 @@ function shellClass(frame: Frame, ask: AskControls | null): string {
   return ['shell', `shell-${frame}`, ...(ask ? ['shell-ask'] : [])].join(' ')
 }
 
-/** The page's classes: columns lays its cards out two abreast on a wide screen. */
+/** The page's classes: columns lays its cards out in two columns on a wide screen. */
 function pageClass(columns: boolean): string {
   return columns ? 'page page-columns' : 'page'
 }
@@ -89,7 +91,7 @@ function pageClass(columns: boolean): string {
  * Every screen inside the app's frame. `actions` are the screen's own buttons
  * for the top row (Home's Edit layout); beside a sidebar, which holds the
  * logo and links, that row shows only when there are some. `columns` is for a
- * tab's own page whose first two children are its heading and its lead card.
+ * tab's own page whose first child is its heading and whose next is its lead card.
  */
 export function Shell({
   children,
@@ -101,6 +103,8 @@ export function Shell({
   columns?: boolean
 }) {
   const frame = useFrame()
+  const page = useRef<HTMLDivElement>(null)
+  useColumns(page, columns)
   const place = tabFor(useLocation().pathname)?.place
   // Asks the server whether Chat is on, once; Ask Leeway's provider listens for the answer.
   useChatAvailable()
@@ -112,7 +116,7 @@ export function Shell({
   return (
     <div className={shellClass(frame, ask)}>
       {frame === 'sidebar' && <Sidebar />}
-      <div className={pageClass(columns)} data-place={place}>
+      <div ref={page} className={pageClass(columns)} data-place={place}>
         {frame === 'sidebar' ? (
           actions && <div className="topbar topbar-actions">{actions}</div>
         ) : (

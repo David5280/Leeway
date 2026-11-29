@@ -1795,10 +1795,11 @@ details.more[open] summary {
 }
 
 /* Category rows: one line in a wide list, two in a narrow one. The list's
-   own width decides, so a row reads well at any widget size. */
+   own width (or its group's) decides, so a row reads well at any size. */
 
 .cat-list {
-  container-type: inline-size;
+  /* Named for its groups' two columns on a desktop page (styles/categoryGroups.css). */
+  container: cat-list / inline-size;
 }
 
 .cat-rows {

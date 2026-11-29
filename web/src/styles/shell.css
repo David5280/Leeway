@@ -143,8 +143,12 @@
 /* A wide screen ---------------------------------------------------------- */
 
 /* The page grows a little wider, short of a line too long to read. A tab's
-   own page (Shell's columns) puts its heading and lead card across the top,
-   then the rest two abreast, in reading order, each at its own height. */
+   own page (Shell's columns) puts its heading across the top, then its cards
+   in two columns that each stack on their own, the lead card first on the
+   left, so a short card leaves no hole beside a tall one and no card is
+   stretched thin across the whole width. The rows are 1px, and useColumns.ts
+   places each card by its height so the columns end level; the gap under
+   each card is in its span, so rows have none. */
 @media (min-width: 1280px) {
   .shell-sidebar .page {
     max-width: 1400px;
@@ -153,12 +157,13 @@
   .shell-sidebar .page-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1px;
+    row-gap: 0;
     align-items: start;
   }
 
-  /* The heading and lead, and anything opened from them (page-span), run across. */
-  .shell-sidebar .page-columns > :nth-child(-n + 2),
-  .shell-sidebar .page-columns > .page-span {
+  /* The heading runs across. */
+  .shell-sidebar .page-columns > :first-child {
     grid-column: 1 / -1;
   }
 }
