@@ -3,6 +3,7 @@
 import { formatCents } from '../lib/money.js'
 import { cadenceOf, convertCadence, type Period } from '../lib/periods.js'
 import type { Category } from './categories.js'
+import { projectSpending } from './projection.js'
 import { periodConfig, type Settings } from './settings.js'
 
 export type BudgetStatus = 'no_budget' | 'ok' | 'warning' | 'over'
@@ -34,7 +35,7 @@ export interface CategoryBudget {
   /** Where spending would be if it were spread evenly across the period. */
   expectedByNowCents: number | null
   pace: Pace | null
-  /** Spending at the end of the period if the current daily rate holds. */
+  /** Where the period lands: spent so far plus the recent daily rate for the days left (projection.ts). */
   projectedCents: number
 }
 
@@ -49,6 +50,8 @@ export interface PeriodPosition {
   period: Period
   daysElapsed: number
   isCurrent: boolean
+  /** Net amount per category over the recent days, and how many days; null without history. */
+  recent: { days: number; byCategory: Map<string | null, number> } | null
 }
 
 /** The margin (a share of the budget) keeps a few dollars early on from reading as "over pace". */
@@ -95,14 +98,23 @@ export function categoryRow(
   settings: Settings,
   carries: Map<string, number>,
 ): CategoryBudget {
-  const { period, daysElapsed, isCurrent } = position
+  const { period, daysElapsed, isCurrent, recent } = position
   // Income arrives as negative amounts (money in); show it as a positive number received.
-  const spent = category.kind === 'income' ? -net : net
+  const asShown = (cents: number) => (category.kind === 'income' ? -cents : cents)
+  const spent = asShown(net)
   const { budget, carried } = budgetParts(category, settings, carries)
   const warnAt = category.warnAtPercent ?? settings.defaultWarnAtPercent
   // Only a period in progress has a rate to project from; otherwise the total is final.
-  const projected =
-    isCurrent && daysElapsed > 0 ? Math.round((spent / daysElapsed) * period.days) : spent
+  const recentNet = recent && asShown(recent.byCategory.get(category.id) ?? 0)
+  const projected = isCurrent
+    ? projectSpending({
+        spentCents: spent,
+        daysElapsed,
+        periodDays: period.days,
+        recentCents: recentNet,
+        recentDays: recent?.days ?? 0,
+      })
+    : spent
 
   let status: BudgetStatus = 'no_budget'
   let pace: Pace | null = null

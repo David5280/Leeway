@@ -1,13 +1,14 @@
 // The budget from stored data: loads what computeBudget needs from the database.
 
 import type { Db } from '../db/pool.js'
-import { addDays, todayIn, type IsoDate } from '../lib/dates.js'
+import { addDays, daysBetween, maxDate, todayIn, type IsoDate } from '../lib/dates.js'
 import { periodContaining, shiftPeriod, type Period } from '../lib/periods.js'
 import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
 import { listGoals } from './goals.js'
+import { RECENT_DAYS, type RecentSpending } from './projection.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
 import { periodConfig, type Settings } from './settings.js'
@@ -45,6 +46,30 @@ export async function setAsides(db: Db, settings: Settings, today: IsoDate): Pro
   return [...held, ...(await fundSetAsides(db, settings, today))]
 }
 
+/**
+ * Spending per category over the last RECENT_DAYS days through today, the
+ * rate projections run on. A shorter history uses the days it has, from the
+ * first transaction that counts; with none yet there is nothing to go on (null).
+ */
+export async function recentSpending(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+): Promise<RecentSpending | null> {
+  // The same filters as the totals: no excluded rows, no hidden accounts, pending only if counted.
+  const { rows } = await db.query<{ first: IsoDate | null }>(
+    `SELECT min(t.date) AS first
+     FROM transactions t JOIN accounts a ON a.id = t.account_id
+     WHERE NOT t.excluded AND NOT a.hidden AND ($1 OR NOT t.pending) AND t.date <= $2`,
+    [settings.includePending, today],
+  )
+  const first = rows[0]?.first ?? null
+  if (first === null) return null
+  const start = maxDate(addDays(today, 1 - RECENT_DAYS), first)
+  const totals = await categoryTotals(db, start, addDays(today, 1), settings.includePending)
+  return { days: daysBetween(start, today) + 1, totals }
+}
+
 /** The budget for one period, as computeBudget works it out from stored data. */
 export async function budgetSummary(
   db: Db,
@@ -54,10 +79,12 @@ export async function budgetSummary(
 ): Promise<BudgetSummary> {
   const { period, today } = currentPeriod(settings, now, offset)
   const categories = await listCategories(db)
-  const [totals, carries, held] = await Promise.all([
+  // Only the current period holds anything back or has days left to project.
+  const [totals, carries, held, recent] = await Promise.all([
     categoryTotals(db, period.start, period.end, settings.includePending),
     rolloverCarries(db, categories, period, periodConfig(settings), settings.includePending),
     offset === 0 ? setAsides(db, settings, today) : [],
+    offset === 0 ? recentSpending(db, settings, today) : null,
   ])
   return computeBudget({
     categories,
@@ -68,6 +95,7 @@ export async function budgetSummary(
     settings,
     carries,
     setAsides: held,
+    recent,
   })
 }
 
