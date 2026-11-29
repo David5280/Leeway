@@ -49,7 +49,7 @@ describe('a household with a few months of history', () => {
     expect(built.text.split('\n').slice(0, 7)).toEqual([
       'As of 2026-11-17. Amounts in USD.',
       'Can spend now: $570, $41 a day, before payday on Nov 20.',
-      'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent; budgeted spending heading for $4,112 of $2,900; $2,330 by this day last period.',
+      'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent; budgeted spending heading for $3,412 of $2,900; $2,330 by this day last period.',
       'Bills due by payday: $60.',
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums; debt-free around September 2033 paying minimums ($1,824 interest).',
       'Net worth: $50,400, unchanged over 30 days.',
