@@ -13,10 +13,11 @@ import {
   type IsoDate,
 } from '../lib/dates.js'
 import { shiftPeriod } from '../lib/periods.js'
-import { currentPeriod } from './budgetReport.js'
+import { currentPeriod, recentSpending } from './budgetReport.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { chooseCategory, loadOwnAccounts, type Categorizable } from './categorize.js'
 import { listCategories, type Category, type CategoryInput } from './categories.js'
+import { projectSpending } from './projection.js'
 import { withShownNames } from './ruleText.js'
 import { periodConfig, type Settings } from './settings.js'
 
@@ -218,6 +219,14 @@ export async function spendingPace(
     cumulative.push({ date, cents: running })
   }
   const elapsed = cumulative.length
+  // Only the current period has days left to project; an earlier one shows what it came to.
+  const isCurrent = today >= period.start && today < period.end
+  const recent = isCurrent ? await recentSpending(db, settings, today) : null
+  const recentCents =
+    recent &&
+    recent.totals
+      .filter((t) => t.categoryId !== null && budgets.has(t.categoryId))
+      .reduce((sum, t) => sum + t.amountCents, 0)
   return {
     start: period.start,
     end: addDays(period.end, -1),
@@ -225,6 +234,14 @@ export async function spendingPace(
     categoryIds,
     budgetCents: [...budgets.values()].reduce((sum, cents) => sum + cents, 0),
     cumulative,
-    projectedCents: elapsed > 0 ? Math.round((running / elapsed) * period.days) : 0,
+    projectedCents: isCurrent
+      ? projectSpending({
+          spentCents: running,
+          daysElapsed: elapsed,
+          periodDays: period.days,
+          recentCents,
+          recentDays: recent?.days ?? 0,
+        })
+      : running,
   }
 }

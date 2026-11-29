@@ -91,7 +91,7 @@ export const getSpendingPaceAction = defineAction({
   name: 'get_spending_pace',
   title: 'Spending pace',
   description:
-    'Day-by-day running total of flexible spending (budgeted categories that track pace) in a period, with the combined budget and an end-of-period projection.',
+    'Day-by-day running total of flexible spending (budgeted categories that track pace) in a period, with the combined budget and an end-of-period projection: spent so far plus the daily rate over the last 28 days (or the history there is) for each day left.',
   input: z.object({ offset }),
   scope: 'read',
   surface: 'all',

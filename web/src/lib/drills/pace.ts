@@ -5,7 +5,7 @@ import type { Budget, SpendingPace } from '../../api/client'
 import type { DrillDown } from '../drill'
 import { paths } from '../../routes'
 
-/** Where flexible spending lands: spent so far plus the rest of the period at today's rate. */
+/** Where flexible spending lands: spent so far plus the rest of the period at the last four weeks' rate. */
 export function paceDrill(pace: SpendingPace, budget: Budget, isCurrent: boolean): DrillDown {
   const spentCents = pace.cumulative.at(-1)?.cents ?? 0
   const landingCents = isCurrent ? pace.projectedCents : spentCents
@@ -20,7 +20,7 @@ export function paceDrill(pace: SpendingPace, budget: Budget, isCurrent: boolean
         ? [
             { label: 'Spent so far', value: { cents: spentCents } },
             {
-              label: 'the rest of the period at this rate',
+              label: 'the rest at your last 4 weeks’ rate',
               value: { cents: landingCents - spentCents },
               op: 'plus',
             },

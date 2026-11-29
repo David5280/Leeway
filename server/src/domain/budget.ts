@@ -13,6 +13,7 @@ import {
 } from './budgetCategory.js'
 import type { Category } from './categories.js'
 import { countsTowardTotals } from './counted.js'
+import { projectSpending, type RecentSpending } from './projection.js'
 import type { Settings } from './settings.js'
 
 export type { BudgetAlert, BudgetStatus, CategoryBudget, Pace } from './budgetCategory.js'
@@ -55,11 +56,11 @@ export interface BudgetSummary {
     uncategorizedCount: number
     /** What can be spent per remaining day without going over; null outside the current period. */
     safePerDayCents: number | null
-    /** All spending at the end of the period if the current daily rate holds. */
+    /** All spending at the end of the period: spent so far plus the recent daily rate (projection.ts). */
     projectedCents: number
     /**
      * Where spending in budgeted categories is heading, to compare with
-     * budgetedCents: flexible categories at their current daily rate, fixed ones
+     * budgetedCents: flexible categories at their recent daily rate, fixed ones
      * at their budget (a bill lands once) or what is already spent, if more.
      */
     projectedBudgetedCents: number
@@ -90,6 +91,8 @@ const ALERT_ORDER: BudgetAlert['level'][] = ['over', 'warning', 'pace']
  * categories, what was spent in each, and where today falls in the period.
  * `carries` is what each rollover category brings in from earlier periods,
  * and `setAsides` what goals hold back; both are empty when not given.
+ * `recent` is the last few weeks of spending that projections run on;
+ * without it they use this period's own daily rate.
  */
 export function computeBudget(input: {
   categories: Category[]
@@ -100,13 +103,19 @@ export function computeBudget(input: {
   settings: Settings
   carries?: Map<string, number>
   setAsides?: SetAside[]
+  recent?: RecentSpending | null
 }): BudgetSummary {
   const { categories, totals, period, today, settings } = input
   const setAsides = input.setAsides ?? []
+  const recent = input.recent ?? null
   const position: PeriodPosition = {
     period,
     daysElapsed: daysElapsedIn(period, today),
     isCurrent: today >= period.start && today < period.end,
+    recent: recent && {
+      days: recent.days,
+      byCategory: new Map(recent.totals.map((t) => [t.categoryId, t.amountCents])),
+    },
   }
   const { daysElapsed, isCurrent } = position
   const byCategory = new Map(totals.map((t) => [t.categoryId, t]))
@@ -167,16 +176,31 @@ export function computeBudget(input: {
       uncategorizedCents,
       uncategorizedCount: uncategorized?.count ?? 0,
       safePerDayCents: isCurrent ? Math.max(0, Math.floor(leewayCents / spendableDays)) : null,
-      projectedCents:
-        isCurrent && daysElapsed > 0
-          ? Math.round((spentCents / daysElapsed) * period.days)
-          : spentCents,
+      projectedCents: isCurrent
+        ? projectSpending({
+            spentCents,
+            daysElapsed,
+            periodDays: period.days,
+            recentCents: recent && spendingIn(recent.totals, rows),
+            recentDays: recent?.days ?? 0,
+          })
+        : spentCents,
       projectedBudgetedCents,
     },
     categories: rows,
     setAsides,
     alerts,
   }
+}
+
+/** Spending in a set of totals, counted as spentCents is: expense categories plus uncategorized. */
+function spendingIn(totals: CategoryTotal[], rows: CategoryBudget[]): number {
+  const expenses = new Set(rows.filter((r) => r.kind === 'expense').map((r) => r.categoryId))
+  return sum(
+    totals
+      .filter((t) => t.categoryId === null || expenses.has(t.categoryId))
+      .map((t) => t.amountCents),
+  )
 }
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
