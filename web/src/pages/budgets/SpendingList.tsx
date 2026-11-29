@@ -1,8 +1,9 @@
 // The spending categories in Spending's budgets by category, in the order
 // that reads best: under their group headings when any have one, otherwise
-// budgeted categories first and the ones only tracked after.
+// budgeted categories first and the ones only tracked after. Each group is a
+// block of its own, so a wide list can set the groups in two columns without
+// splitting one (styles.css, .cat-groups).
 
-import { Fragment } from 'react'
 import type { Budget, Category, CategoryBudget } from '../../api/client'
 import { groupBy } from '../../lib/groups'
 import { BudgetRow } from './BudgetRow'
@@ -26,12 +27,12 @@ function Rows({ rows, budget, categories }: ListProps) {
 /** Spending categories under their group headings, in order; ungrouped ones last. */
 function GroupedRows(props: ListProps) {
   return groupBy(props.rows, (row) => row.group).map(({ group, items }) => (
-    <Fragment key={group ?? ''}>
+    <div key={group ?? ''} className="cat-group stack-sm">
       <span className="eyebrow" style={{ marginTop: 12 }}>
         {group ?? 'Other'}
       </span>
       <Rows {...props} rows={items} />
-    </Fragment>
+    </div>
   ))
 }
 
@@ -41,14 +42,18 @@ function BudgetedThenTracked(props: ListProps) {
   const tracked = props.rows.filter((row) => row.budgetCents === null)
   return (
     <>
-      <Rows {...props} rows={budgeted} />
+      {budgeted.length > 0 && (
+        <div className="cat-group stack-sm">
+          <Rows {...props} rows={budgeted} />
+        </div>
+      )}
       {tracked.length > 0 && (
-        <>
+        <div className="cat-group stack-sm">
           <span className="eyebrow" style={{ marginTop: 12 }}>
             Tracking only
           </span>
           <Rows {...props} rows={tracked} />
-        </>
+        </div>
       )}
     </>
   )
@@ -56,9 +61,13 @@ function BudgetedThenTracked(props: ListProps) {
 
 export function SpendingList(props: ListProps) {
   if (props.rows.length === 0) return <p className="empty">No categories yet.</p>
-  return props.rows.some((row) => row.group !== null) ? (
-    <GroupedRows {...props} />
-  ) : (
-    <BudgetedThenTracked {...props} />
+  return (
+    <div className="cat-groups">
+      {props.rows.some((row) => row.group !== null) ? (
+        <GroupedRows {...props} />
+      ) : (
+        <BudgetedThenTracked {...props} />
+      )}
+    </div>
   )
 }

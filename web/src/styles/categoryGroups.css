@@ -1,0 +1,44 @@
+/* Spending's category groups (pages/budgets/SpendingList.tsx): one stack,
+   or, where the list runs across a desktop page's two columns
+   (components/shell/useColumns.ts), flowed through two columns of its own. */
+
+/* Each group is its own container, so its rows take the one-line or
+   two-line form for the group's own width (styles.css, .cat-row). */
+.cat-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-group {
+  container-type: inline-size;
+}
+
+/* The same width as the page's two columns (styles/shell.css). */
+@media (min-width: 1280px) {
+  /* Named, since a group's own rows would otherwise ask the group, not the list. */
+  @container cat-list (min-width: 760px) {
+    .shell-sidebar .page-across .cat-groups {
+      display: block;
+      columns: 2;
+      column-gap: 32px;
+    }
+
+    /* A group may run on into the next column, so the two end level, but a
+       row never splits and a heading never ends a column alone. Block layout
+       here, since a browser may not split a flex stack across columns. */
+    .shell-sidebar .page-across .cat-group {
+      display: block;
+    }
+
+    .shell-sidebar .page-across .cat-group > * {
+      margin-bottom: 8px;
+      break-inside: avoid;
+    }
+
+    .shell-sidebar .page-across .cat-group > .eyebrow {
+      display: block;
+      break-after: avoid;
+    }
+  }
+}
