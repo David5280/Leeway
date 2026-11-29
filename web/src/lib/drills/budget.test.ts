@@ -121,10 +121,10 @@ describe('paceDrill', () => {
     projectedCents: 96000,
   } as SpendingPace
 
-  it('adds the rest of the period at this rate, warning when it lands over', () => {
+  it('adds the rest at the last four weeks’ rate, warning when it lands over', () => {
     const drill = paceDrill(pace, budget, true)
     expect(said(drill)).toBe(
-      'Lands near $960 = Spent so far $440 plus the rest of the period at this rate $520',
+      'Lands near $960 = Spent so far $440 plus the rest at your last 4 weeks’ rate $520',
     )
     expect(drill.figure).toEqual({ cents: 96000, tone: 'warn' })
     // It is measured against the budget, not a usual month, and says so.

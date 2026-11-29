@@ -1,5 +1,5 @@
 // The spending pace chart: flexible spending so far against a steady pace to
-// the budget, with where the current rate lands by the end of the period.
+// the budget, with where the last four weeks' rate lands by the end of the period.
 
 import { useId } from 'react'
 import { useApp } from '../../lib/app'
