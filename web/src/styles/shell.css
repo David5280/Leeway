@@ -156,7 +156,9 @@
     align-items: start;
   }
 
-  .shell-sidebar .page-columns > :nth-child(-n + 2) {
+  /* The heading and lead, and anything opened from them (page-span), run across. */
+  .shell-sidebar .page-columns > :nth-child(-n + 2),
+  .shell-sidebar .page-columns > .page-span {
     grid-column: 1 / -1;
   }
 }

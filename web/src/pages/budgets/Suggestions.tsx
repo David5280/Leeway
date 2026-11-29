@@ -37,7 +37,8 @@ export function Suggestions({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Card static="list" label="Suggested budgets" className="stack-sm">
+    // page-span: opened under Spending's lead, it runs across both columns on a wide screen.
+    <Card static="list" label="Suggested budgets" className="stack-sm page-span">
       <div className="row-between">
         <h2>Suggested monthly budgets</h2>
         <button type="button" className="linkbtn" onClick={onClose}>
