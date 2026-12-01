@@ -274,6 +274,13 @@ describe('saving them on each sync', () => {
     expect(activity!.name).not.toContain('0000')
   })
 
+  it("keeps the numbers that are part of a fund's name", async () => {
+    const fund = holding({ name: 'Target Retirement 2050 Fund', ticker: null })
+    bank.investments = { status: 'shared', holdings: [fund], transactions: [] }
+    await linkBank(ctx, newLink('public-1'))
+    expect((await read())[0]!.holdings[0]!.name).toBe('Target Retirement 2050 Fund')
+  })
+
   it('never fails a sync over them', async () => {
     vi.spyOn(bank, 'getInvestments').mockRejectedValueOnce(new BankError('Plaid is down', true))
     const result = await linkBank(ctx, newLink('public-1'))

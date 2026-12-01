@@ -107,7 +107,7 @@ export function toBankHoldings({ holdings, securities }: PlaidHoldings): BankHol
  */
 const CASH_KINDS: [RegExp, InvestmentKind][] = [
   [/return of principal|stock distribution/, 'other'],
-  [/dividend|capital gain/, 'dividend'],
+  [/dividend|capital gain|unqualified gain/, 'dividend'],
   [/interest/, 'interest'],
   [/contribution|deposit/, 'contribution'],
   [/withdrawal|distribution/, 'withdrawal'],

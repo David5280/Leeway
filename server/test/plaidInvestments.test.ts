@@ -51,6 +51,7 @@ describe("Plaid's answer in Leeway's terms", () => {
     // Plaid files income under "fee" too; only a real fee is one.
     expect(investmentKind('fee', 'qualified dividend')).toBe('dividend')
     expect(investmentKind('fee', 'interest')).toBe('interest')
+    expect(investmentKind('fee', 'unqualified gain')).toBe('dividend')
     expect(investmentKind('fee', 'return of principal')).toBe('other')
     expect(investmentKind('fee', 'account fee')).toBe('fee')
     expect(investmentKind('fee', null)).toBe('fee')

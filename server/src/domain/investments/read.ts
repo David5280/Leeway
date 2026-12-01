@@ -7,6 +7,7 @@
 import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import { accountMasks } from '../accounts.js'
+import { carriesMask } from '../accountNumber.js'
 import { safeName, type AccountMasks } from '../safeName.js'
 import {
   accountInvestments,
@@ -55,7 +56,10 @@ export async function loadInvestments(
       id,
       holdings.rows
         .filter((h) => h.accountId === id)
-        .map((h) => ({ ...withoutAccount(h), name: safeName(h.name, masks, h.ticker ?? HOLDING) })),
+        .map((h) => ({
+          ...withoutAccount(h),
+          name: securityName(h.name, masks) ?? h.ticker ?? HOLDING,
+        })),
       trades.rows.filter((t) => t.accountId === id).map((t) => safeTrade(t, masks)),
       today,
     ),
@@ -66,6 +70,15 @@ export async function loadInvestments(
 const HOLDING = 'Holding'
 const ACTIVITY = 'Investment activity'
 
+/**
+ * A security's name, or null if it shows an account's mask. Its numbers stay:
+ * unlike a bank's description, a fund's year or a bond's maturity is part
+ * of the name ("Target Retirement 2050").
+ */
+function securityName(name: string, masks: AccountMasks): string | null {
+  return masks.some((mask) => carriesMask(name, mask)) ? null : name
+}
+
 /** A trade without its account, its names free of account numbers. */
 function safeTrade(
   trade: InvestmentActivity & { accountId: string },
@@ -74,7 +87,7 @@ function safeTrade(
   return {
     ...withoutAccount(trade),
     name: safeName(trade.name, masks, ACTIVITY),
-    securityName: trade.securityName ? safeName(trade.securityName, masks, '') || null : null,
+    securityName: trade.securityName ? securityName(trade.securityName, masks) : null,
   }
 }
 
