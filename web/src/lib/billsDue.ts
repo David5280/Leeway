@@ -1,6 +1,6 @@
-// What is due before payday is bills and card or loan payments side by side
+// What is due before payday is bills and card payments side by side
 // (the server's billsDue, and the forecast's bill items). A bill has its own
-// page; a payment opens the card or loan it is for.
+// page; a payment opens the card it is for.
 
 import { accountDetailPath } from './accounts'
 import { billPath } from './calendar'
@@ -11,7 +11,7 @@ interface DueItem {
   accountId?: string
 }
 
-/** Where a due item opens: the card or loan a payment is for, or else its bill. */
+/** Where a due item opens: the card a payment is for, or else its bill. */
 export function duePath(item: DueItem): string {
   return item.accountId ? accountDetailPath(item.accountId) : billPath(item.billId ?? '')
 }

@@ -22,7 +22,7 @@ const BILLS_EXPLAINED =
 export const listBillsAction = defineAction({
   name: 'list_bills',
   title: 'List bills',
-  description: `Bills and subscriptions, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. cardPayments lists what each card or loan still owes toward its next payment, from its bank: minimumCents still owed toward the minimum, statementCents still owed toward the statement balance (paying it by dueDate leaves a card no interest), and overdue. Safe to spend counts those due by payday as bills. ${BILLS_EXPLAINED}`,
+  description: `Bills and subscriptions, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. cardPayments lists what each credit card still owes toward its next payment, from its bank: minimumCents still owed toward the minimum, statementCents still owed toward the statement balance (paying it by dueDate leaves a card no interest), and overdue. Safe to spend counts those due by payday as bills. ${BILLS_EXPLAINED}`,
   input: z.object({}),
   scope: 'read',
   surface: 'all',

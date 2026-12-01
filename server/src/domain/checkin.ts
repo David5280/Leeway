@@ -123,7 +123,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       paydaySource: cashFlow.paydaySource,
       paydayEstimate: cashFlow.paydayEstimate,
       billsDueCents: cashFlow.billsDueCents,
-      /** The card and loan payments within billsDueCents, from their banks. */
+      /** The card payments within billsDueCents, from their banks. */
       cardPayments: paymentsTotal(cashFlow.billsDue),
       overdraftCents: cashFlow.overdraftCents,
       safeCents: cashFlow.safeCents,

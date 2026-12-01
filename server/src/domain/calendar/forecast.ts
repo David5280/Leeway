@@ -178,7 +178,7 @@ async function paydayItems(
 }
 
 /**
- * Bills due in the window, and card and loan payments. One overdue (its due
+ * Bills due in the window, and card payments. One overdue (its due
  * day passed with no payment found) is shown too, on its due day, so it
  * leads the first week rather than drop out of sight.
  */
@@ -198,7 +198,7 @@ async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastI
   return [...bills, ...(await paymentItems(db, today, to))]
 }
 
-/** Card and loan payments due in the window, at what is still owed toward the minimum. */
+/** Card payments due in the window, at what is still owed toward the minimum. */
 async function paymentItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
   const payments = await paymentsDue(db, await listAccounts(db, false), today)
   return payments

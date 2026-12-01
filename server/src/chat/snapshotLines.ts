@@ -51,7 +51,7 @@ export function billsDueLine({ bills, cashFlow }: Checkin, { money }: LineFormat
     return 'Bills due by payday: not known, no bills are tracked.'
   }
   if (cards.count === 0) return `Bills due by payday: ${money(cashFlow.billsDueCents)}.`
-  const minimums = `${money(cards.minimumCents)} of it ${plural(cards.count, 'card or loan minimum')} from the banks`
+  const minimums = `${money(cards.minimumCents)} of it ${plural(cards.count, 'card minimum')} from the banks`
   const overdue = cards.overdue ? `, ${cards.overdue} overdue` : ''
   // The statement balance is what clears a card without interest, beyond its minimum.
   const statements =

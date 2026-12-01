@@ -11,6 +11,7 @@ import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
 import { kindIcon } from '../../lib/accountCards'
+import { isoDaysAgo } from '../../lib/dates'
 import { monthYear, shortDate } from '../../lib/format'
 import { percentText } from '../../lib/money'
 
@@ -40,20 +41,26 @@ function NextPayment({ details }: { details: BankDetails }) {
   const { minimumPaymentCents: minimum, nextPaymentDueDate: due } = details
   if (minimum === null && due === null) return null
   const what = details.kind === 'mortgage' ? 'Payment' : 'Minimum'
+  // The amount carries its own leading space, so a payment with none reads "Minimum due Dec 5".
   const amount = minimum !== null && (
-    <Money cents={minimum} precision="cents" className="mid-number" />
+    <>
+      {' '}
+      <Money cents={minimum} precision="cents" className="mid-number" />
+    </>
   )
   const date = due ? shortDate(due, settings.locale) : null
   if (details.isOverdue) {
     return (
       <p className="over" style={{ fontSize: 17 }}>
-        Overdue: {what.toLowerCase()} {amount} {date ? `was due ${date}` : 'is past due'}
+        Overdue: {what.toLowerCase()}
+        {amount} {date ? `was due ${date}` : 'is past due'}
       </p>
     )
   }
   return (
     <p style={{ fontSize: 17 }}>
-      {what} {amount} {date ? `due ${date}` : 'due'}
+      {what}
+      {amount} {date ? `due ${date}` : 'due'}
     </p>
   )
 }
@@ -116,11 +123,18 @@ function factRows(details: BankDetails, locale: string): ReactNode[] {
   return rows
 }
 
-/** Paying the statement balance by the due date leaves a card no interest to charge. */
+/**
+ * Paying the statement balance by the due date leaves a card no interest to
+ * charge. Said only while it still can be: not once the bank shows it paid,
+ * and not after the due date, until the next statement.
+ */
 function StatementNote({ details }: { details: BankDetails }) {
   const { settings } = useApp()
   const statement = details.lastStatementBalanceCents
   if (details.kind !== 'credit' || statement === null || statement <= 0) return null
+  if (statementPaid(details, statement)) return null
+  const today = isoDaysAgo(0, settings.timeZone)
+  if (details.nextPaymentDueDate && details.nextPaymentDueDate < today) return null
   const by = details.nextPaymentDueDate
     ? ` by ${shortDate(details.nextPaymentDueDate, settings.locale)}`
     : ''
@@ -130,6 +144,13 @@ function StatementNote({ details }: { details: BankDetails }) {
       {by}, to avoid interest.
     </span>
   )
+}
+
+/** Whether the bank's last payment, made after the statement, covered all of it. */
+function statementPaid(details: BankDetails, statement: number): boolean {
+  const { lastPaymentCents, lastPaymentDate, lastStatementDate } = details
+  if (lastPaymentCents === null || !lastPaymentDate || !lastStatementDate) return false
+  return lastPaymentDate > lastStatementDate && lastPaymentCents >= statement
 }
 
 export function BankDetailsCard({ account }: { account: Account }) {

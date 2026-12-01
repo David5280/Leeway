@@ -394,7 +394,7 @@ describe('Recurring charges found in history', () => {
   })
 })
 
-describe('Card and loan payments', () => {
+describe('Card payments', () => {
   const payment = (name: string, more = {}) => ({
     accountId: name.toLowerCase().replace(' ', '-'),
     name,
@@ -418,7 +418,7 @@ describe('Card and loan payments', () => {
       }),
     })
     renderPlanning('/payday/bills')
-    const card = within(await screen.findByRole('region', { name: 'Card and loan payments' }))
+    const card = within(await screen.findByRole('region', { name: 'Card payments' }))
     const travel = card.getByRole('link', { name: /Travel card/ })
     expect(travel).toHaveTextContent('Minimum, $1,200.00 avoids interest')
     expect(travel).toHaveTextContent('$35.00')
@@ -434,6 +434,6 @@ describe('Card and loan payments', () => {
     serve()
     renderPlanning('/payday/bills')
     await billsCard()
-    expect(screen.queryByRole('region', { name: 'Card and loan payments' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Card payments' })).toBeNull()
   })
 })

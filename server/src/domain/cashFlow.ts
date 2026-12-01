@@ -26,11 +26,11 @@ export type { Payday, PaydaySource }
 export interface BillDue {
   /** The bill, or null for a card's or loan's payment (accountId). */
   billId: string | null
-  /** The card or loan a payment is for; absent for a bill. */
+  /** The card a payment is for; absent for a bill. */
   accountId?: string
   name: string
   dueDate: IsoDate
-  /** For a card or loan: what is still owed toward its minimum. */
+  /** For a card: what is still owed toward its minimum. */
   amountCents: number
   /** For a card: what is still owed toward its statement balance, which leaves no interest. */
   statementCents?: number | null
@@ -63,7 +63,7 @@ export interface CashFlow {
 }
 
 /**
- * Every unpaid bill date up to and including payday, and every card or loan
+ * Every unpaid bill date up to and including payday, and every card
  * payment due by then, soonest first. A bill due on payday itself counts:
  * nothing says the paycheck lands before it comes out, and a payday that is
  * only an estimate may come later still. A payment counts at what is still

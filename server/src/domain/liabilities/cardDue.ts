@@ -1,6 +1,10 @@
-// A card or loan payment still owed: its bank's due date and minimum, less
-// whatever was paid since the statement. Safe to spend counts one due by
-// payday as a bill (cashFlow.ts), so the money for it is never spent twice.
+// A card payment still owed: its bank's due date and minimum, less whatever
+// was paid since the statement. Safe to spend counts one due by payday as a
+// bill (cashFlow.ts), so the money for it is never spent twice.
+//
+// Only cards: a loan's payment leaves checking as spending, so it is usually
+// tracked as a bill already, and counting the bank's figure too would hold
+// the same money back twice. A loan's details still show on its page.
 //
 // A payment shows two ways: the bank's own last payment, which it may report a
 // day or more late, and the payments that already reached the card here. The
@@ -65,7 +69,8 @@ function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): n
 /**
  * Payments that reached each account after its latest statement, by account
  * id: money in that the bank codes as a card or loan payment or a transfer
- * in, so a refund from a shop does not count as paying the card.
+ * in, so a refund from a shop does not count as paying the card. A pending
+ * payment counts, as checking's balance already shows it gone.
  */
 export async function paidSinceStatements(
   db: Db,
@@ -78,7 +83,7 @@ export async function paidSinceStatements(
      FROM transactions t
      JOIN unnest($1::uuid[], $2::date[]) AS s (account_id, statement_date)
        ON s.account_id = t.account_id
-     WHERE t.amount_cents < 0 AND t.date > s.statement_date AND NOT t.pending
+     WHERE t.amount_cents < 0 AND t.date > s.statement_date AND NOT t.excluded
        AND (t.provider_category_detailed = $3
          OR t.provider_category_primary IN ('LOAN_PAYMENTS', 'TRANSFER_IN'))
      GROUP BY t.account_id`,
@@ -91,13 +96,15 @@ export async function paidSinceStatements(
   return new Map(rows.map((row) => [row.accountId, Number(row.paidCents)]))
 }
 
-/** Every payment the counted accounts still owe, soonest due first. */
+/** Every card payment the counted accounts still owe, soonest due first. */
 export async function paymentsDue(
   db: Db,
   accounts: DueAccount[],
   today: IsoDate,
 ): Promise<PaymentDue[]> {
-  const owing = accounts.filter((account) => account.bankDetails?.nextPaymentDueDate)
+  const owing = accounts.filter(
+    (account) => account.bankDetails?.kind === 'credit' && account.bankDetails.nextPaymentDueDate,
+  )
   const paid = await paidSinceStatements(db, owing)
   return owing
     .map((account) => paymentDue(account, paid.get(account.id) ?? 0, today))
@@ -105,7 +112,7 @@ export async function paymentsDue(
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
 }
 
-/** Card and loan payments due by payday, added up for a digest that names no account. */
+/** Card payments due by payday, added up for a digest that names no account. */
 export interface PaymentsTotal {
   count: number
   /** Still owed toward their minimums: what safe to spend holds back. */

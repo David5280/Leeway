@@ -149,17 +149,23 @@ function synced(ctx: AppContext, result: SyncResult): SyncResult {
 }
 
 /**
- * After the owner repairs a login in the bank's window, mark it healthy and
- * catch up. The window also asked to share cards' details, so a login that
- * needed that is marked as asked: if the bank still says no, it is not
- * asked about again (liabilities/store.ts).
+ * After a login is repaired, mark it healthy and catch up. When the owner
+ * repaired it in the bank's window (`inWindow`), that window also asked to
+ * share cards' details, so a login that needed that is marked as asked: if
+ * the bank still says no, it is not asked about again (liabilities/store.ts).
+ * A repair the bank reports by itself (a webhook) showed no such ask.
  */
-export async function reconnected(ctx: AppContext, connectionId: string): Promise<SyncResult> {
+export async function reconnected(
+  ctx: AppContext,
+  connectionId: string,
+  { inWindow = true }: { inWindow?: boolean } = {},
+): Promise<SyncResult> {
   await ctx.db.query(
     `UPDATE connections SET status = 'active', last_error = NULL,
-       liabilities = CASE WHEN liabilities = 'needs_consent' THEN 'asked' ELSE liabilities END
+       liabilities = CASE WHEN $2 AND liabilities = 'needs_consent' THEN 'asked'
+         ELSE liabilities END
      WHERE id = $1`,
-    [connectionId],
+    [connectionId, inWindow],
   )
   return synced(ctx, await syncConnection(ctx, connectionId))
 }
@@ -200,6 +206,6 @@ export async function handleBankWebhook(
     ctx.afterBankUpdate?.()
     return
   }
-  if (event === 'repaired') await reconnected(ctx, connection.id)
+  if (event === 'repaired') await reconnected(ctx, connection.id, { inWindow: false })
   else synced(ctx, await syncConnection(ctx, connection.id))
 }

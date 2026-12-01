@@ -237,6 +237,13 @@ describe('saving them on each sync', () => {
     expect(bank.liabilityReads).toBe(reads)
   })
 
+  it('keeps the ask when the bank repaired the login by itself, which showed no ask', async () => {
+    bank.liabilities = { status: 'needs_consent' }
+    const { connectionId } = await linkBank(ctx, newLink('public-1'))
+    await reconnected(ctx, connectionId, { inWindow: false })
+    expect((await listConnections(ctx.db))[0]!.liabilities).toBe('needs_consent')
+  })
+
   it('shares them once the owner reconnects and agrees', async () => {
     bank.liabilities = { status: 'needs_consent' }
     const { connectionId } = await linkBank(ctx, newLink('public-1'))
@@ -303,19 +310,27 @@ describe('a payment still owed', () => {
     expect(paymentDue(owing({ isOverdue: true }), 0, today)!.overdue).toBe(true)
   })
 
-  it("counts a card payment that reached the card here, but not a shop's refund", async () => {
+  it("counts a card payment that reached the card here, pending too, but not a shop's refund", async () => {
     bank.accounts.push(account('acc-card', 'Sapphire', 'credit', 150_000))
     bank.liabilities = { status: 'shared', liabilities: [cardDetails({ lastPaymentCents: null })] }
+    const toCard = { providerAccountId: 'acc-card', categoryPrimary: 'LOAN_PAYMENTS' }
     bank.pages = [
       page({
         added: [
           bankTx({
+            ...toCard,
             name: 'Payment, thank you',
             amountCents: -1_000,
             date: '2026-11-12',
-            providerAccountId: 'acc-card',
-            categoryPrimary: 'LOAN_PAYMENTS',
             categoryDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT',
+          }),
+          // Already gone from checking, so already paid toward the minimum.
+          bankTx({
+            ...toCard,
+            name: 'Payment',
+            amountCents: -500,
+            date: '2026-11-19',
+            pending: true,
           }),
           bankTx({
             name: 'Shop refund',
@@ -329,7 +344,19 @@ describe('a payment still owed', () => {
     ]
     await linkBank(ctx, newLink('public-1'))
     const [due] = await paymentsDue(ctx.db, await listAccounts(ctx.db, false), today)
-    expect(due).toMatchObject({ minimumCents: 2_500, statementCents: 119_000 })
+    expect(due).toMatchObject({ minimumCents: 2_000, statementCents: 118_500 })
+  })
+
+  it("leaves a loan's payment to its bill, so the same money is not held back twice", async () => {
+    bank.accounts.push(account('acc-student', 'Student loan', 'loan', 1_800_000))
+    bank.liabilities = {
+      status: 'shared',
+      liabilities: [cardDetails({ providerAccountId: 'acc-student', kind: 'student', aprs: [] })],
+    }
+    await linkBank(ctx, newLink('public-1'))
+    const accounts = await listAccounts(ctx.db, false)
+    expect(accounts.find((a) => a.type === 'loan')!.bankDetails).toMatchObject({ kind: 'student' })
+    expect(await paymentsDue(ctx.db, accounts, today)).toEqual([])
   })
 
   it('joins the bills due by payday, and adds up for a digest', () => {

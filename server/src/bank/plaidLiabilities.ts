@@ -57,8 +57,12 @@ export interface PlaidLiabilities {
   }
 }
 
-/** Plaid's failures that mean this login has no card or loan it can describe. */
-const NONE_CODES = new Set(['NO_LIABILITY_ACCOUNTS', 'PRODUCTS_NOT_SUPPORTED'])
+/**
+ * Plaid's failures that mean there is nothing to read: this login has no card
+ * or loan it can describe, or this Plaid account is not enabled for
+ * Liabilities, which no reconnect would change.
+ */
+const NONE_CODES = new Set(['NO_LIABILITY_ACCOUNTS', 'PRODUCTS_NOT_SUPPORTED', 'INVALID_PRODUCT'])
 
 /**
  * Plaid's failures that mean the owner never agreed to share these details:

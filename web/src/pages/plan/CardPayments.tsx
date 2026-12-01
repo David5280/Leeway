@@ -1,7 +1,7 @@
-// Card and loan payments as their banks report them, beside the bills: when
+// Card payments as their banks report them, beside the bills: when
 // each is due, what is still owed toward its minimum, and the statement
 // balance that leaves a card no interest. The bank sets these, so a row opens
-// the card or loan rather than a form.
+// the card rather than a form.
 
 import { Link } from 'react-router-dom'
 import type { CardPayment } from '../../api/client'
@@ -37,13 +37,13 @@ function PaymentRow({ payment, today }: { payment: CardPayment; today: string })
   )
 }
 
-/** Every card and loan payment still owed, soonest first; nothing when none is. */
+/** Every card payment still owed, soonest first; nothing when none is. */
 export function CardPayments({ payments, today }: { payments: CardPayment[]; today: string }) {
   if (payments.length === 0) return null
   return (
-    <Card static="list" label="Card and loan payments" className="stack-sm">
+    <Card static="list" label="Card payments" className="stack-sm">
       <div>
-        <h2>Card and loan payments</h2>
+        <h2>Card payments</h2>
         <span className="small muted">From your banks. Payday counts the ones due before it.</span>
       </div>
       {payments.map((payment) => (

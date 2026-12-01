@@ -39,6 +39,9 @@ const REAUTH_CODES = new Set([
  */
 const CONSENTED_PRODUCTS = ['liabilities']
 
+/** Plaid's refusal for a product this Plaid account is not enabled for. */
+const NOT_ENABLED = 'INVALID_PRODUCT'
+
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
  * mode. Its docs say the UK and EU must remove the Item and link a new one.
@@ -127,6 +130,20 @@ export class PlaidProvider implements BankProvider {
   }
 
   async createLinkToken(options: LinkTokenOptions) {
+    try {
+      return await this.linkToken(options, true)
+    } catch (error) {
+      // A Plaid account without Liabilities refuses to ask for it; link without it.
+      if (error instanceof BankError && error.code === NOT_ENABLED) {
+        return this.linkToken(options, false)
+      }
+      throw error
+    }
+  }
+
+  /** A Link token, asking to share cards' details (`consent`) or not. */
+  private async linkToken(options: LinkTokenOptions, consent: boolean): Promise<string> {
+    const consented = consent ? { additional_consented_products: CONSENTED_PRODUCTS } : {}
     const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
       client_name: 'Leeway',
       language: 'en',
@@ -134,12 +151,9 @@ export class PlaidProvider implements BankProvider {
       user: { client_user_id: 'leeway-owner' },
       ...(options.accessToken
         ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
-        : {
-            products: ['transactions'],
-            transactions: { days_requested: 730 },
-            // Asked for at linking, so cards' due dates and rates can be read later.
-            additional_consented_products: CONSENTED_PRODUCTS,
-          }),
+        : { products: ['transactions'], transactions: { days_requested: 730 } }),
+      // Asked for at linking, so cards' due dates and rates can be read later.
+      ...consented,
       ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
       ...(this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
     })
@@ -149,14 +163,13 @@ export class PlaidProvider implements BankProvider {
   /**
    * Update mode: the window opens for an existing Item, so a broken login is
    * repaired, or more accounts shared, without creating (and paying for) a
-   * new Item. It also asks to share cards' details, so a login linked before
-   * Leeway read them can start to, the next time it is reconnected.
+   * new Item. The token also asks to share cards' details (linkToken), so a
+   * login linked before Leeway read them can start to when it is reconnected.
    */
   private updateMode(accessToken: string, chooseAccounts: boolean) {
     const choose = chooseAccounts && canChooseAccounts(this.config.countryCodes)
     return {
       access_token: accessToken,
-      additional_consented_products: CONSENTED_PRODUCTS,
       ...(choose ? { update: { account_selection_enabled: true } } : {}),
     }
   }

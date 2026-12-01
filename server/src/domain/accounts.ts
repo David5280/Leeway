@@ -106,10 +106,12 @@ const SELECT = `
     a.connection_id IS NULL AS manual, a.balance_updated_at AS "balanceUpdatedAt",
     a.unshared_at AS "unsharedAt",
     coalesce(a.apr_bps, l.apr_bps) / 100.0 AS "aprPercent",
+    -- Both flags are false, never null, for an account the bank says nothing more about.
     a.apr_bps IS NULL AND l.apr_bps IS NOT NULL AS "aprFromBank",
     -- A statement with nothing due says nothing about the usual payment.
     coalesce(a.minimum_payment_cents, nullif(l.minimum_payment_cents, 0)) AS "minimumPaymentCents",
-    a.minimum_payment_cents IS NULL AND l.minimum_payment_cents > 0 AS "minimumFromBank",
+    a.minimum_payment_cents IS NULL AND coalesce(l.minimum_payment_cents, 0) > 0
+      AS "minimumFromBank",
     ${BANK_DETAILS_COLUMN} AS "bankDetails",
     a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt"
   FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id

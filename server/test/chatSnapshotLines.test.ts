@@ -113,10 +113,10 @@ describe('bills, debts and the trend', () => {
         },
       })
     expect(billsDueLine(cards(240_000), format)).toBe(
-      'Bills due by payday: $75, $75 of it 2 card or loan minimums from the banks. Paying $2,400 of statement balances by their due dates avoids card interest. No other bills are tracked.',
+      'Bills due by payday: $75, $75 of it 2 card minimums from the banks. Paying $2,400 of statement balances by their due dates avoids card interest. No other bills are tracked.',
     )
     expect(billsDueLine(cards(null, 1), format)).toBe(
-      'Bills due by payday: $75, $75 of it 2 card or loan minimums from the banks, 1 overdue. No other bills are tracked.',
+      'Bills due by payday: $75, $75 of it 2 card minimums from the banks, 1 overdue. No other bills are tracked.',
     )
   })
 

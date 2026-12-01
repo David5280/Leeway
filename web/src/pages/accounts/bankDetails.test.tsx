@@ -3,14 +3,22 @@
 // and each rate.
 
 import { screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Account } from '../../api/client'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { account } from '../../test/planning'
 import { BankDetailsCard } from './BankDetailsCard'
 import { InterestCard } from './CardInterest'
 
-afterEach(() => vi.unstubAllGlobals())
+// A fixed day, so a due date stays ahead of it.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-20T18:00:00Z'))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 type Details = NonNullable<Account['bankDetails']>
 
@@ -77,6 +85,27 @@ describe("a card's or loan's details from its bank", () => {
     ])
   })
 
+  it('says nothing of the statement balance once paid, or once its due date has passed', () => {
+    fakeServer({})
+    const statement = {
+      nextPaymentDueDate: '2026-12-05',
+      minimumPaymentCents: 3_500,
+      lastStatementBalanceCents: 120_050,
+      lastStatementDate: '2026-11-10',
+    }
+    const { unmount } = renderSignedIn(
+      <BankDetailsCard
+        account={card({ ...statement, lastPaymentCents: 120_050, lastPaymentDate: '2026-11-15' })}
+      />,
+    )
+    expect(panel()).not.toHaveTextContent('avoid interest')
+    unmount()
+    renderSignedIn(
+      <BankDetailsCard account={card({ ...statement, nextPaymentDueDate: '2026-11-18' })} />,
+    )
+    expect(panel()).not.toHaveTextContent('avoid interest')
+  })
+
   it('says in red when the bank flags a payment overdue', () => {
     fakeServer({})
     renderSignedIn(
@@ -91,6 +120,14 @@ describe("a card's or loan's details from its bank", () => {
     const lead = within(panel()).getByText(/Overdue/)
     expect(lead).toHaveTextContent('Overdue: minimum $35.00 was due Nov 10')
     expect(lead).toHaveClass('over')
+  })
+
+  it('reads plainly when the bank gives a due date but no amount', () => {
+    fakeServer({})
+    renderSignedIn(
+      <BankDetailsCard account={card({ nextPaymentDueDate: '2026-11-10', isOverdue: true })} />,
+    )
+    expect(within(panel()).getByText(/Overdue/).textContent).toBe('Overdue: minimum was due Nov 10')
   })
 
   it("gives a loan's rate, payoff and what it is behind by", () => {
