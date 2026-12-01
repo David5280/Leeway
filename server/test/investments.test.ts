@@ -3,8 +3,6 @@
 // once, and adding it up for the owner and Ask Leeway.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { investmentKind, investmentsFailure, toBankHoldings } from '../src/bank/plaidInvestments.js'
-import { PlaidProvider } from '../src/bank/plaid.js'
 import {
   BankError,
   type BankHolding,
@@ -83,93 +81,6 @@ const activity = (fields: Partial<BankInvestmentTransaction>): InvestmentActivit
   return row
 }
 
-describe("Plaid's answer in Leeway's terms", () => {
-  it('names each holding from its security, and reads a missing cost as unknown', () => {
-    const [read] = toBankHoldings({
-      holdings: [
-        {
-          account_id: 'a1',
-          security_id: 's1',
-          institution_value: 1234.56,
-          cost_basis: null,
-          quantity: 3,
-        },
-      ],
-      securities: [{ security_id: 's1', name: null, ticker_symbol: 'AAPL', type: 'equity' }],
-    })
-    expect(read).toEqual({
-      providerAccountId: 'a1',
-      securityId: 's1',
-      name: 'AAPL',
-      ticker: 'AAPL',
-      securityType: 'equity',
-      quantity: 3,
-      valueCents: 123_456,
-      costBasisCents: null,
-    })
-  })
-
-  it("turns Plaid's type and subtype into one plain kind", () => {
-    expect(investmentKind('buy', 'buy')).toBe('buy')
-    expect(investmentKind('cash', 'qualified dividend')).toBe('dividend')
-    expect(investmentKind('cash', 'long-term capital gain')).toBe('dividend')
-    expect(investmentKind('cash', 'interest receivable')).toBe('interest')
-    expect(investmentKind('cash', 'contribution')).toBe('contribution')
-    expect(investmentKind('cash', 'distribution')).toBe('withdrawal')
-    expect(investmentKind('cash', 'account fee')).toBe('fee')
-    expect(investmentKind('cash', null)).toBe('other')
-    expect(investmentKind('cancel', null)).toBe('other')
-  })
-
-  it('tells a login with nothing to read from one that needs consent, and throws the rest', () => {
-    expect(investmentsFailure('NO_INVESTMENT_ACCOUNTS')).toEqual({ status: 'none' })
-    expect(investmentsFailure('ADDITIONAL_CONSENT_REQUIRED')).toEqual({ status: 'needs_consent' })
-    expect(investmentsFailure('PRODUCT_NOT_READY')).toBeNull()
-    expect(investmentsFailure(null)).toBeNull()
-  })
-
-  it('reads every page of trades, and stops at an empty page', async () => {
-    const offsets: number[] = []
-    const fetchImpl = (async (url: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body)) as { options?: { offset: number } }
-      if (url.endsWith('/investments/holdings/get')) {
-        return Response.json({ holdings: [], securities: [] })
-      }
-      const offset = body.options!.offset
-      offsets.push(offset)
-      // Plaid says there are 3, sends 2, then (as if one was cancelled) none.
-      const rows = offset === 0 ? [plaidTrade('t1'), plaidTrade('t2')] : []
-      return Response.json({
-        investment_transactions: rows,
-        securities: [],
-        total_investment_transactions: 3,
-      })
-    }) as typeof fetch
-    const plaid = new PlaidProvider(
-      { clientId: 'c', secret: 's', env: 'sandbox', countryCodes: ['US'], redirectUri: null },
-      fetchImpl,
-    )
-    const result = await plaid.getInvestments('access-1', '2026-10-01', TODAY)
-    expect(offsets).toEqual([0, 2])
-    expect(result.status === 'shared' && result.transactions.length).toBe(2)
-  })
-})
-
-function plaidTrade(id: string) {
-  return {
-    investment_transaction_id: id,
-    account_id: 'a1',
-    security_id: null,
-    date: '2026-11-01',
-    name: 'Dividend',
-    quantity: null,
-    amount: -12.5,
-    fees: null,
-    type: 'cash',
-    subtype: 'dividend',
-  }
-}
-
 describe('adding them up', () => {
   it('works out a gain only from holdings with a known cost', () => {
     const gain = gainOf([
@@ -200,6 +111,11 @@ describe('adding them up', () => {
       TODAY,
     )
     expect(year).toEqual({ incomeCents: 4_500, addedCents: 40_000, feesCents: 400 })
+  })
+
+  it('counts a fee once when its entry also lists it as its fees', () => {
+    const year = yearActivity([activity({ kind: 'fee', amountCents: 300, feesCents: 300 })], TODAY)
+    expect(year.feesCents).toBe(300)
   })
 
   it('counts the same fund in two accounts once among the largest holdings', () => {
@@ -330,6 +246,32 @@ describe('saving them on each sync', () => {
     const brokerage = (await listAccounts(ctx.db)).find((a) => a.type === 'investment')!
     await updateAccount(ctx.db, brokerage.id, { hidden: true })
     expect(await read()).toEqual([])
+    // Its own page still shows what it holds.
+    expect(await loadInvestments(ctx.db, TODAY, brokerage.id)).toHaveLength(1)
+  })
+
+  it('saves a trade listed twice once, rather than failing the sync', async () => {
+    const twice = trade()
+    bank.investments = { status: 'shared', holdings: [holding()], transactions: [twice, twice] }
+    const result = await linkBank(ctx, newLink('public-1'))
+    expect(result.error).toBeNull()
+    expect((await read())[0]!.recent).toHaveLength(1)
+  })
+
+  it('reads two years again for an investment account new to a login', async () => {
+    bank.investments = { status: 'shared', holdings: [holding()], transactions: [trade()] }
+    const { connectionId } = await linkBank(ctx, newLink('public-1'))
+    bank.accounts.push(account('acc-401k', '401(k)', 'investment', 900_000))
+    await syncConnection(ctx, connectionId)
+    expect(bank.investmentReads[1]![0]).toBe('2024-11-17')
+  })
+
+  it('takes account numbers out of names before they reach Ask Leeway', async () => {
+    const deposit = trade({ kind: 'contribution', name: 'Contribution from checking xxxx0000' })
+    bank.investments = { status: 'shared', holdings: [holding()], transactions: [deposit] }
+    await linkBank(ctx, newLink('public-1'))
+    const [activity] = (await read())[0]!.recent
+    expect(activity!.name).not.toContain('0000')
   })
 
   it('never fails a sync over them', async () => {

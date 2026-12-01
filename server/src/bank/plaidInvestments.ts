@@ -100,8 +100,13 @@ export function toBankHoldings({ holdings, securities }: PlaidHoldings): BankHol
   })
 }
 
-/** Words in a cash subtype that say what it was, checked in this order. */
+/**
+ * Words in a cash or fee subtype that say what it was, checked in this order.
+ * Plaid files dividends and interest under "fee" as well as "cash", and a
+ * return of principal or a stock distribution is neither income nor money out.
+ */
 const CASH_KINDS: [RegExp, InvestmentKind][] = [
+  [/return of principal|stock distribution/, 'other'],
   [/dividend|capital gain/, 'dividend'],
   [/interest/, 'interest'],
   [/contribution|deposit/, 'contribution'],
@@ -111,13 +116,32 @@ const CASH_KINDS: [RegExp, InvestmentKind][] = [
 
 /**
  * Plaid's type and subtype as one plain kind. A reinvested dividend is its
- * buy; the dividend itself arrives as a cash entry of its own.
+ * buy; the dividend itself arrives as a cash entry of its own. A 401(k)
+ * payroll deferral often comes as a buy of subtype "contribution", and a
+ * withdrawal as a sale of subtype "distribution": those are money put in and
+ * taken out.
  */
 export function investmentKind(type: string, subtype: string | null): InvestmentKind {
-  if (type === 'buy' || type === 'sell' || type === 'fee' || type === 'transfer') return type
-  if (type !== 'cash') return 'other'
   const words = (subtype ?? '').toLowerCase()
-  return CASH_KINDS.find(([pattern]) => pattern.test(words))?.[1] ?? 'other'
+  if (type === 'buy') return words.includes('contribution') ? 'contribution' : 'buy'
+  if (type === 'sell') return words === 'distribution' ? 'withdrawal' : 'sell'
+  if (type === 'transfer') return 'transfer'
+  if (type !== 'cash' && type !== 'fee') return 'other'
+  const kind = CASH_KINDS.find(([pattern]) => pattern.test(words))?.[1]
+  return kind ?? (type === 'fee' ? 'fee' : 'other')
+}
+
+/**
+ * The amount in Leeway's sign: positive is cash leaving the account's cash.
+ * Plaid's sign already matches, except where a buy or a sale stands for money
+ * put in or taken out: the buy's cash came in from outside, so it counts as
+ * money in, and the sale's cash left.
+ */
+function amountOf(type: string, kind: InvestmentKind, amount: number): number {
+  const cents = toCents(amount)
+  if (type === 'buy' && kind === 'contribution') return -Math.abs(cents)
+  if (type === 'sell' && kind === 'withdrawal') return Math.abs(cents)
+  return cents
 }
 
 /** Every trade and cash entry in a /investments/transactions/get page, in Leeway's terms. */
@@ -131,17 +155,17 @@ export function toBankInvestmentTransactions({
   const byId = securitiesById(securities)
   return rows.map((row) => {
     const security = row.security_id ? byId.get(row.security_id) : undefined
+    const kind = investmentKind(row.type, row.subtype)
     return {
       providerTransactionId: row.investment_transaction_id,
       providerAccountId: row.account_id,
       date: row.date,
       name: row.name,
-      kind: investmentKind(row.type, row.subtype),
+      kind,
       securityName: security?.name ?? null,
       ticker: security?.ticker_symbol ?? null,
       quantity: row.quantity,
-      // Plaid's sign already matches Leeway's: positive is cash out.
-      amountCents: toCents(row.amount),
+      amountCents: amountOf(row.type, kind, row.amount),
       feesCents: toCentsOrNull(row.fees),
     }
   })

@@ -24,8 +24,10 @@ const FIRST_READ_MONTHS = 24
 const REREAD_DAYS = 30
 
 /**
- * The trades to ask for: two years the first time, then the last month, since
- * the bank keeps no cursor for them as it does for transactions.
+ * The trades to ask for: two years the first time (or while any investment
+ * account on the login has none kept, as one newly added would), then the
+ * last month, since the bank keeps no cursor for them as it does for
+ * transactions.
  */
 export function tradeWindow(today: IsoDate, haveTrades: boolean): [IsoDate, IsoDate] {
   return [haveTrades ? addDays(today, -REREAD_DAYS) : addMonths(today, -FIRST_READ_MONTHS), today]
@@ -51,8 +53,11 @@ export async function refreshInvestments(
     `SELECT c.investments AS current,
        EXISTS (SELECT 1 FROM accounts a WHERE a.connection_id = c.id
          AND a.type = 'investment' AND a.unshared_at IS NULL) AS invests,
-       EXISTS (SELECT 1 FROM investment_transactions t JOIN accounts a ON a.id = t.account_id
-         WHERE a.connection_id = c.id) AS "haveTrades"
+       -- Every shared investment account has trades kept, so a recent read is enough.
+       NOT EXISTS (SELECT 1 FROM accounts a WHERE a.connection_id = c.id
+         AND a.type = 'investment' AND a.unshared_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM investment_transactions t WHERE t.account_id = a.id))
+         AS "haveTrades"
      FROM connections c WHERE c.id = $1`,
     [connectionId],
   )
@@ -137,10 +142,13 @@ async function saveHoldings(
 async function saveTrades(
   db: pg.PoolClient,
   connectionId: string,
-  trades: BankInvestmentTransaction[],
+  listed: BankInvestmentTransaction[],
   since: IsoDate,
   until: IsoDate,
 ): Promise<void> {
+  // Paging by offset can repeat a trade when one posts mid-read, and one
+  // insert cannot update the same row twice: the last copy wins.
+  const trades = [...new Map(listed.map((t) => [t.providerTransactionId, t])).values()]
   const ids = trades.map((t) => t.providerTransactionId)
   await db.query(
     `DELETE FROM investment_transactions t USING accounts a

@@ -90,7 +90,10 @@ export function yearActivity(activity: InvestmentActivity[], today: IsoDate): Ye
   const year = activity.filter((a) => a.date > from && a.date <= today)
   const total = (kinds: InvestmentKind[]) =>
     year.filter((a) => kinds.includes(a.kind)).reduce((sum, a) => sum - a.amountCents, 0)
-  const tradeFees = year.reduce((sum, a) => sum + (a.feesCents ?? 0), 0)
+  // A fee entry's amount is the fee already; only a trade's own fees add to it.
+  const tradeFees = year
+    .filter((a) => a.kind !== 'fee')
+    .reduce((sum, a) => sum + (a.feesCents ?? 0), 0)
   return {
     incomeCents: total(['dividend', 'interest']),
     addedCents: total(['contribution', 'withdrawal']),
