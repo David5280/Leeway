@@ -109,3 +109,26 @@
 .tab-row .mid-number {
   font-size: clamp(18px, 13cqi, 26px);
 }
+
+/* Latest activity ---------------------------------------------------------- */
+
+/* The rows past the first few (components/FitRows.tsx): they take only the
+   room the card is given, so the box has no height of its own. The padding
+   is the gap above its first row, given back by the margin, so an empty box
+   adds nothing to the card. It is the rows' offset parent, for measuring. */
+.fit-rows {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin-top: -8px;
+  padding-top: 8px;
+  overflow: hidden;
+}
+
+/* A row that would be cut off keeps its place but isn't shown or read out. */
+.fit-row-out {
+  visibility: hidden;
+}

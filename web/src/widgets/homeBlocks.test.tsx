@@ -99,7 +99,7 @@ describe('Latest activity', () => {
   const groceries = category('Groceries')
   const budget = budgetFor([groceries], [])
 
-  it('lists the newest four with merchant, category and amount, and opens Activity', async () => {
+  it('lists the newest with merchant, category and amount, and opens Activity', async () => {
     const latest = [
       transaction({
         id: 't1',
@@ -117,7 +117,8 @@ describe('Latest activity', () => {
     })
     renderSignedIn(<LatestActivityWidget budget={budget} />)
     const card = await loaded(NAME)
-    expect(fake.actions('list_transactions')).toEqual([{ limit: 4 }])
+    // Enough to fill a card stretched beside a tall one; past the first four, only what fits shows.
+    expect(fake.actions('list_transactions')).toEqual([{ limit: 12 }])
     const lines = card.querySelectorAll('.tx-line')
     expect(lines).toHaveLength(3)
     expect(lines[0]).toHaveTextContent('Groceries')
@@ -128,6 +129,26 @@ describe('Latest activity', () => {
     expect(lines[2]!.querySelector('.money')).toHaveClass('money-in')
     expect(lines[2]).toHaveTextContent('+$25.00')
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/spending/activity')
+  })
+
+  it('always shows the first four, and holds the rest for the room the card has', async () => {
+    const latest = ['A', 'B', 'C', 'D', 'E', 'F'].map((name, index) =>
+      transaction({ id: `t${index}`, date: '2026-11-16', name, amountCents: 100 }),
+    )
+    fakeServer({ list_transactions: () => ({ transactions: latest, total: latest.length }) })
+    renderSignedIn(<LatestActivityWidget budget={budget} />)
+    const card = await loaded(NAME)
+    const lines = [...card.querySelectorAll('.tx-line')]
+    expect(lines).toHaveLength(6)
+    // jsdom has no layout, so no extra row is known to fit (components/FitRows.tsx).
+    expect(lines.map((line) => line.closest('.fit-row-out') !== null)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ])
   })
 
   it('marks a transaction the bank has not settled yet as pending, with its amount', async () => {
