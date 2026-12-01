@@ -147,9 +147,7 @@ export interface BankInvestments {
 
 /** The bank's answer when asked about a login's investments, read like LiabilitiesResult. */
 export type InvestmentsResult =
-  | ({ status: 'shared' } & BankInvestments)
-  | { status: 'none' }
-  | { status: 'needs_consent' }
+  ({ status: 'shared' } & BankInvestments) | { status: 'none' } | { status: 'needs_consent' }
 
 /** How to open the bank's login window. */
 export interface LinkTokenOptions {

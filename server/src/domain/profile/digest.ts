@@ -55,7 +55,9 @@ function gainWords(gain: Gain | null, money: Money): string {
   if (!gain) return ', what was paid for them not known'
   const way = gain.gainCents < 0 ? 'down' : 'up'
   const share = gain.percent === null ? '' : ` (${Math.abs(gain.percent)}%)`
-  const left = gain.unknownCost ? ` (${plural(gain.unknownCost, 'holding')} with no cost left out)` : ''
+  const left = gain.unknownCost
+    ? ` (${plural(gain.unknownCost, 'holding')} with no cost left out)`
+    : ''
   return `, ${way} ${money(Math.abs(gain.gainCents))}${share} on what was paid${left}`
 }
 
