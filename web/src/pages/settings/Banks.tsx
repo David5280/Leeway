@@ -11,16 +11,13 @@ import {
   TRIAL_LIMIT_NOTE,
 } from '../../components/bank/linking'
 import { ReconnectButton } from '../../components/bank/ReconnectButton'
+import { sharesDetailsOnReconnect } from '../../components/bank/ShareDetailsPrompt'
 import { shareDetailsText } from '../../widgets/headsUp'
 import { BankKeysMissing, SandboxNote } from '../../components/PlaidHelp'
 import { ErrorNote, Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { timeAgo } from '../../lib/format'
 import { Section } from './Section'
-
-/** A healthy login that has to be reconnected once to share card and loan details. */
-const sharesDetailsOnReconnect = (connection: Connection) =>
-  connection.status === 'active' && connection.liabilities === 'needs_consent'
 
 /**
  * The one reconnect a login needs. Update mode keeps the same Plaid login, so

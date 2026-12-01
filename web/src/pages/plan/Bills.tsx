@@ -17,6 +17,7 @@ import { FormCard } from './FormCard'
 import { BillForm, billFields, type BillFields } from './BillForm'
 import { BILL_CADENCES, billStatus } from './text'
 import { CardPayments } from './CardPayments'
+import { ShareDetailsPrompt } from '../../components/bank/ShareDetailsPrompt'
 import { Money } from '../../components/design/Money'
 
 /** Which bill is open in the form: a new one or an existing one. */
@@ -233,6 +234,7 @@ export function BillsSection() {
       </Card>
 
       <CardPayments payments={bills.data.cardPayments} today={today} />
+      <ShareDetailsPrompt />
 
       <Suggestions />
     </>
