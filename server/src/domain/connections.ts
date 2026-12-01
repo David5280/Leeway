@@ -8,7 +8,7 @@ import { encrypt } from '../lib/crypto.js'
 import { accessTokenOf, bankFailure, requireBank } from './bank.js'
 import { recategorize } from './categorize.js'
 import type { LiabilitiesStatus } from './liabilities/store.js'
-import { forgetLinkTokens, rememberLinkToken } from './linkSessions.js'
+import { finishLinkTokens, rememberLinkToken } from './linkSessions.js'
 import {
   duplicateBankError,
   loginsAtBank,
@@ -143,7 +143,7 @@ export async function linkBank(ctx: AppContext, link: NewLink): Promise<LinkResu
       item.institutionName,
     ],
   )
-  await forgetLinkTokens(ctx.db)
+  await finishLinkTokens(ctx.db)
   const result = synced(ctx, await syncConnection(ctx, rows[0]!.id))
   return { ...result, possibleDuplicateOf: missed[0]?.connectionId ?? null }
 }
@@ -173,7 +173,7 @@ export async function reconnected(
      WHERE id = $1`,
     [connectionId, inWindow],
   )
-  if (inWindow) await forgetLinkTokens(ctx.db)
+  if (inWindow) await finishLinkTokens(ctx.db)
   return synced(ctx, await syncConnection(ctx, connectionId))
 }
 

@@ -8,7 +8,7 @@ import {
   reconnected,
   removeConnection,
 } from '../domain/connections.js'
-import { pendingLink } from '../domain/linkSessions.js'
+import { linkTokenState, resumeLink } from '../domain/linkSessions.js'
 import { syncAll, syncConnection } from '../domain/sync.js'
 import { defineAction } from './action.js'
 
@@ -58,15 +58,26 @@ export const createLinkTokenAction = defineAction({
   }),
 })
 
-export const pendingBankLoginAction = defineAction({
-  name: 'pending_bank_login',
+export const resumeBankLoginAction = defineAction({
+  name: 'resume_bank_login',
   title: 'Finish a bank sign-in',
   description:
-    'The bank login window last opened, when a bank that signs in on its own site sends the owner back to finish it there: its token, and the connection it reconnects (null for a new bank). Null when nothing is waiting.',
+    'Hand the bank login window last opened to the return page, when a bank that signs in on its own site sends the owner back to finish it there: its token, and the connection it reconnects (null for a new bank). Null when nothing is waiting. The window that opened it then closes.',
   input: z.object({}),
   scope: 'write',
   surface: 'app',
-  run: (ctx) => pendingLink(ctx.db),
+  run: (ctx) => resumeLink(ctx.db),
+})
+
+export const bankLoginStateAction = defineAction({
+  name: 'bank_login_state',
+  title: 'Check a bank sign-in',
+  description:
+    'Where the sign-in a login window started stands: waiting in that window, resumed on the return page, finished, or gone (replaced or expired).',
+  input: z.object({ linkToken: z.string().min(1).max(200) }),
+  scope: 'read',
+  surface: 'app',
+  run: async (ctx, { linkToken }) => ({ state: await linkTokenState(ctx.db, linkToken) }),
 })
 
 /** Plaid's ids and account names are short; the caps only keep out junk. */

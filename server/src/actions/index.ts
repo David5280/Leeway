@@ -82,12 +82,13 @@ import {
   updateRuleAction,
 } from './rules.js'
 import {
+  bankLoginStateAction,
   createLinkTokenAction,
   linkBankAction,
   listConnectionsAction,
-  pendingBankLoginAction,
   reconnectedBankAction,
   removeConnectionAction,
+  resumeBankLoginAction,
   syncBanksAction,
 } from './connections.js'
 import {
@@ -259,7 +260,8 @@ export const actionList = [
   syncBanksAction,
   createLinkTokenAction,
   linkBankAction,
-  pendingBankLoginAction,
+  bankLoginStateAction,
+  resumeBankLoginAction,
   reconnectedBankAction,
   removeConnectionAction,
   exportConfigAction,

@@ -4,10 +4,10 @@
 // to Leeway's return page (pages/BankReturn.tsx). On a phone that page often
 // opens in the browser rather than the installed app, and the sign-in is
 // finished there. The window left open in the app would then wait forever on
-// a blank screen, so it closes itself once the owner comes back to the app
-// and the server says the sign-in it started is no longer waiting.
+// a blank screen, so when the owner comes back to the app it asks the server
+// how its sign-in stands, and closes once the return page has taken it over.
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from 'react-plaid-link'
 import { call } from '../../api/client'
 
@@ -28,7 +28,7 @@ export function PlaidWindow({
   receivedRedirectUri?: string
   onSuccess: (publicToken: string, metadata: PlaidLinkOnSuccessMetadata) => void
   onExit: () => void
-  /** The sign-in this window started was finished, or started again, somewhere else. */
+  /** The return page saved the sign-in this window started; it closes without a token. */
   onFinishedElsewhere?: () => void
 }) {
   const { open, ready } = usePlaidLink({
@@ -42,28 +42,34 @@ export function PlaidWindow({
   useEffect(() => {
     if (ready) open()
   }, [ready, open])
-  useFinishedElsewhere(token, onFinishedElsewhere)
+  // The return page's own window is where the sign-in finishes, so only the first window checks.
+  useHandedOver(receivedRedirectUri ? null : token, { finished: onFinishedElsewhere, exit: onExit })
   return null
 }
 
 /**
- * Calls `onFinished` when the owner comes back to this page and the server's
- * waiting sign-in is no longer `token`. A failed check changes nothing: the
- * window stays as it was, and closing it by hand still works.
+ * Each time the owner comes back to this page, asks how the sign-in `token`
+ * started stands. Saved elsewhere calls `finished`; taken over by the return
+ * page, replaced or expired calls `exit`, as closing the window would; still
+ * waiting here does nothing. A failed check changes nothing either.
  */
-function useFinishedElsewhere(token: string, onFinished?: () => void) {
+function useHandedOver(token: string | null, on: { finished?: () => void; exit: () => void }) {
+  // The callbacks change every render; kept in a ref so a re-render (the page
+  // refreshing its data on return) never drops an answer still on its way.
+  const latest = useRef(on)
   useEffect(() => {
-    if (!onFinished) return
-    let stillOpen = true
+    latest.current = on
+  })
+  useEffect(() => {
+    if (!token || !latest.current.finished) return
+    const linkToken = token
     async function check() {
       if (document.visibilityState !== 'visible') return
-      const pending = await call('pending_bank_login').catch(() => undefined)
-      if (stillOpen && pending !== undefined && pending?.linkToken !== token) onFinished?.()
+      const answer = await call('bank_login_state', { linkToken }).catch(() => null)
+      if (answer?.state === 'finished') latest.current.finished?.()
+      else if (answer && answer.state !== 'waiting') latest.current.exit()
     }
     document.addEventListener('visibilitychange', check)
-    return () => {
-      stillOpen = false
-      document.removeEventListener('visibilitychange', check)
-    }
-  }, [token, onFinished])
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [token])
 }

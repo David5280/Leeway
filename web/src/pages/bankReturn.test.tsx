@@ -20,7 +20,7 @@ afterEach(() => window.history.replaceState({}, '', '/'))
 function returnTo(address: string, pending: unknown) {
   window.history.replaceState({}, '', address)
   const server = fakeServer({
-    pending_bank_login: () => pending,
+    resume_bank_login: () => pending,
     list_connections: () => [],
     create_link_token: () => ({ linkToken: 'fresh-token' }),
     bank_reconnected: () => ({ connectionId, added: 0, modified: 0, removed: 0, error: null }),
@@ -98,7 +98,7 @@ describe('BankReturn', () => {
   it('asks the server nothing when opened without a return from a bank', () => {
     const server = returnTo('/plaid/return', { linkToken: 'repair-token', connectionId })
     expect(screen.getByRole('heading', { name: 'Nothing to finish' })).toBeVisible()
-    expect(server.actions('pending_bank_login')).toEqual([])
+    expect(server.actions('resume_bank_login')).toEqual([])
   })
 
   it('shows why it could not look up the sign-in', async () => {

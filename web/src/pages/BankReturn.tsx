@@ -4,7 +4,7 @@
 // Plaid's window has to open again with the same token and the address the
 // bank sent back to. On a phone this page often opens in the browser rather
 // than the installed app, which keeps its own storage, so the token comes
-// from the server (pending_bank_login) once the owner is signed in here. The
+// from the server (resume_bank_login) once the owner is signed in here. The
 // window left open in the app closes itself when the owner goes back to it
 // (PlaidWindow.tsx).
 
@@ -13,12 +13,12 @@ import { Link } from 'react-router-dom'
 import type { Output } from '../api/client'
 import { useAction } from '../api/hooks'
 import { AddBank } from '../components/bank/AddBank'
-import { ReconnectButton } from '../components/bank/ReconnectButton'
+import { ReconnectButton, type ResumedLogin } from '../components/bank/ReconnectButton'
 import { ErrorNote, Loading } from '../components/ui'
 import { Frame } from './Connect'
 import { settingsPath } from './settings/paths'
 
-type PendingLogin = Output<'pending_bank_login'>
+type PendingLogin = Output<'resume_bank_login'>
 
 /** Plaid adds this to the address when a bank sends the owner back. */
 const RETURN_PARAM = 'oauth_state_id'
@@ -60,14 +60,18 @@ export function BankReturn() {
  * nothing was waiting. Undefined while it loads.
  */
 function usePendingLogin(enabled: boolean) {
-  const pending = useAction('pending_bank_login', undefined, { enabled, retry: false })
+  // Asked once: asking again on focus would take over a fresh window opened by Try again.
+  const pending = useAction('resume_bank_login', undefined, {
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  })
   const [session, setSession] = useState<PendingLogin | undefined>(undefined)
   // Set while rendering, once, as React advises for state that follows a value.
   if (session === undefined && pending.isSuccess) setSession(pending.data)
   return { session, error: pending.error }
 }
-
-type Resume = { token: string; receivedRedirectUri: string }
 
 /** Reconnecting a login Leeway has, in Plaid's update mode: no new Plaid connection. */
 function Reconnecting({
@@ -77,7 +81,7 @@ function Reconnecting({
 }: {
   connectionId: string
   bank: string | null
-  resume: Resume
+  resume: ResumedLogin
 }) {
   const [state, setState] = useState<'open' | 'done' | 'stopped'>('open')
   const bank = name ?? 'Your bank'
@@ -111,12 +115,12 @@ function Reconnecting({
 }
 
 /** Linking a new bank, with the same check for a bank already connected as Settings has. */
-function Linking({ resume }: { resume: Resume }) {
+function Linking({ resume }: { resume: ResumedLogin }) {
   const connections = useAction('list_connections')
   const [done, setDone] = useState(false)
   return (
     <Frame>
-      <h1>{done ? 'Your bank is connected' : 'Finishing your bank sign-in'}</h1>
+      <h1>{done ? 'Your bank is connected' : 'Connect your bank'}</h1>
       {done && (
         <p>If you started in the Leeway app, go back to it now. It catches up on its own.</p>
       )}
