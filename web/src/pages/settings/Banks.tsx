@@ -1,6 +1,7 @@
 // Connected banks: status, reconnecting or fixing a login, syncing now, and removing.
 
 import { useState } from 'react'
+import type { Connection } from '../../api/client'
 import { useAction, useActionMutation } from '../../api/hooks'
 import { AddBank } from '../../components/bank/AddBank'
 import {
@@ -10,11 +11,37 @@ import {
   TRIAL_LIMIT_NOTE,
 } from '../../components/bank/linking'
 import { ReconnectButton } from '../../components/bank/ReconnectButton'
+import { shareDetailsText } from '../../widgets/headsUp'
 import { BankKeysMissing, SandboxNote } from '../../components/PlaidHelp'
 import { ErrorNote, Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { timeAgo } from '../../lib/format'
 import { Section } from './Section'
+
+/** A healthy login that has to be reconnected once to share card and loan details. */
+const sharesDetailsOnReconnect = (connection: Connection) =>
+  connection.status === 'active' && connection.liabilities === 'needs_consent'
+
+/**
+ * The one reconnect a login needs. Update mode keeps the same Plaid login, so
+ * none of these uses another of its places.
+ */
+function ReconnectFor({ connection }: { connection: Connection }) {
+  if (needsLogin(connection)) {
+    return <ReconnectButton connectionId={connection.id} label="Fix login" />
+  }
+  if (sharesDetailsOnReconnect(connection)) {
+    // Plaid asks for the added consent in its own short pane; the accounts stay as chosen.
+    return (
+      <ReconnectButton
+        connectionId={connection.id}
+        label="Reconnect"
+        className="btn primary small"
+      />
+    )
+  }
+  return <ReconnectButton connectionId={connection.id} chooseAccounts />
+}
 
 export function BanksSection() {
   const { status } = useApp()
@@ -47,13 +74,14 @@ export function BanksSection() {
             <span className={`small ${c.status === 'active' ? 'good' : 'warn'}`}>
               {connectionHealth(c)}
             </span>
+            {sharesDetailsOnReconnect(c) && (
+              <>
+                <br />
+                <span className="small muted">{shareDetailsText(c)}</span>
+              </>
+            )}
           </span>
-          {/* Update mode keeps the same Plaid login, so this never uses another of its places. */}
-          {needsLogin(c) ? (
-            <ReconnectButton connectionId={c.id} label="Fix login" />
-          ) : (
-            <ReconnectButton connectionId={c.id} chooseAccounts />
-          )}
+          <ReconnectFor connection={c} />
           {removing === c.id ? (
             <>
               <button

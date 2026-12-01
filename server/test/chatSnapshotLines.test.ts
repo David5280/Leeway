@@ -104,12 +104,29 @@ describe('bills, debts and the trend', () => {
     )
   })
 
+  it('counts card payments the banks report, even with no bills tracked', () => {
+    const cards = (statementCents: number | null, overdue = 0) =>
+      checkin({
+        cashFlow: {
+          billsDueCents: 7_500,
+          cardPayments: { count: 2, minimumCents: 7_500, statementCents, overdue },
+        },
+      })
+    expect(billsDueLine(cards(240_000), format)).toBe(
+      'Bills due by payday: $75, $75 of it 2 card minimums from the banks. Paying $2,400 of statement balances by their due dates avoids card interest. No other bills are tracked.',
+    )
+    expect(billsDueLine(cards(null, 1), format)).toBe(
+      'Bills due by payday: $75, $75 of it 2 card minimums from the banks, 1 overdue. No other bills are tracked.',
+    )
+  })
+
   it('gives what is owed and when minimums clear it', () => {
     const debts = {
       owedCents: 185_000,
       minimumsCents: 4_500,
       debtFreeDate: '2033-09-01',
       totalInterestCents: 182_400,
+      interestChargedCents: null,
     }
     expect(debtsLine(checkin({ debts }), format)).toBe(
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums; debt-free around September 2033 paying minimums ($1,824 interest).',
@@ -117,6 +134,10 @@ describe('bills, debts and the trend', () => {
     const never = { ...debts, debtFreeDate: null }
     expect(debtsLine(checkin({ debts: never }), format)).toBe(
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums.',
+    )
+    const charged = { ...never, interestChargedCents: 3_150 }
+    expect(debtsLine(checkin({ debts: charged }), format)).toBe(
+      'Debts: $1,850 owed on cards and loans, $45 a month in minimums, $32 interest on the latest statements.',
     )
     expect(debtsLine(checkin(), format)).toBe('Debts: no card or loan has a balance.')
   })

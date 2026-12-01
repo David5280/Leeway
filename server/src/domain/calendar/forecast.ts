@@ -5,7 +5,9 @@
 
 import type { Db } from '../../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
+import { listAccounts } from '../accounts.js'
 import { dueBefore, listBills } from '../bills.js'
+import { paymentsDue } from '../liabilities/cardDue.js'
 import { paydayFrom, paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { Settings } from '../settings.js'
@@ -176,12 +178,12 @@ async function paydayItems(
 }
 
 /**
- * Bills due in the window. One overdue (its due day passed with no payment
- * found) is shown too, on its due day, so it leads the first week rather
- * than drop out of sight.
+ * Bills due in the window, and card payments. One overdue (its due
+ * day passed with no payment found) is shown too, on its due day, so it
+ * leads the first week rather than drop out of sight.
  */
 async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
-  return (await listBills(db, today)).flatMap((bill) =>
+  const bills = (await listBills(db, today)).flatMap((bill): ForecastItem[] =>
     dueBefore(bill, addDays(to, 1))
       .filter((date) => date >= today || bill.status === 'overdue')
       .map((date) => ({
@@ -190,9 +192,26 @@ async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastI
         billId: bill.id,
         name: bill.name,
         amountCents: bill.amountCents,
-        ...(date < today && { overdue: true }),
+        ...(date < today && { overdue: true as const }),
       })),
   )
+  return [...bills, ...(await paymentItems(db, today, to))]
+}
+
+/** Card payments due in the window, at what is still owed toward the minimum. */
+async function paymentItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
+  const payments = await paymentsDue(db, await listAccounts(db, false), today)
+  return payments
+    .filter((payment) => payment.dueDate <= to)
+    .map((payment) => ({
+      type: 'bill' as const,
+      date: payment.dueDate,
+      billId: null,
+      accountId: payment.accountId,
+      name: `${payment.name} payment`,
+      amountCents: payment.minimumCents,
+      ...(payment.overdue && { overdue: true as const }),
+    }))
 }
 
 /**

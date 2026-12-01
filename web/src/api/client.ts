@@ -20,6 +20,8 @@ export type Account = Output<'list_accounts'>[number]
 export type Connection = Output<'list_connections'>[number]
 export type SpendingPace = Output<'get_spending_pace'>
 export type Bill = Output<'list_bills'>['bills'][number]
+/** A card's or loan's payment still owed, from its bank. */
+export type CardPayment = Output<'list_bills'>['cardPayments'][number]
 export type RecurringSeries = Output<'find_recurring'>[number]
 export type Goal = Output<'list_goals'>[number]
 export type DebtPlans = Output<'plan_debt_payoff'>

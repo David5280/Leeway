@@ -6,6 +6,12 @@ import { AppError, notFound } from '../errors.js'
 import { distinctAccountNames } from './accountName.js'
 import { isCounted, isShared } from './accountSharing.js'
 import { recategorize } from './categorize.js'
+import {
+  BANK_DETAILS_COLUMN,
+  toBankDetails,
+  type BankDetails,
+  type StoredBankDetails,
+} from './liabilities/details.js'
 import { untieStaleLoans } from './loanLinks.js'
 import { possibleReturns } from './unshared.js'
 import {
@@ -65,10 +71,22 @@ export interface Account {
    * here twice (see possibleReturns). Null otherwise.
    */
   mayBeBackAs: string | null
-  /** Yearly interest rate for a card or loan, such as 24.99. Banks rarely send it. */
+  /**
+   * Yearly interest rate for a card or loan, such as 24.99: the owner's own,
+   * or else the bank's (aprFromBank).
+   */
   aprPercent: number | null
-  /** The required monthly payment for a card or loan. */
+  /** True when aprPercent is the bank's, because the owner set none. */
+  aprFromBank: boolean
+  /**
+   * The required monthly payment for a card or loan: the owner's own, or else
+   * the minimum on the bank's latest statement (minimumFromBank).
+   */
   minimumPaymentCents: number | null
+  /** True when minimumPaymentCents is the bank's, because the owner set none. */
+  minimumFromBank: boolean
+  /** What the bank says about a card or loan beyond its balance; null when it says nothing. */
+  bankDetails: BankDetails | null
   /**
    * The owner's own low-balance warning: warn below this. Null follows the
    * default (see accountAlerts.ts) and 0 turns the warning off.
@@ -87,12 +105,23 @@ const SELECT = `
     a.credit_limit_cents AS "creditLimitCents", a.currency, a.hidden,
     a.connection_id IS NULL AS manual, a.balance_updated_at AS "balanceUpdatedAt",
     a.unshared_at AS "unsharedAt",
-    a.apr_bps / 100.0 AS "aprPercent", a.minimum_payment_cents AS "minimumPaymentCents",
+    coalesce(a.apr_bps, l.apr_bps) / 100.0 AS "aprPercent",
+    -- Both flags are false, never null, for an account the bank says nothing more about.
+    a.apr_bps IS NULL AND l.apr_bps IS NOT NULL AS "aprFromBank",
+    -- A statement with nothing due says nothing about the usual payment.
+    coalesce(a.minimum_payment_cents, nullif(l.minimum_payment_cents, 0)) AS "minimumPaymentCents",
+    a.minimum_payment_cents IS NULL AND coalesce(l.minimum_payment_cents, 0) > 0
+      AS "minimumFromBank",
+    ${BANK_DETAILS_COLUMN} AS "bankDetails",
     a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt"
-  FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id`
+  FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id
+    LEFT JOIN account_liabilities l ON l.account_id = a.id`
 
 /** An account as stored, before its name, kind and possible return are worked out. */
-type AccountRow = Omit<Account, 'name' | 'kind' | 'mayBeBackAs'> & { createdAt: Date }
+type AccountRow = Omit<Account, 'name' | 'kind' | 'mayBeBackAs' | 'bankDetails'> & {
+  createdAt: Date
+  bankDetails: StoredBankDetails | null
+}
 
 /**
  * Every account, hidden ones too, named side by side so no two share a name
@@ -104,10 +133,11 @@ async function namedAccounts(db: Db): Promise<Account[]> {
   const { rows } = await db.query<AccountRow>(`${SELECT} ORDER BY a.created_at, a.id`)
   const names = distinctAccountNames(rows)
   const returns = possibleReturns(rows)
-  return rows.map(({ createdAt: _created, ...row }) => {
+  return rows.map(({ createdAt: _created, bankDetails, ...row }) => {
     const backId = returns.get(row.id)
     return {
       ...row,
+      bankDetails: toBankDetails(bankDetails),
       name: names.get(row.id)!,
       kind: kindOf(row),
       mayBeBackAs: backId === undefined ? null : names.get(backId)!,

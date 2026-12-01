@@ -17,7 +17,12 @@ import { nextTwoWeeks } from './NextTwoWeeks'
 afterEach(() => vi.unstubAllGlobals())
 
 const quietBills = {
-  list_bills: () => ({ bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+  list_bills: () => ({
+    bills: [],
+    monthlyCents: 0,
+    subscriptionsMonthlyCents: 0,
+    cardPayments: [],
+  }),
   list_categories: () => [],
   find_recurring: () => [],
 }

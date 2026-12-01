@@ -13,8 +13,12 @@ export type ForecastItem =
       type: 'bill'
       /** The day it is due; before today when it is overdue. */
       date: IsoDate
-      billId: string
+      /** The bill, or null for a card's or loan's payment (accountId). */
+      billId: string | null
+      /** The card a payment is for; absent for a bill. */
+      accountId?: string
       name: string
+      /** For a card: what is still owed toward its minimum. */
       amountCents: number
       /** Its due day passed with no payment found. */
       overdue?: true

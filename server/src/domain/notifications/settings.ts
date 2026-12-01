@@ -9,6 +9,7 @@ import type { Db } from '../../db/pool.js'
 export const NOTIFICATION_KINDS = [
   'overdrawn',
   'over_limit',
+  'payment_overdue',
   'overdraft_fee',
   'low_balance',
   'over_budget',
@@ -31,6 +32,7 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 export const STATE_KINDS: readonly NotificationKind[] = [
   'overdrawn',
   'over_limit',
+  'payment_overdue',
   'low_balance',
   'over_budget',
   'bill_due',

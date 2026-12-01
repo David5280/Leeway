@@ -15,6 +15,7 @@ import { debtPlans } from './debts.js'
 import { fundSaved } from './emergencyPlan.js'
 import { essentialsOf } from './goalFunds.js'
 import { goalReading } from './goalProgress.js'
+import { paymentsTotal, statementInterest } from './liabilities/cardDue.js'
 import { listGoals } from './goals.js'
 import { listLeaks } from './leaks/leakSource.js'
 import { readPaystubPayroll } from './paystubs/applied.js'
@@ -122,6 +123,8 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       paydaySource: cashFlow.paydaySource,
       paydayEstimate: cashFlow.paydayEstimate,
       billsDueCents: cashFlow.billsDueCents,
+      /** The card payments within billsDueCents, from their banks. */
+      cardPayments: paymentsTotal(cashFlow.billsDue),
       overdraftCents: cashFlow.overdraftCents,
       safeCents: cashFlow.safeCents,
       shortfallCents: cashFlow.shortfallCents,
@@ -162,6 +165,8 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
             minimumsCents: plans.minimumsCents,
             debtFreeDate: plans.avalanche.debtFreeDate,
             totalInterestCents: plans.avalanche.totalInterestCents,
+            /** Interest the banks charged on the latest statements; null when none says. */
+            interestChargedCents: statementInterest(accounts),
           },
     netWorth: {
       netWorthCents: worth.netWorthCents,

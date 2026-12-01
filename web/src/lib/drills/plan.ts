@@ -3,6 +3,7 @@
 // DrillDown for DrillSheet.
 
 import type { CashFlow, NetWorth, Output } from '../../api/client'
+import { dueKey, duePath } from '../billsDue'
 import { shortTone } from '../cashPath'
 import type { DrillDown } from '../drill'
 import { startReference, worthChange } from '../worth'
@@ -75,11 +76,12 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
         ? {
             title: 'Bills due before payday',
             rows: flow.billsDue.map((bill) => ({
-              key: `${bill.billId}-${bill.dueDate}`,
+              key: dueKey(bill),
               label: bill.name,
               detail: bill.overdue ? 'No payment found yet' : `Due ${date(bill.dueDate)}`,
               value: { cents: bill.amountCents },
-              to: paths.bills(),
+              // A card's payment opens the card; a bill, the bills list.
+              to: bill.accountId ? duePath(bill) : paths.bills(),
             })),
           }
         : undefined,

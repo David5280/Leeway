@@ -191,6 +191,7 @@ function serve() {
       }),
     list_bills: () => ({
       bills: [bill({ name: 'Rent', amountCents: 180000, anchorDate: '2026-12-01' })],
+      cardPayments: [],
     }),
     list_goals: () => [
       goal({ name: 'Emergency fund', targetCents: 600000, accountId: savings!.id }),

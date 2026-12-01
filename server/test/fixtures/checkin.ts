@@ -36,6 +36,7 @@ export function checkin(
       paydaySource: 'period_end',
       paydayEstimate: false,
       billsDueCents: 0,
+      cardPayments: { count: 0, minimumCents: 0, statementCents: null, overdue: 0 },
       overdraftCents: 0,
       safeCents: 0,
       shortfallCents: 0,

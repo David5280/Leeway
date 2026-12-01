@@ -29,6 +29,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     lastError: null,
     accountCount: 2,
     unsharedCount: 0,
+    liabilities: null,
     ...fields,
   }
 }

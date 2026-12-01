@@ -9,6 +9,8 @@ import {
   listBills,
   updateBill,
 } from '../domain/bills.js'
+import { listAccounts } from '../domain/accounts.js'
+import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
 import { trackRecurring } from '../domain/trackRecurring.js'
 import { defineAction } from './action.js'
@@ -20,18 +22,21 @@ const BILLS_EXPLAINED =
 export const listBillsAction = defineAction({
   name: 'list_bills',
   title: 'List bills',
-  description: `Bills and subscriptions, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. ${BILLS_EXPLAINED}`,
+  description: `Bills and subscriptions, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. cardPayments lists what each credit card still owes toward its next payment, from its bank: minimumCents still owed toward the minimum, statementCents still owed toward the statement balance (paying it by dueDate leaves a card no interest), and overdue. Safe to spend counts those due by payday as bills. ${BILLS_EXPLAINED}`,
   input: z.object({}),
   scope: 'read',
   surface: 'all',
   run: async (ctx) => {
-    const bills = await listBills(ctx.db, await today(ctx))
+    const day = await today(ctx)
+    const bills = await listBills(ctx.db, day)
+    const cardPayments = await paymentsDue(ctx.db, await listAccounts(ctx.db, false), day)
     const monthly = (kind?: 'bill' | 'subscription') =>
       bills.filter((b) => !kind || b.kind === kind).reduce((sum, b) => sum + b.monthlyCents, 0)
     return {
       bills,
       monthlyCents: monthly(),
       subscriptionsMonthlyCents: monthly('subscription'),
+      cardPayments,
     }
   },
 })

@@ -53,6 +53,51 @@ export interface LinkedItem {
   institutionName: string | null
 }
 
+/** One of a card's interest rates, as the bank lists it. */
+export interface BankApr {
+  type: 'purchase' | 'cash' | 'balance_transfer' | 'special'
+  /** In basis points: 2499 is 24.99%. */
+  aprBps: number
+  /** The part of the balance charged at this rate, when the bank says. */
+  balanceCents: number | null
+  /** Interest this rate added on the latest statement, when the bank says. */
+  interestCents: number | null
+}
+
+/**
+ * What the bank says about a card or loan beyond its balance. Any field the
+ * bank leaves out is null: not every lender sends every one.
+ */
+export interface BankLiability {
+  providerAccountId: string
+  kind: 'credit' | 'student' | 'mortgage'
+  nextPaymentDueDate: IsoDate | null
+  /** The minimum on the latest statement; for a mortgage, its monthly payment. */
+  minimumPaymentCents: number | null
+  lastStatementBalanceCents: number | null
+  lastStatementDate: IsoDate | null
+  lastPaymentCents: number | null
+  lastPaymentDate: IsoDate | null
+  isOverdue: boolean | null
+  /** A card's purchase APR, or a loan's interest rate, in basis points. */
+  aprBps: number | null
+  /** Every APR a card lists; empty for a loan. */
+  aprs: BankApr[]
+  payoffDate: IsoDate | null
+  /** What a mortgage is behind by. */
+  pastDueCents: number | null
+}
+
+/**
+ * The bank's answer when asked about a login's cards and loans: their
+ * details; none to describe (no card or loan, or a bank that does not say);
+ * or the owner has to reconnect to share them.
+ */
+export type LiabilitiesResult =
+  | { status: 'shared'; liabilities: BankLiability[] }
+  | { status: 'none' }
+  | { status: 'needs_consent' }
+
 /** How to open the bank's login window. */
 export interface LinkTokenOptions {
   /** Opens the window for this existing login (repairing it) instead of for a new bank. */
@@ -76,6 +121,8 @@ export interface BankProvider {
   getAccounts(accessToken: string): Promise<BankAccount[]>
   /** One page of changes since `cursor` (null = from the beginning). */
   syncTransactions(accessToken: string, cursor: string | null): Promise<SyncPage>
+  /** Due dates, minimums, statements and rates for the login's cards and loans. */
+  getLiabilities(accessToken: string): Promise<LiabilitiesResult>
   removeItem(accessToken: string): Promise<void>
   /** Verifies and reads a webhook. Throws if the signature does not check out. */
   parseWebhook(
@@ -84,11 +131,15 @@ export interface BankProvider {
   ): Promise<BankWebhook>
 }
 
-/** A failure from the bank. `needsReauth` means the person must log in to the bank again. */
+/**
+ * A failure from the bank. `needsReauth` means the person must log in to the
+ * bank again; `code` is the bank's own name for the failure, when it gave one.
+ */
 export class BankError extends Error {
   constructor(
     message: string,
     readonly needsReauth = false,
+    readonly code: string | null = null,
   ) {
     super(message)
   }

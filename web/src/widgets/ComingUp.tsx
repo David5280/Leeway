@@ -14,6 +14,7 @@ import { Money } from '../components/design/Money'
 import { SectionHead } from '../components/design/SectionHead'
 import { LoadingOrError } from '../components/ui'
 import { useApp } from '../lib/app'
+import { dueKey } from '../lib/billsDue'
 import { dayLabel, shortDate } from '../lib/format'
 import { paths } from '../routes'
 
@@ -49,7 +50,7 @@ export function ComingUpWidget() {
     <Card to={paths.bills()} label={NAME} className="stack-sm">
       <SectionHead icon="receipt" title={NAME} />
       {bills.map((bill) => (
-        <BillLine key={`${bill.billId}-${bill.dueDate}`} bill={bill} />
+        <BillLine key={dueKey(bill)} bill={bill} />
       ))}
       <span className="small muted">
         {more > 0 ? `${more} more by payday, ${payday}` : `Payday ${payday}`}

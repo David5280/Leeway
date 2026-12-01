@@ -11,7 +11,7 @@ import { worthPoint } from '../../test/worth'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const emptyBills = { bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }
+const emptyBills = { bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0, cardPayments: [] }
 
 /** Everything the bills section needs, so other parts can be looked at on the default section. */
 const quietBills = {
@@ -311,6 +311,31 @@ describe('Debts', () => {
     )
   })
 
+  it("shows a bank's rate and minimum as placeholders, and saves only what the owner typed", async () => {
+    const fromBank = { ...rewards, aprFromBank: true, minimumFromBank: true }
+    const server = serve([fromBank, loan])
+    renderPlanning('/wealth/debts')
+    const user = userEvent.setup()
+    const terms = within(await screen.findByRole('form', { name: 'Rewards card terms' }))
+    const rate = terms.getByRole('textbox', { name: 'Rewards card interest rate' })
+    const payment = terms.getByRole('textbox', { name: 'Rewards card monthly payment' })
+    expect(rate).toHaveValue('')
+    expect(rate).toHaveAttribute('placeholder', '24.99')
+    expect(payment).toHaveValue('')
+    expect(payment).toHaveAttribute('placeholder', '60')
+    expect(screen.getByRole('form', { name: 'Rewards card terms' })).toHaveTextContent(
+      "blank fields use your bank's figures",
+    )
+    await user.type(payment, '100')
+    await user.click(terms.getByRole('button', { name: 'Save' }))
+    // The bank's rate is left to the bank, so its next change still counts.
+    await waitFor(() =>
+      expect(server.actions('update_account')).toEqual([
+        { id: rewards.id, minimumPaymentCents: 10_000 },
+      ]),
+    )
+  })
+
   it('saves a rate typed with a comma decimal as that rate, never as more digits', async () => {
     const server = serve([rewards, loan])
     renderPlanning('/wealth/debts')
@@ -319,9 +344,7 @@ describe('Debts', () => {
     await user.type(terms.getByRole('textbox', { name: 'Personal loan interest rate' }), '9,9')
     await user.click(terms.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(server.actions('update_account')).toEqual([
-        { id: loan.id, aprPercent: 9.9, minimumPaymentCents: null },
-      ]),
+      expect(server.actions('update_account')).toEqual([{ id: loan.id, aprPercent: 9.9 }]),
     )
   })
 

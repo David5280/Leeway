@@ -30,7 +30,12 @@ const rewardsDebt = {
 
 function serve() {
   return planServer({
-    list_bills: () => ({ bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+    list_bills: () => ({
+      bills: [],
+      monthlyCents: 0,
+      subscriptionsMonthlyCents: 0,
+      cardPayments: [],
+    }),
     list_categories: () => [],
     find_recurring: () => [],
     list_accounts: () => [rewards],
@@ -87,7 +92,7 @@ describe("a debt's monthly payment", () => {
     await user.click(save)
     await waitFor(() =>
       expect(server.actions('update_account')).toEqual([
-        { id: rewards.id, aprPercent: 24.99, minimumPaymentCents: 6500 },
+        { id: rewards.id, minimumPaymentCents: 6500 },
       ]),
     )
 
@@ -97,7 +102,6 @@ describe("a debt's monthly payment", () => {
     await waitFor(() =>
       expect(server.actions('update_account').at(-1)).toEqual({
         id: rewards.id,
-        aprPercent: 24.99,
         minimumPaymentCents: null,
       }),
     )

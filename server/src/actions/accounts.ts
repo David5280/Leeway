@@ -76,6 +76,7 @@ const LIST_ALERTS_PARTS = [
   'What is going wrong with accounts right now, most serious first.',
   'A checking or savings account overdrawn is kind "overdrawn", severity "urgent".',
   'A credit card over its limit is "over_limit", urgent.',
+  'A card or loan its bank says is behind on payments is "payment_overdue", urgent, with the minimum due (or what a mortgage is behind by) and the due date.',
   `Overdraft or insufficient funds fees charged in the last ${FEE_DAYS} days are "overdraft_fee", warning, with the count and latest date.`,
   'Money available below the account\'s low-balance warning is "low_balance", warning.',
   `A bill whose latest charge was at least ${BILL_CHANGE_THRESHOLD.share * 100}% and ${BILL_CHANGE_THRESHOLD.cents} cents off its usual amount is "bill_change", warning when higher and info when lower, with the bill's id, name and usual amount and the charge's date.`,

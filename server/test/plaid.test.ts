@@ -241,6 +241,40 @@ describe('Plaid provider', () => {
       expect(calls[0]!.body).not.toHaveProperty('webhook')
     })
 
+    it("asks to share cards' details, and links without them where Plaid has not enabled them", async () => {
+      const bodies: Record<string, unknown>[] = []
+      // The first token is refused as Liabilities is not enabled; the second is not.
+      const fetchImpl = (async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>
+        bodies.push(body)
+        if (bodies.length === 1) {
+          const refusal = { error_code: 'INVALID_PRODUCT', error_message: 'not enabled' }
+          return new Response(JSON.stringify(refusal), { status: 400 })
+        }
+        return new Response(JSON.stringify({ link_token: 'lt-1' }))
+      }) as typeof fetch
+      const plaid = new PlaidProvider(config, fetchImpl)
+      expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
+      expect(bodies[0]).toMatchObject({ additional_consented_products: ['liabilities'] })
+      expect(bodies[1]).not.toHaveProperty('additional_consented_products')
+    })
+
+    it("reads cards' details, or says why it can't", async () => {
+      const answer = (status: number, body: unknown) =>
+        new PlaidProvider(
+          config,
+          fakeFetch({ '/liabilities/get': { status, body } }).fetchImpl,
+        ).getLiabilities('access-1')
+      const refused = (code: string) => answer(400, { error_code: code, error_message: code })
+      expect(await answer(200, { liabilities: { credit: [] } })).toEqual({
+        status: 'shared',
+        liabilities: [],
+      })
+      expect(await refused('ADDITIONAL_CONSENT_REQUIRED')).toEqual({ status: 'needs_consent' })
+      expect(await refused('INVALID_PRODUCT')).toEqual({ status: 'none' })
+      await expect(refused('ITEM_LOGIN_REQUIRED')).rejects.toMatchObject({ needsReauth: true })
+    })
+
     describe('reconnecting an existing login', () => {
       const tokenCalls = (countryCodes: string[]) => {
         const { calls, fetchImpl } = fakeFetch({

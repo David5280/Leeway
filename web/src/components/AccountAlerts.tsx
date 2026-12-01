@@ -20,6 +20,7 @@ import { paths } from '../routes'
 export const ALERT_LABELS: Record<AccountAlert['kind'], string> = {
   overdrawn: 'Overdrawn',
   over_limit: 'Over limit',
+  payment_overdue: 'Overdue',
   overdraft_fee: 'Fee',
   low_balance: 'Low',
   bill_change: 'Bill',
