@@ -10,7 +10,13 @@ import { UnsharedAccount } from '../../components/bank/UnsharedAccount'
 import { ErrorNote, Icon, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import type { AmountRules } from '../../lib/amountNote'
-import { ACCOUNT_TYPES, accountDetailPath, isOwed, isShared } from '../../lib/accounts'
+import {
+  ACCOUNT_TYPES,
+  accountDetail,
+  accountDetailPath,
+  isOwed,
+  isShared,
+} from '../../lib/accounts'
 import { useApp } from '../../lib/app'
 import { parseMoney } from '../../lib/format'
 import { LowBalanceField } from './LowBalance'
@@ -99,11 +105,7 @@ function AccountRow({ account }: { account: Account }) {
             )
           }}
         />
-        <span className="small muted">
-          {account.manual
-            ? 'Added by hand'
-            : `${account.institutionName ?? 'Bank'}${account.mask ? ` ending ${account.mask}` : ''}`}
-        </span>
+        <span className="small muted">{accountDetail(account) || 'Bank'}</span>
       </span>
       {account.type === 'depository' && <LowBalanceField account={account} />}
       <Link

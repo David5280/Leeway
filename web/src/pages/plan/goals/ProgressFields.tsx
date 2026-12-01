@@ -4,6 +4,7 @@
 import type { Account } from '../../../api/client'
 import { Setting } from '../../../components/ui'
 import { AmountNote, type AmountField } from '../../../components/AmountNote'
+import { nameWithLastFour } from '../../../lib/accounts'
 
 /** The progress choice for a count kept by hand. */
 export const BY_HAND = ''
@@ -40,7 +41,7 @@ export function ProgressFields({
           <option value={BY_HAND}>Count it myself</option>
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              Follow {account.name}
+              Follow {nameWithLastFour(account)}
             </option>
           ))}
         </select>

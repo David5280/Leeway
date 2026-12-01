@@ -5,6 +5,7 @@ import {
   activePick,
   isOwed,
   nameUnderBank,
+  nameWithLastFour,
   overdrawn,
 } from './accounts'
 
@@ -20,18 +21,28 @@ describe('isOwed', () => {
 describe('accountDetail', () => {
   it('names the bank and the last four digits', () => {
     expect(accountDetail({ institutionName: 'Chase', mask: '0388', manual: false })).toBe(
-      'Chase ··0388',
+      'Chase ••0388',
     )
   })
 
   it('makes do with whichever of the two the bank sent', () => {
-    expect(accountDetail({ institutionName: null, mask: '0388', manual: false })).toBe('··0388')
+    expect(accountDetail({ institutionName: null, mask: '0388', manual: false })).toBe('••0388')
     expect(accountDetail({ institutionName: 'Chase', mask: null, manual: false })).toBe('Chase')
     expect(accountDetail({ institutionName: null, mask: null, manual: false })).toBe('')
   })
 
   it('says an account was added by hand', () => {
     expect(accountDetail({ institutionName: null, mask: null, manual: true })).toBe('Added by hand')
+  })
+})
+
+describe('nameWithLastFour', () => {
+  it('follows the name with the last four digits, so two of one name tell apart', () => {
+    expect(nameWithLastFour({ name: 'Total Checking', mask: '4821' })).toBe('Total Checking ••4821')
+  })
+
+  it('is just the name when the bank sent no digits', () => {
+    expect(nameWithLastFour({ name: 'Cash', mask: null })).toBe('Cash')
   })
 })
 

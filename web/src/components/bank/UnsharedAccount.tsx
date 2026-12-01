@@ -9,7 +9,7 @@ import { useState } from 'react'
 import type { Account } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
 import { useApp } from '../../lib/app'
-import { isOwed, unsharedLabel } from '../../lib/accounts'
+import { isOwed, lastFour, unsharedLabel } from '../../lib/accounts'
 import { calendarDate } from '../../lib/format'
 import { Money } from '../design/Money'
 import { ErrorNote } from '../ui'
@@ -25,7 +25,7 @@ export function UnsharedAccount({ account }: { account: Account }) {
     <div className="list-row wrap" role="group" aria-label={account.name}>
       <span className="grow bank-name">
         <strong>{account.name}</strong>
-        {account.mask && <span className="num muted"> ··{account.mask}</span>}
+        {account.mask && <span className="num muted"> {lastFour(account)}</span>}
         <br />
         <span className="small warn">{unsharedLabel(account)}</span>
         <br />

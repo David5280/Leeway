@@ -57,7 +57,7 @@ describe('Accounts', () => {
     const server = serve()
     renderSignedIn(<AccountSection />)
     const section = screen.getByRole('region', { name: 'Accounts' })
-    expect(await within(section).findByText('First Bank ending 1234')).toBeInTheDocument()
+    expect(await within(section).findByText('First Bank ••1234')).toBeInTheDocument()
     expect(within(section).getByText('Bank')).toBeInTheDocument()
     expect(within(section).getByText('Added by hand')).toBeInTheDocument()
     expect(within(section).getByText('$1,234.56')).toBeInTheDocument()

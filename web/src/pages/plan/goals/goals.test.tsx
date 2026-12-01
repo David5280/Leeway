@@ -134,10 +134,10 @@ describe('Goals', () => {
       within(progress)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Count it myself', 'Follow High yield savings'])
+    ).toEqual(['Count it myself', 'Follow High yield savings ••1234'])
     await user.type(form.getByLabelText('Name'), 'House')
     await user.type(form.getByRole('textbox', { name: 'Target amount' }), '40000')
-    await user.selectOptions(progress, 'Follow High yield savings')
+    await user.selectOptions(progress, 'Follow High yield savings ••1234')
     // Nothing to count by hand once it follows an account.
     expect(form.queryByRole('textbox', { name: 'Saved so far' })).not.toBeInTheDocument()
     await user.click(form.getByRole('button', { name: 'Add goal' }))
