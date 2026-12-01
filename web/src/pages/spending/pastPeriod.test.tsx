@@ -4,6 +4,7 @@
 // change, add or suggest budgets, and says it is measured against today's.
 
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category } from '../../test/fake'
 import { groceries, renderSpending, serveSpending } from '../../test/spending'
@@ -51,7 +52,8 @@ describe('a past period on Spending', () => {
     const list = within(screen.getByRole('region', { name: 'Spending categories' }))
     expect(list.getByText("Measured against today's budgets")).toBeInTheDocument()
     expect(within(list.getByRole('group', { name: 'Groceries' })).getByText('$600')).toBeVisible()
-    expect(within(list.getByRole('group', { name: 'Coffee' })).getByText('no budget')).toBeVisible()
+    await userEvent.click(list.getByRole('button', { name: 'Show 1 more with nothing spent' }))
+    expect(list.getByRole('group', { name: 'Coffee' })).toHaveTextContent(/^Coffee\$0 spent$/)
     // A category opened from here stays on this period.
     expect(list.getByRole('link', { name: 'Groceries' })).toHaveAttribute(
       'href',
@@ -77,6 +79,7 @@ describe('the current period on Spending', () => {
     serve()
     renderSpending()
     const lead = within(await screen.findByRole('region', { name: 'Spent this month' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show 1 more with nothing spent' }))
     expect(editControls().every((control) => control !== null)).toBe(true)
     expect(screen.getByText('Tap an amount to change it')).toBeInTheDocument()
     const sum = within(lead.getByRole('group', { name: 'How your budgets add up' }))

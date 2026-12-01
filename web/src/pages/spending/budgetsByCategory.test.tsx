@@ -29,6 +29,10 @@ describe('budgets by category', () => {
     serveSpending([{ ...groceries, ...food }, mine, alcohol])
     renderSpending()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
+    // Alcohol has nothing spent, so it waits behind its card's Show.
+    await userEvent.click(
+      within(spending).getByRole('button', { name: 'Show 1 more with nothing spent' }),
+    )
     const order = within(spending)
       .getAllByText(/^(Food and drink|Other|Groceries|Alcohol|Bourbon club)$/)
       .map((element) => element.textContent)
@@ -41,15 +45,20 @@ describe('budgets by category', () => {
     serveSpending([coffee, groceries])
     renderSpending()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
+    await userEvent.click(
+      within(spending).getByRole('button', { name: 'Show 1 more with nothing spent' }),
+    )
     const links = within(spending).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       `/spending/${groceries.id}`,
       `/spending/${coffee.id}`,
     ])
-    expect(within(spending).getByText('Tracking only')).toBeInTheDocument()
-    expect(within(spending).getByRole('group', { name: 'Coffee' })).toHaveTextContent(
-      'No budget yet',
-    )
+    expect(within(spending).getByRole('region', { name: 'Budgeted' })).toBeInTheDocument()
+    expect(within(spending).getByRole('region', { name: 'Tracking only' })).toBeInTheDocument()
+    // A category only tracked is one short line, with no note repeating that it has no budget.
+    const coffeeRow = within(spending).getByRole('group', { name: 'Coffee' })
+    expect(coffeeRow).toHaveTextContent('$0 spent · Set budget')
+    expect(coffeeRow).not.toHaveTextContent('No budget yet')
   })
 
   it('hides the tracking only heading when every category has a budget', async () => {
@@ -57,6 +66,49 @@ describe('budgets by category', () => {
     renderSpending()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     expect(within(spending).queryByText('Tracking only')).not.toBeInTheDocument()
+  })
+
+  it('gives each group a card with what it spent, the quiet categories behind Show', async () => {
+    const food = { group: 'Food and drink' }
+    const snacks = category('Snacks', food)
+    const alcohol = category('Alcohol', food)
+    const list = [{ ...groceries, ...food }, snacks, alcohol]
+    fakeServer({
+      get_budget: () =>
+        budgetFor(list, [
+          { categoryId: groceries.id, amountCents: 12000 },
+          { categoryId: snacks.id, amountCents: 1500 },
+        ]),
+      list_categories: () => list,
+    })
+    renderSpending()
+    const card = within(await screen.findByRole('region', { name: 'Food and drink' }))
+    expect(card.getByRole('heading', { name: 'Food and drink' })).toBeInTheDocument()
+    expect(card.getByText('$135')).toBeInTheDocument()
+    // Snacks has no budget but spent something, so it shows on one short line.
+    expect(card.getByRole('group', { name: 'Snacks' })).toHaveTextContent('$15 spent · Set budget')
+    expect(card.queryByRole('group', { name: 'Alcohol' })).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    const show = card.getByRole('button', { name: 'Show 1 more with nothing spent' })
+    expect(show).toHaveAttribute('aria-expanded', 'false')
+    await user.click(show)
+    expect(card.getByRole('group', { name: 'Alcohol' })).toHaveTextContent('$0 spent')
+    await user.click(card.getByRole('button', { name: 'Show fewer' }))
+    expect(card.queryByRole('group', { name: 'Alcohol' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a group named Other apart from the ungrouped categories', async () => {
+    const other = category('Odds and ends', { group: 'Other', budgetCents: 2000 })
+    const loose = category('Loose change', { budgetCents: 1000 })
+    serveSpending([other, loose])
+    renderSpending()
+    const spending = await screen.findByRole('region', { name: 'Spending categories' })
+    const cards = within(spending).getAllByRole('region', { name: 'Other' })
+    expect(cards.map((card) => within(card).getAllByRole('link')[0]!.textContent)).toEqual([
+      'Odds and ends',
+      'Loose change',
+    ])
   })
 
   it('lists income as money in and transfers as not counted, each linking to its page', async () => {
