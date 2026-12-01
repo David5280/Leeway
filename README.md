@@ -234,28 +234,28 @@ The server reads environment variables (`.env` with Docker or from source,
 is chosen in the app under **Settings**. `.env.example` lists every variable
 with a note.
 
-| Variable                | Needed   | What it does                                                           |
-| ----------------------- | -------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`          | Yes      | Postgres connection string. Docker Compose sets it for you.            |
-| `ENCRYPTION_KEY`        | Yes      | 64 hex characters that encrypt bank access tokens.                     |
-| `SETUP_CODE`            | No       | Your own code for creating the account, instead of the logged one.     |
-| `PUBLIC_URL`            | No       | Your Leeway address, for bank webhooks, assistants and the email.      |
-| `TRUST_PROXY`           | No       | Proxies in front of Leeway (see [Security](#security)); usually empty. |
-| `PLAID_CLIENT_ID`       | For sync | From the Plaid dashboard.                                              |
-| `PLAID_SECRET`          | For sync | From the Plaid dashboard.                                              |
-| `PLAID_ENV`             | No       | `sandbox` (test banks, the default) or `production`.                   |
-| `PLAID_COUNTRY_CODES`   | No       | Countries to offer banks from, like `US,CA`. Default `US`.             |
-| `PLAID_REDIRECT_URI`    | No       | Needed by some banks that sign in through their own site.              |
-| `SYNC_INTERVAL_MINUTES` | No       | How often to sync banks, default 360. `0` turns it off.                |
-| `ANTHROPIC_API_KEY`     | No       | Turns on Ask Leeway, the summary by Claude and paystub reading.        |
-| `SUMMARY_MODEL`         | No       | Fixes the summary's Claude model, instead of choosing it in Settings.  |
-| `PAYSTUB_MODEL`         | No       | Fixes the paystub reader's model, instead of choosing it in Settings.  |
-| `CHAT_MODEL`            | No       | Fixes Ask Leeway's model, instead of choosing it in Settings.          |
-| `RESEND_API_KEY`        | No       | Lets Leeway send the weekly email.                                     |
-| `MAIL_FROM`             | No       | The weekly email's sender, like `Leeway <leeway@example.com>`.         |
-| `DATABASE_SSL`          | No       | `true` or `false`. By default, TLS for any database not on this host.  |
-| `PORT`                  | No       | The port Leeway listens on, default 3000.                              |
-| `HOST`                  | No       | The address Leeway listens on, default `0.0.0.0`.                      |
+| Variable                | Needed   | What it does                                                                                                                                                                                   |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Yes      | Postgres connection string. Docker Compose sets it for you.                                                                                                                                    |
+| `ENCRYPTION_KEY`        | Yes      | 64 hex characters that encrypt bank access tokens.                                                                                                                                             |
+| `SETUP_CODE`            | No       | Your own code for creating the account, instead of the logged one.                                                                                                                             |
+| `PUBLIC_URL`            | No       | Your Leeway address, for bank webhooks, assistants and the email.                                                                                                                              |
+| `TRUST_PROXY`           | No       | Proxies in front of Leeway (see [Security](#security)); usually empty.                                                                                                                         |
+| `PLAID_CLIENT_ID`       | For sync | From the Plaid dashboard.                                                                                                                                                                      |
+| `PLAID_SECRET`          | For sync | From the Plaid dashboard.                                                                                                                                                                      |
+| `PLAID_ENV`             | No       | `sandbox` (test banks, the default) or `production`.                                                                                                                                           |
+| `PLAID_COUNTRY_CODES`   | No       | Countries to offer banks from, like `US,CA`. Default `US`.                                                                                                                                     |
+| `PLAID_REDIRECT_URI`    | No       | Where banks that sign in on their own site, like Chase, send you back. Defaults to your public address plus `/plaid/return`; add that address to Allowed redirect URIs in the Plaid dashboard. |
+| `SYNC_INTERVAL_MINUTES` | No       | How often to sync banks, default 360. `0` turns it off.                                                                                                                                        |
+| `ANTHROPIC_API_KEY`     | No       | Turns on Ask Leeway, the summary by Claude and paystub reading.                                                                                                                                |
+| `SUMMARY_MODEL`         | No       | Fixes the summary's Claude model, instead of choosing it in Settings.                                                                                                                          |
+| `PAYSTUB_MODEL`         | No       | Fixes the paystub reader's model, instead of choosing it in Settings.                                                                                                                          |
+| `CHAT_MODEL`            | No       | Fixes Ask Leeway's model, instead of choosing it in Settings.                                                                                                                                  |
+| `RESEND_API_KEY`        | No       | Lets Leeway send the weekly email.                                                                                                                                                             |
+| `MAIL_FROM`             | No       | The weekly email's sender, like `Leeway <leeway@example.com>`.                                                                                                                                 |
+| `DATABASE_SSL`          | No       | `true` or `false`. By default, TLS for any database not on this host.                                                                                                                          |
+| `PORT`                  | No       | The port Leeway listens on, default 3000.                                                                                                                                                      |
+| `HOST`                  | No       | The address Leeway listens on, default `0.0.0.0`.                                                                                                                                              |
 
 On Railway, `PUBLIC_URL` is filled in from the generated domain.
 

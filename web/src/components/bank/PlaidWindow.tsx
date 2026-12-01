@@ -1,7 +1,15 @@
 // Plaid's own bank login window, opened as soon as it has loaded.
+//
+// Banks that sign in on their own site (Chase among them) send the owner back
+// to Leeway's return page (pages/BankReturn.tsx). On a phone that page often
+// opens in the browser rather than the installed app, and the sign-in is
+// finished there. The window left open in the app would then wait forever on
+// a blank screen, so when the owner comes back to the app it asks the server
+// how its sign-in stands, and closes once the return page has taken it over.
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from 'react-plaid-link'
+import { call } from '../../api/client'
 
 /**
  * Opens Plaid's window for a link token and reports how it went. Leeway only
@@ -10,15 +18,22 @@ import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from 'react-plaid-link'
  */
 export function PlaidWindow({
   token,
+  receivedRedirectUri,
   onSuccess,
   onExit,
+  onFinishedElsewhere,
 }: {
   token: string
+  /** On the return page: the address the bank sent the owner back to, so Plaid picks up there. */
+  receivedRedirectUri?: string
   onSuccess: (publicToken: string, metadata: PlaidLinkOnSuccessMetadata) => void
   onExit: () => void
+  /** The return page saved the sign-in this window started; it closes without a token. */
+  onFinishedElsewhere?: () => void
 }) {
   const { open, ready } = usePlaidLink({
     token,
+    ...(receivedRedirectUri ? { receivedRedirectUri } : {}),
     // Plaid can finish without a token; treat that like closing the window so the button frees up.
     onSuccess: (publicToken, metadata) =>
       publicToken ? onSuccess(publicToken, metadata) : onExit(),
@@ -27,5 +42,34 @@ export function PlaidWindow({
   useEffect(() => {
     if (ready) open()
   }, [ready, open])
+  // The return page's own window is where the sign-in finishes, so only the first window checks.
+  useHandedOver(receivedRedirectUri ? null : token, { finished: onFinishedElsewhere, exit: onExit })
   return null
+}
+
+/**
+ * Each time the owner comes back to this page, asks how the sign-in `token`
+ * started stands. Saved elsewhere calls `finished`; taken over by the return
+ * page, replaced or expired calls `exit`, as closing the window would; still
+ * waiting here does nothing. A failed check changes nothing either.
+ */
+function useHandedOver(token: string | null, on: { finished?: () => void; exit: () => void }) {
+  // The callbacks change every render; kept in a ref so a re-render (the page
+  // refreshing its data on return) never drops an answer still on its way.
+  const latest = useRef(on)
+  useEffect(() => {
+    latest.current = on
+  })
+  useEffect(() => {
+    if (!token || !latest.current.finished) return
+    const linkToken = token
+    async function check() {
+      if (document.visibilityState !== 'visible') return
+      const answer = await call('bank_login_state', { linkToken }).catch(() => null)
+      if (answer?.state === 'finished') latest.current.finished?.()
+      else if (answer && answer.state !== 'waiting') latest.current.exit()
+    }
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [token])
 }

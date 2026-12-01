@@ -3,6 +3,7 @@
 
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failing, fakeServer, holdRequest, renderSignedIn } from '../../test/fake'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid } from '../../test/plaid'
@@ -144,5 +145,70 @@ describe('ReconnectButton', () => {
     plaidSucceeds('public-abc')
     expect(await screen.findByRole('alert')).toHaveTextContent('The bank did not answer.')
     expect(onDone).not.toHaveBeenCalled()
+  })
+
+  describe('when the bank sends the owner back to the browser instead', () => {
+    /**
+     * Opens the window, then comes back to the app with the server answering
+     * `state`. A Refresh button re-renders the button's parent, as the page
+     * refreshing its data on return does.
+     */
+    async function backInTheApp(state: string, hold = false) {
+      const server = fakeServer({
+        create_link_token: () => ({ linkToken: 'repair-token' }),
+        bank_login_state: () => ({ state }),
+      })
+      const release = hold ? holdRequest('/api/actions/bank_login_state') : null
+      const onDone = vi.fn()
+      function Page() {
+        const [, setRenders] = useState(0)
+        return (
+          <>
+            <button type="button" onClick={() => setRenders((n) => n + 1)}>
+              Refresh
+            </button>
+            <ReconnectButton connectionId={connectionId} label="Fix login" onDone={onDone} />
+          </>
+        )
+      }
+      renderSignedIn(<Page />)
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: 'Fix login' }))
+      await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      if (!hold) {
+        await waitFor(() =>
+          expect(server.actions('bank_login_state')).toEqual([{ linkToken: 'repair-token' }]),
+        )
+      }
+      return { server, onDone, user, release }
+    }
+
+    it('closes the blank window once the sign-in was saved there', async () => {
+      const { server, onDone } = await backInTheApp('finished')
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
+      // The return page already saved the repair; this window does not save it again.
+      expect(server.actions('bank_reconnected')).toEqual([])
+    })
+
+    it('closes it without calling it done once the return page took it over', async () => {
+      const { onDone } = await backInTheApp('resumed')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled())
+      expect(onDone).not.toHaveBeenCalled()
+    })
+
+    it('keeps the window open while its sign-in is still under way here', async () => {
+      const { onDone } = await backInTheApp('waiting')
+      expect(onDone).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeDisabled()
+    })
+
+    it('still closes when the page re-renders before the answer comes', async () => {
+      const { onDone, user, release } = await backInTheApp('finished', true)
+      await user.click(screen.getByRole('button', { name: 'Refresh' }))
+      release!()
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    })
   })
 })

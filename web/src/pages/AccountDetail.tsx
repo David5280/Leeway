@@ -10,6 +10,7 @@ import { useParams } from 'react-router-dom'
 import type { Account, Goal, Transaction } from '../api/client'
 import { useAction } from '../api/hooks'
 import { AlertsCard } from '../components/AccountAlerts'
+import { ShareDetailsPrompt } from '../components/bank/ShareDetailsPrompt'
 import { UnsharedAccount } from '../components/bank/UnsharedAccount'
 import { LineChart } from '../components/charts/LineChart'
 import { Card } from '../components/design/Card'
@@ -109,6 +110,10 @@ function DetailBody({ account }: { account: Account }) {
       )}
       <AlertsCard alerts={view.data?.alerts ?? []} label="Alerts for this account" />
       <BankDetailsCard account={account} />
+      {/* Until its bank shares them, a card's or loan's page asks for the reconnect that does. */}
+      {!account.bankDetails && (account.type === 'credit' || account.type === 'loan') && (
+        <ShareDetailsPrompt connectionIds={[account.connectionId]} />
+      )}
       <InterestCard account={account} />
       {view.data ? (
         <SummaryCard summary={summaryBesideAlerts(view.data.summary, view.data.alerts)} />

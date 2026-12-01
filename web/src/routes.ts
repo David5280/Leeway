@@ -53,12 +53,21 @@ export const SCREEN_ROUTES = {
   settings: '/settings/:group?',
 } as const
 
-/** Screens an assistant is sent to, answered even before setup is finished. */
+/**
+ * Screens reached from outside the app, answered even before setup is
+ * finished: an assistant's sign-in, and a bank's return.
+ */
 export const CONNECT_ROUTES = {
   /** A sign-in Leeway refused before asking the owner anything. */
   connectProblem: '/connect',
   /** One waiting sign-in to approve or deny. */
   connect: '/connect/:id',
+  /**
+   * Where a bank that signs in on its own site sends the owner back, to
+   * finish linking there. The server's PLAID_RETURN_PATH (config.ts) is this
+   * same address, and the Plaid dashboard must allow it.
+   */
+  bankReturn: '/plaid/return',
 } as const
 
 /**

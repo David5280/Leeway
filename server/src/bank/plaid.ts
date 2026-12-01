@@ -42,6 +42,10 @@ const CONSENTED_PRODUCTS = ['liabilities']
 /** Plaid's refusal for a product this Plaid account is not enabled for. */
 const NOT_ENABLED = 'INVALID_PRODUCT'
 
+/** A refused redirect URI: not on the Plaid dashboard's allowed list, or not https. */
+const isRedirectRefusal = (error: BankError) =>
+  error.code === 'INVALID_FIELD' && /redirect/i.test(error.message)
+
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
  * mode. Its docs say the UK and EU must remove the Item and link a new one.
@@ -129,20 +133,33 @@ export class PlaidProvider implements BankProvider {
     return data as T
   }
 
+  /**
+   * A Link token, dropping what this Plaid account refuses rather than
+   * failing: Liabilities where it is not enabled, and the redirect URI until
+   * it is on the dashboard's allowed list, where banks fall back to Plaid's
+   * own pop-up sign-in.
+   */
   async createLinkToken(options: LinkTokenOptions) {
-    try {
-      return await this.linkToken(options, true)
-    } catch (error) {
-      // A Plaid account without Liabilities refuses to ask for it; link without it.
-      if (error instanceof BankError && error.code === NOT_ENABLED) {
-        return this.linkToken(options, false)
+    let consent = true
+    let redirect = this.config.redirectUri !== null
+    for (;;) {
+      try {
+        return await this.linkToken(options, consent, redirect)
+      } catch (error) {
+        if (!(error instanceof BankError)) throw error
+        if (consent && error.code === NOT_ENABLED) consent = false
+        else if (redirect && isRedirectRefusal(error)) redirect = false
+        else throw error
       }
-      throw error
     }
   }
 
-  /** A Link token, asking to share cards' details (`consent`) or not. */
-  private async linkToken(options: LinkTokenOptions, consent: boolean): Promise<string> {
+  /** A Link token, asking to share cards' details (`consent`) and sending the redirect URI or not. */
+  private async linkToken(
+    options: LinkTokenOptions,
+    consent: boolean,
+    redirect: boolean,
+  ): Promise<string> {
     const consented = consent ? { additional_consented_products: CONSENTED_PRODUCTS } : {}
     const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
       client_name: 'Leeway',
@@ -155,7 +172,7 @@ export class PlaidProvider implements BankProvider {
       // Asked for at linking, so cards' due dates and rates can be read later.
       ...consented,
       ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
-      ...(this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
+      ...(redirect && this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
     })
     return link_token
   }
