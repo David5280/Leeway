@@ -33,6 +33,7 @@ import { trendDescription } from '../lib/drill'
 import { accountDrill, balanceTrend } from '../lib/drills/accounts'
 import { shortDate } from '../lib/format'
 import { BankDetailsCard } from './accounts/BankDetailsCard'
+import { HoldingsCards } from './accounts/HoldingsCard'
 import { InterestCard } from './accounts/CardInterest'
 import { BillsCard, FeesCard, GoalsCard, RecurringCard } from './accounts/DetailLists'
 import { RecentCard, SummaryCard, ViewBreakdowns } from './accounts/ViewParts'
@@ -112,8 +113,9 @@ function DetailBody({ account }: { account: Account }) {
       <BankDetailsCard account={account} />
       {/* Until its bank shares them, a card's or loan's page asks for the reconnect that does. */}
       {!account.bankDetails && (account.type === 'credit' || account.type === 'loan') && (
-        <ShareDetailsPrompt connectionIds={[account.connectionId]} />
+        <ShareDetailsPrompt detail="liabilities" connectionIds={[account.connectionId]} />
       )}
+      {account.type === 'investment' && <HoldingsCards account={account} />}
       <InterestCard account={account} />
       {view.data ? (
         <SummaryCard summary={summaryBesideAlerts(view.data.summary, view.data.alerts)} />

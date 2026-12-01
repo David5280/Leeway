@@ -98,6 +98,7 @@ export function emptyProfile(fields: Partial<FinancialProfile> = {}): FinancialP
     retirement: retirement(),
     paystub: null,
     goals: [],
+    investments: null,
     userContext: [],
     ...fields,
   }

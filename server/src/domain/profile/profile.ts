@@ -34,6 +34,8 @@ import { listAccounts, type Account } from '../accounts.js'
 import { listBills } from '../bills.js'
 import { fundSaved } from '../emergencyPlan.js'
 import { goalReading, type Goal } from '../goalProgress.js'
+import { loadInvestments } from '../investments/read.js'
+import { investmentsTotals, type InvestmentsTotals } from '../investments/summary.js'
 import { listGoals } from '../goals.js'
 import { readPaystubPayroll, type PaystubFigures } from '../paystubs/applied.js'
 import { pensionMonthlyTotals, type PensionMonthlyTotals } from '../retirement/pensions.js'
@@ -103,6 +105,8 @@ export interface FinancialProfile {
   /** Yearly pay, taxes withheld and retirement from the newest recent confirmed paystub, or null. */
   paystub: PaystubFigures | null
   goals: ProfileGoal[]
+  /** What investment and retirement accounts hold, from their banks; null when none share it. */
+  investments: InvestmentsTotals | null
   /** Life context in the owner's own words. Empty until the owner can add it. */
   userContext: string[]
 }
@@ -232,6 +236,7 @@ export async function getFinancialProfile(
   const { essentials } = await essentialsOf(db, reading)
   const pensions = await pensionsOf(db, accounts)
   const paystub = await readPaystubPayroll(db, today)
+  const investments = investmentsTotals(await loadInvestments(db, today))
 
   const billsMonthlyCents = bills.reduce((sum, bill) => sum + bill.monthlyCents, 0)
   const pensionPay = pensionMonthlyTotals(pensions, pay.cadence)
@@ -274,6 +279,7 @@ export async function getFinancialProfile(
     retirement,
     paystub: paystub.figures,
     goals: goals.map((goal) => profileGoal(goal, accounts)),
+    investments,
     userContext: [],
   }
 }

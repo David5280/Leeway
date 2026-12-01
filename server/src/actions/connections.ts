@@ -16,7 +16,7 @@ export const listConnectionsAction = defineAction({
   name: 'list_connections',
   title: 'List bank connections',
   description:
-    "List linked banks with their status (active, needs_reauth when the owner must log in to the bank again, or error), last sync time and number of accounts. liabilities says whether the login shares its cards' and loans' due dates, minimums and rates: shared, none (no card or loan the bank describes), needs_consent (the owner must reconnect it once in Settings, Banks), asked, unavailable, or null before it was asked.",
+    "List linked banks with their status (active, needs_reauth when the owner must log in to the bank again, or error), last sync time and number of accounts. liabilities says whether the login shares its cards' and loans' due dates, minimums and rates: shared, none (no card or loan the bank describes), needs_consent (the owner must reconnect it once in Settings, Banks), asked, unavailable, or null before it was asked. investments says the same of what its investment and retirement accounts hold.",
   input: z.object({}),
   scope: 'read',
   surface: 'all',

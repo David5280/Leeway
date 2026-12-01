@@ -54,6 +54,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     accountCount: 2,
     unsharedCount: 0,
     liabilities: null,
+    investments: null,
     ...fields,
   }
 }
@@ -178,6 +179,24 @@ describe('AlertsWidget', () => {
     // A bank that still said no after a reconnect is not asked about again.
     expect(region()).not.toHaveTextContent('Credit Union')
     expect(region()).not.toHaveClass('warn-card')
+  })
+
+  it('names everything one reconnect brings in, cards and investments alike', async () => {
+    fakeServer({
+      list_connections: () => [
+        connection({ id: 'a', liabilities: 'needs_consent', investments: 'needs_consent' }),
+        connection({ id: 'b', institutionName: 'Fidelity', investments: 'needs_consent' }),
+      ],
+    })
+    renderSignedIn(<AlertsWidget budget={budgetFor(categories, [])} />)
+    expect(
+      await screen.findByText(
+        'Reconnect Chase once to bring in card due dates, minimums and rates, and investment holdings and gains.',
+      ),
+    ).toBeVisible()
+    expect(
+      screen.getByText('Reconnect Fidelity once to bring in investment holdings and gains.'),
+    ).toBeVisible()
   })
 
   it('uses the singular for one transaction that needs a category', () => {

@@ -30,6 +30,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     accountCount: 2,
     unsharedCount: 0,
     liabilities: null,
+    investments: null,
     ...fields,
   }
 }

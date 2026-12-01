@@ -241,13 +241,13 @@ describe('Plaid provider', () => {
       expect(calls[0]!.body).not.toHaveProperty('webhook')
     })
 
-    it("asks to share cards' details, and links without them where Plaid has not enabled them", async () => {
+    it('asks to share card details and holdings, dropping each product Plaid has not enabled', async () => {
       const bodies: Record<string, unknown>[] = []
-      // The first token is refused as Liabilities is not enabled; the second is not.
+      // Plaid refuses until the token asks for nothing extra.
       const fetchImpl = (async (_url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>
         bodies.push(body)
-        if (bodies.length === 1) {
+        if ('additional_consented_products' in body) {
           const refusal = { error_code: 'INVALID_PRODUCT', error_message: 'not enabled' }
           return new Response(JSON.stringify(refusal), { status: 400 })
         }
@@ -255,8 +255,30 @@ describe('Plaid provider', () => {
       }) as typeof fetch
       const plaid = new PlaidProvider(config, fetchImpl)
       expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
-      expect(bodies[0]).toMatchObject({ additional_consented_products: ['liabilities'] })
-      expect(bodies[1]).not.toHaveProperty('additional_consented_products')
+      // Both first, then each alone (the refusal doesn't say which), then neither.
+      expect(bodies.map((body) => body.additional_consented_products)).toEqual([
+        ['liabilities', 'investments'],
+        ['liabilities'],
+        ['investments'],
+        undefined,
+      ])
+    })
+
+    it('keeps the product Plaid has enabled when it refuses the other', async () => {
+      const asked: unknown[] = []
+      const fetchImpl = (async (_url: string, init: RequestInit) => {
+        const { additional_consented_products: products } = JSON.parse(String(init.body)) as {
+          additional_consented_products?: string[]
+        }
+        asked.push(products)
+        // Only Investments is enabled on this Plaid account.
+        return products?.includes('liabilities')
+          ? new Response(JSON.stringify({ error_code: 'INVALID_PRODUCT' }), { status: 400 })
+          : new Response(JSON.stringify({ link_token: 'lt-1' }))
+      }) as typeof fetch
+      const plaid = new PlaidProvider(config, fetchImpl)
+      expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
+      expect(asked.at(-1)).toEqual(['investments'])
     })
 
     describe('the redirect URI', () => {
@@ -284,8 +306,10 @@ describe('Plaid provider', () => {
         expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
         expect(bodies[0]).toMatchObject({ redirect_uri: 'https://me.example/plaid/return' })
         expect(bodies[1]).not.toHaveProperty('redirect_uri')
-        // Only the redirect was dropped: the token still asks to share card details.
-        expect(bodies[1]).toMatchObject({ additional_consented_products: ['liabilities'] })
+        // Only the redirect was dropped: the token still asks to share details.
+        expect(bodies[1]).toMatchObject({
+          additional_consented_products: ['liabilities', 'investments'],
+        })
       })
 
       it('is kept, and the refusal reported, when Plaid refuses another field', async () => {

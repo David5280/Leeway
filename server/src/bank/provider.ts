@@ -98,6 +98,59 @@ export type LiabilitiesResult =
   | { status: 'none' }
   | { status: 'needs_consent' }
 
+/** One thing an investment or retirement account holds, as the bank values it. */
+export interface BankHolding {
+  providerAccountId: string
+  securityId: string
+  name: string
+  ticker: string | null
+  /** The bank's type for it, like "equity", "etf" or "mutual fund". */
+  securityType: string | null
+  quantity: number
+  valueCents: number
+  /** What was paid for all of it, when the bank knows. */
+  costBasisCents: number | null
+}
+
+/** What a trade or cash movement inside an account was, in plain terms. */
+export type InvestmentKind =
+  | 'buy'
+  | 'sell'
+  | 'dividend'
+  | 'interest'
+  | 'contribution'
+  | 'withdrawal'
+  | 'fee'
+  | 'transfer'
+  | 'other'
+
+/** A buy, sale, dividend, contribution or fee inside an investment account. */
+export interface BankInvestmentTransaction {
+  providerTransactionId: string
+  providerAccountId: string
+  date: IsoDate
+  name: string
+  kind: InvestmentKind
+  securityName: string | null
+  ticker: string | null
+  quantity: number | null
+  /** Positive is cash leaving the account's cash (a buy, a fee); negative is cash coming in. */
+  amountCents: number
+  feesCents: number | null
+}
+
+/** A login's holdings, and what happened in its accounts between two days. */
+export interface BankInvestments {
+  holdings: BankHolding[]
+  transactions: BankInvestmentTransaction[]
+}
+
+/** The bank's answer when asked about a login's investments, read like LiabilitiesResult. */
+export type InvestmentsResult =
+  | ({ status: 'shared' } & BankInvestments)
+  | { status: 'none' }
+  | { status: 'needs_consent' }
+
 /** How to open the bank's login window. */
 export interface LinkTokenOptions {
   /** Opens the window for this existing login (repairing it) instead of for a new bank. */
@@ -123,6 +176,8 @@ export interface BankProvider {
   syncTransactions(accessToken: string, cursor: string | null): Promise<SyncPage>
   /** Due dates, minimums, statements and rates for the login's cards and loans. */
   getLiabilities(accessToken: string): Promise<LiabilitiesResult>
+  /** What the login's investment accounts hold, and their activity from `since` to `until`. */
+  getInvestments(accessToken: string, since: IsoDate, until: IsoDate): Promise<InvestmentsResult>
   removeItem(accessToken: string): Promise<void>
   /** Verifies and reads a webhook. Throws if the signature does not check out. */
   parseWebhook(

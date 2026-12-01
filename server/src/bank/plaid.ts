@@ -1,7 +1,8 @@
 // Plaid over plain HTTPS. Plaid's API is a handful of JSON POSTs, so calling
 // it directly keeps the dependency list short and the behavior obvious. Only
 // read products are requested: Leeway can see accounts, transactions and what
-// cards and loans owe (Liabilities), never move money.
+// cards and loans owe (Liabilities) and what investments hold (Investments),
+// never move money.
 
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from 'jose'
@@ -10,6 +11,7 @@ import { messageOf } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
+import { readInvestments } from './plaidInvestments.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -18,6 +20,7 @@ import {
   type BankProvider,
   type BankTransaction,
   type BankWebhook,
+  type InvestmentsResult,
   type LiabilitiesResult,
   type LinkedItem,
   type LinkTokenOptions,
@@ -35,9 +38,21 @@ const REAUTH_CODES = new Set([
 
 /**
  * Products the owner agrees to share beside transactions, which Plaid only
- * reads when asked: Liabilities, for cards' and loans' due dates and rates.
+ * reads when asked: Liabilities, for cards' and loans' due dates and rates,
+ * and Investments, for what investment accounts hold.
  */
-const CONSENTED_PRODUCTS = ['liabilities']
+const CONSENTED_PRODUCTS = ['liabilities', 'investments']
+
+/**
+ * What to ask consent for, best first: every product, then each alone (a
+ * Plaid account enabled for only one of them), then none. Plaid's refusal
+ * does not say which product it is not enabled for, so each is tried.
+ */
+const CONSENT_LADDER: string[][] = [
+  CONSENTED_PRODUCTS,
+  ...CONSENTED_PRODUCTS.map((product) => [product]),
+  [],
+]
 
 /** Plaid's refusal for a product this Plaid account is not enabled for. */
 const NOT_ENABLED = 'INVALID_PRODUCT'
@@ -135,32 +150,32 @@ export class PlaidProvider implements BankProvider {
 
   /**
    * A Link token, dropping what this Plaid account refuses rather than
-   * failing: Liabilities where it is not enabled, and the redirect URI until
+   * failing: a product where it is not enabled, and the redirect URI until
    * it is on the dashboard's allowed list, where banks fall back to Plaid's
    * own pop-up sign-in.
    */
   async createLinkToken(options: LinkTokenOptions) {
-    let consent = true
+    let step = 0
     let redirect = this.config.redirectUri !== null
     for (;;) {
       try {
-        return await this.linkToken(options, consent, redirect)
+        return await this.linkToken(options, CONSENT_LADDER[step] ?? [], redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
-        if (consent && error.code === NOT_ENABLED) consent = false
+        if (step < CONSENT_LADDER.length - 1 && error.code === NOT_ENABLED) step++
         else if (redirect && isRedirectRefusal(error)) redirect = false
         else throw error
       }
     }
   }
 
-  /** A Link token, asking to share cards' details (`consent`) and sending the redirect URI or not. */
+  /** A Link token, asking to share these products' details and sending the redirect URI or not. */
   private async linkToken(
     options: LinkTokenOptions,
-    consent: boolean,
+    consent: string[],
     redirect: boolean,
   ): Promise<string> {
-    const consented = consent ? { additional_consented_products: CONSENTED_PRODUCTS } : {}
+    const consented = consent.length > 0 ? { additional_consented_products: consent } : {}
     const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
       client_name: 'Leeway',
       language: 'en',
@@ -169,7 +184,7 @@ export class PlaidProvider implements BankProvider {
       ...(options.accessToken
         ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
         : { products: ['transactions'], transactions: { days_requested: 730 } }),
-      // Asked for at linking, so cards' due dates and rates can be read later.
+      // Asked for at linking, so cards' details and holdings can be read later.
       ...consented,
       ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
       ...(redirect && this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
@@ -180,8 +195,9 @@ export class PlaidProvider implements BankProvider {
   /**
    * Update mode: the window opens for an existing Item, so a broken login is
    * repaired, or more accounts shared, without creating (and paying for) a
-   * new Item. The token also asks to share cards' details (linkToken), so a
-   * login linked before Leeway read them can start to when it is reconnected.
+   * new Item. The token also asks to share cards' details and holdings
+   * (linkToken), so a login linked before Leeway read them can start to when
+   * it is reconnected.
    */
   private updateMode(accessToken: string, chooseAccounts: boolean) {
     const choose = chooseAccounts && canChooseAccounts(this.config.countryCodes)
@@ -251,6 +267,11 @@ export class PlaidProvider implements BankProvider {
       if (known) return known
       throw error
     }
+  }
+
+  /** What the login's investment accounts hold, and their trades from `since` to `until`. */
+  getInvestments(accessToken: string, since: IsoDate, until: IsoDate): Promise<InvestmentsResult> {
+    return readInvestments(this.call.bind(this), accessToken, since, until)
   }
 
   async removeItem(accessToken: string): Promise<void> {

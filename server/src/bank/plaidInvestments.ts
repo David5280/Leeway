@@ -1,0 +1,185 @@
+// Plaid's Investments product in Leeway's terms: what each account holds, and
+// its buys, sales, dividends, contributions and fees. readInvestments asks
+// Plaid; the rest is pure, turning /investments/holdings/get and
+// /investments/transactions/get responses into Leeway's rows.
+
+import type { IsoDate } from '../lib/dates.js'
+import { toCents, toCentsOrNull } from '../lib/money.js'
+import {
+  BankError,
+  type BankHolding,
+  type BankInvestmentTransaction,
+  type InvestmentKind,
+  type InvestmentsResult,
+} from './provider.js'
+
+/** A POST to Plaid, as PlaidProvider makes it. */
+export type PlaidCall = <T>(endpoint: string, body: Record<string, unknown>) => Promise<T>
+
+/** How many investment trades Plaid sends per page, its most. */
+const INVESTMENT_PAGE = 500
+
+export interface PlaidSecurity {
+  security_id: string
+  name: string | null
+  ticker_symbol: string | null
+  type: string | null
+}
+
+interface PlaidHolding {
+  account_id: string
+  security_id: string
+  institution_value: number
+  cost_basis: number | null
+  quantity: number
+}
+
+export interface PlaidHoldings {
+  holdings: PlaidHolding[]
+  securities: PlaidSecurity[]
+}
+
+interface PlaidInvestmentTransaction {
+  investment_transaction_id: string
+  account_id: string
+  security_id: string | null
+  date: IsoDate
+  name: string
+  quantity: number | null
+  amount: number
+  fees: number | null
+  type: string
+  subtype: string | null
+}
+
+export interface PlaidInvestmentTransactions {
+  investment_transactions: PlaidInvestmentTransaction[]
+  securities: PlaidSecurity[]
+  total_investment_transactions: number
+}
+
+/**
+ * Plaid's failures that mean there is nothing to read: no investment account
+ * on this login, or a Plaid account not enabled for Investments.
+ */
+const NONE_CODES = new Set(['NO_INVESTMENT_ACCOUNTS', 'PRODUCTS_NOT_SUPPORTED', 'INVALID_PRODUCT'])
+
+/** Plaid's failures that mean the owner has not yet agreed to share investments. */
+const CONSENT_CODES = new Set(['ADDITIONAL_CONSENT_REQUIRED', 'ACCESS_NOT_GRANTED'])
+
+/**
+ * What a failed investments call means, or null for a failure worth throwing:
+ * the bank being down, data not ready yet, or a login that needs signing in.
+ */
+export function investmentsFailure(code: string | null): InvestmentsResult | null {
+  if (code && NONE_CODES.has(code)) return { status: 'none' }
+  if (code && CONSENT_CODES.has(code)) return { status: 'needs_consent' }
+  return null
+}
+
+/** Each security by its id, for naming holdings and trades. */
+function securitiesById(securities: PlaidSecurity[]): Map<string, PlaidSecurity> {
+  return new Map(securities.map((security) => [security.security_id, security]))
+}
+
+/** Every holding in a /investments/holdings/get response, in Leeway's terms. */
+export function toBankHoldings({ holdings, securities }: PlaidHoldings): BankHolding[] {
+  const byId = securitiesById(securities)
+  return holdings.map((holding) => {
+    const security = byId.get(holding.security_id)
+    return {
+      providerAccountId: holding.account_id,
+      securityId: holding.security_id,
+      name: security?.name ?? security?.ticker_symbol ?? 'Unnamed holding',
+      ticker: security?.ticker_symbol ?? null,
+      securityType: security?.type ?? null,
+      quantity: holding.quantity,
+      valueCents: toCents(holding.institution_value),
+      costBasisCents: toCentsOrNull(holding.cost_basis),
+    }
+  })
+}
+
+/** Words in a cash subtype that say what it was, checked in this order. */
+const CASH_KINDS: [RegExp, InvestmentKind][] = [
+  [/dividend|capital gain/, 'dividend'],
+  [/interest/, 'interest'],
+  [/contribution|deposit/, 'contribution'],
+  [/withdrawal|distribution/, 'withdrawal'],
+  [/fee/, 'fee'],
+]
+
+/**
+ * Plaid's type and subtype as one plain kind. A reinvested dividend is its
+ * buy; the dividend itself arrives as a cash entry of its own.
+ */
+export function investmentKind(type: string, subtype: string | null): InvestmentKind {
+  if (type === 'buy' || type === 'sell' || type === 'fee' || type === 'transfer') return type
+  if (type !== 'cash') return 'other'
+  const words = (subtype ?? '').toLowerCase()
+  return CASH_KINDS.find(([pattern]) => pattern.test(words))?.[1] ?? 'other'
+}
+
+/** Every trade and cash entry in a /investments/transactions/get page, in Leeway's terms. */
+export function toBankInvestmentTransactions({
+  investment_transactions: rows,
+  securities,
+}: Pick<
+  PlaidInvestmentTransactions,
+  'investment_transactions' | 'securities'
+>): BankInvestmentTransaction[] {
+  const byId = securitiesById(securities)
+  return rows.map((row) => {
+    const security = row.security_id ? byId.get(row.security_id) : undefined
+    return {
+      providerTransactionId: row.investment_transaction_id,
+      providerAccountId: row.account_id,
+      date: row.date,
+      name: row.name,
+      kind: investmentKind(row.type, row.subtype),
+      securityName: security?.name ?? null,
+      ticker: security?.ticker_symbol ?? null,
+      quantity: row.quantity,
+      // Plaid's sign already matches Leeway's: positive is cash out.
+      amountCents: toCents(row.amount),
+      feesCents: toCentsOrNull(row.fees),
+    }
+  })
+}
+
+/**
+ * What a login's investment accounts hold, and their trades from `since` to
+ * `until`, every page of them. A login with none, or one that never agreed
+ * to share them, is an answer, not a failure.
+ */
+export async function readInvestments(
+  call: PlaidCall,
+  accessToken: string,
+  since: IsoDate,
+  until: IsoDate,
+): Promise<InvestmentsResult> {
+  try {
+    const holdings = await call<PlaidHoldings>('/investments/holdings/get', {
+      access_token: accessToken,
+    })
+    const transactions: BankInvestmentTransaction[] = []
+    let total = Infinity
+    while (transactions.length < total) {
+      const page = await call<PlaidInvestmentTransactions>('/investments/transactions/get', {
+        access_token: accessToken,
+        start_date: since,
+        end_date: until,
+        options: { count: INVESTMENT_PAGE, offset: transactions.length },
+      })
+      total = page.total_investment_transactions
+      // An empty page ends it, so a total that shrank mid-read cannot loop forever.
+      if (page.investment_transactions.length === 0) break
+      transactions.push(...toBankInvestmentTransactions(page))
+    }
+    return { status: 'shared', holdings: toBankHoldings(holdings), transactions }
+  } catch (error) {
+    const known = error instanceof BankError ? investmentsFailure(error.code) : null
+    if (known) return known
+    throw error
+  }
+}
