@@ -8,6 +8,7 @@ import {
   reconnected,
   removeConnection,
 } from '../domain/connections.js'
+import { pendingLink } from '../domain/linkSessions.js'
 import { syncAll, syncConnection } from '../domain/sync.js'
 import { defineAction } from './action.js'
 
@@ -55,6 +56,17 @@ export const createLinkTokenAction = defineAction({
   run: async (ctx, { connectionId, chooseAccounts }) => ({
     linkToken: await createLinkToken(ctx, connectionId, { chooseAccounts }),
   }),
+})
+
+export const pendingBankLoginAction = defineAction({
+  name: 'pending_bank_login',
+  title: 'Finish a bank sign-in',
+  description:
+    'The bank login window last opened, when a bank that signs in on its own site sends the owner back to finish it there: its token, and the connection it reconnects (null for a new bank). Null when nothing is waiting.',
+  input: z.object({}),
+  scope: 'write',
+  surface: 'app',
+  run: (ctx) => pendingLink(ctx.db),
 })
 
 /** Plaid's ids and account names are short; the caps only keep out junk. */

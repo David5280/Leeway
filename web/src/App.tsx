@@ -10,6 +10,7 @@ import { Loading, LoadingOrError } from './components/ui'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
+import { BankReturn } from './pages/BankReturn'
 import { BillsPage } from './pages/Bills'
 import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
@@ -140,6 +141,8 @@ export function App() {
           {/* An assistant asking to connect is answered even before setup is finished. */}
           <Route path={CONNECT_ROUTES.connectProblem} element={<ConnectProblem />} />
           <Route path={CONNECT_ROUTES.connect} element={<Connect />} />
+          {/* The first bank may be linked during setup, so its return is answered then too. */}
+          <Route path={CONNECT_ROUTES.bankReturn} element={<BankReturn />} />
           <Route
             path="*"
             element={

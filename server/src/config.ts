@@ -171,8 +171,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const e = parsed.data
 
-  const publicUrl =
+  const givenUrl =
     e.PUBLIC_URL ?? (e.RAILWAY_PUBLIC_DOMAIN ? `https://${e.RAILWAY_PUBLIC_DOMAIN}` : null)
+  const publicUrl = givenUrl ? givenUrl.replace(/\/+$/, '') : null
 
   return {
     env: e.NODE_ENV,
@@ -185,18 +186,32 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     encryptionKey: Buffer.from(e.ENCRYPTION_KEY, 'hex'),
     setupCode: e.SETUP_CODE ?? null,
     platform: platformOf(env),
-    publicUrl: publicUrl ? publicUrl.replace(/\/+$/, '') : null,
+    publicUrl,
     // Railway reaches the app only through its own edge proxy, one hop that
     // may connect from any address. Elsewhere, trust a proxy on a private network.
     trustProxy: e.TRUST_PROXY ?? (e.RAILWAY_PUBLIC_DOMAIN ? 1 : 'private-network'),
     syncIntervalMinutes: e.SYNC_INTERVAL_MINUTES,
-    ...optionalServices(e),
+    ...optionalServices(e, publicUrl),
   }
+}
+
+/** The web app's page that finishes a bank sign-in (web/src/routes.ts, bankReturn). */
+export const PLAID_RETURN_PATH = '/plaid/return'
+
+/**
+ * Where Plaid sends the owner back after a bank's own sign-in, when
+ * PLAID_REDIRECT_URI does not say: the return page at the public address.
+ * Plaid takes only https, and only once the address is on the Plaid
+ * dashboard's allowed list; until then linking goes on without it (plaid.ts).
+ */
+function plaidReturnAddress(publicUrl: string | null): string | null {
+  return publicUrl?.startsWith('https://') ? `${publicUrl}${PLAID_RETURN_PATH}` : null
 }
 
 /** The outside services Leeway can use, each null until all of its keys are set. */
 function optionalServices(
   e: z.infer<typeof envSchema>,
+  publicUrl: string | null,
 ): Pick<Config, 'plaid' | 'anthropic' | 'modelOverrides' | 'mail'> {
   const plaid =
     e.PLAID_CLIENT_ID && e.PLAID_SECRET
@@ -205,7 +220,7 @@ function optionalServices(
           secret: e.PLAID_SECRET,
           env: e.PLAID_ENV,
           countryCodes: e.PLAID_COUNTRY_CODES.split(',').map((code) => code.trim().toUpperCase()),
-          redirectUri: e.PLAID_REDIRECT_URI ?? null,
+          redirectUri: e.PLAID_REDIRECT_URI ?? plaidReturnAddress(publicUrl),
         }
       : null
   return {

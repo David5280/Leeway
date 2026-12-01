@@ -8,6 +8,7 @@ import { encrypt } from '../lib/crypto.js'
 import { accessTokenOf, bankFailure, requireBank } from './bank.js'
 import { recategorize } from './categorize.js'
 import type { LiabilitiesStatus } from './liabilities/store.js'
+import { forgetLinkTokens, rememberLinkToken } from './linkSessions.js'
 import {
   duplicateBankError,
   loginsAtBank,
@@ -64,15 +65,19 @@ export async function createLinkToken(
   options: { chooseAccounts?: boolean } = {},
 ): Promise<string> {
   const bank = requireBank(ctx)
+  let linkToken: string
   try {
     const token = connectionId ? await accessTokenOf(ctx, connectionId) : undefined
-    return await bank.createLinkToken({
+    linkToken = await bank.createLinkToken({
       ...(token ? { accessToken: token, chooseAccounts: options.chooseAccounts ?? false } : {}),
       webhookUrl: webhookUrl(ctx),
     })
   } catch (error) {
     throw bankFailure(error)
   }
+  // Kept so a bank that signs in on its own site can send the owner back to finish it.
+  await rememberLinkToken(ctx.db, linkToken, connectionId ?? null)
+  return linkToken
 }
 
 /** A bank picked in the login window, as the window reported it when it closed. */
@@ -138,6 +143,7 @@ export async function linkBank(ctx: AppContext, link: NewLink): Promise<LinkResu
       item.institutionName,
     ],
   )
+  await forgetLinkTokens(ctx.db)
   const result = synced(ctx, await syncConnection(ctx, rows[0]!.id))
   return { ...result, possibleDuplicateOf: missed[0]?.connectionId ?? null }
 }
@@ -167,6 +173,7 @@ export async function reconnected(
      WHERE id = $1`,
     [connectionId, inWindow],
   )
+  if (inWindow) await forgetLinkTokens(ctx.db)
   return synced(ctx, await syncConnection(ctx, connectionId))
 }
 

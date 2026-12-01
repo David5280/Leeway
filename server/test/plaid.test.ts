@@ -259,6 +259,45 @@ describe('Plaid provider', () => {
       expect(bodies[1]).not.toHaveProperty('additional_consented_products')
     })
 
+    describe('the redirect URI', () => {
+      /** A Plaid that refuses `refusal` on the first token, and records every request. */
+      function refusingFirst(refusal: { error_code: string; error_message: string }) {
+        const bodies: Record<string, unknown>[] = []
+        const fetchImpl = (async (_url: string, init: RequestInit) => {
+          bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+          return bodies.length === 1
+            ? new Response(JSON.stringify(refusal), { status: 400 })
+            : new Response(JSON.stringify({ link_token: 'lt-1' }))
+        }) as typeof fetch
+        const plaid = new PlaidProvider(
+          { ...config, redirectUri: 'https://me.example/plaid/return' },
+          fetchImpl,
+        )
+        return { bodies, plaid }
+      }
+
+      it('is left off while the dashboard has not allowed it, so linking still works', async () => {
+        const { bodies, plaid } = refusingFirst({
+          error_code: 'INVALID_FIELD',
+          error_message: 'OAuth redirect URI must be configured in the developer dashboard',
+        })
+        expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
+        expect(bodies[0]).toMatchObject({ redirect_uri: 'https://me.example/plaid/return' })
+        expect(bodies[1]).not.toHaveProperty('redirect_uri')
+        // Only the redirect was dropped: the token still asks to share card details.
+        expect(bodies[1]).toMatchObject({ additional_consented_products: ['liabilities'] })
+      })
+
+      it('is kept, and the refusal reported, when Plaid refuses another field', async () => {
+        const { bodies, plaid } = refusingFirst({
+          error_code: 'INVALID_FIELD',
+          error_message: 'country_codes must be one of the supported countries',
+        })
+        await expect(plaid.createLinkToken({})).rejects.toMatchObject({ code: 'INVALID_FIELD' })
+        expect(bodies).toHaveLength(1)
+      })
+    })
+
     it("reads cards' details, or says why it can't", async () => {
       const answer = (status: number, body: unknown) =>
         new PlaidProvider(

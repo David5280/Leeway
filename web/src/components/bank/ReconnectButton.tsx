@@ -1,5 +1,6 @@
 // Reconnecting a bank that is already connected, through Plaid's update mode.
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { call } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
@@ -7,26 +8,39 @@ import { useReloadHold } from '../../lib/update/useReloadHold'
 import { ErrorNote } from '../ui'
 import { PlaidWindow } from './PlaidWindow'
 
+/** A sign-in the bank sent the owner back to finish, on the return page. */
+export interface ResumedLogin {
+  token: string
+  receivedRedirectUri: string
+}
+
 /**
  * Opens Plaid's window for a login Leeway already has: to sign in again when
  * it broke, or, with `chooseAccounts`, to share accounts left out before.
  * Plaid keeps the same Item, so this never uses another of its connections,
- * and the bank keeps its history here.
+ * and the bank keeps its history here. With `resume`, the window opens at
+ * once to finish a sign-in the bank sent the owner back from.
  */
 export function ReconnectButton({
   connectionId,
   chooseAccounts = false,
   label = 'Reconnect',
   className = 'btn small',
+  resume,
   onDone,
+  onExit,
 }: {
   connectionId: string
   chooseAccounts?: boolean
   label?: string
   className?: string
+  resume?: ResumedLogin
   onDone?: () => void
+  /** Plaid's window closed without finishing. */
+  onExit?: () => void
 }) {
-  const [token, setToken] = useState<string | null>(null)
+  const [token, setToken] = useState<string | null>(resume?.token ?? null)
+  const client = useQueryClient()
   const [error, setError] = useState<unknown>(null)
   const [starting, setStarting] = useState(false)
   const repaired = useActionMutation('bank_reconnected')
@@ -57,13 +71,29 @@ export function ReconnectButton({
     }
   }
 
+  /** The bank's return page finished it: close this window and show what changed. */
+  function finishedElsewhere() {
+    setToken(null)
+    void client.invalidateQueries()
+    onDone?.()
+  }
+
   return (
     <>
       <button type="button" className={className} disabled={busy} onClick={() => void start()}>
         {repaired.isPending ? 'Pulling in your accounts' : label}
       </button>
       {token && (
-        <PlaidWindow token={token} onSuccess={() => void finish()} onExit={() => setToken(null)} />
+        <PlaidWindow
+          token={token}
+          receivedRedirectUri={token === resume?.token ? resume.receivedRedirectUri : undefined}
+          onSuccess={() => void finish()}
+          onExit={() => {
+            setToken(null)
+            onExit?.()
+          }}
+          onFinishedElsewhere={finishedElsewhere}
+        />
       )}
       <ErrorNote error={error} />
     </>

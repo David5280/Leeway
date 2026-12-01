@@ -14,6 +14,7 @@
 //   3. A second, separate login at the same bank (a partner's, a business
 //      account) is allowed, after a deliberate yes.
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { call, type Connection } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
@@ -22,6 +23,7 @@ import { ErrorNote } from '../ui'
 import { AlreadyConnected } from './AlreadyConnected'
 import { duplicateOf, pickedLink, type DuplicateBankDetails, type PickedLink } from './linking'
 import { PlaidWindow } from './PlaidWindow'
+import type { ResumedLogin } from './ReconnectButton'
 import { SameBankFound, SecondLogin } from './SameBankFound'
 
 /** Where adding a bank is up to. */
@@ -30,12 +32,19 @@ type Step =
   | { at: 'idle'; note?: string }
   /** The banks already connected, shown before Plaid's window opens. */
   | { at: 'checking' }
-  /** Plaid's window is open for a new bank. */
-  | { at: 'window'; token: string }
+  /** Plaid's window is open for a new bank; `receivedRedirectUri` when the bank sent the owner back. */
+  | { at: 'window'; token: string; receivedRedirectUri?: string }
   /** The bank picked is already connected; nothing was counted. */
   | { at: 'found'; link: PickedLink; duplicate: DuplicateBankDetails }
   /** Asking for a deliberate yes to a second login at that bank. */
   | { at: 'confirming'; link: PickedLink; duplicate: DuplicateBankDetails }
+
+/** Where adding a bank starts: nothing open, or Plaid's window when the bank sent the owner back. */
+function firstStep(resume?: ResumedLogin): Step {
+  return resume
+    ? { at: 'window', token: resume.token, receivedRedirectUri: resume.receivedRedirectUri }
+    : { at: 'idle' }
+}
 
 /** Whether a bank is being linked, so a new build waits: a reload would lose Plaid's login. */
 const midLink = (step: Step, busy: boolean) => busy || step.at !== 'idle'
@@ -44,6 +53,7 @@ export function AddBank({
   connections,
   className,
   beside,
+  resume,
   onDone,
 }: {
   /** The banks already connected. */
@@ -52,9 +62,12 @@ export function AddBank({
   className?: string
   /** Other buttons to show beside it while nothing is open, like Sync now. */
   beside?: ReactNode
+  /** A sign-in the bank sent the owner back to finish, on the return page: its window opens at once. */
+  resume?: ResumedLogin
   onDone?: () => void
 }) {
-  const [step, setStep] = useState<Step>({ at: 'idle' })
+  const [step, setStep] = useState<Step>(() => firstStep(resume))
+  const client = useQueryClient()
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const link = useActionMutation('link_bank')
@@ -101,6 +114,13 @@ export function AddBank({
     })
   }
 
+  /** The bank's return page saved it: close this window and show the bank here too. */
+  function finishedElsewhere() {
+    setStep({ at: 'idle' })
+    void client.invalidateQueries()
+    onDone?.()
+  }
+
   function reconnected() {
     setStep({ at: 'idle' })
     onDone?.()
@@ -141,11 +161,13 @@ export function AddBank({
       {step.at === 'window' && (
         <PlaidWindow
           token={step.token}
+          receivedRedirectUri={step.receivedRedirectUri}
           onSuccess={(publicToken, metadata) => {
             setStep({ at: 'idle' })
             void save(pickedLink(publicToken, metadata))
           }}
           onExit={() => setStep({ at: 'idle' })}
+          onFinishedElsewhere={finishedElsewhere}
         />
       )}
       {step.at === 'found' && (

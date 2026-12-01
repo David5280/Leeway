@@ -31,7 +31,8 @@ const UNKNOWN_PROBLEM = 'Something went wrong while connecting, so nothing was s
 /** Sends the browser to the app; a function so tests can watch it. */
 export const navigate = { to: (url: string) => window.location.assign(url) }
 
-function Frame({ children }: { children: React.ReactNode }) {
+/** The narrow card these sign-in style pages sit in; the bank return page uses it too. */
+export function Frame({ children }: { children: React.ReactNode }) {
   return (
     <main className="auth">
       <div className="card stack">

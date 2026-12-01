@@ -94,6 +94,29 @@ describe('where Leeway runs', () => {
   })
 })
 
+describe("where Plaid sends the owner back after a bank's own sign-in", () => {
+  const redirect = (env: NodeJS.ProcessEnv) => loadConfig({ ...plaid, ...env }).plaid?.redirectUri
+
+  it("is the return page at Railway's public address", () => {
+    expect(redirect({ RAILWAY_PUBLIC_DOMAIN: 'leeway.up.railway.app' })).toBe(
+      'https://leeway.up.railway.app/plaid/return',
+    )
+  })
+
+  it('is the one PLAID_REDIRECT_URI names, when it is set', () => {
+    const env = {
+      PUBLIC_URL: 'https://money.example',
+      PLAID_REDIRECT_URI: 'https://x.example/back',
+    }
+    expect(redirect(env)).toBe('https://x.example/back')
+  })
+
+  it('is none without an https public address, which Plaid would refuse', () => {
+    expect(redirect({})).toBeNull()
+    expect(redirect({ PUBLIC_URL: 'http://192.168.1.20:3000' })).toBeNull()
+  })
+})
+
 describe('explaining settings that stop the start', () => {
   it('lists each problem, then says where to fix them', () => {
     expect(explainConfigError(problemsWith(railway), railway)).toBe(

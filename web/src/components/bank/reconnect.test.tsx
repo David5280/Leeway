@@ -145,4 +145,37 @@ describe('ReconnectButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The bank did not answer.')
     expect(onDone).not.toHaveBeenCalled()
   })
+
+  describe('when the bank sends the owner back to the browser instead', () => {
+    /** Opens the window, then comes back to the app after the server says `pending`. */
+    async function backInTheApp(pending: { linkToken: string } | null) {
+      const server = fakeServer({
+        create_link_token: () => ({ linkToken: 'repair-token' }),
+        pending_bank_login: () => pending && { ...pending, connectionId, institutionName: 'Chase' },
+      })
+      const onDone = vi.fn()
+      renderSignedIn(
+        <ReconnectButton connectionId={connectionId} label="Fix login" onDone={onDone} />,
+      )
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Fix login' }))
+      await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      await waitFor(() => expect(server.actions('pending_bank_login')).toHaveLength(1))
+      return { server, onDone }
+    }
+
+    it('closes the blank window once the sign-in was finished there', async () => {
+      const { server, onDone } = await backInTheApp(null)
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
+      // The return page already saved the repair; this window does not save it again.
+      expect(server.actions('bank_reconnected')).toEqual([])
+    })
+
+    it('keeps the window open while its sign-in is still under way', async () => {
+      const { onDone } = await backInTheApp({ linkToken: 'repair-token' })
+      expect(onDone).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeDisabled()
+    })
+  })
 })

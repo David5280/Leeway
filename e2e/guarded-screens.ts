@@ -242,5 +242,7 @@ export const SCREENS: Screen[] = [
   ...BANK_SCREENS,
   ...ALERT_SCREENS,
   at('connectProblem', '/connect'),
+  // With no bank sign-in waiting, it says so: the state a stale or reopened link lands on.
+  at('bankReturn', '/plaid/return?oauth_state_id=layout-guard'),
   CONNECT_SCREEN,
 ]
