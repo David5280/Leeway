@@ -28,7 +28,7 @@ export function GroupCard({ title, rows, budget, categories }: GroupCardProps) {
   const spentCents = rows.reduce((sum, row) => sum + row.spentCents, 0)
 
   // The two reads refresh apart; a category the list has not caught up on waits a moment.
-  const shown = (row: CategoryBudget) => categories.get(row.categoryId)
+  const categoryOf = (row: CategoryBudget) => categories.get(row.categoryId)
   return (
     <section className="group-card" aria-label={title}>
       <header className="group-card-head">
@@ -39,7 +39,7 @@ export function GroupCard({ title, rows, budget, categories }: GroupCardProps) {
         </span>
       </header>
       {budgeted.map((row) => {
-        const category = shown(row)
+        const category = categoryOf(row)
         return (
           category && (
             <BudgetRow key={row.categoryId} row={row} budget={budget} category={category} />
@@ -47,7 +47,7 @@ export function GroupCard({ title, rows, budget, categories }: GroupCardProps) {
         )
       })}
       {[...spending, ...(showingAll ? quiet : [])].map((row) => {
-        const category = shown(row)
+        const category = categoryOf(row)
         return (
           category && (
             <TrackedRow key={row.categoryId} row={row} budget={budget} category={category} />
