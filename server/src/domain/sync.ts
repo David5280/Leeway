@@ -1,5 +1,6 @@
 // Bank sync: pulling a connection's accounts and transaction changes in from
-// the bank and applying them, all at once or not at all.
+// the bank and applying them, all at once or not at all, then what its cards
+// and loans owe (liabilities/store.ts).
 
 import type pg from 'pg'
 import type { BankAccount, BankProvider, BankTransaction } from '../bank/provider.js'
@@ -9,6 +10,7 @@ import { withTransaction } from '../db/pool.js'
 import { messageOf, notFound } from '../errors.js'
 import { accessTokenOf, requireBank } from './bank.js'
 import { loadOwnAccounts, recategorize } from './categorize.js'
+import { refreshLiabilities } from './liabilities/store.js'
 import { sameOwnAccounts } from './transfers.js'
 import { adoptHistory, settleReturns } from './returnedHistory.js'
 import { markUnshared, reattachAccounts } from './unshared.js'
@@ -83,6 +85,8 @@ export async function syncConnection(ctx: AppContext, connectionId: string): Pro
     const accounts = await bank.getAccounts(token)
     const changes = await fetchChanges(bank, token, rows[0].cursor)
     await withTransaction(ctx.db, (db) => applySync(db, connectionId, accounts, changes))
+    // After the accounts are saved, so a card new in this sync gets its due date too.
+    await refreshLiabilities(ctx.db, bank, token, connectionId)
     return {
       connectionId,
       institutionName,

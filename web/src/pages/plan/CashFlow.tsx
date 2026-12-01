@@ -20,6 +20,7 @@ import { dayLabel, shortDate } from '../../lib/format'
 import { Money } from '../../components/design/Money'
 import { CashLine } from '../../components/charts/CashLine'
 import { cashPath, lowestPoint, shortTone } from '../../lib/cashPath'
+import { dueKey } from '../../lib/billsDue'
 import { cashFlowDrill } from '../../lib/drills/plan'
 import { BelowZeroWarning } from './BelowZeroWarning'
 
@@ -169,12 +170,14 @@ function CashDetails({ flow }: { flow: CashFlow }) {
     <>
       {flow.cashKnown && <CashPathChart flow={flow} />}
       {flow.billsDue.map((bill) => (
-        <div key={`${bill.billId}-${bill.dueDate}`} className="list-row">
+        <div key={dueKey(bill)} className="list-row">
           <span className="num small muted" style={{ width: 56, flex: 'none' }}>
             {shortDate(bill.dueDate, settings.locale)}
           </span>
           <span className="grow">
             {bill.name}
+            {/* A card's payment counts its minimum: the least that has to leave checking. */}
+            {bill.accountId && <span className="small muted"> minimum</span>}
             {bill.overdue && <span className="small over"> No payment found</span>}
           </span>
           <Money cents={bill.amountCents} precision="cents" />

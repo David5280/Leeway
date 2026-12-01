@@ -21,6 +21,7 @@ const BANKS = [
     lastError: null,
     accountCount: 3,
     unsharedCount: 1,
+    liabilities: null,
   },
   {
     id: '00000000-0000-4000-8000-0000000000b2',
@@ -32,6 +33,7 @@ const BANKS = [
     lastError: 'The bank needs you to log in again',
     accountCount: 1,
     unsharedCount: 0,
+    liabilities: null,
   },
 ] as const
 
@@ -148,7 +150,10 @@ const UNSHARED = {
   unsharedAt: new Date(Date.now() - 13 * 86_400_000).toISOString(),
   mayBeBackAs: null as string | null,
   aprPercent: null,
+  aprFromBank: false,
   minimumPaymentCents: null,
+  minimumFromBank: false,
+  bankDetails: null,
   lowBalanceCents: null,
   kindChoice: null,
   kind: 'savings',

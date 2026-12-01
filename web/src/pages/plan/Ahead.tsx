@@ -15,8 +15,8 @@ import { Money } from '../../components/design/Money'
 import { LoadingOrError } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { relativeDay, shortDate } from '../../lib/format'
+import { dueKey, duePath } from '../../lib/billsDue'
 import {
-  billPath,
   dayRange,
   EVENT_KIND_NAMES,
   quietWeeksText,
@@ -97,7 +97,7 @@ function BillRow({ bill, today }: { bill: Bill; today: string }) {
     ? `Overdue since ${shortDate(bill.date, settings.locale)}`
     : `Due ${relativeDay(bill.date, today, settings.locale)}`
   return (
-    <Link to={billPath(bill.billId)} className="list-row clickrow">
+    <Link to={duePath(bill)} className="list-row clickrow">
       <RowText name={bill.name} detail={detail} tone={bill.overdue ? 'over' : undefined} />
       <Money cents={bill.amountCents} sign="transaction" />
     </Link>
@@ -124,7 +124,7 @@ export function ItemRow({ item, today }: { item: ForecastItem; today: string }) 
  */
 export function itemKey(item: ForecastItem): string {
   if (item.type === 'payday') return `payday ${item.date}`
-  if (item.type === 'bill') return `bill ${item.billId} ${item.date}`
+  if (item.type === 'bill') return `bill ${dueKey({ ...item, dueDate: item.date })}`
   return `event ${item.id}`
 }
 

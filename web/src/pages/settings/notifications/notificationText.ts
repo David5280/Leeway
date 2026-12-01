@@ -15,6 +15,10 @@ export type NotificationChoices = NotificationsView['settings']
 export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }> = {
   overdrawn: { label: 'Overdrawn', hint: 'A checking or savings account below zero' },
   over_limit: { label: 'Over a credit limit', hint: 'A card past its limit' },
+  payment_overdue: {
+    label: 'Overdue payments',
+    hint: 'A card or loan payment its bank says is overdue',
+  },
   overdraft_fee: { label: 'Overdraft fees', hint: 'A fee charged for a short balance' },
   low_balance: {
     label: 'Low balance',

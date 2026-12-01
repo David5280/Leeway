@@ -6,7 +6,8 @@
 //
 // It is the cash in checking (each account at the lower of its balance and
 // available balance; never savings, investments or retirement), less the
-// bills due by payday, less what an overdrawn account needs to get back to
+// bills due by payday (a card's or loan's payment due by then among them,
+// liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, and never below zero: what those outrun the cash by is the
 // shortfall, a figure of its own.
 
@@ -15,6 +16,7 @@ import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
 import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
 import { dueBefore, listBills, type Bill } from './bills.js'
+import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
 import type { Settings } from './settings.js'
@@ -22,10 +24,16 @@ import type { Settings } from './settings.js'
 export type { Payday, PaydaySource }
 
 export interface BillDue {
-  billId: string
+  /** The bill, or null for a card's or loan's payment (accountId). */
+  billId: string | null
+  /** The card or loan a payment is for; absent for a bill. */
+  accountId?: string
   name: string
   dueDate: IsoDate
+  /** For a card or loan: what is still owed toward its minimum. */
   amountCents: number
+  /** For a card: what is still owed toward its statement balance, which leaves no interest. */
+  statementCents?: number | null
   overdue: boolean
 }
 
@@ -55,22 +63,41 @@ export interface CashFlow {
 }
 
 /**
- * Every unpaid bill date up to and including payday, soonest first. A bill
- * due on payday itself counts: nothing says the paycheck lands before it
- * comes out, and a payday that is only an estimate may come later still.
+ * Every unpaid bill date up to and including payday, and every card or loan
+ * payment due by then, soonest first. A bill due on payday itself counts:
+ * nothing says the paycheck lands before it comes out, and a payday that is
+ * only an estimate may come later still. A payment counts at what is still
+ * owed toward its minimum, the least that has to leave checking.
  */
-function billsBefore(bills: Bill[], payday: IsoDate, today: IsoDate): BillDue[] {
-  return bills
-    .flatMap((bill) =>
-      dueBefore(bill, addDays(payday, 1)).map((dueDate) => ({
-        billId: bill.id,
-        name: bill.name,
-        dueDate,
-        amountCents: bill.amountCents,
-        overdue: dueDate < today,
-      })),
-    )
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
+export function billsBefore(
+  bills: Bill[],
+  payments: PaymentDue[],
+  payday: IsoDate,
+  today: IsoDate,
+): BillDue[] {
+  const billDates = bills.flatMap((bill) =>
+    dueBefore(bill, addDays(payday, 1)).map((dueDate) => ({
+      billId: bill.id,
+      name: bill.name,
+      dueDate,
+      amountCents: bill.amountCents,
+      overdue: dueDate < today,
+    })),
+  )
+  const paymentDates = payments
+    .filter((payment) => payment.dueDate <= payday)
+    .map((payment) => ({
+      billId: null,
+      accountId: payment.accountId,
+      name: `${payment.name} payment`,
+      dueDate: payment.dueDate,
+      amountCents: payment.minimumCents,
+      statementCents: payment.statementCents,
+      overdue: payment.overdue,
+    }))
+  return [...billDates, ...paymentDates].sort(
+    (a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name),
+  )
 }
 
 type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'>
@@ -142,6 +169,8 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   // One at a time: db may be a transaction's client, which runs one query at once.
   const payday = await nextPayday(db, settings, today)
   const bills = await listBills(db, today)
-  const checking = (await listAccounts(db, false)).filter(paysBills)
-  return safeToSpend(checking, billsBefore(bills, payday.date, today), payday, today)
+  const accounts = await listAccounts(db, false)
+  const payments = await paymentsDue(db, accounts, today)
+  const due = billsBefore(bills, payments, payday.date, today)
+  return safeToSpend(accounts.filter(paysBills), due, payday, today)
 }

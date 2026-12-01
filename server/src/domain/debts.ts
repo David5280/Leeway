@@ -53,9 +53,11 @@ function missingTerms(row: DebtRow): DebtGap['missing'] {
  */
 export async function listDebts(db: Db): Promise<Pick<DebtPlans, 'debts' | 'needsDetails'>> {
   const { rows } = await db.query<Omit<DebtRow, 'name'>>(
+    // The owner's own rate and minimum, else the bank's (accounts.ts reads them the same way).
     `SELECT a.id, a.type, a.balance_cents AS "balanceCents",
-       a.apr_bps AS "aprBps", a.minimum_payment_cents AS "minimumCents"
-     FROM accounts a
+       coalesce(a.apr_bps, l.apr_bps) AS "aprBps",
+       coalesce(a.minimum_payment_cents, nullif(l.minimum_payment_cents, 0)) AS "minimumCents"
+     FROM accounts a LEFT JOIN account_liabilities l ON l.account_id = a.id
      WHERE a.type IN ('credit', 'loan') AND NOT a.hidden AND a.unshared_at IS NULL
        AND a.balance_cents > 0`,
   )

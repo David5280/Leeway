@@ -7,6 +7,7 @@ import type { Db } from '../db/pool.js'
 import { encrypt } from '../lib/crypto.js'
 import { accessTokenOf, bankFailure, requireBank } from './bank.js'
 import { recategorize } from './categorize.js'
+import type { LiabilitiesStatus } from './liabilities/store.js'
 import {
   duplicateBankError,
   loginsAtBank,
@@ -27,12 +28,17 @@ export interface Connection {
   accountCount: number
   /** Accounts kept from this login that the bank no longer shares (unshared.ts). */
   unsharedCount: number
+  /**
+   * Whether it shares its cards' and loans' due dates and rates: "needs_consent"
+   * asks the owner to reconnect once (liabilities/store.ts); null until asked.
+   */
+  liabilities: LiabilitiesStatus | null
 }
 
 export async function listConnections(db: Db): Promise<Connection[]> {
   const { rows } = await db.query<Connection>(
     `SELECT c.id, c.provider, c.institution_name AS "institutionName", c.status,
-       c.last_synced_at AS "lastSyncedAt", c.last_error AS "lastError",
+       c.last_synced_at AS "lastSyncedAt", c.last_error AS "lastError", c.liabilities,
        (SELECT count(*)::int FROM accounts a
         WHERE a.connection_id = c.id AND a.unshared_at IS NULL) AS "accountCount",
        (SELECT count(*)::int FROM accounts a
@@ -142,11 +148,19 @@ function synced(ctx: AppContext, result: SyncResult): SyncResult {
   return result
 }
 
-/** After the owner repairs a login in the bank's window, mark it healthy and catch up. */
+/**
+ * After the owner repairs a login in the bank's window, mark it healthy and
+ * catch up. The window also asked to share cards' details, so a login that
+ * needed that is marked as asked: if the bank still says no, it is not
+ * asked about again (liabilities/store.ts).
+ */
 export async function reconnected(ctx: AppContext, connectionId: string): Promise<SyncResult> {
-  await ctx.db.query(`UPDATE connections SET status = 'active', last_error = NULL WHERE id = $1`, [
-    connectionId,
-  ])
+  await ctx.db.query(
+    `UPDATE connections SET status = 'active', last_error = NULL,
+       liabilities = CASE WHEN liabilities = 'needs_consent' THEN 'asked' ELSE liabilities END
+     WHERE id = $1`,
+    [connectionId],
+  )
   return synced(ctx, await syncConnection(ctx, connectionId))
 }
 

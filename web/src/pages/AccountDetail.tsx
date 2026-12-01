@@ -31,6 +31,7 @@ import { isoDaysAgo } from '../lib/dates'
 import { trendDescription } from '../lib/drill'
 import { accountDrill, balanceTrend } from '../lib/drills/accounts'
 import { shortDate } from '../lib/format'
+import { BankDetailsCard } from './accounts/BankDetailsCard'
 import { InterestCard } from './accounts/CardInterest'
 import { BillsCard, FeesCard, GoalsCard, RecurringCard } from './accounts/DetailLists'
 import { RecentCard, SummaryCard, ViewBreakdowns } from './accounts/ViewParts'
@@ -107,6 +108,7 @@ function DetailBody({ account }: { account: Account }) {
         <NoLongerShared account={account} />
       )}
       <AlertsCard alerts={view.data?.alerts ?? []} label="Alerts for this account" />
+      <BankDetailsCard account={account} />
       <InterestCard account={account} />
       {view.data ? (
         <SummaryCard summary={summaryBesideAlerts(view.data.summary, view.data.alerts)} />

@@ -45,7 +45,7 @@ export function headsUpItems({
   money,
 }: {
   accountAlerts: AccountAlert[]
-  connections: Pick<Connection, 'id' | 'status' | 'institutionName'>[]
+  connections: Pick<Connection, 'id' | 'status' | 'institutionName' | 'liabilities'>[]
   budget: HeadsUpBudget
   money: (cents: number) => string
 }): HeadsUpItem[] {
@@ -66,6 +66,15 @@ export function headsUpItems({
         source: 'bank',
         tone: 'warn',
         text,
+        level: 'Bank',
+        to: settingsPath('banks'),
+      })
+    else if (connection.liabilities === 'needs_consent')
+      items.push({
+        key: `${connection.id}-liabilities`,
+        source: 'bank',
+        tone: 'info',
+        text: shareDetailsText(connection),
         level: 'Bank',
         to: settingsPath('banks'),
       })
@@ -114,4 +123,13 @@ export function bankAlertText(connection: Pick<Connection, 'status' | 'instituti
     return `${name} needs you to log in again to keep syncing.`
   if (connection.status === 'error') return `${name} stopped syncing. Open Banks to see why.`
   return null
+}
+
+/**
+ * A login linked before Leeway read card and loan details has to be
+ * reconnected once to share them; after that the bank is never asked again.
+ */
+export function shareDetailsText(connection: Pick<Connection, 'institutionName'>): string {
+  const name = connection.institutionName ?? 'A bank'
+  return `Reconnect ${name} once to bring in card due dates, minimums and rates.`
 }

@@ -26,7 +26,12 @@ const shortForRent = (fields: Partial<CashFlow> = {}) => ({
 
 async function show(flow: CashFlow) {
   planServer({
-    list_bills: () => ({ bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+    list_bills: () => ({
+      bills: [],
+      monthlyCents: 0,
+      subscriptionsMonthlyCents: 0,
+      cardPayments: [],
+    }),
     list_categories: () => [],
     find_recurring: () => [],
     get_cash_flow: () => flow,

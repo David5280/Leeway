@@ -41,7 +41,8 @@ export function InterestCard({ account }: { account: Account }) {
       </p>
       <span className="small muted">
         On <Money cents={card.balanceCents} /> owed, at{' '}
-        {percentText(card.aprPercent, settings.locale)} APR.
+        {percentText(card.aprPercent, settings.locale)} APR
+        {account.aprFromBank && ', from your bank'}.
       </span>
     </Card>
   )

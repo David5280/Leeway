@@ -1,7 +1,7 @@
 // Plaid over plain HTTPS. Plaid's API is a handful of JSON POSTs, so calling
 // it directly keeps the dependency list short and the behavior obvious. Only
-// read products are requested: Leeway can see accounts and transactions, never
-// move money.
+// read products are requested: Leeway can see accounts, transactions and what
+// cards and loans owe (Liabilities), never move money.
 
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from 'jose'
@@ -10,6 +10,7 @@ import { messageOf } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
+import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
   type AccountType,
@@ -17,6 +18,7 @@ import {
   type BankProvider,
   type BankTransaction,
   type BankWebhook,
+  type LiabilitiesResult,
   type LinkedItem,
   type LinkTokenOptions,
   type SyncPage,
@@ -30,6 +32,12 @@ const REAUTH_CODES = new Set([
   'INVALID_CREDENTIALS',
   'USER_PERMISSION_REVOKED',
 ])
+
+/**
+ * Products the owner agrees to share beside transactions, which Plaid only
+ * reads when asked: Liabilities, for cards' and loans' due dates and rates.
+ */
+const CONSENTED_PRODUCTS = ['liabilities']
 
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
@@ -113,7 +121,7 @@ export class PlaidProvider implements BankProvider {
     if (!response.ok) {
       const code = String(data.error_code ?? response.status)
       const message = String(data.display_message ?? data.error_message ?? 'Plaid request failed')
-      throw new BankError(`${message} (${code})`, REAUTH_CODES.has(code))
+      throw new BankError(`${message} (${code})`, REAUTH_CODES.has(code), code)
     }
     return data as T
   }
@@ -126,7 +134,12 @@ export class PlaidProvider implements BankProvider {
       user: { client_user_id: 'leeway-owner' },
       ...(options.accessToken
         ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
-        : { products: ['transactions'], transactions: { days_requested: 730 } }),
+        : {
+            products: ['transactions'],
+            transactions: { days_requested: 730 },
+            // Asked for at linking, so cards' due dates and rates can be read later.
+            additional_consented_products: CONSENTED_PRODUCTS,
+          }),
       ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
       ...(this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
     })
@@ -136,12 +149,14 @@ export class PlaidProvider implements BankProvider {
   /**
    * Update mode: the window opens for an existing Item, so a broken login is
    * repaired, or more accounts shared, without creating (and paying for) a
-   * new Item. Plaid asks for no products here.
+   * new Item. It also asks to share cards' details, so a login linked before
+   * Leeway read them can start to, the next time it is reconnected.
    */
   private updateMode(accessToken: string, chooseAccounts: boolean) {
     const choose = chooseAccounts && canChooseAccounts(this.config.countryCodes)
     return {
       access_token: accessToken,
+      additional_consented_products: CONSENTED_PRODUCTS,
       ...(choose ? { update: { account_selection_enabled: true } } : {}),
     }
   }
@@ -188,6 +203,23 @@ export class PlaidProvider implements BankProvider {
       removed: page.removed.map((r) => r.transaction_id),
       nextCursor: page.next_cursor,
       hasMore: page.has_more,
+    }
+  }
+
+  /**
+   * What the login's cards and loans owe and when. A login with none, or one
+   * that never agreed to share these details, is an answer, not a failure.
+   */
+  async getLiabilities(accessToken: string): Promise<LiabilitiesResult> {
+    try {
+      const response = await this.call<PlaidLiabilities>('/liabilities/get', {
+        access_token: accessToken,
+      })
+      return { status: 'shared', liabilities: toBankLiabilities(response) }
+    } catch (error) {
+      const known = error instanceof BankError ? liabilitiesFailure(error.code) : null
+      if (known) return known
+      throw error
     }
   }
 

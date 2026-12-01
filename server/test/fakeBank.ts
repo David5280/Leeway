@@ -3,6 +3,7 @@ import type {
   BankProvider,
   BankTransaction,
   BankWebhook,
+  LiabilitiesResult,
   LinkTokenOptions,
   SyncPage,
 } from '../src/bank/provider.js'
@@ -26,6 +27,10 @@ export class FakeBank implements BankProvider {
   }
   cursorsSeen: (string | null)[] = []
   linkTokenRequests: LinkTokenOptions[] = []
+  /** What the bank says about the login's cards and loans; most tests have none. */
+  liabilities: LiabilitiesResult = { status: 'none' }
+  /** How many times the app asked for them. */
+  liabilityReads = 0
 
   private throwIfFailing(): void {
     if (!this.failNext) return
@@ -62,6 +67,11 @@ export class FakeBank implements BankProvider {
     if (!page)
       return { added: [], modified: [], removed: [], nextCursor: cursor ?? 'c0', hasMore: false }
     return page
+  }
+
+  async getLiabilities(): Promise<LiabilitiesResult> {
+    this.liabilityReads += 1
+    return this.liabilities
   }
 
   async removeItem(accessToken: string) {

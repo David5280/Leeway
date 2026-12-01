@@ -54,7 +54,12 @@ export const NOTHING: OwnedAndOwed = { owned: [], owed: [], ownedCents: 0, owedC
 export function serveOwned(list: OwnedAndOwed, routes = {}, extra: Handlers = {}) {
   return planServer(
     {
-      list_bills: () => ({ bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+      list_bills: () => ({
+        bills: [],
+        monthlyCents: 0,
+        subscriptionsMonthlyCents: 0,
+        cardPayments: [],
+      }),
       list_categories: () => [],
       find_recurring: () => [],
       get_net_worth: () => ({ assetsCents: 0, liabilitiesCents: 0, netWorthCents: 0, history: [] }),

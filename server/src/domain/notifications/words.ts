@@ -34,6 +34,10 @@ const ALERT_WORDS: Record<
 > = {
   overdrawn: { title: 'Overdrawn', push: (a) => `${a.accountName} is below zero.` },
   over_limit: { title: 'Over credit limit', push: (a) => `${a.accountName} is past its limit.` },
+  payment_overdue: {
+    title: 'Payment overdue',
+    push: (a) => `${a.accountName}'s payment is overdue.`,
+  },
   overdraft_fee: { title: 'Overdraft fee', push: (a) => `${a.accountName} was charged a fee.` },
   low_balance: {
     title: 'Low balance',

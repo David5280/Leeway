@@ -28,6 +28,7 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
         subscriptionsMonthlyCents: bills
           .filter((b) => b.kind === 'subscription')
           .reduce((sum, b) => sum + b.monthlyCents, 0),
+        cardPayments: [],
       }),
       list_categories: () => [streaming, category('Paycheck', { kind: 'income' })],
       find_recurring: () => [],
@@ -250,7 +251,12 @@ describe('Recurring charges found in history', () => {
     let found = [power]
     let bills: Bill[] = []
     const server = serve([], {
-      list_bills: () => ({ bills, monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+      list_bills: () => ({
+        bills,
+        monthlyCents: 0,
+        subscriptionsMonthlyCents: 0,
+        cardPayments: [],
+      }),
       find_recurring: () => found,
       track_recurring: () => {
         const tracked = bill({ name: 'CITY POWER', amountCents: 9000, anchorDate: '2026-12-02' })
@@ -385,5 +391,49 @@ describe('Recurring charges found in history', () => {
     serve([], {}, { '/api/actions/find_recurring': failing('History is unavailable', 500) })
     renderPlanning('/payday/bills')
     expect(await screen.findByText('History is unavailable')).toBeInTheDocument()
+  })
+})
+
+describe('Card and loan payments', () => {
+  const payment = (name: string, more = {}) => ({
+    accountId: name.toLowerCase().replace(' ', '-'),
+    name,
+    dueDate: '2026-11-25',
+    minimumCents: 3500,
+    statementCents: 120000,
+    overdue: false,
+    ...more,
+  })
+
+  it('lists what each card still owes, from its bank, and opens the card', async () => {
+    serve([], {
+      list_bills: () => ({
+        bills: [],
+        monthlyCents: 0,
+        subscriptionsMonthlyCents: 0,
+        cardPayments: [
+          payment('Travel card', { overdue: true, dueDate: '2026-11-10' }),
+          payment('Everyday card', { statementCents: 2000 }),
+        ],
+      }),
+    })
+    renderPlanning('/payday/bills')
+    const card = within(await screen.findByRole('region', { name: 'Card and loan payments' }))
+    const travel = card.getByRole('link', { name: /Travel card/ })
+    expect(travel).toHaveTextContent('Minimum, $1,200.00 avoids interest')
+    expect(travel).toHaveTextContent('$35.00')
+    expect(within(travel).getByText('Overdue since Nov 10')).toHaveClass('over')
+    expect(travel).toHaveAttribute('href', '/accounts/travel-card')
+    // A statement already paid down below the minimum adds nothing to say.
+    const everyday = card.getByRole('link', { name: /Everyday card/ })
+    expect(everyday).not.toHaveTextContent('avoids interest')
+    expect(everyday).toHaveTextContent('Due')
+  })
+
+  it('shows nothing when no bank reports a payment', async () => {
+    serve()
+    renderPlanning('/payday/bills')
+    await billsCard()
+    expect(screen.queryByRole('region', { name: 'Card and loan payments' })).toBeNull()
   })
 })

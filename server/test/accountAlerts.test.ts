@@ -10,6 +10,8 @@ import {
   type FeeCandidate,
 } from '../src/domain/accountAlerts.js'
 import { kindOf } from '../src/domain/accountKinds.js'
+import type { BankDetails } from '../src/domain/liabilities/details.js'
+import { NO_DETAILS } from './bankDetails.js'
 
 const format = {
   money: (cents: number) => `$${(cents / 100).toFixed(2)}`,
@@ -29,6 +31,7 @@ function account(fields: Partial<AlertAccount> = {}): AlertAccount {
     availableCents: 50000,
     creditLimitCents: null,
     lowBalanceCents: null,
+    bankDetails: null,
     ...fields,
   }
   return {
@@ -302,5 +305,56 @@ describe('counting alerts for the log', () => {
     expect(alertCountsLine({ overdrawn: 2, overLimit: 1, low: 3, fees: 0 })).toBe(
       'Alerts: 2 accounts overdrawn, 1 card over its limit, 3 low, 0 overdraft fees in the last 30 days',
     )
+  })
+})
+
+describe('an overdue card or loan payment', () => {
+  /** A card whose bank describes it, with $35 due on Nov 25. */
+  function card(details: Partial<BankDetails>): AlertAccount {
+    return account({
+      id: 'card-1',
+      name: 'Sapphire',
+      type: 'credit',
+      subtype: 'credit card',
+      balanceCents: 120000,
+      availableCents: null,
+      creditLimitCents: 500000,
+      bankDetails: {
+        ...NO_DETAILS,
+        nextPaymentDueDate: '2026-11-25',
+        minimumPaymentCents: 3500,
+        ...details,
+      },
+    })
+  }
+
+  it('is urgent when the bank says so, with the minimum and its due date', () => {
+    const [alert] = accountAlerts([card({ isOverdue: true })], [], format)
+    expect(alert).toMatchObject({
+      kind: 'payment_overdue',
+      severity: 'urgent',
+      accountId: 'card-1',
+      amountCents: 3500,
+      date: '2026-11-25',
+      message:
+        "Sapphire's $35.00 payment, due on 2026-11-25, is overdue, the bank says. Paying it soon limits late fees.",
+      summary: "Sapphire's payment is overdue.",
+    })
+  })
+
+  it("waits for the bank's word, since a payment may not be reported yet", () => {
+    expect(accountAlerts([card({ isOverdue: false })], [], format)).toEqual([])
+    expect(accountAlerts([card({ isOverdue: null })], [], format)).toEqual([])
+  })
+
+  it('says what a mortgage is behind by', () => {
+    const mortgage = card({ kind: 'mortgage', isOverdue: true, pastDueCents: 180000 })
+    expect(accountAlerts([mortgage], [], format)[0]?.amountCents).toBe(180000)
+  })
+
+  it('comes after a card over its limit and before fees', () => {
+    const over = card({ isOverdue: true })
+    const alerts = accountAlerts([{ ...over, balanceCents: 600000 }], [], format)
+    expect(alerts.map((one) => one.kind)).toEqual(['over_limit', 'payment_overdue'])
   })
 })

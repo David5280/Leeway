@@ -46,17 +46,33 @@ export function periodLine({ budget }: Checkin, { money, locale }: LineFormat): 
 
 /** Bills due by payday, or that none are tracked, so nothing due is not read as nothing owed. */
 export function billsDueLine({ bills, cashFlow }: Checkin, { money }: LineFormat): string {
-  if (bills.count === 0) return 'Bills due by payday: not known, no bills are tracked.'
-  return `Bills due by payday: ${money(cashFlow.billsDueCents)}.`
+  const cards = cashFlow.cardPayments
+  if (bills.count === 0 && cards.count === 0) {
+    return 'Bills due by payday: not known, no bills are tracked.'
+  }
+  if (cards.count === 0) return `Bills due by payday: ${money(cashFlow.billsDueCents)}.`
+  const minimums = `${money(cards.minimumCents)} of it ${plural(cards.count, 'card or loan minimum')} from the banks`
+  const overdue = cards.overdue ? `, ${cards.overdue} overdue` : ''
+  // The statement balance is what clears a card without interest, beyond its minimum.
+  const statements =
+    cards.statementCents === null
+      ? ''
+      : ` Paying ${money(cards.statementCents)} of statement balances by their due dates avoids card interest.`
+  const untracked = bills.count === 0 ? ' No other bills are tracked.' : ''
+  return `Bills due by payday: ${money(cashFlow.billsDueCents)}, ${minimums}${overdue}.${statements}${untracked}`
 }
 
 /** What is owed on cards and loans, and when minimums alone clear it. */
 export function debtsLine({ debts }: Checkin, { money, locale }: LineFormat): string {
   if (!debts) return 'Debts: no card or loan has a balance.'
   const owed = `${money(debts.owedCents)} owed on cards and loans, ${money(debts.minimumsCents)} a month in minimums`
-  if (!debts.debtFreeDate) return `Debts: ${owed}.`
+  const charged =
+    debts.interestChargedCents === null
+      ? ''
+      : `, ${money(debts.interestChargedCents)} interest on the latest statements`
+  if (!debts.debtFreeDate) return `Debts: ${owed}${charged}.`
   const free = `debt-free around ${monthYear(debts.debtFreeDate, locale)} paying minimums (${money(debts.totalInterestCents)} interest)`
-  return `Debts: ${owed}; ${free}.`
+  return `Debts: ${owed}${charged}; ${free}.`
 }
 
 /** Net worth and how it moved over the check-in's window. */

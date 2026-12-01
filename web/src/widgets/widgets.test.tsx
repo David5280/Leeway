@@ -53,6 +53,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     lastError: null,
     accountCount: 2,
     unsharedCount: 0,
+    liabilities: null,
     ...fields,
   }
 }
@@ -160,6 +161,23 @@ describe('AlertsWidget', () => {
     await waitFor(() => expect(server.actions('list_connections')).toHaveLength(1))
     expect(await screen.findByText('Chase stopped syncing. Open Banks to see why.')).toBeVisible()
     expect(region()).not.toHaveTextContent('log in again')
+  })
+
+  it('asks once to reconnect a bank whose card details need its consent', async () => {
+    fakeServer({
+      list_connections: () => [
+        connection({ id: 'a', liabilities: 'needs_consent' }),
+        connection({ id: 'b', institutionName: 'Credit Union', liabilities: 'unavailable' }),
+      ],
+    })
+    renderSignedIn(<AlertsWidget budget={budgetFor(categories, [])} />)
+    const ask = await screen.findByText(
+      'Reconnect Chase once to bring in card due dates, minimums and rates.',
+    )
+    expect(ask.closest('a')).toHaveAttribute('href', '/settings/banks')
+    // A bank that still said no after a reconnect is not asked about again.
+    expect(region()).not.toHaveTextContent('Credit Union')
+    expect(region()).not.toHaveClass('warn-card')
   })
 
   it('uses the singular for one transaction that needs a category', () => {

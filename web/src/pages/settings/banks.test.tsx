@@ -27,6 +27,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     lastError: null,
     accountCount: 2,
     unsharedCount: 0,
+    liabilities: null,
     ...fields,
   }
 }
@@ -145,6 +146,28 @@ describe('Banks', () => {
     expect(server.actions('create_link_token')).toEqual([
       { connectionId: 'conn-1', chooseAccounts: true },
     ])
+  })
+
+  it('asks a bank linked before card details were read to reconnect once to share them', async () => {
+    const chase = connection({
+      id: 'conn-5',
+      institutionName: 'Chase',
+      liabilities: 'needs_consent',
+    })
+    const server = serve([chase, connection({ id: 'conn-1', liabilities: 'shared' })])
+    renderSignedIn(<BanksSection />, { status: withBank })
+    await screen.findByText('Chase')
+    const row = rowOf('Chase')
+    expect(row).toHaveTextContent(
+      'Reconnect Chase once to bring in card due dates, minimums and rates.',
+    )
+    expect(rowOf('First Bank')).not.toHaveTextContent('card due dates')
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'Reconnect' }))
+    await waitFor(() =>
+      expect(server.actions('bank_reconnected')).toEqual([{ connectionId: 'conn-5' }]),
+    )
+    // Plain update mode: Plaid asks only for the added consent, and the accounts stay as chosen.
+    expect(server.actions('create_link_token')).toEqual([{ connectionId: 'conn-5' }])
   })
 
   it('says, under the banks, to reconnect rather than remove and re-add', async () => {

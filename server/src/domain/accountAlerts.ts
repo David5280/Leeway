@@ -1,4 +1,5 @@
-// Account alerts: an overdrawn account, a card over its limit, a balance below
+// Account alerts: an overdrawn account, a card over its limit, a card or loan
+// payment its bank says is overdue, a balance below
 // the owner's warning, and overdraft fees the bank charged lately; a bill that
 // cost more or less than usual is one too (billChanges.ts), and so are money
 // leaks: a charge made twice and a repeating charge whose price went up
@@ -19,6 +20,7 @@ export const FEE_DAYS = 30
 export const ALERT_KINDS = [
   'overdrawn',
   'over_limit',
+  'payment_overdue',
   'overdraft_fee',
   'low_balance',
   'bill_change',
@@ -47,7 +49,10 @@ export interface AccountAlert {
   amountCents: number
   /** Fees counted, or times a duplicated charge was made; 1 for every other kind. */
   count: number
-  /** The latest fee's date, or the changed or leaking charge's; null for every other kind. */
+  /**
+   * The latest fee's date, the changed or leaking charge's, or an overdue
+   * payment's due date; null for every other kind.
+   */
   date: IsoDate | null
   /** The alert in a sentence, for the app and assistants. */
   message: string
@@ -86,6 +91,7 @@ export type AlertAccount = Pick<
   | 'availableCents'
   | 'creditLimitCents'
   | 'lowBalanceCents'
+  | 'bankDetails'
 >
 
 /** A recent charge that may be a fee, as recentCharges reads it. */
@@ -205,6 +211,31 @@ function balanceAlert(account: AlertAccount, { money }: AlertFormat): AccountAle
   }
 }
 
+/**
+ * A card or loan its bank says is behind on payments, or null. Only the
+ * bank's word counts: a due date passed here may be a payment it has not
+ * reported yet. The amount is the minimum due, or what a mortgage is behind by.
+ */
+function overdueAlert(account: AlertAccount, { money, date }: AlertFormat): AccountAlert | null {
+  const details = account.bankDetails
+  if (details?.isOverdue !== true) return null
+  const amountCents = details.pastDueCents ?? details.minimumPaymentCents ?? 0
+  const due = details.nextPaymentDueDate
+  const what = amountCents > 0 ? `${money(amountCents)} payment` : 'payment'
+  const when = due ? `, due ${date(due)},` : ''
+  return {
+    kind: 'payment_overdue',
+    severity: 'urgent',
+    accountId: account.id,
+    accountName: account.name,
+    amountCents,
+    count: 1,
+    date: due,
+    message: `${account.name}'s ${what}${when} is overdue, the bank says. Paying it soon limits late fees.`,
+    summary: `${account.name}'s payment is overdue.`,
+  }
+}
+
 /** One alert per account with overdraft fees, totalling them, or null when there are none. */
 function feeAlert(
   account: AlertAccount,
@@ -248,6 +279,8 @@ export function accountAlerts(
   for (const account of accounts) {
     const balance = balanceAlert(account, format)
     if (balance) alerts.push(balance)
+    const overdue = overdueAlert(account, format)
+    if (overdue) alerts.push(overdue)
     const accountFees = fees.filter((fee) => fee.accountId === account.id)
     const fee = feeAlert(account, accountFees, format)
     if (fee) alerts.push(fee)
