@@ -21,9 +21,11 @@ const CHARTS = [
     page: '/wealth/savings',
     title: /Are you spending less than you earn/,
     reads: async (readout: Locator) => {
-      // At least the $3,000 paycheck filed below came in (the seed's unfiled pay may add to it).
+      // The month under the finger holds the seed's unfiled $2,485 pay, the
+      // $3,000 paycheck filed below, or both. Early in a month the two fall in
+      // different months, so only the smaller one is certain.
       const moneyIn = /\$([\d,]+) in/.exec(await readout.innerText())
-      expect(Number(moneyIn?.[1]?.replaceAll(',', ''))).toBeGreaterThanOrEqual(3_000)
+      expect(Number(moneyIn?.[1]?.replaceAll(',', ''))).toBeGreaterThanOrEqual(2_485)
       // Unfiled pay is money in, never negative spending.
       await expect(readout).toContainText(/\$[\d,]+ out/)
       await expect(readout).not.toContainText(/[−-]\$[\d,]+ out/)
