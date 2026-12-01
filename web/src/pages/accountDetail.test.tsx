@@ -105,7 +105,7 @@ describe("an account's own page", () => {
     server()
     renderAccount('chk')
     expect(await screen.findByRole('heading', { name: 'Everyday checking' })).toBeInTheDocument()
-    expect(screen.getByText('First Bank ··1234')).toBeInTheDocument()
+    expect(screen.getByText('First Bank ••1234')).toBeInTheDocument()
     // The tab bar has a Home tab too; this one is the way back above the title.
     const back = screen
       .getAllByRole('link', { name: 'Home' })

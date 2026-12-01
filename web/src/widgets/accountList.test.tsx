@@ -25,7 +25,7 @@ describe("Home's accounts", () => {
 
     const everyday = within(group('Checking')).getByRole('link', { name: /Everyday/ })
     expect(everyday).toHaveAttribute('href', `/accounts/${A}`)
-    expect(everyday).toHaveTextContent('EverydayFirst Bank$2,500.00')
+    expect(everyday).toHaveTextContent('EverydayFirst Bank ••1234$2,500.00')
     expect(within(group('Savings')).getByRole('link', { name: /Rainy day/ })).toHaveAttribute(
       'href',
       `/accounts/${B}`,
@@ -36,12 +36,12 @@ describe("Home's accounts", () => {
     expect(travel.querySelector('.money-problem')).toBeNull()
   })
 
-  it('shows no account number, only the bank', async () => {
+  it('shows the bank and the last four digits under each name', async () => {
     server()
     renderAccounts()
     const accounts = await accountsCard()
-    expect(accounts).toHaveTextContent('First Bank')
-    expect(accounts).not.toHaveTextContent('1234')
+    expect(accounts).toHaveTextContent('First Bank ••1234')
+    expect(accounts).not.toHaveTextContent('··')
   })
 
   it("puts each group's total in its heading, red only for an overdraft", async () => {

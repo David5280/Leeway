@@ -21,13 +21,29 @@ export function isOwed(account: Pick<Account, 'type'>): boolean {
 }
 
 /**
+ * An account's last digits as finance apps show them, "••0388", or null when
+ * the bank sent none (an account added by hand never has any).
+ */
+export function lastFour(account: Pick<Account, 'mask'>): string | null {
+  return account.mask ? `••${account.mask}` : null
+}
+
+/**
  * What tells two similar accounts apart: the bank and the last four digits,
- * as in "Chase ··0388". Accounts added by hand say so.
+ * as in "Chase ••0388". Accounts added by hand say so.
  */
 export function accountDetail(account: Pick<Account, 'institutionName' | 'mask' | 'manual'>) {
   if (account.manual) return 'Added by hand'
-  const parts = [account.institutionName, account.mask ? `··${account.mask}` : null]
-  return parts.filter(Boolean).join(' ')
+  return [account.institutionName, lastFour(account)].filter(Boolean).join(' ')
+}
+
+/**
+ * An account's name with its last four digits, for a list or menu that has
+ * room for one line: "Total Checking ••4821", so two accounts of the same
+ * name can be told apart.
+ */
+export function nameWithLastFour(account: Pick<Account, 'name' | 'mask'>): string {
+  return [account.name, lastFour(account)].filter(Boolean).join(' ')
 }
 
 // Whether an account still shares its balance and counts toward totals: the
@@ -49,7 +65,7 @@ export function unsharedLabel(account: Pick<Account, 'institutionName'>): string
 
 /**
  * An account's name without its bank in front, for a tight row whose second
- * line already names the bank: "Everyday checking" under "First Bank ··4417".
+ * line already names the bank: "Everyday checking" under "First Bank ••4417".
  * A name the owner typed is kept as typed, and so is one that would be left
  * empty or start with a word in lower case.
  */

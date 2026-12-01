@@ -185,7 +185,8 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
     institutionName: 'First Bank',
     nickname: null,
     bankName: fields.name,
-    mask: '1234',
+    // A bank sends the last digits; an account kept by hand has none.
+    mask: fields.manual ? null : '1234',
     type: 'depository',
     subtype: null,
     balanceCents: 123456,

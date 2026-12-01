@@ -11,6 +11,7 @@ import { useApp } from '../../lib/app'
 import { isoDaysAgo } from '../../lib/dates'
 import { parseMoney } from '../../lib/format'
 import { settingsPath } from '../settings/paths'
+import { nameWithLastFour } from '../../lib/accounts'
 
 const DIRECTIONS = [
   { value: 'out', label: 'Spent' },
@@ -111,7 +112,7 @@ export function AddTransaction({
         >
           {accounts.data?.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name}
+              {nameWithLastFour(a)}
             </option>
           ))}
         </select>

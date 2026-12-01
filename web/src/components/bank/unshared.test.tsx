@@ -57,7 +57,7 @@ describe('UnsharedAccount', () => {
     const row = screen.getByRole('group', { name: 'Chase Savings' })
     expect(within(row).getByText('No longer shared from Chase')).toBeInTheDocument()
     expect(row).toHaveTextContent(/Last updated Nov 3(, 2026)?, holding \$9,000\.00/)
-    expect(row).toHaveTextContent('··2222')
+    expect(row).toHaveTextContent('••2222')
   })
 
   it('says what a card owed, and falls back to when it stopped being shared', () => {

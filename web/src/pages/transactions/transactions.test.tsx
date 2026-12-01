@@ -339,8 +339,9 @@ describe('Transactions filters', () => {
     await screen.findByText('Costco')
     await user.click(screen.getByRole('button', { name: 'Account: all' }))
     const items = screen.getAllByRole('menuitemradio').map((item) => item.textContent)
-    expect(items).toEqual(['All accounts', 'everyday checking', 'Visa Card'])
-    await user.click(screen.getByRole('menuitemradio', { name: 'everyday checking' }))
+    // Each with its last four digits, so two accounts of one name tell apart.
+    expect(items).toEqual(['All accounts', 'everyday checking ••1234', 'Visa Card ••1234'])
+    await user.click(screen.getByRole('menuitemradio', { name: 'everyday checking ••1234' }))
     expect(screen.getByText('Address: ?account=acct-1')).toBeInTheDocument()
     await waitFor(() => expect(lastList(server).accountId).toBe('acct-1'))
 
@@ -447,8 +448,8 @@ describe('Transactions add, import and rules', () => {
     expect(server.actions('create_transaction')).toEqual([])
 
     release()
-    await within(form).findByRole('option', { name: 'Wallet' })
-    await user.selectOptions(within(form).getByLabelText('Account'), 'Wallet')
+    await within(form).findByRole('option', { name: 'Wallet ••1234' })
+    await user.selectOptions(within(form).getByLabelText('Account'), 'Wallet ••1234')
     const date = within(form).getByLabelText('Date')
     await user.clear(date)
     await user.type(date, '2026-11-15')

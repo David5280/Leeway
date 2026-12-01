@@ -15,6 +15,7 @@ import { byName } from '../../lib/sort'
 import { CategoryPicker } from './CategoryPicker'
 import { RANGES } from './filters'
 import { UNCATEGORIZED, type ActivityFilters } from './useActivityFilters'
+import { nameWithLastFour } from '../../lib/accounts'
 
 /** The category filter's choice for no filter at all. */
 const ALL = 'all'
@@ -139,7 +140,7 @@ function AccountChip({ filters }: { filters: ActivityFilters }) {
         },
         ...accounts.map((account) => ({
           key: account.id,
-          label: account.name,
+          label: nameWithLastFour(account),
           checked: account.id === filters.accountId,
           onSelect: () => filters.setAccountId(account.id),
         })),
