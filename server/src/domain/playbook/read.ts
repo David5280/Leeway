@@ -18,9 +18,12 @@ import { readCurrentPay } from '../pay/source.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
 import { readSuggestionFacts } from './facts.js'
+import { readKeptSplit } from './keptPlans.js'
 import { planPaycheck, type PaycheckPlan } from './plan.js'
-import { splitPaycheck, type PaycheckSplit } from './split.js'
-import { readSplitFacts } from './splitFacts.js'
+import { trackSplit, type TrackedSplit } from './progress.js'
+import { readProgressFacts } from './progressFacts.js'
+import { splitPaycheck } from './split.js'
+import { readSplitFacts, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
 
@@ -42,10 +45,12 @@ export interface Playbook {
   suggestions: Suggestion[]
   plan: PaycheckPlan
   /**
-   * Every dollar of the new paycheck given a job (split.ts); null without a
-   * pay schedule, a usual paycheck or enough spending history to plan from.
+   * Every dollar of the new paycheck given a job (split.ts), as kept when the
+   * pay period began (keptPlans.ts), with how far each line has got
+   * (progress.ts); null without a pay schedule, a usual paycheck or enough
+   * spending history to plan from.
    */
-  split: PaycheckSplit | null
+  split: TrackedSplit | null
 }
 
 /** The close-out of the period that just closed, from what was spent in it. */
@@ -83,6 +88,25 @@ async function readPlan(
   })
 }
 
+/**
+ * The pay period's split: the one kept when it began, or else worked out now,
+ * with what the banks show was done toward each line since payday.
+ */
+async function readSplit(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  period: SplitPeriod,
+): Promise<TrackedSplit | null> {
+  const { plan } = period
+  const kept = await readKeptSplit(db, plan.periodStart)
+  const facts = kept ? null : await readSplitFacts(db, settings, today, period)
+  const split = kept ?? (facts && splitPaycheck(facts))
+  if (!split) return null
+  const progress = await readProgressFacts(db, plan, today)
+  return trackSplit(split, plan, progress)
+}
+
 /** The playbook as of today. */
 export async function readPlaybook(
   db: Db,
@@ -116,8 +140,8 @@ export async function readPlaybook(
   const lastPayday = period?.end ?? null
   const held = await setAsides(db, settings, today)
   const plan = await readPlan(db, settings, today, flow, spendableCents, period, held)
-  const facts = period
-    ? await readSplitFacts(db, settings, today, {
+  const split = period
+    ? await readSplit(db, settings, today, {
         plan,
         setAsides: held,
         periodCadence: cadenceOf(periodConfig(settings)),
@@ -134,6 +158,6 @@ export async function readPlaybook(
     closeOut: closed,
     suggestions,
     plan,
-    split: facts ? splitPaycheck(facts) : null,
+    split,
   }
 }

@@ -1,0 +1,183 @@
+// Following the paycheck split from stored data: payments and transfers in
+// since payday, the plan kept when the pay period began, and the playbook
+// reading progress against it. Every name and amount is made up.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
+import { hasKeptSplit, keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
+import { movedInSince } from '../src/domain/playbook/progressFacts.js'
+import type { PaycheckSplit } from '../src/domain/playbook/split.js'
+import { getSettings } from '../src/domain/settings.js'
+import { actionCaller } from './actionCaller.js'
+import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
+
+// The test clock reads Tue, Nov 17, 2026. Pay comes every other Friday, the
+// newest on Nov 13, so this pay period runs to Nov 26.
+const TODAY = '2026-11-17'
+let ctx: Awaited<ReturnType<typeof createTestContext>>
+const { call } = actionCaller(() => ctx)
+
+beforeAll(async () => {
+  ctx = await createTestContext()
+})
+afterAll(async () => {
+  await ctx.db.end()
+})
+beforeEach(async () => {
+  await resetData(ctx.db)
+  ctx.setNow(new Date('2026-11-17T18:00:00Z'))
+})
+
+/** Money into an account, coded as the bank codes it. */
+const moveIn = (accountId: string, date: string, cents: number, primary = 'TRANSFER_IN') =>
+  insertBankTransaction(ctx.db, accountId, { date, name: 'MOVED IN', amountCents: -cents, primary })
+
+describe('movedInSince', () => {
+  it('adds up payments and transfers in since a day, and nothing else', async () => {
+    const { accountId: card } = await insertBankAccount(ctx.db, { type: 'credit' })
+    const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
+    await moveIn(card, '2026-11-14', 5_000)
+    await moveIn(card, '2026-11-15', 2_000, 'LOAN_PAYMENTS')
+    await moveIn(card, '2026-11-10', 9_000) // before payday
+    await moveIn(card, '2026-11-16', 700, 'INCOME') // a refund or interest
+    await insertBankTransaction(ctx.db, card, {
+      date: '2026-11-16',
+      name: 'SHOP',
+      amountCents: 3_000,
+    })
+    await moveIn(savings, '2026-11-13', 10_000)
+    const moved = await movedInSince(ctx.db, [card, savings], '2026-11-13')
+    expect(Object.fromEntries(moved)).toEqual({ [card]: 7_000, [savings]: 10_000 })
+    expect(await movedInSince(ctx.db, [], '2026-11-13')).toEqual(new Map())
+  })
+})
+
+const SPLIT: PaycheckSplit = { paycheckCents: 100_000, shortCents: 0, lines: [] }
+
+describe('kept plans', () => {
+  it('keeps the first split for a pay period and finds it while the period runs', async () => {
+    const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
+    expect(await hasKeptSplit(ctx.db, TODAY)).toBe(false)
+    expect(await readKeptSplit(ctx.db, period.periodStart)).toBeNull()
+    await keepSplit(ctx.db, period, SPLIT)
+    await keepSplit(ctx.db, period, { ...SPLIT, paycheckCents: 1 })
+    expect(await readKeptSplit(ctx.db, period.periodStart)).toEqual(SPLIT)
+    expect(await hasKeptSplit(ctx.db, TODAY)).toBe(true)
+    expect(await hasKeptSplit(ctx.db, '2026-11-27')).toBe(false)
+  })
+})
+
+/** Checking paid $2,100 every two weeks, with spending since September; its id. */
+async function paidChecking(): Promise<string> {
+  const { accountId } = await insertBankAccount(ctx.db, {
+    subtype: 'checking',
+    balanceCents: 300_000,
+  })
+  await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)
+  for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+    await insertBankTransaction(ctx.db, accountId, {
+      date,
+      name: 'ACME STORE',
+      amountCents: 50_000,
+    })
+  }
+  return accountId
+}
+
+/** A card owing $1,500 at 24.99%, with $40 due on Nov 20; its id. */
+async function owingCard(): Promise<string> {
+  const { accountId } = await insertBankAccount(ctx.db, {
+    name: 'Acme Card',
+    type: 'credit',
+    balanceCents: 150_000,
+  })
+  await ctx.db.query(
+    `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date, minimum_payment_cents)
+     VALUES ($1, 'credit', '2026-11-20', 4000)`,
+    [accountId],
+  )
+  await call('update_account', { id: accountId, aprPercent: 24.99 })
+  return accountId
+}
+
+const keep = async () => keepPaycheckPlan(ctx.db, await getSettings(ctx.db), TODAY, ctx.now())
+
+describe('keepPaycheckPlan and the playbook', () => {
+  it('keeps nothing while there is no paycheck to plan', async () => {
+    await insertBankAccount(ctx.db, { subtype: 'checking' })
+    expect(await keep()).toBe(false)
+  })
+
+  it('keeps nothing, and has no split, with pay given but no spending history', async () => {
+    await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await call('set_pay', {
+      pay: { amountCents: 210_000, cadence: 'biweek', nextPayday: '2026-11-27' },
+    })
+    const playbook = await call('get_payday_playbook')
+    expect(playbook.lastPayday).not.toBeNull()
+    expect(playbook.split).toBeNull()
+    expect(await keep()).toBe(false)
+  })
+
+  it('holds the kept amounts still and checks off what was paid since payday', async () => {
+    await paidChecking()
+    const card = await owingCard()
+    const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
+    expect(await keep()).toBe(true)
+    expect(await keep()).toBe(false)
+    const debtLine = async () =>
+      (await call('get_payday_playbook')).split!.lines.find((line) => line.kind === 'debt')!
+    const planned = await debtLine()
+    expect(planned).toMatchObject({ doneCents: 0, done: false })
+
+    // Paying the card would shrink a plan worked out fresh; the kept one holds.
+    await moveIn(card, '2026-11-16', planned.amountCents)
+    await ctx.db.query('UPDATE accounts SET balance_cents = balance_cents - $2 WHERE id = $1', [
+      card,
+      planned.amountCents,
+    ])
+    expect(await debtLine()).toMatchObject({
+      amountCents: planned.amountCents,
+      doneCents: planned.amountCents,
+      done: true,
+    })
+
+    await moveIn(savings, '2026-11-16', 1_000)
+    const { split } = await call('get_payday_playbook')
+    expect(split).toMatchObject({ periodStart: '2026-11-13', nextPayday: '2026-11-27' })
+    const saving = split!.lines.filter((line) => line.kind !== 'debt' && line.kind !== 'bill')
+    expect(
+      saving.reduce((sum, line) => sum + (line.kind === 'everyday' ? 0 : line.doneCents), 0),
+    ).toBe(1_000)
+  })
+
+  it('checks off a bill paid since payday, and leaves bills out of everyday spending', async () => {
+    const checking = await paidChecking()
+    await call('create_bill', {
+      name: 'Power',
+      amountCents: 6_000,
+      cadence: 'month',
+      anchorDate: '2026-11-15',
+      matchPattern: 'CITY POWER',
+    })
+    await insertBankTransaction(ctx.db, checking, {
+      date: '2026-11-15',
+      name: 'CITY POWER',
+      amountCents: 6_000,
+    })
+    expect(await keep()).toBe(true)
+    const { split } = await call('get_payday_playbook')
+    expect(split!.lines.find((line) => line.kind === 'bill')).toMatchObject({
+      label: 'Power',
+      doneCents: 6_000,
+      done: true,
+    })
+    expect(split!.lines.find((line) => line.kind === 'everyday')?.doneCents).toBe(0)
+  })
+})

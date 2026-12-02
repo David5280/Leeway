@@ -20,6 +20,7 @@ import {
   runNotifier,
 } from './domain/notifications/notifier.js'
 import { getOwner } from './domain/owner.js'
+import { keepPaycheckPlan } from './domain/playbook/keepPlan.js'
 import { getSettings } from './domain/settings.js'
 import { catchUpPurchaseDates, purchaseDatesSummary } from './domain/purchaseDates.js'
 import { syncAll } from './domain/sync.js'
@@ -107,8 +108,16 @@ async function logAlerts(): Promise<void> {
   logChangedAlerts(await alertLogLine(db, settings, todayIn(settings.timeZone, ctx.now())))
 }
 
-/** Brings the inbox up to date and sends any push owed; logs only what went out. */
+/**
+ * Brings the inbox up to date and sends any push owed; logs only what went
+ * out. First keeps the new pay period's paycheck plan, once one begins.
+ */
 async function notify(): Promise<void> {
+  const settings = await getSettings(db)
+  const now = ctx.now()
+  if (await keepPaycheckPlan(db, settings, todayIn(settings.timeZone, now), now)) {
+    app.log.info('Kept the paycheck plan for the new pay period')
+  }
   const outcome = await runNotifier(ctx)
   if (outcome === 'sent') app.log.info('Sent a push notification')
 }
