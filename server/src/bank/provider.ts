@@ -151,6 +151,11 @@ export interface BankProvider {
   syncTransactions(accessToken: string, cursor: string | null): Promise<SyncPage>
   /** Due dates, minimums, statements and rates for the login's cards and loans. */
   getLiabilities(accessToken: string): Promise<LiabilitiesResult>
+  /**
+   * Whether a bank shares cards' details (due dates, minimums) at all, by its
+   * institution id; null when the provider cannot say.
+   */
+  sharesCardDetails(institutionId: string): Promise<boolean | null>
   removeItem(accessToken: string): Promise<void>
   /** Verifies and reads a webhook. Throws if the signature does not check out. */
   parseWebhook(
@@ -164,10 +169,15 @@ export interface BankProvider {
  * bank again; `code` is the bank's own name for the failure, when it gave one.
  */
 export class BankError extends Error {
+  /**
+   * `message` is shown to the owner; `detail` is the bank's own wording, for
+   * deciding what to retry, and is the message unless the bank said more.
+   */
   constructor(
     message: string,
     readonly needsReauth = false,
     readonly code: string | null = null,
+    readonly detail: string = message,
   ) {
     super(message)
   }

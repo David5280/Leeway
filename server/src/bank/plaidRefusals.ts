@@ -4,12 +4,29 @@
 
 import type { BankError } from './provider.js'
 
-/** Sharing cards' details where Liabilities is not enabled. */
-export const isConsentRefusal = (error: BankError) => error.code === 'INVALID_PRODUCT'
+/**
+ * Products the owner agrees to share beside transactions, which Plaid only
+ * reads when asked: Liabilities, for cards' and loans' due dates and rates.
+ */
+export const CONSENTED_PRODUCTS = ['liabilities']
+
+/** Plaid naming one of those products, as in "liabilities not supported by Acme Bank". */
+const NAMES_PRODUCT = new RegExp(`\\b(${CONSENTED_PRODUCTS.join('|')})\\b`, 'i')
+
+/**
+ * Asking to share those products' details where they cannot be: this Plaid
+ * account is not enabled for one, or, when reconnecting, the bank does not
+ * offer it ("liabilities not supported by ...").
+ */
+export const isConsentRefusal = (error: BankError) =>
+  error.code === 'INVALID_PRODUCT' ||
+  (error.code === 'INVALID_FIELD' &&
+    /not supported/i.test(error.detail) &&
+    NAMES_PRODUCT.test(error.detail))
 
 /** A redirect URI not on the Plaid dashboard's allowed list, or not https. */
 export const isRedirectRefusal = (error: BankError) =>
-  error.code === 'INVALID_FIELD' && /redirect/i.test(error.message)
+  error.code === 'INVALID_FIELD' && /redirect/i.test(error.detail)
 
 /** Codes for a failure that passes, which no request without the hosted page would fix. */
 const PASSING = /RATE_LIMIT|INTERNAL_SERVER_ERROR|PLANNED_MAINTENANCE/
