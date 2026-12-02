@@ -6,13 +6,18 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failing, fakeServer, holdRequest, renderSignedIn } from '../../test/fake'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid } from '../../test/plaid'
 import { ReconnectButton } from './ReconnectButton'
 
 vi.mock('react-plaid-link', async () => (await import('../../test/plaid')).plaidLinkMock)
+vi.mock('../../lib/homeScreenApp', () => ({ isAppleHomeScreenApp: vi.fn(() => false) }))
 
 afterEach(() => vi.unstubAllGlobals())
-beforeEach(resetPlaid)
+beforeEach(() => {
+  resetPlaid()
+  vi.mocked(isAppleHomeScreenApp).mockReturnValue(false)
+})
 
 const connectionId = '5f0c2a8e-1b7d-4c5e-9a3f-2d6b8e4c1a70'
 const synced = {
@@ -22,6 +27,11 @@ const synced = {
   modified: 0,
   removed: 0,
   error: null,
+}
+
+/** The owner switching back to the app. */
+const visibleAgain = () => {
+  document.dispatchEvent(new Event('visibilitychange'))
 }
 
 describe('ReconnectButton', () => {
@@ -153,7 +163,7 @@ describe('ReconnectButton', () => {
      * `state`. A Refresh button re-renders the button's parent, as the page
      * refreshing its data on return does.
      */
-    async function backInTheApp(state: string, hold = false) {
+    async function backInTheApp(state: string, hold = false, comeBack = visibleAgain) {
       const server = fakeServer({
         create_link_token: () => ({ linkToken: 'repair-token' }),
         bank_login_state: () => ({ state }),
@@ -175,7 +185,7 @@ describe('ReconnectButton', () => {
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'Fix login' }))
       await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
-      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      act(comeBack)
       if (!hold) {
         await waitFor(() =>
           expect(server.actions('bank_login_state')).toEqual([{ linkToken: 'repair-token' }]),
@@ -183,6 +193,23 @@ describe('ReconnectButton', () => {
       }
       return { server, onDone, user, release }
     }
+
+    it('asks too when the app only regains focus, as iOS may not say it is visible', async () => {
+      const { onDone } = await backInTheApp('finished', false, () => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    })
+
+    it('asks once and finishes once when coming back fires several events', async () => {
+      const { server, onDone } = await backInTheApp('finished', false, () => {
+        visibleAgain()
+        window.dispatchEvent(new Event('focus'))
+        window.dispatchEvent(new Event('pageshow'))
+      })
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+      expect(server.actions('bank_login_state')).toHaveLength(1)
+    })
 
     it('closes the blank window once the sign-in was saved there', async () => {
       const { server, onDone } = await backInTheApp('finished')
@@ -209,6 +236,43 @@ describe('ReconnectButton', () => {
       await user.click(screen.getByRole('button', { name: 'Refresh' }))
       release!()
       await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    })
+  })
+
+  describe("on an iPhone's Home Screen app", () => {
+    function start() {
+      vi.mocked(isAppleHomeScreenApp).mockReturnValue(true)
+      fakeServer({ create_link_token: () => ({ linkToken: 'repair-token' }) })
+      renderSignedIn(<ReconnectButton connectionId={connectionId} label="Fix login" />)
+      return userEvent.setup()
+    }
+
+    it('says to reconnect in Safari before opening a window the bank could not hand back to', async () => {
+      const user = start()
+      await user.click(screen.getByRole('button', { name: 'Fix login' }))
+      expect(await screen.findByRole('region', { name: 'Do this in Safari' })).toBeVisible()
+      expect(plaid.open).not.toHaveBeenCalled()
+
+      await user.click(screen.getByRole('button', { name: 'Try here anyway' }))
+      await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
+      expect(screen.queryByRole('region', { name: 'Do this in Safari' })).toBeNull()
+    })
+
+    it("copies Leeway's address to open in Safari", async () => {
+      const user = start()
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+      await user.click(screen.getByRole('button', { name: 'Fix login' }))
+      await user.click(await screen.findByRole('button', { name: 'Copy Leeway’s address' }))
+      expect(writeText).toHaveBeenCalledWith(window.location.origin)
+      expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible()
+    })
+
+    it('lets the owner back out, freeing the button', async () => {
+      const user = start()
+      await user.click(screen.getByRole('button', { name: 'Fix login' }))
+      await user.click(await screen.findByRole('button', { name: 'Not now' }))
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
+      expect(plaid.open).not.toHaveBeenCalled()
     })
   })
 })

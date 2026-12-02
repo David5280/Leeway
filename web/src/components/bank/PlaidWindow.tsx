@@ -6,10 +6,17 @@
 // finished there. The window left open in the app would then wait forever on
 // a blank screen, so when the owner comes back to the app it asks the server
 // how its sign-in stands, and closes once the return page has taken it over.
+//
+// Plaid opens most such banks in a new tab rather than leaving, though. From
+// the app added to an iPhone's Home Screen that tab is Safari, which can
+// never hand back, so there the owner is told to reconnect in Safari first
+// (BankInSafariNote).
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from 'react-plaid-link'
 import { call } from '../../api/client'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
+import { BankInSafariNote } from './BankInSafariNote'
 
 /**
  * Opens Plaid's window for a link token and reports how it went. Leeway only
@@ -39,11 +46,14 @@ export function PlaidWindow({
       publicToken ? onSuccess(publicToken, metadata) : onExit(),
     onExit: () => onExit(),
   })
+  // Held on the Home Screen app until the owner reads why their bank may not send them back.
+  const [held, setHeld] = useState(() => !receivedRedirectUri && isAppleHomeScreenApp())
   useEffect(() => {
-    if (ready) open()
-  }, [ready, open])
+    if (ready && !held) open()
+  }, [ready, open, held])
   // The return page's own window is where the sign-in finishes, so only the first window checks.
   useHandedOver(receivedRedirectUri ? null : token, { finished: onFinishedElsewhere, exit: onExit })
+  if (held) return <BankInSafariNote onContinue={() => setHeld(false)} onCancel={onExit} />
   return null
 }
 
@@ -63,13 +73,30 @@ function useHandedOver(token: string | null, on: { finished?: () => void; exit: 
   useEffect(() => {
     if (!token || !latest.current.finished) return
     const linkToken = token
+    // Coming back can fire more than one of the events below: one question at
+    // a time, and nothing more once the window has been closed.
+    let asking = false
+    let closed = false
     async function check() {
-      if (document.visibilityState !== 'visible') return
+      if (asking || closed || document.visibilityState !== 'visible') return
+      asking = true
       const answer = await call('bank_login_state', { linkToken }).catch(() => null)
-      if (answer?.state === 'finished') latest.current.finished?.()
-      else if (answer && answer.state !== 'waiting') latest.current.exit()
+      asking = false
+      if (closed || !answer || answer.state === 'waiting') return
+      closed = true
+      if (answer.state === 'finished') latest.current.finished?.()
+      else latest.current.exit()
     }
+    // iOS does not always tell an installed app it is visible again, so a
+    // regained focus or a page restored from memory asks as well.
     document.addEventListener('visibilitychange', check)
-    return () => document.removeEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    window.addEventListener('pageshow', check)
+    return () => {
+      closed = true
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+      window.removeEventListener('pageshow', check)
+    }
   }, [token])
 }

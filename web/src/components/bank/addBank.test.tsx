@@ -8,14 +8,19 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Connection } from '../../api/client'
 import { failing, fakeServer, holdRequest, renderSignedIn } from '../../test/fake'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid, windowMetadata } from '../../test/plaid'
 import { AddBank } from './AddBank'
 import type { DuplicateBankDetails } from './linking'
 
 vi.mock('react-plaid-link', async () => (await import('../../test/plaid')).plaidLinkMock)
+vi.mock('../../lib/homeScreenApp', () => ({ isAppleHomeScreenApp: vi.fn(() => false) }))
 
 afterEach(() => vi.unstubAllGlobals())
-beforeEach(resetPlaid)
+beforeEach(() => {
+  resetPlaid()
+  vi.mocked(isAppleHomeScreenApp).mockReturnValue(false)
+})
 
 const CHASE = { id: 'ins_56', name: 'Chase' }
 const CHECKING = { name: 'Total Checking', mask: '1234' }
@@ -164,6 +169,18 @@ describe('the first bank', () => {
     expect(server.actions('create_link_token')).toHaveLength(2)
     expect(server.actions('link_bank')).toEqual([])
     expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it("on an iPhone's Home Screen app, says to connect in Safari before opening the window", async () => {
+    vi.mocked(isAppleHomeScreenApp).mockReturnValue(true)
+    fakeServer({ create_link_token: () => ({ linkToken: 'link-token-1' }) })
+    renderSignedIn(<AddBank connections={[]} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Connect a bank' }))
+    expect(await screen.findByRole('region', { name: 'Do this in Safari' })).toBeVisible()
+    expect(plaid.open).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Try here anyway' }))
+    await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
   })
 
   it('shows why the window could not open, and clears that on a new try', async () => {
