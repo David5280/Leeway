@@ -14,7 +14,7 @@ import {
 const CARD: SplitDebt = {
   accountId: 'card-a',
   name: 'Acme Card',
-  balanceCents: 200_000,
+  paydownCents: 200_000,
   aprBps: 2499,
   minimumDueCents: 5_000,
   dueDate: '2026-11-20',
@@ -23,7 +23,7 @@ const CARD: SplitDebt = {
 const STORE_CARD: SplitDebt = {
   accountId: 'card-b',
   name: 'Store Card',
-  balanceCents: 80_000,
+  paydownCents: 80_000,
   aprBps: 2999,
   minimumDueCents: 0,
   dueDate: null,
@@ -84,8 +84,8 @@ describe('splitPaycheck', () => {
     const facts = { ...BASE, debts: [CARD, STORE_CARD] }
     expect(shape(facts)).toEqual([
       ['bill', 'Phone', 20_000],
-      ['debt', 'Acme Card', 5_000],
       ['debt', 'Store Card', 75_000],
+      ['debt', 'Acme Card', 5_000],
       ['everyday', 'Everyday spending', 200_000],
     ])
     expect(sum(facts)).toBe(300_000)
@@ -93,7 +93,7 @@ describe('splitPaycheck', () => {
 
   it('says why each debt gets what it gets', () => {
     const rich = { ...BASE, paycheckCents: 600_000, debts: [CARD, STORE_CARD] }
-    const [acme, store] = splitPaycheck(rich).lines.filter((line) => line.kind === 'debt')
+    const [store, acme] = splitPaycheck(rich).lines.filter((line) => line.kind === 'debt')
     expect(store).toMatchObject({
       accountId: 'card-b',
       amountCents: 80_000,
@@ -138,12 +138,12 @@ describe('splitPaycheck', () => {
   })
 
   it('breaks a tie in rates by the smaller balance, cleared sooner', () => {
-    const small = { ...STORE_CARD, aprBps: 2499, balanceCents: 10_000 }
+    const small = { ...STORE_CARD, aprBps: 2499, paydownCents: 10_000 }
     const facts = { ...BASE, paycheckCents: 240_000, debts: [CARD, small] }
     const debts = splitPaycheck(facts).lines.filter((line) => line.kind === 'debt')
     expect(debts.map((line) => [line.label, line.amountCents])).toEqual([
-      ['Acme Card', 5_000 + 5_000],
       ['Store Card', 10_000],
+      ['Acme Card', 5_000 + 5_000],
     ])
   })
 })
@@ -251,7 +251,7 @@ describe('splitPaycheck saving', () => {
   })
 
   it('gives nothing to a goal once the paycheck runs out', () => {
-    const facts = { ...BASE, debts: [{ ...STORE_CARD, balanceCents: 500_000 }], goals: [GOAL] }
+    const facts = { ...BASE, debts: [{ ...STORE_CARD, paydownCents: 500_000 }], goals: [GOAL] }
     expect(shape(facts).some(([kind]) => kind === 'goal')).toBe(false)
   })
 })

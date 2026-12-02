@@ -70,7 +70,8 @@ export interface SplitBill {
 export interface SplitDebt {
   accountId: string
   name: string
-  balanceCents: number
+  /** What is worth paying down early: the debt carried, never new charges (splitDebts.ts). */
+  paydownCents: number
   /** Yearly rate in basis points; null when unknown, which leaves it to its minimum. */
   aprBps: number | null
   /** The minimum due before the next payday, and when; 0 and null when none is. */
@@ -122,14 +123,20 @@ const line = (
 /** Debts worth paying down early, highest rate first; ties go to the smaller balance, cleared sooner. */
 function avalancheOrder(debts: SplitDebt[]): SplitDebt[] {
   return debts
-    .filter((debt) => debt.aprBps !== null && debt.aprBps >= LOW_RATE_BPS && debt.balanceCents > 0)
-    .sort((a, b) => b.aprBps! - a.aprBps! || a.balanceCents - b.balanceCents)
+    .filter((debt) => debt.aprBps !== null && debt.aprBps >= LOW_RATE_BPS && debt.paydownCents > 0)
+    .sort((a, b) => b.aprBps! - a.aprBps! || a.paydownCents - b.paydownCents)
 }
 
-/** What each debt is given: its minimum, then any extra from the avalanche. */
+/** What each debt is given: its minimum, then any extra from the avalanche, in avalanche order. */
 function debtLines(debts: SplitDebt[], extra: Map<string, number>): SplitLine[] {
   const ranked = avalancheOrder(debts).map((debt) => debt.accountId)
-  return debts
+  // Ranked debts first, highest rate first; the rest keep their order after them.
+  const place = (debt: SplitDebt) => {
+    const rank = ranked.indexOf(debt.accountId)
+    return rank === -1 ? ranked.length : rank
+  }
+  return [...debts]
+    .sort((a, b) => place(a) - place(b))
     .map((debt) => {
       const extraCents = extra.get(debt.accountId) ?? 0
       const amountCents = debt.minimumDueCents + extraCents
@@ -257,7 +264,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const starter = fund ? purse.take(fund.starterShortCents - fundHeld) : 0
   const extra = new Map<string, number>()
   for (const debt of avalancheOrder(facts.debts)) {
-    extra.set(debt.accountId, purse.take(debt.balanceCents - debt.minimumDueCents))
+    extra.set(debt.accountId, purse.take(debt.paydownCents - debt.minimumDueCents))
   }
   const rest = fund ? purse.take(fund.shortCents - fundHeld - starter) : 0
   const saving = [

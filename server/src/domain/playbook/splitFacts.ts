@@ -1,14 +1,12 @@
 // What the paycheck split (split.ts) is worked out from, read from stored
-// data: the cards and loans owed, the minimums due before payday, usual
-// spending, the emergency fund and open goals. Each comes from the module that
+// data: the cards and loans owed (splitDebts.ts), usual spending, the budget's
+// set-asides, the emergency fund and open goals. Each comes from the module that
 // already owns it, so the split says what the Debts, Goals and Savings screens say.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import { listAccounts, type Account } from '../accounts.js'
 import type { SetAside } from '../budget.js'
-import { listDebts } from '../debts.js'
 import { findFund, FIRST_STEP_MONTHS, targetFor } from '../emergencyPlan.js'
 import { goalReading, type Goal } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
@@ -17,7 +15,8 @@ import { essentialsFrom } from '../savings/emergency.js'
 import type { Settings } from '../settings.js'
 import { byUrgency } from './suggestions.js'
 import { paycheckShare, type PaycheckPlan } from './plan.js'
-import type { SplitDebt, SplitFacts, SplitSetAside } from './split.js'
+import type { SplitFacts, SplitSetAside } from './split.js'
+import { splitDebts } from './splitDebts.js'
 
 /** The pay period and cadences the split shares the plan's view of. */
 export interface SplitPeriod {
@@ -25,49 +24,6 @@ export interface SplitPeriod {
   setAsides: SetAside[]
   periodCadence: Cadence
   payCadence: Cadence
-}
-
-/**
- * A card's minimum, when its bank says one is due within the pay period: from
- * the latest payday up to, not including, the next, the way the plan's bills
- * are counted. A card paid off owes no minimum, whatever its statement asked.
- */
-export function minimumDue(account: Account, start: IsoDate, payday: IsoDate) {
-  const details = account.bankDetails
-  const dueDate = details?.kind === 'credit' ? details.nextPaymentDueDate : null
-  const minimum = details?.minimumPaymentCents ?? 0
-  const owes = account.balanceCents === null || account.balanceCents > 0
-  if (!dueDate || dueDate < start || dueDate >= payday || minimum <= 0 || !owes) {
-    return { minimumDueCents: 0, dueDate: null }
-  }
-  return { minimumDueCents: minimum, dueDate }
-}
-
-/** Every counted card and loan owed, with its rate when known (listDebts owns which count). */
-export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promise<SplitDebt[]> {
-  const { debts, needsDetails } = await listDebts(db)
-  const rates = new Map(debts.map((debt) => [debt.id, debt.aprBps]))
-  const owed = new Set([...debts.map((debt) => debt.id), ...needsDetails.map((gap) => gap.id)])
-  const accounts = await listAccounts(db, false)
-  return accounts
-    .filter((account) => owed.has(account.id))
-    .map((account) => splitDebt(account, rates.get(account.id) ?? null, start, payday))
-}
-
-/** One card or loan as the split sees it; a balance the bank has not sent counts as nothing owed. */
-export function splitDebt(
-  account: Account,
-  aprBps: number | null,
-  start: IsoDate,
-  payday: IsoDate,
-): SplitDebt {
-  return {
-    accountId: account.id,
-    name: account.name,
-    balanceCents: Math.max(0, account.balanceCents ?? 0),
-    aprBps,
-    ...minimumDue(account, start, payday),
-  }
 }
 
 /**

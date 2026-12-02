@@ -3,14 +3,11 @@
 // emergency fund's needs and open goals. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import type { Account } from '../src/domain/accounts.js'
 import type { Goal } from '../src/domain/goalProgress.js'
 import {
   emergencyNeeds,
   everydayPerPaycheck,
-  minimumDue,
   readSplitFacts,
-  splitDebt,
   splitGoals,
   splitSetAsides,
   type SplitPeriod,
@@ -18,7 +15,6 @@ import {
 import { getSettings } from '../src/domain/settings.js'
 import { convertCadence } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
-import { NO_DETAILS } from './bankDetails.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
   createTestContext,
@@ -26,52 +22,6 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
-
-/** A card owing $1,000 whose bank says $35 is due on the date given. */
-const card = (dueDate: string | null, balanceCents: number | null = 100_000) =>
-  ({
-    balanceCents,
-    bankDetails: { ...NO_DETAILS, nextPaymentDueDate: dueDate, minimumPaymentCents: 3_500 },
-  }) as Account
-
-describe('minimumDue', () => {
-  const due = (account: Account) => minimumDue(account, '2026-11-13', '2026-11-27')
-
-  it('counts a minimum due within the pay period', () => {
-    expect(due(card('2026-11-13'))).toEqual({ minimumDueCents: 3_500, dueDate: '2026-11-13' })
-    expect(due(card('2026-11-26'))).toEqual({ minimumDueCents: 3_500, dueDate: '2026-11-26' })
-    expect(due(card('2026-11-20', null)).minimumDueCents).toBe(3_500)
-  })
-
-  it('leaves out one due before the period, on payday or later, paid off or with no minimum', () => {
-    const none = { minimumDueCents: 0, dueDate: null }
-    expect(due(card('2026-11-12'))).toEqual(none)
-    expect(due(card('2026-11-27'))).toEqual(none)
-    expect(due(card(null))).toEqual(none)
-    expect(due(card('2026-11-20', 0))).toEqual(none)
-    const noMinimum = card('2026-11-20')
-    noMinimum.bankDetails!.minimumPaymentCents = null
-    expect(due(noMinimum)).toEqual(none)
-    const loan = card('2026-11-20')
-    loan.bankDetails!.kind = 'student'
-    expect(due(loan)).toEqual(none)
-    expect(due({ balanceCents: 100_000, bankDetails: null } as Account)).toEqual(none)
-  })
-})
-
-describe('splitDebt', () => {
-  it('reads a balance the bank has not sent as nothing owed', () => {
-    const account = { ...card('2026-11-20', null), id: 'c1', name: 'Acme Card' } as Account
-    expect(splitDebt(account, 2499, '2026-11-13', '2026-11-27')).toEqual({
-      accountId: 'c1',
-      name: 'Acme Card',
-      balanceCents: 0,
-      aprBps: 2499,
-      minimumDueCents: 3_500,
-      dueDate: '2026-11-20',
-    })
-  })
-})
 
 describe('splitSetAsides', () => {
   it("gives each set-aside one paycheck's share and drops one that holds nothing", () => {
