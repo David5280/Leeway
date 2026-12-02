@@ -1,13 +1,17 @@
 // What the paycheck split (split.ts) is worked out from, read from stored
-// data: the cards and loans owed (splitDebts.ts), usual spending, the budget's
-// set-asides, the emergency fund and open goals. Each comes from the module that
+// data: the cards and loans owed (splitDebts.ts), essentials and fun money
+// (splitSpending.ts), the budget's set-asides, the emergency fund and open goals. Each comes from the module that
 // already owns it, so the split says what the Debts, Goals and Savings screens say.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
+import { listBills } from '../bills.js'
 import type { SetAside } from '../budget.js'
-import { findFund, FIRST_STEP_MONTHS, targetFor } from '../emergencyPlan.js'
+import { listCategories } from '../categories.js'
+import { findFund, targetFor } from '../emergencyPlan.js'
+import { currentEssentials } from '../essentialSpending.js'
+import { essentialIdsOf } from '../essentials.js'
 import { goalReading, type Goal } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
 import { getFinancialProfile, type FinancialProfile } from '../profile/profile.js'
@@ -15,8 +19,9 @@ import { essentialsFrom } from '../savings/emergency.js'
 import type { Settings } from '../settings.js'
 import { byUrgency } from './suggestions.js'
 import { paycheckShare, type PaycheckPlan } from './plan.js'
-import type { SplitFacts, SplitSetAside } from './split.js'
+import { STARTER_CUSHION_CENTS, type SplitFacts, type SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
+import { splitSpending } from './splitSpending.js'
 
 /** The pay period and cadences the split shares the plan's view of. */
 export interface SplitPeriod {
@@ -27,9 +32,10 @@ export interface SplitPeriod {
 }
 
 /**
- * The emergency fund's shortfalls: of one month of essentials, and of the
- * owner's target. Before there is any savings account the fund holds nothing,
- * so both are the whole amount. Null while essential spending is unknown.
+ * The emergency fund's shortfalls: of the starter cushion, and of the owner's
+ * target (never less than of the starter). Before there is any savings
+ * account the fund holds nothing; while essential spending is unknown the
+ * target is the starter alone.
  */
 export function emergencyNeeds(
   profile: Pick<FinancialProfile, 'emergencyFund' | 'monthly' | 'bills'>,
@@ -38,22 +44,18 @@ export function emergencyNeeds(
 ): SplitFacts['emergency'] {
   const fund = profile.emergencyFund
   if (fund) {
-    const starter = targetFor(FIRST_STEP_MONTHS, fund.monthlyEssentialsCents)
-    return {
-      goalId,
-      starterShortCents: Math.max(0, starter - fund.savedCents),
-      shortCents: fund.shortCents,
-    }
+    const starterShortCents = Math.max(0, STARTER_CUSHION_CENTS - fund.savedCents)
+    return { goalId, starterShortCents, shortCents: Math.max(starterShortCents, fund.shortCents) }
   }
   const essentials = essentialsFrom(
     profile.monthly.essentialSpendingCents,
     profile.bills.monthlyCents,
   )
-  if (!essentials) return null
+  const target = essentials ? targetFor(targetMonths, essentials.cents) : 0
   return {
     goalId,
-    starterShortCents: targetFor(FIRST_STEP_MONTHS, essentials.cents),
-    shortCents: targetFor(targetMonths, essentials.cents),
+    starterShortCents: STARTER_CUSHION_CENTS,
+    shortCents: Math.max(STARTER_CUSHION_CENTS, target),
   }
 }
 
@@ -94,7 +96,23 @@ export function splitSetAsides(period: Omit<SplitPeriod, 'plan'>): SplitSetAside
     }))
 }
 
-/** Everything the split needs, read fresh; null without a paycheck or a spending history. */
+/** Essentials and fun money for one paycheck, from the budgets (splitSpending.ts). */
+async function readSpending(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  payCadence: Cadence,
+  everydayCents: number | null,
+): Promise<SplitFacts['spending'] | null> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const categories = await listCategories(db)
+  const bills = await listBills(db, today)
+  const picked = currentEssentials(categories, settings.savingsPlan.essentialCategoryIds)
+  const essentialIds = essentialIdsOf(categories, picked)
+  return splitSpending({ categories, bills, essentialIds, payCadence, everydayCents })
+}
+
+/** Everything the split needs, read fresh; null without a paycheck, budgets or a spending history. */
 export async function readSplitFacts(
   db: Db,
   settings: Settings,
@@ -110,16 +128,18 @@ export async function readSplitFacts(
     profile.bills.monthlyCents,
     period.payCadence,
   )
-  if (everydayCents === null) return null
+  const spending = await readSpending(db, settings, today, period.payCadence, everydayCents)
+  if (spending === null) return null
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)
   return {
     paycheckCents: plan.paycheckCents,
+    cardPlan: settings.savingsPlan.cardPlan,
     bills: plan.lines
       .filter((line) => line.kind === 'bill')
       .map(({ name, amountCents, dueDate }) => ({ name, amountCents, dueDate })),
     debts: await splitDebts(db, plan.periodStart, plan.nextPayday),
-    everydayCents,
+    spending,
     setAsides: splitSetAsides(period),
     emergency: emergencyNeeds(profile, settings.savingsPlan.emergencyFundMonths, fund?.id ?? null),
     goals: splitGoals(goals),

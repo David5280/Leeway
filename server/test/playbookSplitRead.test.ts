@@ -1,6 +1,6 @@
 // The paycheck split as read from stored data: which cards and loans it pays,
 // a card minimum due within the pay period, usual spending per paycheck, the
-// emergency fund's needs and open goals. Every name and amount is made up.
+// emergency fund's needs (a $1,000 starter cushion first) and open goals. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Goal } from '../src/domain/goalProgress.js'
@@ -69,31 +69,40 @@ describe('emergencyNeeds', () => {
   it('measures the starter cushion and the target from the fund', () => {
     expect(emergencyNeeds(profile, 6, 'goal-fund')).toEqual({
       goalId: 'goal-fund',
-      starterShortCents: 150_000,
+      starterShortCents: 50_000,
       shortCents: 1_150_000,
     })
   })
 
+  it('never asks less of the target than of the starter cushion', () => {
+    const small = { ...profile, emergencyFund: { ...fund, shortCents: 10_000 } as never }
+    expect(emergencyNeeds(small, 6, null).shortCents).toBe(50_000)
+  })
+
   it('never asks for a negative starter once a month is saved', () => {
     const rich = { ...profile, emergencyFund: { ...fund, savedCents: 900_000 } as never }
-    expect(emergencyNeeds(rich, 6, null)?.starterShortCents).toBe(0)
+    expect(emergencyNeeds(rich, 6, null).starterShortCents).toBe(0)
   })
 
   it('sizes the whole fund from essentials before any savings account', () => {
     expect(emergencyNeeds({ ...profile, emergencyFund: null }, 6, null)).toEqual({
       goalId: null,
-      starterShortCents: 200_000,
+      starterShortCents: 100_000,
       shortCents: 1_200_000,
     })
   })
 
-  it('cannot size the fund while essentials are unknown', () => {
+  it('asks for the starter cushion alone while essentials are unknown', () => {
     const unknown = {
       emergencyFund: null,
       monthly: { essentialSpendingCents: null } as never,
       bills: { count: 0, monthlyCents: 0 },
     }
-    expect(emergencyNeeds(unknown, 6, null)).toBeNull()
+    expect(emergencyNeeds(unknown, 6, null)).toEqual({
+      goalId: null,
+      starterShortCents: 100_000,
+      shortCents: 100_000,
+    })
   })
 })
 
@@ -263,7 +272,11 @@ describe('get_payday_playbook split with everything in it', () => {
     expect(kinds).toContainEqual(['bill', 'Power'])
     expect(kinds).toContainEqual(['set_aside', 'Car insurance'])
     expect(split!.lines.find((line) => line.kind === 'emergency_fund')?.goalId).toBeTruthy()
-    // The card with no rate gets no extra and has nothing due, so it is left out.
-    expect(kinds.some(([, label]) => String(label).includes('Store Card'))).toBe(false)
+    // The card with no rate gets no extra and has nothing due, but still shows.
+    expect(split!.lines.find((line) => line.label.includes('Store Card'))).toMatchObject({
+      kind: 'debt',
+      amountCents: 0,
+      reason: 'Nothing needed this paycheck.',
+    })
   })
 })

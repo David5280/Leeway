@@ -1,18 +1,19 @@
 // Every dollar's job on Payday: the paycheck as one bar split by job, each
-// step checked off once the banks show it done, everyday spending against its
-// limit, and a warning when the musts outrun the paycheck.
+// step checked off once the banks show it done, essentials and fun money
+// against their limits, a warning when the musts outrun the paycheck, and
+// the switch for how cards are paid.
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Playbook } from '../../../api/client'
 import { planServer, renderPlanning } from '../../../test/planning'
 import { playbookOf, SPLIT } from '../../../test/playbook'
 
-function show(playbook: Playbook) {
-  planServer({ get_payday_playbook: () => playbook })
+function show(playbook: Playbook, handlers: Parameters<typeof planServer>[0] = {}) {
+  const server = planServer({ get_payday_playbook: () => playbook, ...handlers })
   renderPlanning('/payday')
-  return userEvent.setup()
+  return { user: userEvent.setup(), server }
 }
 
 const card = () => screen.findByRole('region', { name: "Every dollar's job" })
@@ -37,8 +38,9 @@ describe("Every dollar's job", () => {
     const split = await card()
     for (const words of [
       'Bills $1,260',
-      'Cards and loans $200',
-      'Usual spending $500',
+      'Cards $200',
+      'Essentials $400',
+      'Fun money $100',
       'Saving $140',
     ]) {
       expect(split).toHaveTextContent(words)
@@ -54,36 +56,44 @@ describe("Every dollar's job", () => {
     expect(rowOf(split, 'Rent')).not.toHaveClass('is-done')
     expect(rowOf(split, 'Rent')).toHaveTextContent('Not yet')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50 of $200 so far')
-    expect(rowOf(split, 'Your usual spending')).toHaveTextContent('$310 spent so far')
+    expect(rowOf(split, 'Acme Card')).toHaveTextContent('$40 minimum plus $160 extra.')
+    expect(rowOf(split, 'Fun money')).toHaveTextContent('$40 left, about $4 a day until payday')
     expect(split.querySelectorAll('.split-mark-done')).toHaveLength(2)
     expect(split).toHaveTextContent('Suggestions only. You move the money yourself.')
   })
 
-  it('shows spending past the usual in amber', async () => {
-    const lines = SPLIT.lines.map((line) =>
-      line.kind === 'everyday' ? { ...line, doneCents: 56_000 } : line,
-    )
-    show(playbookOf({ split: { ...SPLIT, lines } }))
-    const row = rowOf(await card(), 'Your usual spending')
-    expect(within(row).getByText('$60 past your usual so far')).toHaveClass('is-over')
+  it('shows a card with nothing due this paycheck, without a progress line', async () => {
+    show(playbookOf({ split: SPLIT }))
+    const row = rowOf(await card(), 'Store Card')
+    expect(row).toHaveTextContent('$0')
+    expect(row.querySelector('.split-progress')).toBeNull()
   })
 
-  it('warns when bills, minimums and everyday spending outrun the paycheck', async () => {
+  it('shows spending past its limit in amber', async () => {
+    const lines = SPLIT.lines.map((line) =>
+      line.kind === 'fun' ? { ...line, doneCents: 16_000 } : line,
+    )
+    show(playbookOf({ split: { ...SPLIT, lines } }))
+    const row = rowOf(await card(), 'Fun money')
+    expect(within(row).getByText('$60 past it so far')).toHaveClass('is-over')
+  })
+
+  it('warns when bills, minimums and essentials outrun the paycheck', async () => {
     show(playbookOf({ split: { ...SPLIT, shortCents: 9_000 } }))
     expect(await card()).toHaveTextContent(
-      'Bills, card minimums and your usual spending come to $90 more than this paycheck',
+      'Bills, card minimums and essentials come to $90 more than this paycheck',
     )
   })
 
   it('leaves out the step count when there is no step to take', async () => {
-    const lines = SPLIT.lines.filter((line) => line.kind === 'everyday')
+    const lines = SPLIT.lines.filter((line) => line.kind === 'essentials')
     show(playbookOf({ split: { ...SPLIT, lines } }))
     expect(await card()).not.toHaveTextContent('done')
   })
 
   it('opens the math from the paycheck to each job', async () => {
-    const user = show(playbookOf({ split: SPLIT }))
-    await user.click(within(await card()).getByRole('button'))
+    const { user } = show(playbookOf({ split: SPLIT }))
+    await user.click(within(await card()).getByRole('button', { name: /Every dollar's job/ }))
     const sheet = await screen.findByRole('dialog')
     expect(sheet).toHaveTextContent('Left without a job')
     expect(sheet).toHaveTextContent('Step by step')
@@ -93,5 +103,40 @@ describe("Every dollar's job", () => {
     show(playbookOf())
     await screen.findByRole('region', { name: 'This paycheck' })
     expect(screen.queryByRole('region', { name: "Every dollar's job" })).toBeNull()
+  })
+})
+
+describe('How to pay your cards', () => {
+  const switchOf = async () =>
+    within(await card()).getByRole('group', { name: 'How to pay your cards' })
+
+  it('shows the card plan in use and what it does', async () => {
+    show(playbookOf({ split: SPLIT }))
+    const plans = await switchOf()
+    expect(within(plans).getByRole('button', { name: 'Pay down fastest' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(await card()).toHaveTextContent('Until your $1,000 cushion is full')
+  })
+
+  it('saves another card plan and says what it does', async () => {
+    const { user, server } = show(playbookOf({ split: SPLIT }), {
+      update_settings: () => ({}),
+    })
+    await user.click(within(await switchOf()).getByRole('button', { name: 'Minimums only' }))
+    await waitFor(() =>
+      expect(server.actions('update_settings')).toEqual([
+        { savingsPlan: { cardPlan: 'minimums' } },
+      ]),
+    )
+  })
+
+  it("says so when the plan doesn't save", async () => {
+    const { user } = show(playbookOf({ split: SPLIT }), {
+      update_settings: () => Promise.reject(new Error('down')),
+    })
+    await user.click(within(await switchOf()).getByRole('button', { name: 'Pay statements' }))
+    expect(await within(await card()).findByRole('alert')).toBeVisible()
   })
 })

@@ -131,7 +131,7 @@ async function readSplit(
   period: SplitPeriod,
 ): Promise<TrackedSplit | null> {
   const { plan } = period
-  const kept = await readKeptSplit(db, plan.periodStart)
+  const kept = await readKeptSplit(db, plan.periodStart, settings.savingsPlan.cardPlan)
   const facts = kept ? null : await readSplitFacts(db, settings, today, period)
   const split = kept ?? (facts && splitPaycheck(facts))
   if (!split) return null

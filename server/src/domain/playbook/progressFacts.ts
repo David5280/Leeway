@@ -1,6 +1,6 @@
 // What the banks show over a pay period, for following the paycheck split
 // (progress.ts): bills paid, how far each card and loan came down, money put
-// into savings, and everyday spending. The same read serves the pay period
+// into savings, and spending, with fun money's part of it. The same read serves the pay period
 // still running (up to today) and one that has closed (payday history).
 
 import type { Db } from '../../db/pool.js'
@@ -74,10 +74,22 @@ function paidBillLines(lines: SplitLine[], bills: Bill[]): SplitLine[] {
   })
 }
 
+/** What was spent in the fun money categories; never below 0, as refunds can net it. */
+export function funSpent(
+  totals: { categoryId: string | null; amountCents: number }[],
+  funCategoryIds: string[],
+): number {
+  const fun = new Set(funCategoryIds)
+  const cents = totals
+    .filter((total) => total.categoryId !== null && fun.has(total.categoryId))
+    .reduce((sum, total) => sum + total.amountCents, 0)
+  return Math.max(0, cents)
+}
+
 /** Everything the split's progress needs over a pay period, as of today. */
 export async function readProgressFacts(
   db: Db,
-  split: Pick<PaycheckSplit, 'lines'>,
+  split: Pick<PaycheckSplit, 'lines' | 'funCategoryIds'>,
   period: Window,
   today: IsoDate,
 ): Promise<ProgressFacts> {
@@ -89,7 +101,7 @@ export async function readProgressFacts(
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const saving = accounts.filter((account) => isSavingsKind(account.kind))
   const [spending] = await spendingByRange(db, [window])
-  // Bills are lines of their own, so everyday spending leaves out every paid
+  // Bills are lines of their own, so spending leaves out every paid
   // line of a bill paid in the window. A bill paid early, before payday, was
   // never in this period's spending, so it is not taken off it.
   const paidInWindow = new Set(
@@ -105,6 +117,7 @@ export async function readProgressFacts(
     paidByAccount: await paidDownBetween(db, ids(owing), window),
     savedCents: await savedBetween(db, ids(saving), window),
     spentCents: Math.max(0, spending!.spentCents - billsCents),
+    funSpentCents: funSpent(spending!.totals, split.funCategoryIds),
   }
 }
 
