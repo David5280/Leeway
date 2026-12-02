@@ -237,6 +237,35 @@ describe('saving them on each sync', () => {
     expect(bank.liabilityReads).toBe(reads)
   })
 
+  it('never asks to reconnect a bank that does not share them at all', async () => {
+    bank.liabilities = { status: 'needs_consent' }
+    bank.cardDetails.set(bank.institution.id!, false)
+    const { connectionId } = await linkBank(ctx, newLink('public-1'))
+    expect((await listConnections(ctx.db))[0]!.liabilities).toBe('unavailable')
+    const reads = bank.liabilityReads
+    await syncConnection(ctx, connectionId)
+    expect(bank.liabilityReads).toBe(reads)
+  })
+
+  it('still asks when the bank is not named, so it cannot be checked', async () => {
+    bank.liabilities = { status: 'needs_consent' }
+    bank.institution = { id: null, name: null }
+    const checked = vi.spyOn(bank, 'sharesCardDetails')
+    await linkBank(ctx, newLink('public-1'))
+    expect((await listConnections(ctx.db))[0]!.liabilities).toBe('needs_consent')
+    expect(checked).not.toHaveBeenCalled()
+  })
+
+  it('still asks when the bank shares them, or cannot say', async () => {
+    bank.liabilities = { status: 'needs_consent' }
+    bank.cardDetails.set(bank.institution.id!, true)
+    await linkBank(ctx, newLink('public-1'))
+    expect((await listConnections(ctx.db))[0]!.liabilities).toBe('needs_consent')
+    vi.spyOn(bank, 'sharesCardDetails').mockRejectedValueOnce(new BankError('Plaid is down'))
+    await syncConnection(ctx, (await listConnections(ctx.db))[0]!.id)
+    expect((await listConnections(ctx.db))[0]!.liabilities).toBe('needs_consent')
+  })
+
   it('keeps the ask when the bank repaired the login by itself, which showed no ask', async () => {
     bank.liabilities = { status: 'needs_consent' }
     const { connectionId } = await linkBank(ctx, newLink('public-1'))
@@ -269,9 +298,10 @@ describe('saving them on each sync', () => {
 
 describe('a payment still owed', () => {
   const today = '2026-11-20'
-  const owing = (details = {}) => ({
+  const owing = (details = {}, balanceCents: number | null = 90_000) => ({
     id: 'card-1',
     name: 'Sapphire',
+    balanceCents,
     bankDetails: {
       ...NO_DETAILS,
       nextPaymentDueDate: '2026-12-05',
@@ -303,6 +333,11 @@ describe('a payment still owed', () => {
     expect(paymentDue(owing(), 3_500, today)).toBeNull()
     expect(paymentDue(owing({ nextPaymentDueDate: null }), 0, today)).toBeNull()
     expect(paymentDue(owing({ minimumPaymentCents: 0 }), 0, today)).toBeNull()
+    // Paid off since the statement, or overpaid: nothing owed, so never a bill.
+    expect(paymentDue(owing({}, 0), 0, today)).toBeNull()
+    expect(paymentDue(owing({}, -2_000), 0, today)).toBeNull()
+    // A balance the bank does not give still goes by the statement.
+    expect(paymentDue(owing({}, null), 0, today)).not.toBeNull()
   })
 
   it('is overdue past its due date, or when the bank says so', () => {

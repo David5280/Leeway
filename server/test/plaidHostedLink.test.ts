@@ -197,6 +197,24 @@ describe('reading how a hosted sign-in went', () => {
     expect(toHostedLinkResult([repaired, open])).toEqual({ status: 'finished', link: null })
   })
 
+  it('reads what Plaid left out as unknown, under its older name too', () => {
+    const bare = {
+      on_success: {
+        public_token: 'public-2',
+        metadata: { institution: { institution_id: 'ins_9' }, accounts: [{}] },
+      },
+    }
+    expect(toHostedLinkResult([bare])).toEqual({
+      status: 'finished',
+      link: { publicToken: 'public-2', institution: null, accounts: [{ name: '', mask: null }] },
+    })
+    const noMetadata = { on_success: { public_token: 'public-3', metadata: null } }
+    expect(toHostedLinkResult([noMetadata, { exit: {} }])).toEqual({
+      status: 'finished',
+      link: { publicToken: 'public-3', institution: null, accounts: [] },
+    })
+  })
+
   it('goes by the session started last', () => {
     const closed = { started_at: '2026-12-02T00:00:00Z', exit: {} }
     const reopened = { started_at: '2026-12-02T00:03:00Z', results: { item_add_results: [linked] } }

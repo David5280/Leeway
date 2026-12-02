@@ -11,7 +11,13 @@ import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
 import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
-import { isConsentRefusal, isHostedRefusal, isRedirectRefusal } from './plaidRefusals.js'
+import { plaidFailure, plaidUnreachable, REAUTH_CODES } from './plaidErrors.js'
+import {
+  CONSENTED_PRODUCTS,
+  isConsentRefusal,
+  isHostedRefusal,
+  isRedirectRefusal,
+} from './plaidRefusals.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -27,21 +33,6 @@ import {
   type LinkTokenOptions,
   type SyncPage,
 } from './provider.js'
-
-// Errors that mean the person has to log in to their bank again.
-const REAUTH_CODES = new Set([
-  'ITEM_LOGIN_REQUIRED',
-  'PENDING_EXPIRATION',
-  'ACCESS_NOT_GRANTED',
-  'INVALID_CREDENTIALS',
-  'USER_PERMISSION_REVOKED',
-])
-
-/**
- * Products the owner agrees to share beside transactions, which Plaid only
- * reads when asked: Liabilities, for cards' and loans' due dates and rates.
- */
-const CONSENTED_PRODUCTS = ['liabilities']
 
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
@@ -119,14 +110,10 @@ export class PlaidProvider implements BankProvider {
         signal: AbortSignal.timeout(30 * SECOND_MS),
       })
     } catch (error) {
-      throw new BankError(`Could not reach Plaid: ${messageOf(error)}`)
+      throw plaidUnreachable(messageOf(error))
     }
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
-    if (!response.ok) {
-      const code = String(data.error_code ?? response.status)
-      const message = String(data.display_message ?? data.error_message ?? 'Plaid request failed')
-      throw new BankError(`${message} (${code})`, REAUTH_CODES.has(code), code)
-    }
+    if (!response.ok) throw plaidFailure(data, response.status)
     return data as T
   }
 
@@ -181,6 +168,14 @@ export class PlaidProvider implements BankProvider {
       },
     )
     return { token: response.link_token, hostedUrl: response.hosted_link_url ?? null }
+  }
+
+  async sharesCardDetails(institutionId: string): Promise<boolean | null> {
+    const { institution } = await this.call<{ institution?: { products?: string[] } }>(
+      '/institutions/get_by_id',
+      { institution_id: institutionId, country_codes: this.config.countryCodes },
+    )
+    return institution?.products ? institution.products.includes('liabilities') : null
   }
 
   async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {
