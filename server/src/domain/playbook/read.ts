@@ -6,6 +6,7 @@
 import type { Db } from '../../db/pool.js'
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import { cadenceOf } from '../../lib/periods.js'
+import type { SetAside } from '../budget.js'
 import { listBills } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
@@ -18,6 +19,8 @@ import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
 import { readSuggestionFacts } from './facts.js'
 import { planPaycheck, type PaycheckPlan } from './plan.js'
+import { splitPaycheck, type PaycheckSplit } from './split.js'
+import { readSplitFacts } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
 
@@ -38,6 +41,11 @@ export interface Playbook {
   /** What to do with the leftover, in order; empty when nothing was left. */
   suggestions: Suggestion[]
   plan: PaycheckPlan
+  /**
+   * Every dollar of the new paycheck given a job (split.ts); null without a
+   * pay schedule, a usual paycheck or enough spending history to plan from.
+   */
+  split: PaycheckSplit | null
 }
 
 /** The close-out of the period that just closed, from what was spent in it. */
@@ -59,8 +67,8 @@ async function readPlan(
   flow: CashFlow,
   spendableCents: number,
   period: ClosedPeriod | null,
+  held: SetAside[],
 ): Promise<PaycheckPlan> {
-  const held = await setAsides(db, settings, today)
   const bills = await listBills(db, today)
   return planPaycheck({
     paycheckCents: flow.expectedPayCents,
@@ -106,6 +114,16 @@ export async function readPlaybook(
   // Always there for the current period; safe to spend alone only if it ever is not.
   const spendableCents = budget.spendable?.leadCents ?? flow.safeCents
   const lastPayday = period?.end ?? null
+  const held = await setAsides(db, settings, today)
+  const plan = await readPlan(db, settings, today, flow, spendableCents, period, held)
+  const facts = period
+    ? await readSplitFacts(db, settings, today, {
+        plan,
+        setAsides: held,
+        periodCadence: cadenceOf(periodConfig(settings)),
+        payCadence: period.cadence,
+      })
+    : null
   return {
     today,
     lastPayday,
@@ -115,6 +133,7 @@ export async function readPlaybook(
     paydayEstimate: flow.paydayEstimate,
     closeOut: closed,
     suggestions,
-    plan: await readPlan(db, settings, today, flow, spendableCents, period),
+    plan,
+    split: facts ? splitPaycheck(facts) : null,
   }
 }

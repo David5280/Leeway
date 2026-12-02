@@ -63,7 +63,7 @@ export function paymentDue(
 }
 
 /** The bank's last payment, when it came after the latest statement (so toward it). */
-function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): number {
+export function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): number {
   const { lastPaymentDate, lastPaymentCents, lastStatementDate } = details
   if (!lastPaymentDate || !lastPaymentCents || !lastStatementDate) return 0
   return lastPaymentDate > lastStatementDate ? lastPaymentCents : 0

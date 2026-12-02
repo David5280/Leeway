@@ -1,0 +1,83 @@
+// The cards and loans the paycheck split (split.ts) pays: what each owes that
+// is worth paying down early, and the minimum due within the pay period.
+//
+// Card spending comes out of everyday spending, so a card's line must never
+// count those charges again. What is worth paying down is the debt carried
+// from the latest statement, not the new charges since:
+//   - a card the bank says charged interest (or one whose interest is not
+//     known) carries what is left of its statement once payments since are
+//     taken off, and its minimum is owed on top of new charges;
+//   - a card the bank says charged no interest carries nothing worth paying
+//     early (paid in full each month, or a 0% promotion), so it only keeps
+//     its minimum, the least that has to reach it, until a payment covers it;
+//   - without a statement (a loan, or a card the bank sends no details for)
+//     the whole balance is the debt.
+// A loan's payment is usually a tracked bill or counted spending already, so
+// only cards have a minimum here, as on the cash flow (liabilities/cardDue.ts).
+
+import type { Db } from '../../db/pool.js'
+import type { IsoDate } from '../../lib/dates.js'
+import { listAccounts, type Account } from '../accounts.js'
+import { listDebts } from '../debts.js'
+import { bankPaidSinceStatement, paidSinceStatements } from '../liabilities/cardDue.js'
+import type { SplitDebt } from './split.js'
+
+type DebtTerms = Pick<SplitDebt, 'paydownCents' | 'minimumDueCents' | 'dueDate'>
+
+const NO_MINIMUM = { minimumDueCents: 0, dueDate: null }
+
+/**
+ * What is left of a card's minimum when one is due within the pay period
+ * (from the latest payday up to, not including, the next, the way the plan's
+ * bills count), or at any time once the bank calls the card overdue, since a
+ * missed payment is owed now. Payments since the statement count toward it,
+ * as on the cash flow. The owner's own minimum stands in for the bank's.
+ */
+export function minimumDue(
+  account: Pick<Account, 'bankDetails' | 'minimumPaymentCents'>,
+  paidCents: number,
+  start: IsoDate,
+  payday: IsoDate,
+): Pick<SplitDebt, 'minimumDueCents' | 'dueDate'> {
+  const details = account.bankDetails
+  const dueDate = details?.kind === 'credit' ? details.nextPaymentDueDate : null
+  const left = Math.max(0, (account.minimumPaymentCents ?? 0) - paidCents)
+  if (!dueDate || left === 0) return NO_MINIMUM
+  const inPeriod = dueDate >= start && dueDate < payday
+  if (!inPeriod && details?.isOverdue !== true) return NO_MINIMUM
+  return { minimumDueCents: left, dueDate }
+}
+
+/** What a card or loan carries and owes this pay period; see the top of this file. */
+export function debtTerms(
+  account: Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents'>,
+  paidSinceStatementCents: number,
+  start: IsoDate,
+  payday: IsoDate,
+): DebtTerms {
+  const balance = Math.max(0, account.balanceCents ?? 0)
+  const details = account.bankDetails
+  if (balance === 0 || !details) return { paydownCents: balance, ...NO_MINIMUM }
+  // Paid toward the latest statement, by this app's count or the bank's.
+  const paid = Math.max(paidSinceStatementCents, bankPaidSinceStatement(details))
+  const minimum = minimumDue(account, paid, start, payday)
+  const statement = details.kind === 'credit' ? details.lastStatementBalanceCents : null
+  if (statement === null) return { paydownCents: balance, ...minimum }
+  if (details.interestChargedCents === 0) return { paydownCents: 0, ...minimum }
+  return { paydownCents: Math.min(balance, Math.max(0, statement - paid)), ...minimum }
+}
+
+/** Every counted card and loan owed, with its rate when known (listDebts owns which count). */
+export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promise<SplitDebt[]> {
+  const { debts, needsDetails } = await listDebts(db)
+  const rates = new Map(debts.map((debt) => [debt.id, debt.aprBps]))
+  const owed = new Set([...debts.map((debt) => debt.id), ...needsDetails.map((gap) => gap.id)])
+  const accounts = (await listAccounts(db, false)).filter((account) => owed.has(account.id))
+  const paid = await paidSinceStatements(db, accounts)
+  return accounts.map((account) => ({
+    accountId: account.id,
+    name: account.name,
+    aprBps: rates.get(account.id) ?? null,
+    ...debtTerms(account, paid.get(account.id) ?? 0, start, payday),
+  }))
+}

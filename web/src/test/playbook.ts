@@ -160,5 +160,7 @@ export function playbookOf({
     closeOut: budgets ? closeOutOf(budgets) : null,
     suggestions: ideas,
     plan,
+    // The Payday screen does not show the split yet.
+    split: null,
   }
 }
