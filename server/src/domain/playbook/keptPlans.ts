@@ -16,15 +16,6 @@ export async function readKeptSplit(db: Db, periodStart: IsoDate): Promise<Paych
   return rows[0]?.split ?? null
 }
 
-/** Whether a split is kept for the pay period today falls in. */
-export async function hasKeptSplit(db: Db, today: IsoDate): Promise<boolean> {
-  const { rows } = await db.query(
-    'SELECT 1 FROM paycheck_plans WHERE period_start <= $1 AND next_payday > $1',
-    [today],
-  )
-  return rows.length > 0
-}
-
 /** Keeps a pay period's split; the first one kept for the period stays. */
 export async function keepSplit(
   db: Db,

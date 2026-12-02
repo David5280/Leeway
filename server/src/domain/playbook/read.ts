@@ -89,6 +89,26 @@ async function readPlan(
 }
 
 /**
+ * The pay period that closed on the latest payday, which also starts the new
+ * paycheck's period; null while no pay schedule is known.
+ */
+export async function readPayPeriod(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+): Promise<ClosedPeriod | null> {
+  const pay = await readCurrentPay(db, settings, today)
+  const { override } = settings.pay
+  const schedule = payScheduleOf(
+    periodConfig(settings),
+    paydayFrom(pay, settings, today),
+    pay,
+    override,
+  )
+  return schedule ? closedPayPeriod(schedule, today, givenPayday(schedule, override)) : null
+}
+
+/**
  * The pay period's split: the one kept when it began, or else worked out now,
  * with what the banks show was done toward each line since payday.
  */
@@ -115,15 +135,7 @@ export async function readPlaybook(
   now: Date,
 ): Promise<Playbook> {
   // One at a time: db may be a transaction's client, which runs one query at once.
-  const pay = await readCurrentPay(db, settings, today)
-  const { override } = settings.pay
-  const schedule = payScheduleOf(
-    periodConfig(settings),
-    paydayFrom(pay, settings, today),
-    pay,
-    override,
-  )
-  const period = schedule ? closedPayPeriod(schedule, today, givenPayday(schedule, override)) : null
+  const period = await readPayPeriod(db, settings, today)
   const closed = period ? await readCloseOut(db, settings, period) : null
   // The suggestions' reads are only worth making when something was left.
   const suggestions =

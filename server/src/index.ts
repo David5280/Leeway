@@ -108,16 +108,23 @@ async function logAlerts(): Promise<void> {
   logChangedAlerts(await alertLogLine(db, settings, todayIn(settings.timeZone, ctx.now())))
 }
 
-/**
- * Brings the inbox up to date and sends any push owed; logs only what went
- * out. First keeps the new pay period's paycheck plan, once one begins.
- */
-async function notify(): Promise<void> {
+/** Keeps the new pay period's paycheck plan once one begins (playbook/keepPlan.ts). */
+async function keepPlan(): Promise<void> {
   const settings = await getSettings(db)
   const now = ctx.now()
   if (await keepPaycheckPlan(db, settings, todayIn(settings.timeZone, now), now)) {
     app.log.info('Kept the paycheck plan for the new pay period')
   }
+}
+
+/**
+ * Brings the inbox up to date and sends any push owed; logs only what went
+ * out. First keeps the new pay period's paycheck plan, once one begins.
+ */
+async function notify(): Promise<void> {
+  await keepPlan().catch((error) =>
+    app.log.error({ err: error }, 'Keeping the paycheck plan failed'),
+  )
   const outcome = await runNotifier(ctx)
   if (outcome === 'sent') app.log.info('Sent a push notification')
 }

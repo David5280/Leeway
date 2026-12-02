@@ -4,8 +4,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
-import { hasKeptSplit, keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
-import { movedInSince } from '../src/domain/playbook/progressFacts.js'
+import { keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
+import { paidDownSince, savedSince } from '../src/domain/playbook/progressFacts.js'
 import type { PaycheckSplit } from '../src/domain/playbook/split.js'
 import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
@@ -38,38 +38,50 @@ beforeEach(async () => {
 const moveIn = (accountId: string, date: string, cents: number, primary = 'TRANSFER_IN') =>
   insertBankTransaction(ctx.db, accountId, { date, name: 'MOVED IN', amountCents: -cents, primary })
 
-describe('movedInSince', () => {
-  it('adds up payments and transfers in since a day, and nothing else', async () => {
+/** Money out of an account: a charge, or a transfer out. */
+const spend = (accountId: string, date: string, cents: number, primary: string | null = null) =>
+  insertBankTransaction(ctx.db, accountId, { date, name: 'MOVED OUT', amountCents: cents, primary })
+
+describe('paidDownSince', () => {
+  it('counts how far each card came down since a day: payments and refunds less charges', async () => {
     const { accountId: card } = await insertBankAccount(ctx.db, { type: 'credit' })
-    const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
-    await moveIn(card, '2026-11-14', 5_000)
-    await moveIn(card, '2026-11-15', 2_000, 'LOAN_PAYMENTS')
+    const { accountId: charged } = await insertBankAccount(ctx.db, { type: 'credit' })
+    await moveIn(card, '2026-11-14', 50_000)
+    await moveIn(card, '2026-11-15', 2_000, 'GENERAL_MERCHANDISE') // a refund
     await moveIn(card, '2026-11-10', 9_000) // before payday
-    await moveIn(card, '2026-11-16', 700, 'INCOME') // a refund or interest
-    await insertBankTransaction(ctx.db, card, {
-      date: '2026-11-16',
-      name: 'SHOP',
-      amountCents: 3_000,
-    })
-    await moveIn(savings, '2026-11-13', 10_000)
-    const moved = await movedInSince(ctx.db, [card, savings], '2026-11-13')
-    expect(Object.fromEntries(moved)).toEqual({ [card]: 7_000, [savings]: 10_000 })
-    expect(await movedInSince(ctx.db, [], '2026-11-13')).toEqual(new Map())
+    await spend(card, '2026-11-16', 12_000)
+    await moveIn(charged, '2026-11-14', 5_000)
+    await spend(charged, '2026-11-15', 8_000)
+    const paid = await paidDownSince(ctx.db, [card, charged], '2026-11-13')
+    expect(Object.fromEntries(paid)).toEqual({ [card]: 40_000, [charged]: 0 })
+  })
+})
+
+describe('savedSince', () => {
+  it('counts transfers in less transfers out, so a move between savings saves nothing', async () => {
+    const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
+    const { accountId: brokerage } = await insertBankAccount(ctx.db, { type: 'investment' })
+    await moveIn(savings, '2026-11-14', 30_000)
+    await moveIn(savings, '2026-11-15', 300, 'INCOME') // interest
+    await spend(savings, '2026-11-16', 10_000, 'TRANSFER_OUT')
+    await moveIn(brokerage, '2026-11-16', 10_000)
+    await moveIn(savings, '2026-11-01', 99_000) // before payday
+    expect(await savedSince(ctx.db, [savings, brokerage], '2026-11-13')).toBe(30_000)
+    expect(await savedSince(ctx.db, [], '2026-11-13')).toBe(0)
+    await spend(savings, '2026-11-17', 50_000, 'TRANSFER_OUT')
+    expect(await savedSince(ctx.db, [savings], '2026-11-13')).toBe(0)
   })
 })
 
 const SPLIT: PaycheckSplit = { paycheckCents: 100_000, shortCents: 0, lines: [] }
 
 describe('kept plans', () => {
-  it('keeps the first split for a pay period and finds it while the period runs', async () => {
+  it('keeps the first split for a pay period', async () => {
     const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
-    expect(await hasKeptSplit(ctx.db, TODAY)).toBe(false)
     expect(await readKeptSplit(ctx.db, period.periodStart)).toBeNull()
     await keepSplit(ctx.db, period, SPLIT)
     await keepSplit(ctx.db, period, { ...SPLIT, paycheckCents: 1 })
     expect(await readKeptSplit(ctx.db, period.periodStart)).toEqual(SPLIT)
-    expect(await hasKeptSplit(ctx.db, TODAY)).toBe(true)
-    expect(await hasKeptSplit(ctx.db, '2026-11-27')).toBe(false)
   })
 })
 
