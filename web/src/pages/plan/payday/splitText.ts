@@ -125,9 +125,9 @@ export const CHECKS_OFF =
 
 /** The card plans, as the switch names them. */
 export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = [
-  { value: 'fastest', label: 'Pay down fastest' },
-  { value: 'statement', label: 'Pay statements' },
-  { value: 'minimums', label: 'Minimums only' },
+  { value: 'fastest', label: 'Fastest' },
+  { value: 'statement', label: 'Statements' },
+  { value: 'minimums', label: 'Minimums' },
 ]
 
 /** The starter cushion pay down fastest fills first (STARTER_CUSHION_CENTS on the server). */

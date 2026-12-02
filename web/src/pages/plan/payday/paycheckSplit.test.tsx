@@ -113,7 +113,7 @@ describe('How to pay your cards', () => {
   it('shows the card plan in use and what it does', async () => {
     show(playbookOf({ split: SPLIT }))
     const plans = await switchOf()
-    expect(within(plans).getByRole('button', { name: 'Pay down fastest' })).toHaveAttribute(
+    expect(within(plans).getByRole('button', { name: 'Fastest' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -124,7 +124,7 @@ describe('How to pay your cards', () => {
     const { user, server } = show(playbookOf({ split: SPLIT }), {
       update_settings: () => ({}),
     })
-    await user.click(within(await switchOf()).getByRole('button', { name: 'Minimums only' }))
+    await user.click(within(await switchOf()).getByRole('button', { name: 'Minimums' }))
     await waitFor(() =>
       expect(server.actions('update_settings')).toEqual([
         { savingsPlan: { cardPlan: 'minimums' } },
@@ -136,7 +136,7 @@ describe('How to pay your cards', () => {
     const { user } = show(playbookOf({ split: SPLIT }), {
       update_settings: () => Promise.reject(new Error('down')),
     })
-    await user.click(within(await switchOf()).getByRole('button', { name: 'Pay statements' }))
+    await user.click(within(await switchOf()).getByRole('button', { name: 'Statements' }))
     expect(await within(await card()).findByRole('alert')).toBeVisible()
   })
 })
