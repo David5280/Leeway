@@ -136,7 +136,7 @@ describe('How to pay your cards', () => {
     const { user } = show(playbookOf({ split: SPLIT }), {
       update_settings: () => Promise.reject(new Error('down')),
     })
-    await user.click(within(await switchOf()).getByRole('button', { name: 'Statements' }))
+    await user.click(within(await switchOf()).getByRole('button', { name: 'Pay in full' }))
     expect(await within(await card()).findByRole('alert')).toBeVisible()
   })
 })

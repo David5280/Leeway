@@ -123,10 +123,10 @@ export const shortWords = (cents: number, money: Money): string =>
 export const CHECKS_OFF =
   'Steps check off on their own as your banks show the payments and transfers.'
 
-/** The card plans, as the switch names them. */
+/** The card plans, as the switch names them: short words, so all three fit across the smallest phones. */
 export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = [
   { value: 'fastest', label: 'Fastest' },
-  { value: 'statement', label: 'Statements' },
+  { value: 'statement', label: 'Pay in full' },
   { value: 'minimums', label: 'Minimums' },
 ]
 
