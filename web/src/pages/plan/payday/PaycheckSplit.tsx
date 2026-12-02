@@ -1,5 +1,5 @@
 // The paycheck split on Payday: every dollar of this paycheck given a job
-// (bills, cards and loans, everyday spending, saving), drawn as one bar
+// (bills, cards and loans, usual spending, saving), drawn as one bar
 // split by job, then each step with a checkmark once the banks show it done.
 // The amounts are the ones kept on payday, so they hold still while the
 // owner follows them. Everyday spending is a limit, so it shows spending so
@@ -21,6 +21,7 @@ import {
   JOB_OF,
   JOB_WORDS,
   jobTotals,
+  lineName,
   lineReason,
   progressPercent,
   progressWords,
@@ -83,7 +84,7 @@ function StepRow({ line }: { line: TrackedLine }) {
     <span className={`list-row split-row${line.done ? ' is-done' : ''}`}>
       <StepMark line={line} />
       <span className="grow playbook-row-words">
-        <span className="playbook-row-name">{line.label}</span>
+        <span className="playbook-row-name">{lineName(line)}</span>
         <span className="small muted">{lineReason(line, date)}</span>
         {bar && (
           <span className="split-track" aria-hidden="true">

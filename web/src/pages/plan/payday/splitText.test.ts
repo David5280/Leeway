@@ -8,6 +8,7 @@ import {
   isOver,
   isStep,
   jobTotals,
+  lineName,
   lineReason,
   progressPercent,
   progressWords,
@@ -72,12 +73,18 @@ describe('progressWords and progressPercent', () => {
     expect(isOver(everyday)).toBe(false)
     const over = lineOf('Everyday spending', { doneCents: 56_000 })
     expect(isOver(over)).toBe(true)
-    expect(progressWords(over, money)).toBe('$60 over so far')
+    expect(progressWords(over, money)).toBe('$60 past your usual so far')
     expect(progressPercent(over)).toBe(100)
   })
 
-  it('never fills a line that asks for nothing', () => {
+  it('fills a line that asks for nothing only once something went toward it', () => {
     expect(progressPercent(lineOf('Rent', { amountCents: 0 }))).toBe(0)
+    expect(progressPercent(lineOf('Everyday spending', { amountCents: 0 }))).toBe(100)
+  })
+
+  it('names everyday spending for the usual, and every other line by its own name', () => {
+    expect(lineName(lineOf('Everyday spending'))).toBe('Your usual spending')
+    expect(lineName(lineOf('Rent'))).toBe('Rent')
   })
 })
 
@@ -89,14 +96,18 @@ describe('splitDrill', () => {
       ['Paycheck', undefined],
       ['bills', 'minus'],
       ['cards and loans', 'minus'],
-      ['everyday spending', 'minus'],
+      ['usual spending', 'minus'],
       ['saving', 'minus'],
     ])
     expect(drill.math.result).toEqual({ label: 'Left without a job', value: { cents: 0 } })
   })
 
-  it('says how far short the paycheck falls when the musts outrun it', () => {
+  it('says how far short the paycheck falls when the musts outrun it, adding up', () => {
     const drill = splitDrill({ ...SPLIT, shortCents: 9_000 }, money, date)
+    expect(drill.math.terms.map((term) => [term.op, term.value])).toEqual([
+      [undefined, { cents: 219_000 }],
+      ['minus', { cents: 210_000, tone: 'in' }],
+    ])
     expect(drill.math.result).toEqual({
       label: 'Short by',
       value: { cents: 9_000, tone: 'warn' },
@@ -113,7 +124,7 @@ describe('splitDrill', () => {
       ['Rent', { cents: 120_000, tone: 'neutral' }],
       ['Phone', { cents: 6_000, tone: 'in' }],
       ['Acme Card', { cents: 20_000, tone: 'neutral' }],
-      ['Everyday spending', { cents: 50_000, tone: 'warn' }],
+      ['Your usual spending', { cents: 50_000, tone: 'warn' }],
     ])
     expect(rows[2]!.detail).toBe('$50 of $200 so far. Why Acme Card. Due day 24.')
   })

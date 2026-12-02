@@ -28,9 +28,17 @@ export const JOB_OF: Record<TrackedLine['kind'], Job> = {
 export const JOB_WORDS: Record<Job, string> = {
   bills: 'Bills',
   debt: 'Cards and loans',
-  everyday: 'Everyday spending',
+  everyday: 'Usual spending',
   saving: 'Saving',
 }
+
+/**
+ * What a line is called on the card. Everyday spending is what is usually
+ * spent between paydays, not what This paycheck leaves for it (which also
+ * holds what the split puts away), so it is named for the usual.
+ */
+export const lineName = (line: TrackedLine): string =>
+  line.kind === 'everyday' ? 'Your usual spending' : line.label
 
 /** Each job's share of the paycheck, in order, leaving out jobs with nothing in them. */
 export function jobTotals(split: TrackedSplit): { job: Job; cents: number }[] {
@@ -71,7 +79,7 @@ export const isOver = (line: TrackedLine): boolean =>
 export function progressWords(line: TrackedLine, money: Money): string {
   if (line.kind === 'everyday') {
     return isOver(line)
-      ? `${money(line.doneCents - line.amountCents)} over so far`
+      ? `${money(line.doneCents - line.amountCents)} past your usual so far`
       : `${money(line.doneCents)} spent so far`
   }
   if (line.done) return line.kind === 'bill' ? 'Paid' : 'Done'
@@ -79,15 +87,15 @@ export function progressWords(line: TrackedLine, money: Money): string {
   return `${money(line.doneCents)} of ${money(line.amountCents)} so far`
 }
 
-/** How full a line's bar is, from 0 to 100. */
+/** How full a line's bar is, from 0 to 100; anything toward a line that asks for nothing fills it. */
 export function progressPercent(line: TrackedLine): number {
-  if (line.amountCents <= 0) return 0
+  if (line.amountCents <= 0) return line.doneCents > 0 ? 100 : 0
   return Math.min(100, Math.round((line.doneCents / line.amountCents) * 100))
 }
 
 /** How the split comes back to the owner when the musts outrun the paycheck. */
 export const shortWords = (cents: number, money: Money): string =>
-  `Bills, card minimums and everyday spending come to ${money(cents)} more than this paycheck, so nothing is left to save this time.`
+  `Bills, card minimums and your usual spending come to ${money(cents)} more than this paycheck, so nothing is left to save this time.`
 
 /** How the steps get checked off, said once on the card. */
 export const CHECKS_OFF =

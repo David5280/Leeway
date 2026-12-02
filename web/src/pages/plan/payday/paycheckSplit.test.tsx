@@ -38,7 +38,7 @@ describe("Every dollar's job", () => {
     for (const words of [
       'Bills $1,260',
       'Cards and loans $200',
-      'Everyday spending $500',
+      'Usual spending $500',
       'Saving $140',
     ]) {
       expect(split).toHaveTextContent(words)
@@ -54,24 +54,24 @@ describe("Every dollar's job", () => {
     expect(rowOf(split, 'Rent')).not.toHaveClass('is-done')
     expect(rowOf(split, 'Rent')).toHaveTextContent('Not yet')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50 of $200 so far')
-    expect(rowOf(split, 'Everyday spending')).toHaveTextContent('$310 spent so far')
+    expect(rowOf(split, 'Your usual spending')).toHaveTextContent('$310 spent so far')
     expect(split.querySelectorAll('.split-mark-done')).toHaveLength(2)
     expect(split).toHaveTextContent('Suggestions only. You move the money yourself.')
   })
 
-  it('shows everyday spending past its limit in amber', async () => {
+  it('shows spending past the usual in amber', async () => {
     const lines = SPLIT.lines.map((line) =>
       line.kind === 'everyday' ? { ...line, doneCents: 56_000 } : line,
     )
     show(playbookOf({ split: { ...SPLIT, lines } }))
-    const row = rowOf(await card(), 'Everyday spending')
-    expect(within(row).getByText('$60 over so far')).toHaveClass('is-over')
+    const row = rowOf(await card(), 'Your usual spending')
+    expect(within(row).getByText('$60 past your usual so far')).toHaveClass('is-over')
   })
 
   it('warns when bills, minimums and everyday spending outrun the paycheck', async () => {
     show(playbookOf({ split: { ...SPLIT, shortCents: 9_000 } }))
     expect(await card()).toHaveTextContent(
-      'Bills, card minimums and everyday spending come to $90 more than this paycheck',
+      'Bills, card minimums and your usual spending come to $90 more than this paycheck',
     )
   })
 
