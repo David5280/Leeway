@@ -25,6 +25,7 @@ function connection(fields: Partial<Connection> & Pick<Connection, 'id'>): Conne
     accountCount: 2,
     unsharedCount: 0,
     liabilities: null,
+    investments: null,
     ...fields,
   }
 }
@@ -60,7 +61,7 @@ const card = async () => within(await screen.findByRole('region', { name: 'Card 
 describe('ShareDetailsPrompt', () => {
   it('asks each login waiting on it to reconnect, and reconnects in update mode', async () => {
     const server = serve([chase, shared, broken])
-    renderSignedIn(<ShareDetailsPrompt />, { status: withBank })
+    renderSignedIn(<ShareDetailsPrompt detail="liabilities" />, { status: withBank })
     const prompt = await card()
     expect(
       prompt.getByText('Reconnect Chase once to bring in card due dates, minimums and rates.'),
@@ -77,7 +78,9 @@ describe('ShareDetailsPrompt', () => {
 
   it('asks only for the logins given, as a card page does for its own bank', async () => {
     serve([chase, credit])
-    renderSignedIn(<ShareDetailsPrompt connectionIds={['conn-cu']} />, { status: withBank })
+    renderSignedIn(<ShareDetailsPrompt detail="liabilities" connectionIds={['conn-cu']} />, {
+      status: withBank,
+    })
     const prompt = await card()
     expect(prompt.getByRole('button', { name: 'Reconnect Credit Union' })).toBeVisible()
     expect(prompt.queryByText(/Chase/)).toBeNull()
@@ -85,14 +88,14 @@ describe('ShareDetailsPrompt', () => {
 
   it('shows nothing once every login shares its details', async () => {
     const server = serve([shared])
-    renderSignedIn(<ShareDetailsPrompt />, { status: withBank })
+    renderSignedIn(<ShareDetailsPrompt detail="liabilities" />, { status: withBank })
     await waitFor(() => expect(server.actions('list_connections')).toHaveLength(1))
     expect(screen.queryByRole('region', { name: 'Card due dates' })).toBeNull()
   })
 
   it('shows nothing, and asks the server nothing, without bank keys', () => {
     const server = serve([chase])
-    renderSignedIn(<ShareDetailsPrompt />)
+    renderSignedIn(<ShareDetailsPrompt detail="liabilities" />)
     expect(screen.queryByRole('region', { name: 'Card due dates' })).toBeNull()
     expect(server.actions('list_connections')).toEqual([])
   })

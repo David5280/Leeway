@@ -1,0 +1,21 @@
+// The action for what investment and retirement accounts hold and earn.
+
+import { z } from 'zod'
+import { loadInvestments } from '../domain/investments/read.js'
+import { investmentsTotals } from '../domain/investments/summary.js'
+import { defineAction } from './action.js'
+import { today } from './today.js'
+
+export const getInvestmentsAction = defineAction({
+  name: 'get_investments',
+  title: 'Get investments',
+  description:
+    "What each investment and retirement account holds, from its bank: every holding with its value, what was paid for it (costBasisCents, null when the bank does not say) and its gain, largest first; the account's gain on holdings with a known cost (unknownCost counts those left out); the last year's dividends and interest (year.incomeCents), money put in less taken out (year.addedCents) and fees; and the latest buys, sales and dividends (amountCents positive is cash leaving the account's cash). totals adds every account together. None of this is spending or income, and balances already count in net worth. Pass accountId for one account. Accounts whose bank does not share holdings are absent: list_connections says why.",
+  input: z.object({ accountId: z.uuid().optional() }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, { accountId }) => {
+    const accounts = await loadInvestments(ctx.db, await today(ctx), accountId ?? null)
+    return { accounts, totals: investmentsTotals(accounts) }
+  },
+})

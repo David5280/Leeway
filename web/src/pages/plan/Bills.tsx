@@ -234,7 +234,7 @@ export function BillsSection() {
       </Card>
 
       <CardPayments payments={bills.data.cardPayments} today={today} />
-      <ShareDetailsPrompt />
+      <ShareDetailsPrompt detail="liabilities" />
 
       <Suggestions />
     </>

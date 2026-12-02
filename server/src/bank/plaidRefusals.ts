@@ -4,7 +4,25 @@
 
 import type { BankError } from './provider.js'
 
-/** Sharing cards' details where Liabilities is not enabled. */
+/**
+ * Products the owner agrees to share beside transactions, which Plaid only
+ * reads when asked: Liabilities, for cards' and loans' due dates and rates,
+ * and Investments, for what investment accounts hold.
+ */
+const CONSENTED_PRODUCTS = ['liabilities', 'investments']
+
+/**
+ * What to ask consent for, best first: every product, then each alone (a
+ * Plaid account enabled for only one of them), then none. Plaid's refusal
+ * does not say which product it is not enabled for, so each is tried.
+ */
+export const CONSENT_LADDER: string[][] = [
+  CONSENTED_PRODUCTS,
+  ...CONSENTED_PRODUCTS.map((product) => [product]),
+  [],
+]
+
+/** Sharing a product's details where this Plaid account is not enabled for it. */
 export const isConsentRefusal = (error: BankError) => error.code === 'INVALID_PRODUCT'
 
 /** A redirect URI not on the Plaid dashboard's allowed list, or not https. */

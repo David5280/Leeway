@@ -137,6 +137,7 @@ describe('getFinancialProfile', () => {
       retirement: expect.objectContaining({ projection: null, hasPension: false, pensions: [] }),
       paystub: null,
       goals: [],
+      investments: null,
       userContext: [],
     })
   })

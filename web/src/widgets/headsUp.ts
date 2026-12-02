@@ -45,7 +45,10 @@ export function headsUpItems({
   money,
 }: {
   accountAlerts: AccountAlert[]
-  connections: Pick<Connection, 'id' | 'status' | 'institutionName' | 'liabilities'>[]
+  connections: Pick<
+    Connection,
+    'id' | 'status' | 'institutionName' | 'liabilities' | 'investments'
+  >[]
   budget: HeadsUpBudget
   money: (cents: number) => string
 }): HeadsUpItem[] {
@@ -69,7 +72,7 @@ export function headsUpItems({
         level: 'Bank',
         to: settingsPath('banks'),
       })
-    else if (connection.liabilities === 'needs_consent')
+    else if (detailsWaiting(connection).length > 0)
       items.push({
         key: `${connection.id}-liabilities`,
         source: 'bank',
@@ -125,11 +128,34 @@ export function bankAlertText(connection: Pick<Connection, 'status' | 'instituti
   return null
 }
 
+/** Details a bank shares only once the owner agreed: card and loan terms, and investments. */
+export type SharedDetail = 'liabilities' | 'investments'
+
+/** What each brings in, as the reconnect ask names it. */
+const DETAIL_WORDS: Record<SharedDetail, string> = {
+  liabilities: 'card due dates, minimums and rates',
+  investments: 'investment holdings and gains',
+}
+
+/** The details a login shares only after it is reconnected once. */
+export function detailsWaiting(
+  connection: Pick<Connection, 'liabilities' | 'investments'>,
+): SharedDetail[] {
+  return (['liabilities', 'investments'] as const).filter(
+    (detail) => connection[detail] === 'needs_consent',
+  )
+}
+
 /**
- * A login linked before Leeway read card and loan details has to be
- * reconnected once to share them; after that the bank is never asked again.
+ * A login linked before Leeway read these details has to be reconnected once
+ * to share them; after that the bank is never asked again. Pass `details` to
+ * name only those.
  */
-export function shareDetailsText(connection: Pick<Connection, 'institutionName'>): string {
+export function shareDetailsText(
+  connection: Pick<Connection, 'institutionName' | 'liabilities' | 'investments'>,
+  details: SharedDetail[] = detailsWaiting(connection),
+): string {
   const name = connection.institutionName ?? 'A bank'
-  return `Reconnect ${name} once to bring in card due dates, minimums and rates.`
+  const words = details.map((detail) => DETAIL_WORDS[detail]).join(', and ')
+  return `Reconnect ${name} once to bring in ${words}.`
 }

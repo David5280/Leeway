@@ -126,6 +126,7 @@ export function retirementProfile(
       ...fields,
     }),
     goals: [],
+    investments: null,
     userContext: [],
   }
 }
