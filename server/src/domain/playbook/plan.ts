@@ -103,12 +103,22 @@ export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, toda
  * its figure exactly; with another period it is the same share, spread to
  * how often pay comes, so a month's share is not taken from every paycheck.
  */
+export function paycheckShare(
+  held: SetAside,
+  facts: Pick<PlanFacts, 'periodCadence' | 'payCadence'>,
+): number {
+  return convertCadence(
+    held.amountCents,
+    facts.periodCadence,
+    facts.payCadence ?? facts.periodCadence,
+  )
+}
+
 function setAsideLine(held: SetAside, facts: PlanFacts): PlanLine {
-  const to = facts.payCadence ?? facts.periodCadence
   return {
     kind: held.kind === 'sinking_fund' ? 'sinking_fund' : 'set_aside',
     name: held.name,
-    amountCents: convertCadence(held.amountCents, facts.periodCadence, to),
+    amountCents: paycheckShare(held, facts),
     dueDate: null,
     paid: false,
     overdue: false,
