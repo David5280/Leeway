@@ -28,7 +28,7 @@ const card = (dueDate: string | null, details: Partial<BankDetails> = {}): Card 
 })
 
 describe('minimumDue', () => {
-  const due = (account: Card) => minimumDue(account, START, PAYDAY)
+  const due = (account: Card, paidCents = 0) => minimumDue(account, paidCents, START, PAYDAY)
   const none = { minimumDueCents: 0, dueDate: null }
 
   it('counts a minimum due within the pay period', () => {
@@ -42,6 +42,21 @@ describe('minimumDue', () => {
       dueDate: '2026-11-05',
     })
     expect(due(card('2026-11-05'))).toEqual(none)
+  })
+
+  it('counts an overdue minimum whatever its due date, since it is owed now', () => {
+    expect(due(card('2026-12-20', { isOverdue: true }))).toEqual({
+      minimumDueCents: 3_500,
+      dueDate: '2026-12-20',
+    })
+  })
+
+  it('takes payments since the statement off what is left to pay', () => {
+    expect(due(card('2026-11-20'), 1_000)).toEqual({
+      minimumDueCents: 2_500,
+      dueDate: '2026-11-20',
+    })
+    expect(due(card('2026-11-20'), 100_000)).toEqual(none)
   })
 
   it('leaves out one due on payday or later, one with no date or minimum, and a loan', () => {
@@ -65,7 +80,7 @@ describe('debtTerms', () => {
       dueDate: '2026-11-20',
     })
     expect(terms(owing, 30_000).paydownCents).toBe(50_000)
-    expect(terms(owing, 90_000).paydownCents).toBe(0)
+    expect(terms(owing, 90_000)).toEqual({ paydownCents: 0, minimumDueCents: 0, dueDate: null })
   })
 
   it("counts the bank's own payment since the statement when it is larger", () => {
@@ -118,7 +133,7 @@ beforeEach(async () => {
 })
 
 describe('splitDebts', () => {
-  it("reads each counted card's rate, carried debt and minimum, payments since the statement off", async () => {
+  it("reads each counted card's rate, carried debt and minimum left, payments since the statement off", async () => {
     const { accountId } = await insertBankAccount(ctx.db, {
       name: 'Acme Card',
       type: 'credit',
@@ -133,7 +148,7 @@ describe('splitDebts', () => {
     await insertBankTransaction(ctx.db, accountId, {
       date: '2026-11-08',
       name: 'PAYMENT THANK YOU',
-      amountCents: -30_000,
+      amountCents: -3_000,
       primary: 'TRANSFER_IN',
     })
     await insertBankAccount(ctx.db, { name: 'Store Card', type: 'credit', balanceCents: 0 })
@@ -142,8 +157,8 @@ describe('splitDebts', () => {
         accountId,
         name: 'Test Acme Card',
         aprBps: 2499,
-        paydownCents: 60_000,
-        minimumDueCents: 4_000,
+        paydownCents: 87_000,
+        minimumDueCents: 1_000,
         dueDate: '2026-11-20',
       },
     ])

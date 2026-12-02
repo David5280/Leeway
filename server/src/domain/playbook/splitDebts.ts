@@ -9,7 +9,7 @@
 //     taken off, and its minimum is owed on top of new charges;
 //   - a card the bank says charged no interest carries nothing worth paying
 //     early (paid in full each month, or a 0% promotion), so it only keeps
-//     its minimum, the least that has to reach it;
+//     its minimum, the least that has to reach it, until a payment covers it;
 //   - without a statement (a loan, or a card the bank sends no details for)
 //     the whole balance is the debt.
 // A loan's payment is usually a tracked bill or counted spending already, so
@@ -27,23 +27,25 @@ type DebtTerms = Pick<SplitDebt, 'paydownCents' | 'minimumDueCents' | 'dueDate'>
 const NO_MINIMUM = { minimumDueCents: 0, dueDate: null }
 
 /**
- * A card's minimum when one is due within the pay period (from the latest
- * payday up to, not including, the next, the way the plan's bills count), or
- * one missed before it that the bank still calls overdue. The owner's own
- * minimum stands in for the bank's, as everywhere else.
+ * What is left of a card's minimum when one is due within the pay period
+ * (from the latest payday up to, not including, the next, the way the plan's
+ * bills count), or at any time once the bank calls the card overdue, since a
+ * missed payment is owed now. Payments since the statement count toward it,
+ * as on the cash flow. The owner's own minimum stands in for the bank's.
  */
 export function minimumDue(
   account: Pick<Account, 'bankDetails' | 'minimumPaymentCents'>,
+  paidCents: number,
   start: IsoDate,
   payday: IsoDate,
 ): Pick<SplitDebt, 'minimumDueCents' | 'dueDate'> {
   const details = account.bankDetails
   const dueDate = details?.kind === 'credit' ? details.nextPaymentDueDate : null
-  const minimum = account.minimumPaymentCents ?? 0
-  if (!dueDate || dueDate >= payday || minimum <= 0) return NO_MINIMUM
-  const missed = dueDate < start
-  if (missed && details?.isOverdue !== true) return NO_MINIMUM
-  return { minimumDueCents: minimum, dueDate }
+  const left = Math.max(0, (account.minimumPaymentCents ?? 0) - paidCents)
+  if (!dueDate || left === 0) return NO_MINIMUM
+  const inPeriod = dueDate >= start && dueDate < payday
+  if (!inPeriod && details?.isOverdue !== true) return NO_MINIMUM
+  return { minimumDueCents: left, dueDate }
 }
 
 /** What a card or loan carries and owes this pay period; see the top of this file. */
@@ -55,15 +57,14 @@ export function debtTerms(
 ): DebtTerms {
   const balance = Math.max(0, account.balanceCents ?? 0)
   const details = account.bankDetails
-  const statement = details?.kind === 'credit' ? details.lastStatementBalanceCents : null
-  if (balance === 0) return { paydownCents: 0, ...NO_MINIMUM }
-  if (statement === null || !details)
-    return { paydownCents: balance, ...minimumDue(account, start, payday) }
-  if (details.interestChargedCents === 0)
-    return { paydownCents: 0, ...minimumDue(account, start, payday) }
+  if (balance === 0 || !details) return { paydownCents: balance, ...NO_MINIMUM }
+  // Paid toward the latest statement, by this app's count or the bank's.
   const paid = Math.max(paidSinceStatementCents, bankPaidSinceStatement(details))
-  const carried = Math.min(balance, Math.max(0, statement - paid))
-  return { paydownCents: carried, ...minimumDue(account, start, payday) }
+  const minimum = minimumDue(account, paid, start, payday)
+  const statement = details.kind === 'credit' ? details.lastStatementBalanceCents : null
+  if (statement === null) return { paydownCents: balance, ...minimum }
+  if (details.interestChargedCents === 0) return { paydownCents: 0, ...minimum }
+  return { paydownCents: Math.min(balance, Math.max(0, statement - paid)), ...minimum }
 }
 
 /** Every counted card and loan owed, with its rate when known (listDebts owns which count). */
