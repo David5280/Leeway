@@ -38,7 +38,7 @@ const connectionStatus = async (id: string) =>
 
 describe('starting a bank link', () => {
   it('asks the bank for a new-link token, with no webhook when there is no public URL', async () => {
-    expect(await call('create_link_token')).toEqual({ linkToken: 'link-new' })
+    expect(await call('create_link_token')).toEqual({ linkToken: 'link-new', hostedLinkUrl: null })
     expect(bank.linkTokenRequests).toEqual([{ webhookUrl: null }])
   })
 

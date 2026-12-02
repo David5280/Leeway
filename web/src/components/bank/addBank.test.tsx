@@ -8,14 +8,19 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Connection } from '../../api/client'
 import { failing, fakeServer, holdRequest, renderSignedIn } from '../../test/fake'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid, windowMetadata } from '../../test/plaid'
 import { AddBank } from './AddBank'
 import type { DuplicateBankDetails } from './linking'
 
 vi.mock('react-plaid-link', async () => (await import('../../test/plaid')).plaidLinkMock)
+vi.mock('../../lib/homeScreenApp', () => ({ isAppleHomeScreenApp: vi.fn(() => false) }))
 
 afterEach(() => vi.unstubAllGlobals())
-beforeEach(resetPlaid)
+beforeEach(() => {
+  resetPlaid()
+  vi.mocked(isAppleHomeScreenApp).mockReturnValue(false)
+})
 
 const CHASE = { id: 'ins_56', name: 'Chase' }
 const CHECKING = { name: 'Total Checking', mask: '1234' }

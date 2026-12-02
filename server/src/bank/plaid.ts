@@ -10,6 +10,8 @@ import { messageOf } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
+import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
+import { isConsentRefusal, isHostedRefusal, isRedirectRefusal } from './plaidRefusals.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -18,8 +20,10 @@ import {
   type BankProvider,
   type BankTransaction,
   type BankWebhook,
+  type HostedLinkResult,
   type LiabilitiesResult,
   type LinkedItem,
+  type LinkToken,
   type LinkTokenOptions,
   type SyncPage,
 } from './provider.js'
@@ -38,13 +42,6 @@ const REAUTH_CODES = new Set([
  * reads when asked: Liabilities, for cards' and loans' due dates and rates.
  */
 const CONSENTED_PRODUCTS = ['liabilities']
-
-/** Plaid's refusal for a product this Plaid account is not enabled for. */
-const NOT_ENABLED = 'INVALID_PRODUCT'
-
-/** A refused redirect URI: not on the Plaid dashboard's allowed list, or not https. */
-const isRedirectRefusal = (error: BankError) =>
-  error.code === 'INVALID_FIELD' && /redirect/i.test(error.message)
 
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
@@ -137,18 +134,21 @@ export class PlaidProvider implements BankProvider {
    * A Link token, dropping what this Plaid account refuses rather than
    * failing: Liabilities where it is not enabled, and the redirect URI until
    * it is on the dashboard's allowed list, where banks fall back to Plaid's
-   * own pop-up sign-in.
+   * own pop-up sign-in. A refused hosted page falls back to Plaid's window
+   * (hostedUrl null) rather than leaving the owner unable to link at all.
    */
   async createLinkToken(options: LinkTokenOptions) {
     let consent = true
     let redirect = this.config.redirectUri !== null
+    let hosted = options.hosted ?? false
     for (;;) {
       try {
-        return await this.linkToken(options, consent, redirect)
+        return await this.linkToken({ ...options, hosted }, consent, redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
-        if (consent && error.code === NOT_ENABLED) consent = false
+        if (consent && isConsentRefusal(error)) consent = false
         else if (redirect && isRedirectRefusal(error)) redirect = false
+        else if (hosted && isHostedRefusal(error)) hosted = false
         else throw error
       }
     }
@@ -159,22 +159,33 @@ export class PlaidProvider implements BankProvider {
     options: LinkTokenOptions,
     consent: boolean,
     redirect: boolean,
-  ): Promise<string> {
+  ): Promise<LinkToken> {
     const consented = consent ? { additional_consented_products: CONSENTED_PRODUCTS } : {}
-    const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
-      client_name: 'Leeway',
-      language: 'en',
-      country_codes: this.config.countryCodes,
-      user: { client_user_id: 'leeway-owner' },
-      ...(options.accessToken
-        ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
-        : { products: ['transactions'], transactions: { days_requested: 730 } }),
-      // Asked for at linking, so cards' due dates and rates can be read later.
-      ...consented,
-      ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
-      ...(redirect && this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
-    })
-    return link_token
+    // Plaid's hosted page has its own way back from the bank; the app's would land in that browser.
+    const returnTo = redirect && !options.hosted && this.config.redirectUri
+    const response = await this.call<{ link_token: string; hosted_link_url?: string }>(
+      '/link/token/create',
+      {
+        client_name: 'Leeway',
+        language: 'en',
+        country_codes: this.config.countryCodes,
+        user: { client_user_id: 'leeway-owner' },
+        ...(options.accessToken
+          ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
+          : { products: ['transactions'], transactions: { days_requested: 730 } }),
+        // Asked for at linking, so cards' due dates and rates can be read later.
+        ...consented,
+        ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
+        ...(returnTo ? { redirect_uri: returnTo } : {}),
+        ...(options.hosted ? { hosted_link: {} } : {}),
+      },
+    )
+    return { token: response.link_token, hostedUrl: response.hosted_link_url ?? null }
+  }
+
+  async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {
+    const answer = await this.call<LinkTokenGet>('/link/token/get', { link_token: linkToken })
+    return toHostedLinkResult(answer.link_sessions ?? [])
   }
 
   /**

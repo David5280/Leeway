@@ -90,7 +90,7 @@ describe('Plaid provider', () => {
     const plaid = new PlaidProvider(config, fetchImpl)
     expect(
       await plaid.createLinkToken({ webhookUrl: 'https://me.example/api/webhooks/plaid' }),
-    ).toBe('lt-1')
+    ).toEqual({ token: 'lt-1', hostedUrl: null })
     expect(calls[0]!.url).toBe('https://sandbox.plaid.com/link/token/create')
     expect(calls[0]!.body).toMatchObject({
       client_id: 'client-1',
@@ -254,7 +254,10 @@ describe('Plaid provider', () => {
         return new Response(JSON.stringify({ link_token: 'lt-1' }))
       }) as typeof fetch
       const plaid = new PlaidProvider(config, fetchImpl)
-      expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
+      expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toEqual({
+        token: 'lt-1',
+        hostedUrl: null,
+      })
       expect(bodies[0]).toMatchObject({ additional_consented_products: ['liabilities'] })
       expect(bodies[1]).not.toHaveProperty('additional_consented_products')
     })
@@ -281,7 +284,10 @@ describe('Plaid provider', () => {
           error_code: 'INVALID_FIELD',
           error_message: 'OAuth redirect URI must be configured in the developer dashboard',
         })
-        expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toBe('lt-1')
+        expect(await plaid.createLinkToken({ accessToken: 'access-1' })).toEqual({
+          token: 'lt-1',
+          hostedUrl: null,
+        })
         expect(bodies[0]).toMatchObject({ redirect_uri: 'https://me.example/plaid/return' })
         expect(bodies[1]).not.toHaveProperty('redirect_uri')
         // Only the redirect was dropped: the token still asks to share card details.
