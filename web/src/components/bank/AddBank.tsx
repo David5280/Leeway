@@ -43,10 +43,15 @@ type Step =
   /** Asking for a deliberate yes to a second login at that bank. */
   | { at: 'confirming'; link: PickedLink; duplicate: DuplicateBankDetails }
 
-/** Where adding a bank starts: nothing open, or Plaid's window when the bank sent the owner back. */
+/** Where adding a bank starts: nothing open, or Plaid's window for a sign-in to finish. */
 function firstStep(resume?: ResumedLogin): Step {
   return resume
-    ? { at: 'window', token: resume.token, receivedRedirectUri: resume.receivedRedirectUri }
+    ? {
+        at: 'window',
+        token: resume.token,
+        hostedUrl: resume.hostedUrl,
+        receivedRedirectUri: resume.receivedRedirectUri,
+      }
     : { at: 'idle' }
 }
 
@@ -167,6 +172,7 @@ export function AddBank({
       {step.at === 'window' && (
         <PlaidWindow
           token={step.token}
+          connectionId={null}
           hostedUrl={step.hostedUrl}
           receivedRedirectUri={step.receivedRedirectUri}
           onSuccess={(picked) => {

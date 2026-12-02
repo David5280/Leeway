@@ -10,10 +10,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, type Output } from '../../api/client'
 import type { PickedLink } from './linking'
+import { forgetHostedLogin, keepHostedLogin, keptHostedLogin } from './pendingHostedLogin'
 import { StepPanel } from './StepPanel'
 
 /** How often to ask while the app is on screen, since iOS does not always say it came back. */
 const ASK_EVERY_MS = 3000
+
+/** Timed asks stop after ten minutes on screen; coming back to the app still asks. */
+const TIMED_ASKS = (10 * 60 * 1000) / ASK_EVERY_MS
 
 interface Outcomes {
   success: (link: PickedLink | null) => void
@@ -24,23 +28,38 @@ interface Outcomes {
 export function HostedSignIn({
   token,
   url,
+  connectionId,
   onSuccess,
   onExit,
   onFinishedElsewhere,
 }: {
   token: string
   url: string
+  /** The login it reconnects, or null for a new bank: kept so a restarted app can pick it up. */
+  connectionId: string | null
   onSuccess: (link: PickedLink | null) => void
   onExit: () => void
   onFinishedElsewhere?: () => void
 }) {
-  const [opened, setOpened] = useState(false)
+  // Picked up after iOS closed the app, the page was opened already.
+  const [opened, setOpened] = useState(() => keptHostedLogin()?.token === token)
+  // Each outcome ends the sign-in, so the kept copy is forgotten first.
+  const done =
+    <A extends unknown[]>(next: (...args: A) => void) =>
+    (...args: A) => {
+      forgetHostedLogin()
+      next(...args)
+    }
   // Nothing to ask Plaid about until the page has been opened.
   useHostedResult(opened ? token : null, {
-    success: onSuccess,
-    exit: onExit,
-    finished: onFinishedElsewhere,
+    success: done(onSuccess),
+    exit: done(onExit),
+    finished: onFinishedElsewhere && done(onFinishedElsewhere),
   })
+  function open() {
+    keepHostedLogin({ token, hostedUrl: url, connectionId })
+    setOpened(true)
+  }
   return (
     <StepPanel title={opened ? 'Finish in Safari' : 'Sign in to your bank'}>
       <p className="small">
@@ -55,11 +74,11 @@ export function HostedSignIn({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => setOpened(true)}
+          onClick={open}
         >
           {opened ? 'Open it again' : 'Open bank sign-in'}
         </a>
-        <button type="button" className="btn ghost small" onClick={onExit}>
+        <button type="button" className="btn ghost small" onClick={done(onExit)}>
           Cancel
         </button>
       </div>
@@ -69,7 +88,7 @@ export function HostedSignIn({
 
 /**
  * While the app is on screen, asks how the sign-in on the hosted page of
- * `token` went: when the owner comes back, and every few seconds after. One
+ * `token` went: at once, when the owner comes back, and every few seconds for a while. One
  * question at a time; a failed one changes nothing, and the next one asks
  * again. Stops at the first answer that is not "still going".
  */
@@ -98,10 +117,17 @@ function useHostedResult(token: string | null, on: Outcomes) {
       closed = true
       settle(answer, latest.current)
     }
-    const timer = window.setInterval(() => void check(), ASK_EVERY_MS)
+    let timed = 0
+    const timer = window.setInterval(() => {
+      timed += 1
+      if (timed >= TIMED_ASKS) window.clearInterval(timer)
+      void check()
+    }, ASK_EVERY_MS)
     const events = ['focus', 'pageshow'] as const
     document.addEventListener('visibilitychange', check)
     for (const event of events) window.addEventListener(event, check)
+    // Asked at once too: an app started again after iOS closed it is already back.
+    void check()
     return () => {
       closed = true
       window.clearInterval(timer)

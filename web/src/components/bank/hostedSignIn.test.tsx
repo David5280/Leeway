@@ -9,6 +9,7 @@ import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { fakeServer, failing, renderSignedIn } from '../../test/fake'
 import { plaid, resetPlaid } from '../../test/plaid'
 import { AddBank } from './AddBank'
+import { keepHostedLogin, keptHostedLogin } from './pendingHostedLogin'
 import { ReconnectButton } from './ReconnectButton'
 
 vi.mock('react-plaid-link', async () => (await import('../../test/plaid')).plaidLinkMock)
@@ -17,6 +18,7 @@ vi.mock('../../lib/homeScreenApp', () => ({ isAppleHomeScreenApp: vi.fn(() => tr
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  localStorage.clear()
 })
 beforeEach(() => {
   resetPlaid()
@@ -43,15 +45,18 @@ const synced = {
 /** The owner switching back to the app. */
 const backInTheApp = () => act(() => document.dispatchEvent(new Event('visibilitychange')))
 
-/**
- * Starts a reconnect on the Home Screen app, with the server answering each
- * question about the hosted page from `answers` in turn (the last repeats).
- */
-function reconnect(answers: unknown[], more: Parameters<typeof fakeServer>[0] = {}) {
+/** Answers each question in turn (the last repeats), after "still going" for the one asked as the page opens. */
+function inTurn(answers: unknown[]) {
+  const all = [{ status: 'waiting' }, ...answers]
   let asked = 0
+  return () => all[Math.min(asked++, all.length - 1)]
+}
+
+/** Starts a reconnect on the Home Screen app, the server answering about the hosted page in turn. */
+function reconnect(answers: unknown[], more: Parameters<typeof fakeServer>[0] = {}) {
   const server = fakeServer({
     create_link_token: () => ({ linkToken: 'repair-token', hostedLinkUrl: hostedUrl }),
-    hosted_bank_login: () => answers[Math.min(asked++, answers.length - 1)],
+    hosted_bank_login: inTurn(answers),
     bank_reconnected: () => synced,
     ...more,
   })
@@ -88,10 +93,22 @@ describe('reconnecting on the Home Screen app', () => {
     backInTheApp()
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
-    expect(server.actions('hosted_bank_login')).toEqual([{ linkToken: 'repair-token' }])
+    expect(server.actions('hosted_bank_login')).toEqual([
+      { linkToken: 'repair-token' },
+      { linkToken: 'repair-token' },
+    ])
     expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])
     expect(server.actions('link_bank')).toEqual([])
     expect(screen.queryByRole('region', { name: 'Finish in Safari' })).toBeNull()
+  })
+
+  it('keeps the sign-in on this device while it is open, and forgets it once saved', async () => {
+    const { onDone, user } = reconnect([{ status: 'linked', link }])
+    await openPage(user)
+    expect(keptHostedLogin()).toMatchObject({ token: 'repair-token', hostedUrl, connectionId })
+    backInTheApp()
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(keptHostedLogin()).toBeNull()
   })
 
   it('saves a reconnect Plaid finished without a new token too', async () => {
@@ -105,13 +122,11 @@ describe('reconnecting on the Home Screen app', () => {
   it('keeps asking every few seconds while the app is on screen', async () => {
     // Faked before the page opens, so the timer that asks is a fake one too.
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    const { server, onDone } = reconnect([
-      { status: 'waiting' },
-      { status: 'waiting' },
-      { status: 'linked', link },
-    ])
+    const { server, onDone } = reconnect([{ status: 'waiting' }, { status: 'linked', link }])
     await openPage(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }))
-    for (const asked of [1, 2, 3]) {
+    // Asked once as the page opens, then on the timer.
+    expect(server.actions('hosted_bank_login')).toHaveLength(1)
+    for (const asked of [2, 3]) {
       await act(() => vi.advanceTimersByTimeAsync(3000))
       expect(server.actions('hosted_bank_login')).toHaveLength(asked)
     }
@@ -121,32 +136,64 @@ describe('reconnecting on the Home Screen app', () => {
     expect(server.actions('hosted_bank_login')).toHaveLength(3)
   })
 
+  it('stops the timed asks after ten minutes, but still asks on coming back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { server } = reconnect([{ status: 'waiting' }])
+    await openPage(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }))
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000))
+    const asked = server.actions('hosted_bank_login').length
+    expect(asked).toBe(201)
+    await act(() => vi.advanceTimersByTimeAsync(60 * 1000))
+    expect(server.actions('hosted_bank_login')).toHaveLength(asked)
+    backInTheApp()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(server.actions('hosted_bank_login')).toHaveLength(asked + 1)
+  })
+
+  it('asks at once for a sign-in iOS cut off, without opening the page again', async () => {
+    keepHostedLogin({ token: 'repair-token', hostedUrl, connectionId })
+    const server = fakeServer({
+      hosted_bank_login: () => ({ status: 'linked', link }),
+      bank_reconnected: () => synced,
+    })
+    const onDone = vi.fn()
+    renderSignedIn(
+      <ReconnectButton
+        connectionId={connectionId}
+        resume={{ token: 'repair-token', hostedUrl }}
+        onDone={onDone}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Finish in Safari' })).toBeVisible()
+    backInTheApp()
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])
+  })
+
   it('asks again after a failed check', async () => {
     let tries = 0
     const { server, onDone, user } = reconnect([], {
       hosted_bank_login: () => {
         tries += 1
-        if (tries === 1) throw new Error('down')
-        return { status: 'linked', link }
+        if (tries === 2) throw new Error('down')
+        return tries === 1 ? { status: 'waiting' } : { status: 'linked', link }
       },
     })
     await openPage(user)
     backInTheApp()
-    await waitFor(() => expect(server.actions('hosted_bank_login')).toHaveLength(1))
+    await waitFor(() => expect(server.actions('hosted_bank_login')).toHaveLength(2))
     backInTheApp()
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
   })
 
-  it('closes without saving when the sign-in was closed or replaced', async () => {
-    for (const status of ['exited', 'gone']) {
-      const { server, onDone, user } = reconnect([{ status }])
-      await openPage(user)
-      backInTheApp()
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled())
-      expect(server.actions('bank_reconnected')).toEqual([])
-      expect(onDone).not.toHaveBeenCalled()
-      document.body.innerHTML = ''
-    }
+  it.each(['exited', 'gone'])('closes without saving when the sign-in was %s', async (status) => {
+    const { server, onDone, user } = reconnect([{ status }])
+    await openPage(user)
+    backInTheApp()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled())
+    expect(server.actions('bank_reconnected')).toEqual([])
+    expect(onDone).not.toHaveBeenCalled()
+    expect(keptHostedLogin()).toBeNull()
   })
 
   it('closes and shows what changed when the sign-in was already saved', async () => {
@@ -162,8 +209,10 @@ describe('reconnecting on the Home Screen app', () => {
     await openPage(user)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
+    expect(keptHostedLogin()).toBeNull()
+    const asked = server.actions('hosted_bank_login').length
     backInTheApp()
-    expect(server.actions('hosted_bank_login')).toEqual([])
+    expect(server.actions('hosted_bank_login')).toHaveLength(asked)
   })
 
   it("falls back to Plaid's window when Plaid gave no hosted page", async () => {
@@ -189,7 +238,7 @@ describe('adding a bank on the Home Screen app', () => {
   it('saves the bank and accounts the hosted page linked', async () => {
     const server = fakeServer({
       create_link_token: () => ({ linkToken: 'link-token-1', hostedLinkUrl: hostedUrl }),
-      hosted_bank_login: () => ({ status: 'linked', link }),
+      hosted_bank_login: inTurn([{ status: 'linked', link }]),
       link_bank: () => ({
         connectionId,
         institutionName: 'Chase',
@@ -208,6 +257,25 @@ describe('adding a bank on the Home Screen app', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(server.actions('link_bank')).toEqual([{ ...link, allowSecondLogin: false }])
     expect(plaid.open).not.toHaveBeenCalled()
+  })
+})
+
+describe('adding a bank on the Home Screen app, closed early', () => {
+  it('saves nothing when the hosted page was closed without finishing', async () => {
+    const server = fakeServer({
+      create_link_token: () => ({ linkToken: 'link-token-1', hostedLinkUrl: hostedUrl }),
+      hosted_bank_login: inTurn([{ status: 'exited' }]),
+    })
+    renderSignedIn(<AddBank connections={[]} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Connect a bank' }))
+    await user.click(await screen.findByRole('link', pageLink))
+    expect(keptHostedLogin()).toMatchObject({ token: 'link-token-1', connectionId: null })
+    backInTheApp()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Connect a bank' })).toBeEnabled(),
+    )
+    expect(server.actions('link_bank')).toEqual([])
   })
 })
 

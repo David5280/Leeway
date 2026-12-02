@@ -62,6 +62,27 @@ describe('asking Plaid for its hosted page', () => {
     expect(bodies[0]!.hosted_link).toEqual({})
   })
 
+  it("falls back to Plaid's window when Plaid refuses the hosted page", async () => {
+    const bodies: Record<string, unknown>[] = []
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>
+      bodies.push(body)
+      return body.hosted_link
+        ? new Response(
+            JSON.stringify({ error_code: 'INVALID_FIELD', error_message: 'hosted_link' }),
+            { status: 400 },
+          )
+        : new Response(JSON.stringify({ link_token: 'lt-1' }))
+    }) as typeof fetch
+    const plaid = new PlaidProvider(config, fetchImpl)
+    expect(await plaid.createLinkToken({ hosted: true })).toEqual({
+      token: 'lt-1',
+      hostedUrl: null,
+    })
+    expect(bodies[1]).not.toHaveProperty('hosted_link')
+    expect(bodies[1]).toMatchObject({ redirect_uri: config.redirectUri })
+  })
+
   it('says when Plaid gave no page', async () => {
     const { fetchImpl } = answering({ link_token: 'lt-1' })
     const plaid = new PlaidProvider(config, fetchImpl)
@@ -142,6 +163,12 @@ describe('reading how a hosted sign-in went', () => {
       status: 'finished',
       link: null,
     })
+  })
+
+  it('keeps a linked bank even when the page was opened again after it', () => {
+    const done = { started_at: '2026-12-02T00:00:00Z', results: { item_add_results: [linked] } }
+    const again = { started_at: '2026-12-02T00:03:00.5Z', exit: {} }
+    expect(toHostedLinkResult([done, again])).toEqual({ status: 'finished', link: expectedLink })
   })
 
   it('goes by the session started last', () => {

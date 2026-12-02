@@ -46,26 +46,26 @@ export interface LinkTokenGet {
 }
 
 /**
- * Where the newest session of a hosted page stands. The newest decides: an
- * owner who closed the page and opened it again started another.
+ * Where a hosted page's sign-in stands. A session that linked a bank wins,
+ * even when the owner opened the page again afterwards; otherwise the newest
+ * session decides, since reopening the page starts another.
  */
 export function toHostedLinkResult(sessions: PlaidLinkSession[]): HostedLinkResult {
-  const session = newest(sessions)
+  const newestFirst = [...sessions].sort((a, b) => startOf(b) - startOf(a))
+  for (const session of newestFirst) {
+    const link = linkedIn(session)
+    if (link) return { status: 'finished', link }
+  }
+  const session = newestFirst[0]
   if (!session) return { status: 'waiting' }
-  const link = linkedIn(session)
-  if (link) return { status: 'finished', link }
   if (session.exit || session.on_exit) return { status: 'exited' }
   // Finished with no bank and no exit: a repaired login needs no new token.
   return session.finished_at ? { status: 'finished', link: null } : { status: 'waiting' }
 }
 
-/** The session started last; Plaid's times are ISO strings, which sort as text. */
-function newest(sessions: PlaidLinkSession[]): PlaidLinkSession | null {
-  let found: PlaidLinkSession | null = null
-  for (const session of sessions) {
-    if (!found || (session.started_at ?? '') > (found.started_at ?? '')) found = session
-  }
-  return found
+/** When a session started, in milliseconds; 0 when Plaid did not say. */
+function startOf(session: PlaidLinkSession): number {
+  return Date.parse(session.started_at ?? '') || 0
 }
 
 /** The bank a session linked, under whichever of Plaid's names it came. */

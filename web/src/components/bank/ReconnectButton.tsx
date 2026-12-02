@@ -9,11 +9,14 @@ import { useReloadHold } from '../../lib/update/useReloadHold'
 import { ErrorNote } from '../ui'
 import { PlaidWindow } from './PlaidWindow'
 
-/** A sign-in the bank sent the owner back to finish, on the return page. */
-export interface ResumedLogin {
-  token: string
-  receivedRedirectUri: string
-}
+/**
+ * A sign-in to finish on the return page: one the bank sent the owner back
+ * to (`receivedRedirectUri`), or one on Plaid's hosted page that iOS cut off
+ * by closing the Home Screen app (`hostedUrl`).
+ */
+export type ResumedLogin =
+  | { token: string; receivedRedirectUri: string; hostedUrl?: undefined }
+  | { token: string; hostedUrl: string; receivedRedirectUri?: undefined }
 
 /**
  * Opens Plaid's window for a login Leeway already has: to sign in again when
@@ -41,7 +44,7 @@ export function ReconnectButton({
   onExit?: () => void
 }) {
   const [token, setToken] = useState<string | null>(resume?.token ?? null)
-  const [hostedUrl, setHostedUrl] = useState<string | null>(null)
+  const [hostedUrl, setHostedUrl] = useState<string | null>(resume?.hostedUrl ?? null)
   const client = useQueryClient()
   const [error, setError] = useState<unknown>(null)
   const [starting, setStarting] = useState(false)
@@ -95,6 +98,7 @@ export function ReconnectButton({
       {token && (
         <PlaidWindow
           token={token}
+          connectionId={connectionId}
           hostedUrl={hostedUrl}
           receivedRedirectUri={token === resume?.token ? resume.receivedRedirectUri : undefined}
           onSuccess={() => void finish()}

@@ -21,6 +21,8 @@ import { pickedLink, type PickedLink } from './linking'
 
 export interface PlaidWindowProps {
   token: string
+  /** The login it reconnects, or null for a new bank. */
+  connectionId: string | null
   /** Plaid's hosted page for the token, asked for on the Home Screen app; opened in its place. */
   hostedUrl?: string | null
   /** On the return page: the address the bank sent the owner back to, so Plaid picks up there. */

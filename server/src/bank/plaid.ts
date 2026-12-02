@@ -140,18 +140,21 @@ export class PlaidProvider implements BankProvider {
    * A Link token, dropping what this Plaid account refuses rather than
    * failing: Liabilities where it is not enabled, and the redirect URI until
    * it is on the dashboard's allowed list, where banks fall back to Plaid's
-   * own pop-up sign-in.
+   * own pop-up sign-in. A refused hosted page falls back to Plaid's window
+   * (hostedUrl null) rather than leaving the owner unable to link at all.
    */
   async createLinkToken(options: LinkTokenOptions) {
     let consent = true
     let redirect = this.config.redirectUri !== null
+    let hosted = options.hosted ?? false
     for (;;) {
       try {
-        return await this.linkToken(options, consent, redirect)
+        return await this.linkToken({ ...options, hosted }, consent, redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
         if (consent && error.code === NOT_ENABLED) consent = false
         else if (redirect && isRedirectRefusal(error)) redirect = false
+        else if (hosted && !error.needsReauth) hosted = false
         else throw error
       }
     }
