@@ -67,9 +67,9 @@ describe('categoriesOf', () => {
       { categoryId: 'b', amountCents: 5_000, count: 2 },
       { categoryId: 'c', amountCents: -90_000, count: 1 },
       { categoryId: 'a2', amountCents: -300, count: 1 }, // refunds outran spending
-      { categoryId: null, amountCents: 800, count: 1 }, // unfiled, counted as the rest
+      { categoryId: null, amountCents: 800, count: 1 }, // unfiled nets in and out, read apart
     ]
-    expect(categoriesOf(CATEGORIES, totals, 7_000)).toEqual([
+    expect(categoriesOf(CATEGORIES, totals, 6_700)).toEqual([
       { categoryId: 'b', name: 'Name b', color: '#b', cents: 5_000 },
       { categoryId: 'a', name: 'Name a', color: '#a', cents: 2_000 },
     ])
@@ -80,6 +80,18 @@ describe('categoriesOf', () => {
     expect(categoriesOf(CATEGORIES, totals, 4_500)).toEqual([
       { categoryId: 'a', name: 'Name a', color: '#a', cents: 2_000 },
       { categoryId: null, name: 'Not sorted yet', color: null, cents: 2_500 },
+    ])
+  })
+
+  it('keeps money out not yet filed when a refund outran a category', () => {
+    // $20 spent, a $50 refund and $40 unfiled: spending nets to $10.
+    const totals = [
+      { categoryId: 'a', amountCents: 2_000, count: 1 },
+      { categoryId: 'b', amountCents: -5_000, count: 1 },
+    ]
+    expect(categoriesOf(CATEGORIES, totals, 1_000)).toEqual([
+      { categoryId: 'a', name: 'Name a', color: '#a', cents: 2_000 },
+      { categoryId: null, name: 'Not sorted yet', color: null, cents: 4_000 },
     ])
   })
 })

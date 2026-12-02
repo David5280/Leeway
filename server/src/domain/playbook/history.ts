@@ -83,9 +83,11 @@ export function periodsOf(paydays: IsoDate[], today: IsoDate): Window[] {
 }
 
 /**
- * Each category's spending from its totals, the most first. Money out not
- * yet filed is counted with spending but has no category's total (its total
- * nets against unfiled money in), so it is the rest of spending, as one row.
+ * Each category's spending from its totals, the most first. A category whose
+ * refunds outran its spending gets no row, though spending still nets it in.
+ * Money out not yet filed is counted with spending but has no category's
+ * total (its total nets against unfiled money in), so it is what spending
+ * holds beyond every expense category's net, as one row.
  */
 export function categoriesOf(
   categories: Category[],
@@ -93,14 +95,17 @@ export function categoriesOf(
   spentCents: number,
 ): PeriodCategory[] {
   const byId = new Map(categories.map((category) => [category.id, category]))
+  let filedCents = 0
   const rows = totals.flatMap((total): PeriodCategory[] => {
     const category = total.categoryId === null ? undefined : byId.get(total.categoryId)
-    if (category?.kind !== 'expense' || total.amountCents <= 0) return []
+    if (category?.kind !== 'expense') return []
+    filedCents += total.amountCents
+    if (total.amountCents <= 0) return []
     const { id, name, color } = category
     return [{ categoryId: id, name, color, cents: total.amountCents }]
   })
   rows.sort((a, b) => b.cents - a.cents)
-  const rest = spentCents - rows.reduce((sum, row) => sum + row.cents, 0)
+  const rest = spentCents - filedCents
   if (rest <= 0) return rows
   return [...rows, { categoryId: null, name: 'Not sorted yet', color: null, cents: rest }]
 }
