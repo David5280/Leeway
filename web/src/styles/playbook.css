@@ -42,7 +42,7 @@
 
 /* Every dollar's job (pages/plan/payday/PaycheckSplit.tsx). Each job keeps
    one color in the bar, its key and a row's progress: bills grey (spoken
-   for), cards and loans blue, everyday spending Spending's own violet,
+   for), cards blue, essentials Spending's own violet, fun money Goals' rose,
    saving green. Spending past its limit turns amber. */
 .job-bills {
   --job: var(--tone-out);
@@ -50,8 +50,11 @@
 .job-debt {
   --job: var(--accent);
 }
-.job-everyday {
+.job-essentials {
   --job: var(--place-spend);
+}
+.job-fun {
+  --job: var(--place-goal);
 }
 .job-saving {
   --job: var(--good);

@@ -124,7 +124,7 @@ async function readDetail(
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const paidDown = await paidDownBetween(db, ids(owing), window)
   const saving = accounts.filter((account) => isSavingsKind(account.kind))
-  const kept = await readKeptSplit(db, period.start)
+  const kept = await readKeptSplit(db, period.start, null)
   const split =
     kept &&
     trackSplit(

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { billKey, trackSplit, type ProgressFacts } from '../src/domain/playbook/progress.js'
-import type { PaycheckSplit, SplitLine } from '../src/domain/playbook/split.js'
+import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
 
 const PERIOD = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
 
@@ -18,16 +18,21 @@ const line = (kind: SplitLine['kind'], amountCents: number, fields: Partial<Spli
     goalId: null,
     dueDate: null,
     minimumCents: 0,
+    interestSavedCents: 0,
     ...fields,
   }) satisfies SplitLine
 
 const SPLIT: PaycheckSplit = {
+  version: SPLIT_VERSION,
+  cardPlan: 'fastest',
   paycheckCents: 300_000,
   shortCents: 0,
+  funCategoryIds: ['cat-dining'],
   lines: [
     line('bill', 20_000, { label: 'Phone', dueDate: '2026-11-18' }),
     line('debt', 50_000, { label: 'Acme Card', accountId: 'card-a', minimumCents: 4_000 }),
-    line('everyday', 150_000),
+    line('essentials', 100_000),
+    line('fun', 50_000),
     line('set_aside', 10_000),
     line('emergency_fund', 40_000),
     line('goal', 20_000),
@@ -40,6 +45,7 @@ const NOTHING: ProgressFacts = {
   paidByAccount: new Map(),
   savedCents: 0,
   spentCents: 0,
+  funSpentCents: 0,
 }
 
 /** Each line as [kind, doneCents, done]. */
@@ -77,13 +83,21 @@ describe('trackSplit', () => {
     expect(paid(60_000)).toEqual(['debt', 60_000, true])
   })
 
-  it('shows everyday spending so far, never as done', () => {
-    expect(progress({ spentCents: 200_000 })[2]).toEqual(['everyday', 200_000, false])
-    expect(progress({ spentCents: -500 })[2]).toEqual(['everyday', 0, false])
+  it('shows essentials and fun money spent so far, never as done', () => {
+    const spent = progress({ spentCents: 200_000, funSpentCents: 30_000 })
+    expect(spent.slice(2, 4)).toEqual([
+      ['essentials', 170_000, false],
+      ['fun', 30_000, false],
+    ])
+    const refunded = progress({ spentCents: -500, funSpentCents: -100 })
+    expect(refunded.slice(2, 4)).toEqual([
+      ['essentials', 0, false],
+      ['fun', 0, false],
+    ])
   })
 
   it('shares money put away over the saving lines, in order', () => {
-    expect(progress({ savedCents: 60_000 }).slice(3)).toEqual([
+    expect(progress({ savedCents: 60_000 }).slice(4)).toEqual([
       ['set_aside', 10_000, true],
       ['emergency_fund', 40_000, true],
       ['goal', 10_000, false],
@@ -91,12 +105,12 @@ describe('trackSplit', () => {
     ])
     expect(
       progress({ savedCents: 500_000 })
-        .slice(3)
+        .slice(4)
         .every(([, , done]) => done),
     ).toBe(true)
     expect(
       progress({ savedCents: -100 })
-        .slice(3)
+        .slice(4)
         .every(([, cents]) => cents === 0),
     ).toBe(true)
   })

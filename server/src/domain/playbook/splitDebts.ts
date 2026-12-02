@@ -12,6 +12,9 @@
 //     its minimum, the least that has to reach it, until a payment covers it;
 //   - without a statement (a loan, or a card the bank sends no details for)
 //     the whole balance is the debt.
+// What is left of the statement balance is kept too, for an owner who pays
+// each statement in full (splitCards.ts), and each card's minimum and due
+// date whenever one is owed, so the plan shows every card, due or not.
 // A loan's payment is usually a tracked bill or counted spending already, so
 // only cards have a minimum here, as on the cash flow (liabilities/cardDue.ts).
 
@@ -22,30 +25,36 @@ import { listDebts } from '../debts.js'
 import { bankPaidSinceStatement, paidSinceStatements } from '../liabilities/cardDue.js'
 import type { SplitDebt } from './split.js'
 
-type DebtTerms = Pick<SplitDebt, 'paydownCents' | 'minimumDueCents' | 'dueDate'>
+type DebtTerms = Pick<
+  SplitDebt,
+  'paydownCents' | 'statementCents' | 'minimumCents' | 'minimumDueCents' | 'dueDate'
+>
 
-const NO_MINIMUM = { minimumDueCents: 0, dueDate: null }
+type MinimumTerms = Pick<SplitDebt, 'minimumCents' | 'minimumDueCents' | 'dueDate'>
+
+const NO_MINIMUM: MinimumTerms = { minimumCents: 0, minimumDueCents: 0, dueDate: null }
 
 /**
- * What is left of a card's minimum when one is due within the pay period
- * (from the latest payday up to, not including, the next, the way the plan's
- * bills count), or at any time once the bank calls the card overdue, since a
- * missed payment is owed now. Payments since the statement count toward it,
- * as on the cash flow. The owner's own minimum stands in for the bank's.
+ * What is left of a card's minimum and when it is due, and how much of it is
+ * due within the pay period (from the latest payday up to, not including,
+ * the next, the way the plan's bills count), or now once the bank calls the
+ * card overdue, since a missed payment is owed now. Payments since the
+ * statement count toward it, as on the cash flow. The owner's own minimum
+ * stands in for the bank's.
  */
 export function minimumDue(
   account: Pick<Account, 'bankDetails' | 'minimumPaymentCents'>,
   paidCents: number,
   start: IsoDate,
   payday: IsoDate,
-): Pick<SplitDebt, 'minimumDueCents' | 'dueDate'> {
+): MinimumTerms {
   const details = account.bankDetails
   const dueDate = details?.kind === 'credit' ? details.nextPaymentDueDate : null
   const left = Math.max(0, (account.minimumPaymentCents ?? 0) - paidCents)
   if (!dueDate || left === 0) return NO_MINIMUM
   const inPeriod = dueDate >= start && dueDate < payday
-  if (!inPeriod && details?.isOverdue !== true) return NO_MINIMUM
-  return { minimumDueCents: left, dueDate }
+  const dueNow = inPeriod || details?.isOverdue === true
+  return { minimumCents: left, minimumDueCents: dueNow ? left : 0, dueDate }
 }
 
 /** What a card or loan carries and owes this pay period; see the top of this file. */
@@ -57,14 +66,16 @@ export function debtTerms(
 ): DebtTerms {
   const balance = Math.max(0, account.balanceCents ?? 0)
   const details = account.bankDetails
-  if (balance === 0 || !details) return { paydownCents: balance, ...NO_MINIMUM }
+  if (balance === 0 || !details) return { paydownCents: balance, statementCents: 0, ...NO_MINIMUM }
   // Paid toward the latest statement, by this app's count or the bank's.
   const paid = Math.max(paidSinceStatementCents, bankPaidSinceStatement(details))
   const minimum = minimumDue(account, paid, start, payday)
   const statement = details.kind === 'credit' ? details.lastStatementBalanceCents : null
-  if (statement === null) return { paydownCents: balance, ...minimum }
-  if (details.interestChargedCents === 0) return { paydownCents: 0, ...minimum }
-  return { paydownCents: Math.min(balance, Math.max(0, statement - paid)), ...minimum }
+  if (statement === null) return { paydownCents: balance, statementCents: 0, ...minimum }
+  // What is left of the statement: paid by its due date, a card charges no interest.
+  const statementCents = Math.min(balance, Math.max(0, statement - paid))
+  if (details.interestChargedCents === 0) return { paydownCents: 0, statementCents, ...minimum }
+  return { paydownCents: statementCents, statementCents, ...minimum }
 }
 
 /** Every counted card and loan owed, with its rate when known (listDebts owns which count). */

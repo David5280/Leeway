@@ -145,6 +145,12 @@ const savingsPlanFields = {
     .min(0, 'An amount cannot be negative')
     .max(MAX_MONTHLY_CENTS, 'Use $100,000 a month or less')
     .nullable(),
+  /**
+   * How the paycheck plan pays credit cards beyond their minimums
+   * (playbook/splitCards.ts): pay the costliest debt down fastest, pay each
+   * statement balance, or only the minimums.
+   */
+  cardPlan: z.enum(['fastest', 'statement', 'minimums']),
 }
 
 const savingsPlanSchema = z.object({
@@ -155,6 +161,7 @@ const savingsPlanSchema = z.object({
   // may well meet through payroll.
   savingsRateTargetPercent: savingsPlanFields.savingsRateTargetPercent.default(null),
   goalsMonthlyCents: savingsPlanFields.goalsMonthlyCents.default(null),
+  cardPlan: savingsPlanFields.cardPlan.default('fastest'),
 })
 
 /**
@@ -201,6 +208,9 @@ export const settingsSchema = z.object({
 })
 
 export type Settings = z.infer<typeof settingsSchema>
+
+/** How the paycheck plan pays cards beyond their minimums (playbook/splitCards.ts). */
+export type CardPlan = Settings['savingsPlan']['cardPlan']
 
 /**
  * What a caller may change: any subset. appearance, savingsPlan and retirement

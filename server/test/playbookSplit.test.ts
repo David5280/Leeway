@@ -1,44 +1,11 @@
-// The paycheck split: bills, minimums and everyday spending first, then the
-// budget's set-asides, a starter emergency cushion, extra toward the highest
-// rate debt, the rest of the fund, goals and savings. Every name and amount
-// is made up.
+// The paycheck split: bills, minimums and essentials first, then fun money,
+// the budget's set-asides, the cards and a starter cushion (by the card plan,
+// covered in playbookSplitCards.test.ts), the rest of the fund, goals and
+// savings. Every name and amount is made up.
 
 import { describe, expect, it } from 'vitest'
-import {
-  LOW_RATE_BPS,
-  splitPaycheck,
-  type SplitDebt,
-  type SplitFacts,
-} from '../src/domain/playbook/split.js'
-
-const CARD: SplitDebt = {
-  accountId: 'card-a',
-  name: 'Acme Card',
-  paydownCents: 200_000,
-  aprBps: 2499,
-  minimumDueCents: 5_000,
-  dueDate: '2026-11-20',
-}
-
-const STORE_CARD: SplitDebt = {
-  accountId: 'card-b',
-  name: 'Store Card',
-  paydownCents: 80_000,
-  aprBps: 2999,
-  minimumDueCents: 0,
-  dueDate: null,
-}
-
-/** A $3,000 paycheck with $200 of bills, $2,000 of everyday spending and nothing else. */
-const BASE: SplitFacts = {
-  paycheckCents: 300_000,
-  bills: [{ name: 'Phone', amountCents: 20_000, dueDate: '2026-11-18' }],
-  debts: [],
-  everydayCents: 200_000,
-  setAsides: [],
-  emergency: null,
-  goals: [],
-}
+import { splitPaycheck, SPLIT_VERSION, type SplitFacts } from '../src/domain/playbook/split.js'
+import { BASE, CARD, STORE_CARD } from './fixtures/split.js'
 
 /** Each line as [kind, label, amount], in order. */
 const shape = (facts: SplitFacts) =>
@@ -48,15 +15,31 @@ const shape = (facts: SplitFacts) =>
 const sum = (facts: SplitFacts) =>
   splitPaycheck(facts).lines.reduce((total, line) => total + line.amountCents, 0)
 
+const BUDGETS: SplitFacts['spending'] = {
+  essentialsCents: 150_000,
+  funCents: 50_000,
+  funCategoryIds: ['cat-dining'],
+  fromBudgets: true,
+}
+
 describe('splitPaycheck', () => {
-  it('puts bills and everyday spending first, and what is left to savings', () => {
+  it('puts bills and essentials first, and what is left to savings', () => {
     expect(shape(BASE)).toEqual([
       ['bill', 'Phone', 20_000],
-      ['everyday', 'Everyday spending', 200_000],
+      ['essentials', 'Essentials', 200_000],
       ['savings', 'Savings or investing', 80_000],
     ])
     expect(splitPaycheck(BASE).shortCents).toBe(0)
     expect(sum(BASE)).toBe(300_000)
+  })
+
+  it('says which version and card plan it was worked out by', () => {
+    const facts: SplitFacts = { ...BASE, cardPlan: 'minimums', spending: BUDGETS }
+    expect(splitPaycheck(facts)).toMatchObject({
+      version: SPLIT_VERSION,
+      cardPlan: 'minimums',
+      funCategoryIds: ['cat-dining'],
+    })
   })
 
   it('gives a bill its due date and a reason', () => {
@@ -64,87 +47,52 @@ describe('splitPaycheck', () => {
     expect(bill).toMatchObject({ dueDate: '2026-11-18', reason: 'Due before your next payday.' })
   })
 
-  it('says how far short the musts fall, and gives nothing else', () => {
-    const facts = { ...BASE, paycheckCents: 210_000, debts: [CARD], goals: [GOAL] }
-    const split = splitPaycheck(facts)
-    expect(split.shortCents).toBe(15_000)
-    expect(split.lines.map((line) => [line.kind, line.amountCents])).toEqual([
-      ['bill', 20_000],
-      ['debt', 5_000],
-      ['everyday', 200_000],
-    ])
+  it('says essentials come from usual spending without budgets', () => {
+    const essentials = splitPaycheck(BASE).lines.find((line) => line.kind === 'essentials')
+    expect(essentials?.reason).toMatch(/usually spend/)
   })
 
-  it('never counts negative everyday spending', () => {
-    const facts = { ...BASE, everydayCents: -5_000 }
-    expect(splitPaycheck(facts).lines.find((line) => line.kind === 'everyday')?.amountCents).toBe(0)
-  })
-
-  it('pays the highest rate debt first with what is left, then the next', () => {
-    const facts = { ...BASE, debts: [CARD, STORE_CARD] }
+  it('gives fun money its budget before anything is saved, and says so', () => {
+    const facts: SplitFacts = { ...BASE, spending: BUDGETS }
     expect(shape(facts)).toEqual([
       ['bill', 'Phone', 20_000],
-      ['debt', 'Store Card', 75_000],
+      ['essentials', 'Essentials', 150_000],
+      ['fun', 'Fun money', 50_000],
+      ['savings', 'Savings or investing', 80_000],
+    ])
+    const lines = splitPaycheck(facts).lines
+    expect(lines.find((line) => line.kind === 'essentials')?.reason).toMatch(/essential budgets/)
+    expect(lines.find((line) => line.kind === 'fun')?.reason).toMatch(/other budgets allow/)
+  })
+
+  it('gives fun money only what is left after the musts', () => {
+    const facts: SplitFacts = { ...BASE, paycheckCents: 190_000, spending: BUDGETS }
+    expect(splitPaycheck(facts).lines.find((line) => line.kind === 'fun')?.amountCents).toBe(20_000)
+  })
+
+  it('says how far short the musts fall, and gives nothing else', () => {
+    const facts: SplitFacts = {
+      ...BASE,
+      paycheckCents: 160_000,
+      spending: BUDGETS,
+      debts: [CARD, STORE_CARD],
+    }
+    const split = splitPaycheck(facts)
+    expect(split.shortCents).toBe(15_000)
+    expect(shape(facts)).toEqual([
+      ['bill', 'Phone', 20_000],
+      ['debt', 'Store Card', 0],
       ['debt', 'Acme Card', 5_000],
-      ['everyday', 'Everyday spending', 200_000],
+      ['essentials', 'Essentials', 150_000],
+      ['fun', 'Fun money', 0],
     ])
-    expect(sum(facts)).toBe(300_000)
+    expect(split.lines.at(-1)?.reason).toMatch(/Nothing is left for fun/)
   })
 
-  it('says why each debt gets what it gets', () => {
-    const rich = { ...BASE, paycheckCents: 600_000, debts: [CARD, STORE_CARD] }
-    const [store, acme] = splitPaycheck(rich).lines.filter((line) => line.kind === 'debt')
-    expect(store).toMatchObject({
-      accountId: 'card-b',
-      amountCents: 80_000,
-      minimumCents: 0,
-      dueDate: null,
-      reason: 'Your highest rate, at 29.99%, so each extra dollar here saves the most interest.',
-    })
-    expect(acme).toMatchObject({
-      accountId: 'card-a',
-      amountCents: 200_000,
-      minimumCents: 5_000,
-      dueDate: '2026-11-20',
-      reason:
-        'The minimum due before payday, plus extra. Your next highest rate, at 24.99%, once the costlier debt is paid off.',
-    })
-  })
-
-  it('gives a debt with no extra only its minimum, and says so', () => {
-    const facts = { ...BASE, paycheckCents: 225_000, debts: [CARD] }
-    const [debt] = splitPaycheck(facts).lines.filter((line) => line.kind === 'debt')
-    expect(debt).toMatchObject({
-      amountCents: 5_000,
-      reason: 'The minimum due before payday, so there is no late fee.',
-    })
-  })
-
-  it('leaves a low rate or unknown rate debt to its minimum', () => {
-    const car = { ...CARD, accountId: 'car', name: 'Car loan', aprBps: LOW_RATE_BPS - 1 }
-    const unknown = { ...CARD, accountId: 'mystery', name: 'Mystery Card', aprBps: null }
-    const lines = splitPaycheck({ ...BASE, debts: [car, unknown] }).lines
-    expect(lines.filter((line) => line.kind === 'debt').map((line) => line.amountCents)).toEqual([
-      5_000, 5_000,
-    ])
-    expect(lines.at(-1)).toMatchObject({ kind: 'savings', amountCents: 70_000 })
-  })
-
-  it('leaves out a debt with nothing due and nothing extra', () => {
-    const quiet = { ...STORE_CARD, aprBps: 300 }
-    expect(
-      splitPaycheck({ ...BASE, debts: [quiet] }).lines.some((line) => line.kind === 'debt'),
-    ).toBe(false)
-  })
-
-  it('breaks a tie in rates by the smaller balance, cleared sooner', () => {
-    const small = { ...STORE_CARD, aprBps: 2499, paydownCents: 10_000 }
-    const facts = { ...BASE, paycheckCents: 240_000, debts: [CARD, small] }
-    const debts = splitPaycheck(facts).lines.filter((line) => line.kind === 'debt')
-    expect(debts.map((line) => [line.label, line.amountCents])).toEqual([
-      ['Store Card', 10_000],
-      ['Acme Card', 5_000 + 5_000],
-    ])
+  it('never counts negative essentials', () => {
+    const facts = { ...BASE, spending: { ...BASE.spending, essentialsCents: -5_000 } }
+    const essentials = splitPaycheck(facts).lines.find((line) => line.kind === 'essentials')
+    expect(essentials?.amountCents).toBe(0)
   })
 })
 
@@ -152,7 +100,7 @@ const GOAL = { goalId: 'goal-trip', name: 'Trip', remainingCents: 50_000 }
 const FUND = { goalId: 'goal-fund', starterShortCents: 30_000, shortCents: 90_000 }
 
 describe('splitPaycheck saving', () => {
-  it("takes the budget's set-asides before anything else", () => {
+  it("takes the budget's set-asides before the cards", () => {
     const facts: SplitFacts = {
       ...BASE,
       debts: [STORE_CARD],
@@ -185,20 +133,17 @@ describe('splitPaycheck saving', () => {
       paycheckCents: 220_000,
       setAsides: [{ goalId: 'goal-trip', name: 'Trip', amountCents: 10_000, kind: 'set_aside' }],
     }
-    expect(shape(facts).map(([kind]) => kind)).toEqual(['bill', 'everyday'])
+    expect(shape(facts).map(([kind]) => kind)).toEqual(['bill', 'essentials'])
   })
 
-  it('builds a starter cushion before paying extra on debt', () => {
-    const facts = { ...BASE, debts: [STORE_CARD], emergency: FUND }
-    expect(shape(facts).slice(1)).toEqual([
-      ['debt', 'Store Card', 50_000],
-      ['everyday', 'Everyday spending', 200_000],
-      ['emergency_fund', 'Emergency fund', 30_000],
-    ])
-    const fund = splitPaycheck(facts).lines.find((line) => line.kind === 'emergency_fund')
+  it('calls a fund line of only the starter cushion that', () => {
+    const facts = { ...BASE, emergency: FUND }
+    const fund = splitPaycheck({ ...facts, paycheckCents: 250_000 }).lines.at(-1)
     expect(fund).toMatchObject({
+      kind: 'emergency_fund',
+      amountCents: 30_000,
       goalId: 'goal-fund',
-      reason: expect.stringMatching(/first month/),
+      reason: expect.stringMatching(/starter cushion/),
     })
   })
 
@@ -212,7 +157,7 @@ describe('splitPaycheck saving', () => {
     }
     expect(shape(facts).slice(1)).toEqual([
       ['debt', 'Store Card', 80_000],
-      ['everyday', 'Everyday spending', 200_000],
+      ['essentials', 'Essentials', 200_000],
       ['emergency_fund', 'Emergency fund', 90_000],
       ['goal', 'Trip', 50_000],
       ['savings', 'Savings or investing', 60_000],
@@ -242,12 +187,7 @@ describe('splitPaycheck saving', () => {
   })
 
   it('leaves out an emergency fund that is already met', () => {
-    const met = { goalId: null, starterShortCents: 0, shortCents: 0 }
-    expect(shape({ ...BASE, emergency: met }).map(([kind]) => kind)).toEqual([
-      'bill',
-      'everyday',
-      'savings',
-    ])
+    expect(shape(BASE).some(([kind]) => kind === 'emergency_fund')).toBe(false)
   })
 
   it('gives nothing to a goal once the paycheck runs out', () => {

@@ -6,8 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
 import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
-import type { PaycheckSplit } from '../src/domain/playbook/split.js'
-import { getSettings } from '../src/domain/settings.js'
+import { SPLIT_VERSION, type PaycheckSplit } from '../src/domain/playbook/split.js'
+import { getSettings, type CardPlan } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -85,15 +85,39 @@ describe('readWindow', () => {
   })
 })
 
-const SPLIT: PaycheckSplit = { paycheckCents: 100_000, shortCents: 0, lines: [] }
+const SPLIT: PaycheckSplit = {
+  version: SPLIT_VERSION,
+  cardPlan: 'fastest',
+  paycheckCents: 100_000,
+  shortCents: 0,
+  lines: [],
+  funCategoryIds: [],
+}
 
 describe('kept plans', () => {
+  const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
+  const read = (cardPlan: CardPlan | null) => readKeptSplit(ctx.db, period.periodStart, cardPlan)
+
   it('keeps the first split for a pay period', async () => {
-    const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
-    expect(await readKeptSplit(ctx.db, period.periodStart)).toBeNull()
+    expect(await read('fastest')).toBeNull()
     await keepSplit(ctx.db, period, SPLIT)
     await keepSplit(ctx.db, period, { ...SPLIT, paycheckCents: 1 })
-    expect(await readKeptSplit(ctx.db, period.periodStart)).toEqual(SPLIT)
+    expect(await read('fastest')).toEqual(SPLIT)
+  })
+
+  it('replaces one kept by another card plan or in an older shape', async () => {
+    await keepSplit(ctx.db, period, SPLIT)
+    expect(await read('minimums')).toBeNull()
+    expect(await read(null)).toEqual(SPLIT)
+    const minimums = { ...SPLIT, cardPlan: 'minimums' as const }
+    await keepSplit(ctx.db, period, minimums)
+    expect(await read('minimums')).toEqual(minimums)
+
+    const older = { ...SPLIT, version: SPLIT_VERSION - 1 }
+    await ctx.db.query('UPDATE paycheck_plans SET split = $1', [JSON.stringify(older)])
+    expect(await read(null)).toBeNull()
+    await keepSplit(ctx.db, period, SPLIT)
+    expect(await read('fastest')).toEqual(SPLIT)
   })
 })
 
@@ -176,12 +200,25 @@ describe('keepPaycheckPlan and the playbook', () => {
     const { split } = await call('get_payday_playbook')
     expect(split).toMatchObject({ periodStart: '2026-11-13', nextPayday: '2026-11-27' })
     const saving = split!.lines.filter((line) => line.kind !== 'debt' && line.kind !== 'bill')
+    const spending = new Set(['essentials', 'fun'])
     expect(
-      saving.reduce((sum, line) => sum + (line.kind === 'everyday' ? 0 : line.doneCents), 0),
+      saving.reduce((sum, line) => sum + (spending.has(line.kind) ? 0 : line.doneCents), 0),
     ).toBe(1_000)
   })
 
-  it('checks off a bill paid since payday, and leaves bills out of everyday spending', async () => {
+  it('plans the pay period again when the card plan changes', async () => {
+    await paidChecking()
+    await owingCard()
+    expect(await keep()).toBe(true)
+    expect((await call('get_payday_playbook')).split?.cardPlan).toBe('fastest')
+    await call('update_settings', { savingsPlan: { cardPlan: 'minimums' } })
+    expect(await readKeptSplit(ctx.db, '2026-11-13', 'minimums')).not.toBeNull()
+    const { split } = await call('get_payday_playbook')
+    expect(split?.cardPlan).toBe('minimums')
+    expect(split!.lines.find((line) => line.kind === 'debt')?.amountCents).toBe(4_000)
+  })
+
+  it('checks off a bill paid since payday, and leaves bills out of essentials', async () => {
     const checking = await paidChecking()
     await call('create_bill', {
       name: 'Power',
@@ -202,6 +239,6 @@ describe('keepPaycheckPlan and the playbook', () => {
       doneCents: 6_000,
       done: true,
     })
-    expect(split!.lines.find((line) => line.kind === 'everyday')?.doneCents).toBe(0)
+    expect(split!.lines.find((line) => line.kind === 'essentials')?.doneCents).toBe(0)
   })
 })

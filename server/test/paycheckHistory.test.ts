@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Category } from '../src/domain/categories.js'
 import { categoriesOf, HISTORY_PERIODS, periodsOf } from '../src/domain/playbook/history.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
-import type { PaycheckSplit } from '../src/domain/playbook/split.js'
+import { SPLIT_VERSION, type PaycheckSplit } from '../src/domain/playbook/split.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, everyDays, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -197,18 +197,22 @@ describe('get_paycheck_history', () => {
   it('shows the split kept for a period with how far each step got', async () => {
     await paidChecking()
     const split: PaycheckSplit = {
+      version: SPLIT_VERSION,
+      cardPlan: 'fastest',
       paycheckCents: 210_000,
       shortCents: 0,
+      funCategoryIds: [],
       lines: [
         {
-          kind: 'everyday',
-          label: 'Everyday spending',
+          kind: 'essentials',
+          label: 'Essentials',
           amountCents: 210_000,
           reason: 'Usual spending.',
           accountId: null,
           goalId: null,
           dueDate: null,
           minimumCents: 0,
+          interestSavedCents: 0,
         },
       ],
     }
@@ -217,7 +221,7 @@ describe('get_paycheck_history', () => {
     expect(period!.split).toMatchObject({
       periodStart: '2026-10-30',
       nextPayday: '2026-11-13',
-      lines: [{ kind: 'everyday', doneCents: 9_000, done: false }],
+      lines: [{ kind: 'essentials', doneCents: 9_000, done: false }],
     })
   })
 })

@@ -1,6 +1,7 @@
 // The cards and loans the paycheck split pays: the debt carried from the last
-// statement (never the charges since, which everyday spending covers) and a
-// card minimum due within the pay period. Every name and amount is made up.
+// statement (never the charges since, which essentials and fun money cover),
+// what is left of the statement, and a card's next minimum, with the part of
+// it due within the pay period. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Account } from '../src/domain/accounts.js'
@@ -29,23 +30,26 @@ const card = (dueDate: string | null, details: Partial<BankDetails> = {}): Card 
 
 describe('minimumDue', () => {
   const due = (account: Card, paidCents = 0) => minimumDue(account, paidCents, START, PAYDAY)
-  const none = { minimumDueCents: 0, dueDate: null }
+  const none = { minimumCents: 0, minimumDueCents: 0, dueDate: null }
 
   it('counts a minimum due within the pay period', () => {
-    expect(due(card(START))).toEqual({ minimumDueCents: 3_500, dueDate: START })
-    expect(due(card('2026-11-26'))).toEqual({ minimumDueCents: 3_500, dueDate: '2026-11-26' })
+    const whole = { minimumCents: 3_500, minimumDueCents: 3_500 }
+    expect(due(card(START))).toEqual({ ...whole, dueDate: START })
+    expect(due(card('2026-11-26'))).toEqual({ ...whole, dueDate: '2026-11-26' })
   })
 
   it('counts one missed before the period that the bank calls overdue', () => {
     expect(due(card('2026-11-05', { isOverdue: true }))).toEqual({
+      minimumCents: 3_500,
       minimumDueCents: 3_500,
       dueDate: '2026-11-05',
     })
-    expect(due(card('2026-11-05'))).toEqual(none)
+    expect(due(card('2026-11-05')).minimumDueCents).toBe(0)
   })
 
   it('counts an overdue minimum whatever its due date, since it is owed now', () => {
     expect(due(card('2026-12-20', { isOverdue: true }))).toEqual({
+      minimumCents: 3_500,
       minimumDueCents: 3_500,
       dueDate: '2026-12-20',
     })
@@ -53,14 +57,18 @@ describe('minimumDue', () => {
 
   it('takes payments since the statement off what is left to pay', () => {
     expect(due(card('2026-11-20'), 1_000)).toEqual({
+      minimumCents: 2_500,
       minimumDueCents: 2_500,
       dueDate: '2026-11-20',
     })
     expect(due(card('2026-11-20'), 100_000)).toEqual(none)
   })
 
-  it('leaves out one due on payday or later, one with no date or minimum, and a loan', () => {
-    expect(due(card(PAYDAY))).toEqual(none)
+  it('keeps one due on payday or later as its next minimum, not due this period', () => {
+    expect(due(card(PAYDAY))).toEqual({ minimumCents: 3_500, minimumDueCents: 0, dueDate: PAYDAY })
+  })
+
+  it('leaves out one with no date or minimum, and a loan', () => {
     expect(due(card(null))).toEqual(none)
     expect(due({ ...card('2026-11-20'), minimumPaymentCents: null })).toEqual(none)
     expect(due(card('2026-11-20', { kind: 'student' }))).toEqual(none)
@@ -76,11 +84,19 @@ describe('debtTerms', () => {
     const owing = card('2026-11-20', { ...statement, interestChargedCents: 1_500 })
     expect(terms(owing)).toEqual({
       paydownCents: 80_000,
+      statementCents: 80_000,
+      minimumCents: 3_500,
       minimumDueCents: 3_500,
       dueDate: '2026-11-20',
     })
     expect(terms(owing, 30_000).paydownCents).toBe(50_000)
-    expect(terms(owing, 90_000)).toEqual({ paydownCents: 0, minimumDueCents: 0, dueDate: null })
+    expect(terms(owing, 90_000)).toEqual({
+      paydownCents: 0,
+      statementCents: 0,
+      minimumCents: 0,
+      minimumDueCents: 0,
+      dueDate: null,
+    })
   })
 
   it("counts the bank's own payment since the statement when it is larger", () => {
@@ -102,6 +118,8 @@ describe('debtTerms', () => {
     const inFull = card('2026-11-20', { ...statement, interestChargedCents: 0 })
     expect(terms(inFull)).toEqual({
       paydownCents: 0,
+      statementCents: 80_000,
+      minimumCents: 3_500,
       minimumDueCents: 3_500,
       dueDate: '2026-11-20',
     })
@@ -110,11 +128,23 @@ describe('debtTerms', () => {
   it('pays down the whole balance without a statement', () => {
     expect(terms(card('2026-11-20')).paydownCents).toBe(100_000)
     const manual = { balanceCents: 250_000, minimumPaymentCents: 20_000, bankDetails: null }
-    expect(terms(manual)).toEqual({ paydownCents: 250_000, minimumDueCents: 0, dueDate: null })
+    expect(terms(manual)).toEqual({
+      paydownCents: 250_000,
+      statementCents: 0,
+      minimumCents: 0,
+      minimumDueCents: 0,
+      dueDate: null,
+    })
   })
 
   it('owes nothing on a card paid off, or one with no balance from the bank', () => {
-    const nothing = { paydownCents: 0, minimumDueCents: 0, dueDate: null }
+    const nothing = {
+      paydownCents: 0,
+      statementCents: 0,
+      minimumCents: 0,
+      minimumDueCents: 0,
+      dueDate: null,
+    }
     expect(terms({ ...card('2026-11-20', statement), balanceCents: 0 })).toEqual(nothing)
     expect(terms({ ...card('2026-11-20', statement), balanceCents: null })).toEqual(nothing)
   })
@@ -158,6 +188,8 @@ describe('splitDebts', () => {
         name: 'Test Acme Card',
         aprBps: 2499,
         paydownCents: 87_000,
+        statementCents: 87_000,
+        minimumCents: 1_000,
         minimumDueCents: 1_000,
         dueDate: '2026-11-20',
       },

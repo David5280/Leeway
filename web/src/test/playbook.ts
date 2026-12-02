@@ -143,19 +143,24 @@ const splitLine = (
   goalId: null,
   dueDate: null,
   minimumCents: 0,
+  interestSavedCents: 0,
   doneCents: 0,
   done: false,
   ...fields,
 })
 
 /**
- * A $2,100 paycheck split five ways, part way through the pay period: the
- * phone bill paid and the emergency fund topped up (2 of 4 steps done), $50
- * of the card's $200 paid, rent not yet, and $310 of everyday's $500 spent.
+ * A $2,100 paycheck split part way through the pay period: the phone bill
+ * paid and the emergency fund topped up (2 of 4 steps done), $50 of the
+ * card's $200 paid, rent not yet, a store card with nothing due until after
+ * payday, $250 of the $400 for essentials spent and $60 of the $100 of fun money.
  */
 export const SPLIT: Split = {
+  version: 2,
+  cardPlan: 'fastest',
   paycheckCents: 210_000,
   shortCents: 0,
+  funCategoryIds: ['cat-dining'],
   periodStart: LAST_PAYDAY,
   nextPayday: NEXT_PAYDAY,
   lines: [
@@ -173,16 +178,20 @@ export const SPLIT: Split = {
       label: 'Acme Card',
       amountCents: 20_000,
       minimumCents: 4_000,
+      interestSavedCents: 300,
       dueDate: '2026-11-24',
       accountId: 'card-a',
       doneCents: 5_000,
     }),
     splitLine({
-      kind: 'everyday',
-      label: 'Everyday spending',
-      amountCents: 50_000,
-      doneCents: 31_000,
+      kind: 'debt',
+      label: 'Store Card',
+      amountCents: 0,
+      dueDate: '2026-12-02',
+      accountId: 'card-b',
     }),
+    splitLine({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, doneCents: 25_000 }),
+    splitLine({ kind: 'fun', label: 'Fun money', amountCents: 10_000, doneCents: 6_000 }),
     splitLine({
       kind: 'emergency_fund',
       label: 'Emergency fund',

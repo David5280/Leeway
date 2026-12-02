@@ -1,10 +1,11 @@
 // The paycheck split on Payday: every dollar of this paycheck given a job
-// (bills, cards and loans, usual spending, saving), drawn as one bar
-// split by job, then each step with a checkmark once the banks show it done.
-// The amounts are the ones kept on payday, so they hold still while the
-// owner follows them. Everyday spending is a limit, so it shows spending so
-// far against it instead of a checkmark. Suggestions only: Leeway never
-// moves money.
+// (bills, each card, essentials, fun money, saving), drawn as one bar split
+// by job, then each step with a checkmark once the banks show it done, and
+// the switch for how cards are paid (CardPlanSwitch.tsx). The amounts are
+// the ones kept on payday, so they hold still while the owner follows them.
+// Essentials and fun money are limits, so they show what is left, and that
+// much a day until payday, instead of a checkmark. Suggestions only: Leeway
+// never moves money.
 
 import { Card } from '../../../components/design/Card'
 import { Money } from '../../../components/design/Money'
@@ -13,15 +14,17 @@ import { Icon } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { splitDrill } from '../../../lib/drills/split'
 import { dayLabel } from '../../../lib/format'
+import { CardPlanSwitch } from './CardPlanSwitch'
 import { SUGGESTIONS_ONLY } from './playbookText'
 import {
   CHECKS_OFF,
+  daysToPayday,
+  isLimit,
   isOver,
   isStep,
   JOB_OF,
   JOB_WORDS,
   jobTotals,
-  lineName,
   lineReason,
   progressPercent,
   progressWords,
@@ -59,7 +62,7 @@ function JobBar({ split }: { split: TrackedSplit }) {
   )
 }
 
-/** A step's mark: a check once done, an empty ring until then; everyday spending has none. */
+/** A step's mark: a check once done, an empty ring until then; a limit has none. */
 function StepMark({ line }: { line: TrackedLine }) {
   if (!isStep(line)) return <span className="split-mark split-mark-none" aria-hidden="true" />
   if (!line.done) return <span className="split-mark" aria-hidden="true" />
@@ -74,18 +77,19 @@ function StepMark({ line }: { line: TrackedLine }) {
 const fillTone = (line: TrackedLine): string => (isOver(line) ? 'over' : JOB_OF[line.kind])
 
 /** One line: its mark, name and reason, its amount, and how far it has got. */
-function StepRow({ line }: { line: TrackedLine }) {
+function StepRow({ line, days }: { line: TrackedLine; days: number }) {
   const { money, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const over = isOver(line)
+  const progress = progressWords(line, money, days)
   // A bar only while there is something to fill: spending so far, or a step part way done.
-  const bar = line.kind === 'everyday' || (!line.done && line.doneCents > 0)
+  const bar = isLimit(line) || (!line.done && line.doneCents > 0)
   return (
     <span className={`list-row split-row${line.done ? ' is-done' : ''}`}>
       <StepMark line={line} />
       <span className="grow playbook-row-words">
-        <span className="playbook-row-name">{lineName(line)}</span>
-        <span className="small muted">{lineReason(line, date)}</span>
+        <span className="playbook-row-name">{line.label}</span>
+        <span className="small muted">{lineReason(line, date, money)}</span>
         {bar && (
           <span className="split-track" aria-hidden="true">
             <span
@@ -94,9 +98,9 @@ function StepRow({ line }: { line: TrackedLine }) {
             />
           </span>
         )}
-        <span className={`small split-progress${over ? ' is-over' : ''}`}>
-          {progressWords(line, money)}
-        </span>
+        {progress && (
+          <span className={`small split-progress${over ? ' is-over' : ''}`}>{progress}</span>
+        )}
       </span>
       <b className="num">
         <Money cents={line.amountCents} />
@@ -105,13 +109,19 @@ function StepRow({ line }: { line: TrackedLine }) {
   )
 }
 
-/** The split, step by step; nothing until there is pay and a spending history to split by. */
-export function PaycheckSplit({ split }: { split: TrackedSplit }) {
+/** The split, step by step, as of today; nothing until there is pay and budgets or a spending history. */
+export function PaycheckSplit({ split, today }: { split: TrackedSplit; today: string }) {
   const { money, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const steps = stepsDone(split)
+  const days = daysToPayday(split, today)
   return (
-    <Card drill={splitDrill(split, money, date)} label="Every dollar's job" className="stack-sm">
+    <Card
+      drill={splitDrill(split, { money, date, days })}
+      label="Every dollar's job"
+      className="stack-sm"
+      below={<CardPlanSwitch value={split.cardPlan} />}
+    >
       <SectionHead
         icon="check"
         title="Every dollar's job"
@@ -129,7 +139,7 @@ export function PaycheckSplit({ split }: { split: TrackedSplit }) {
       )}
       <span className="playbook-rows">
         {split.lines.map((line, index) => (
-          <StepRow key={`${line.kind}-${index}`} line={line} />
+          <StepRow key={`${line.kind}-${index}`} line={line} days={days} />
         ))}
       </span>
       <span className="small muted playbook-note">

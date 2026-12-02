@@ -8,8 +8,9 @@
 //     what moved into savings and investment accounts since payday, filled in
 //     the order the split lists them, since a transfer does not say what it
 //     was for;
-//   - everyday spending counts what was spent, and is never "done": it is a
-//     limit to stay under, not a step to take.
+//   - essentials and fun money count what was spent (fun money in its own
+//     categories, essentials the rest), and are never "done": each is a limit
+//     to stay under, not a step to take.
 // Nothing here moves money; it only reads what already happened.
 
 import type { IsoDate } from '../../lib/dates.js'
@@ -38,8 +39,10 @@ export interface ProgressFacts {
   paidByAccount: Map<string, number>
   /** Money moved into savings and investment accounts since payday. */
   savedCents: number
-  /** Everyday spending since payday, bills left out. */
+  /** Spending since payday, bills left out. */
   spentCents: number
+  /** The part of it in the fun money categories. */
+  funSpentCents: number
 }
 
 /** How a bill is matched between the kept split and today's plan. */
@@ -68,8 +71,12 @@ export function trackSplit(
         const doneCents = line.accountId ? (facts.paidByAccount.get(line.accountId) ?? 0) : 0
         return { ...line, doneCents, done: reached(doneCents, line.amountCents) }
       }
-      case 'everyday':
-        return { ...line, doneCents: Math.max(0, facts.spentCents), done: false }
+      case 'essentials': {
+        const doneCents = Math.max(0, facts.spentCents - Math.max(0, facts.funSpentCents))
+        return { ...line, doneCents, done: false }
+      }
+      case 'fun':
+        return { ...line, doneCents: Math.max(0, facts.funSpentCents), done: false }
       default: {
         // A set-aside, the emergency fund, a goal or savings: its share of
         // what was put away, in the split's order.

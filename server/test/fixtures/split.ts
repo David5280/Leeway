@@ -1,0 +1,46 @@
+// Made-up facts for the paycheck split's tests (playbookSplit*.test.ts).
+
+import type { SplitDebt, SplitFacts } from '../../src/domain/playbook/split.js'
+
+/** A card at 24.99% with $50 due before payday. */
+export const CARD: SplitDebt = {
+  accountId: 'card-a',
+  name: 'Acme Card',
+  paydownCents: 200_000,
+  statementCents: 200_000,
+  aprBps: 2499,
+  minimumCents: 5_000,
+  minimumDueCents: 5_000,
+  dueDate: '2026-11-20',
+}
+
+/** A card at 29.99% whose minimum is due after the next payday. */
+export const STORE_CARD: SplitDebt = {
+  accountId: 'card-b',
+  name: 'Store Card',
+  paydownCents: 80_000,
+  statementCents: 80_000,
+  aprBps: 2999,
+  minimumCents: 3_000,
+  minimumDueCents: 0,
+  dueDate: '2026-12-02',
+}
+
+/** An emergency fund already met, so it takes nothing. */
+export const MET_FUND: SplitFacts['emergency'] = {
+  goalId: null,
+  starterShortCents: 0,
+  shortCents: 0,
+}
+
+/** A $3,000 paycheck with $200 of bills, $2,000 of essentials and nothing else owed. */
+export const BASE: SplitFacts = {
+  paycheckCents: 300_000,
+  cardPlan: 'fastest',
+  bills: [{ name: 'Phone', amountCents: 20_000, dueDate: '2026-11-18' }],
+  debts: [],
+  spending: { essentialsCents: 200_000, funCents: 0, funCategoryIds: [], fromBudgets: false },
+  setAsides: [],
+  emergency: MET_FUND,
+  goals: [],
+}
