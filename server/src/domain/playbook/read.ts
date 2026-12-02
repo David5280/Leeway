@@ -14,6 +14,8 @@ import type { CashFlow } from '../cashFlow.js'
 import { listCategories } from '../categories.js'
 import { categoryTotals } from '../categoryTotals.js'
 import { paydayFrom } from '../pay/payday.js'
+import type { PaycheckPeriod } from '../pay/period.js'
+import type { GivenPayday } from '../pay/periodPayday.js'
 import { readCurrentPay } from '../pay/source.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
@@ -88,6 +90,23 @@ async function readPlan(
   })
 }
 
+/** The schedule paydays fall on, and the payday the owner gave on it; null while no pay is known. */
+export async function readPaySchedule(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+): Promise<{ schedule: PaycheckPeriod; given: GivenPayday | null } | null> {
+  const pay = await readCurrentPay(db, settings, today)
+  const { override } = settings.pay
+  const schedule = payScheduleOf(
+    periodConfig(settings),
+    paydayFrom(pay, settings, today),
+    pay,
+    override,
+  )
+  return schedule && { schedule, given: givenPayday(schedule, override) }
+}
+
 /**
  * The pay period that closed on the latest payday, which also starts the new
  * paycheck's period; null while no pay schedule is known.
@@ -97,15 +116,8 @@ export async function readPayPeriod(
   settings: Settings,
   today: IsoDate,
 ): Promise<ClosedPeriod | null> {
-  const pay = await readCurrentPay(db, settings, today)
-  const { override } = settings.pay
-  const schedule = payScheduleOf(
-    periodConfig(settings),
-    paydayFrom(pay, settings, today),
-    pay,
-    override,
-  )
-  return schedule ? closedPayPeriod(schedule, today, givenPayday(schedule, override)) : null
+  const pay = await readPaySchedule(db, settings, today)
+  return pay && closedPayPeriod(pay.schedule, today, pay.given)
 }
 
 /**
@@ -123,7 +135,8 @@ async function readSplit(
   const facts = kept ? null : await readSplitFacts(db, settings, today, period)
   const split = kept ?? (facts && splitPaycheck(facts))
   if (!split) return null
-  const progress = await readProgressFacts(db, plan, today)
+  const window = { start: plan.periodStart, end: plan.nextPayday }
+  const progress = await readProgressFacts(db, split, window, today)
   return trackSplit(split, plan, progress)
 }
 

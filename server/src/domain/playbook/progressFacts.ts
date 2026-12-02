@@ -1,93 +1,111 @@
-// What the banks show since payday, for following the paycheck split
+// What the banks show over a pay period, for following the paycheck split
 // (progress.ts): bills paid, how far each card and loan came down, money put
-// into savings, and everyday spending so far.
+// into savings, and everyday spending. The same read serves the pay period
+// still running (up to today) and one that has closed (payday history).
 
 import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import { isSavingsKind } from '../accountKinds.js'
 import { listAccounts } from '../accounts.js'
-import { listBills } from '../bills.js'
+import { covers, listBills, type Bill } from '../bills.js'
 import { spendingByRange } from '../monthlyTotals.js'
-import type { PaycheckPlan } from './plan.js'
 import { billKey, type ProgressFacts } from './progress.js'
+import type { PaycheckSplit, SplitLine } from './split.js'
+import type { Window } from './window.js'
 
 /**
- * How far each card or loan came down since a day, by account id: every
+ * How far each card or loan came down over a window, by account id: every
  * payment and refund in, less every charge, interest and fee. New charges
  * are everyday spending already, so paying them off is not paying down debt.
  * Positive only when the debt fell; a pending one counts, as checking's
  * balance already shows it gone.
  */
-export async function paidDownSince(
+export async function paidDownBetween(
   db: Db,
   accountIds: string[],
-  start: IsoDate,
+  { start, end }: Window,
 ): Promise<Map<string, number>> {
   const { rows } = await db.query<{ accountId: string; cents: string }>(
     `SELECT account_id AS "accountId", -sum(amount_cents) AS cents
      FROM transactions
-     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND NOT excluded
+     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND date < $3 AND NOT excluded
      GROUP BY account_id`,
-    [accountIds, start],
+    [accountIds, start, end],
   )
   return new Map(rows.map((row) => [row.accountId, Math.max(0, Number(row.cents))]))
 }
 
 /**
- * What moved into the savings and investment accounts since a day, less what
- * moved out, across them all: a move from one to another puts nothing new
- * away. Only transfers count, so interest and gains are not money put away.
+ * What moved into the savings and investment accounts over a window, less
+ * what moved out, across them all: a move from one to another puts nothing
+ * new away. Only transfers count, so interest and gains are not money put away.
  */
-export async function savedSince(db: Db, accountIds: string[], start: IsoDate): Promise<number> {
+export async function savedBetween(
+  db: Db,
+  accountIds: string[],
+  { start, end }: Window,
+): Promise<number> {
   const { rows } = await db.query<{ cents: string | null }>(
     `SELECT -sum(amount_cents) AS cents
      FROM transactions
-     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND NOT excluded
+     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND date < $3 AND NOT excluded
        AND provider_category_primary IN ('TRANSFER_IN', 'TRANSFER_OUT')`,
-    [accountIds, start],
+    [accountIds, start, end],
   )
   // No transfers at all sums to null, which reads as 0.
   return Math.max(0, Number(rows[0]!.cents))
 }
 
-/** Everything the split's progress needs, as of today. */
+/**
+ * The window a pay period's facts are read over: from payday up to the next
+ * one, or up to today while it is still running.
+ */
+export function readWindow(period: Window, today: IsoDate): Window {
+  const tomorrow = addDays(today, 1)
+  return { start: period.start, end: period.end < tomorrow ? period.end : tomorrow }
+}
+
+/** The split's bill lines that their bill's latest payment, as of `asOf`, covers. */
+function paidBillLines(lines: SplitLine[], bills: Bill[]): SplitLine[] {
+  const byName = new Map(bills.map((bill) => [bill.name, bill]))
+  return lines.filter((line) => {
+    const bill = byName.get(line.label)
+    return line.kind === 'bill' && bill && line.dueDate !== null && covers(bill, line.dueDate)
+  })
+}
+
+/** Everything the split's progress needs over a pay period, as of today. */
 export async function readProgressFacts(
   db: Db,
-  plan: Pick<PaycheckPlan, 'periodStart' | 'lines'>,
+  split: Pick<PaycheckSplit, 'lines'>,
+  period: Window,
   today: IsoDate,
 ): Promise<ProgressFacts> {
-  const start = plan.periodStart
-  const paid = plan.lines.filter((line) => line.kind === 'bill' && line.paid)
+  const window = readWindow(period, today)
   // One at a time: db may be a transaction's client, which runs one query at once.
+  const bills = await listBills(db, addDays(window.end, -1))
+  const paid = paidBillLines(split.lines, bills)
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const saving = accounts.filter((account) => isSavingsKind(account.kind))
-  const [spending] = await spendingByRange(db, [{ start, end: addDays(today, 1) }])
-  // Bills are lines of their own, so everyday spending leaves out every due
-  // date the plan sees paid, for each bill paid since payday.
-  const paidSince = await billsPaidSince(db, start, today)
+  const [spending] = await spendingByRange(db, [window])
+  // Bills are lines of their own, so everyday spending leaves out every paid
+  // line of a bill paid in the window. A bill paid early, before payday, was
+  // never in this period's spending, so it is not taken off it.
+  const paidInWindow = new Set(
+    bills
+      .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= window.start)
+      .map((bill) => bill.name),
+  )
   const billsCents = paid
-    .filter((line) => paidSince.has(line.name))
+    .filter((line) => paidInWindow.has(line.label))
     .reduce((sum, line) => sum + line.amountCents, 0)
   return {
-    paidBills: new Set(paid.map((line) => billKey(line.name, line.dueDate))),
-    paidByAccount: await paidDownSince(db, ids(owing), start),
-    savedCents: await savedSince(db, ids(saving), start),
+    paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
+    paidByAccount: await paidDownBetween(db, ids(owing), window),
+    savedCents: await savedBetween(db, ids(saving), window),
     spentCents: Math.max(0, spending!.spentCents - billsCents),
   }
 }
 
-/**
- * The bills last paid on or after a day, by name. A bill paid early, before
- * payday, was never in this period's spending, so it is not taken off it.
- */
-async function billsPaidSince(db: Db, start: IsoDate, today: IsoDate): Promise<Set<string>> {
-  const bills = await listBills(db, today)
-  return new Set(
-    bills
-      .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= start)
-      .map((bill) => bill.name),
-  )
-}
-
-const ids = (accounts: { id: string }[]) => accounts.map((account) => account.id)
+export const ids = (accounts: { id: string }[]) => accounts.map((account) => account.id)
