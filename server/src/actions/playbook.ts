@@ -3,7 +3,9 @@
 // never moves money.
 
 import { z } from 'zod'
+import { readPaycheckHistory } from '../domain/playbook/history.js'
 import { readPlaybook } from '../domain/playbook/read.js'
+import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
 import { settingsAndToday } from './today.js'
 
@@ -27,5 +29,29 @@ export const getPaydayPlaybookAction = defineAction({
   run: async (ctx) => {
     const { settings, today } = await settingsAndToday(ctx)
     return readPlaybook(ctx.db, settings, today, ctx.now())
+  },
+})
+
+const HISTORY_DESCRIPTION = [
+  'Payday history: where each paycheck went, one pay period at a time (a payday up to the next; the one still running counts up to today).',
+  'periods lists up to 13 pay periods, newest first (empty while no pay schedule is known), each with start, end (the next payday, not included), current, incomeCents (money filed as income, paychecks included) and spentCents (spending as a month counts it: purchases, never card payments).',
+  'period is the one starting on periodStart, or the newest when none is given (null when it is not in periods): categories (spending by category, the most first, with money out not yet filed as its own row), savedCents (moved into savings and investment accounts less moved out), paidDownCents (how far cards and loans came down: payments less new charges) and split (the paycheck split kept when that period began, as get_payday_playbook describes it, with how far each step got by the end of the period; null for periods before splits were kept).',
+  'Read only: never claim money was moved. Amounts are in cents.',
+].join(' ')
+
+export const getPaycheckHistoryAction = defineAction({
+  name: 'get_paycheck_history',
+  title: 'Get payday history',
+  description: HISTORY_DESCRIPTION,
+  input: z.object({
+    periodStart: isoDateSchema
+      .optional()
+      .describe('The payday a pay period starts on, from periods; the newest when left out.'),
+  }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, input) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readPaycheckHistory(ctx.db, settings, today, input.periodStart ?? null)
   },
 })

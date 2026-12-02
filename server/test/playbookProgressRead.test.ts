@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
-import { paidDownSince, savedSince } from '../src/domain/playbook/progressFacts.js'
+import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
 import type { PaycheckSplit } from '../src/domain/playbook/split.js'
 import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
@@ -42,22 +42,26 @@ const moveIn = (accountId: string, date: string, cents: number, primary = 'TRANS
 const spend = (accountId: string, date: string, cents: number, primary: string | null = null) =>
   insertBankTransaction(ctx.db, accountId, { date, name: 'MOVED OUT', amountCents: cents, primary })
 
-describe('paidDownSince', () => {
-  it('counts how far each card came down since a day: payments and refunds less charges', async () => {
+/** Payday on Nov 13 to the next on Nov 27. */
+const PERIOD = { start: '2026-11-13', end: '2026-11-27' }
+
+describe('paidDownBetween', () => {
+  it('counts how far each card came down in a pay period: payments and refunds less charges', async () => {
     const { accountId: card } = await insertBankAccount(ctx.db, { type: 'credit' })
     const { accountId: charged } = await insertBankAccount(ctx.db, { type: 'credit' })
     await moveIn(card, '2026-11-14', 50_000)
     await moveIn(card, '2026-11-15', 2_000, 'GENERAL_MERCHANDISE') // a refund
     await moveIn(card, '2026-11-10', 9_000) // before payday
+    await moveIn(card, '2026-11-27', 7_000) // the next payday, so the next period
     await spend(card, '2026-11-16', 12_000)
     await moveIn(charged, '2026-11-14', 5_000)
     await spend(charged, '2026-11-15', 8_000)
-    const paid = await paidDownSince(ctx.db, [card, charged], '2026-11-13')
+    const paid = await paidDownBetween(ctx.db, [card, charged], PERIOD)
     expect(Object.fromEntries(paid)).toEqual({ [card]: 40_000, [charged]: 0 })
   })
 })
 
-describe('savedSince', () => {
+describe('savedBetween', () => {
   it('counts transfers in less transfers out, so a move between savings saves nothing', async () => {
     const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
     const { accountId: brokerage } = await insertBankAccount(ctx.db, { type: 'investment' })
@@ -66,10 +70,18 @@ describe('savedSince', () => {
     await spend(savings, '2026-11-16', 10_000, 'TRANSFER_OUT')
     await moveIn(brokerage, '2026-11-16', 10_000)
     await moveIn(savings, '2026-11-01', 99_000) // before payday
-    expect(await savedSince(ctx.db, [savings, brokerage], '2026-11-13')).toBe(30_000)
-    expect(await savedSince(ctx.db, [], '2026-11-13')).toBe(0)
+    await moveIn(savings, '2026-11-30', 99_000) // after the period
+    expect(await savedBetween(ctx.db, [savings, brokerage], PERIOD)).toBe(30_000)
+    expect(await savedBetween(ctx.db, [], PERIOD)).toBe(0)
     await spend(savings, '2026-11-17', 50_000, 'TRANSFER_OUT')
-    expect(await savedSince(ctx.db, [savings], '2026-11-13')).toBe(0)
+    expect(await savedBetween(ctx.db, [savings], PERIOD)).toBe(0)
+  })
+})
+
+describe('readWindow', () => {
+  it('reads a running period up to today, and a closed one up to its next payday', () => {
+    expect(readWindow(PERIOD, TODAY)).toEqual({ start: '2026-11-13', end: '2026-11-18' })
+    expect(readWindow(PERIOD, '2026-12-01')).toEqual(PERIOD)
   })
 })
 
