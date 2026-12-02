@@ -8,6 +8,7 @@ import {
   reconnected,
   removeConnection,
 } from '../domain/connections.js'
+import { hostedLoginResult } from '../domain/hostedLogin.js'
 import { linkTokenState, resumeLink } from '../domain/linkSessions.js'
 import { syncAll, syncConnection } from '../domain/sync.js'
 import { defineAction } from './action.js'
@@ -44,18 +45,37 @@ export const createLinkTokenAction = defineAction({
   name: 'create_link_token',
   title: 'Start linking a bank',
   description:
-    'Get a token for the bank login window. Pass a connection to reconnect it instead, and chooseAccounts to let the owner change which of its accounts are shared.',
+    "Get a token for the bank login window. Pass a connection to reconnect it instead, and chooseAccounts to let the owner change which of its accounts are shared. hosted also returns hostedLinkUrl, the login as a page on Plaid's own site, for an app whose bank sign-ins cannot hand back (see hosted_bank_login); null when Plaid gave none.",
   input: z
-    .object({ connectionId: z.uuid().optional(), chooseAccounts: z.boolean().optional() })
+    .object({
+      connectionId: z.uuid().optional(),
+      chooseAccounts: z.boolean().optional(),
+      hosted: z.boolean().optional(),
+    })
     .refine((input) => !input.chooseAccounts || input.connectionId, {
       message: 'Choosing accounts needs the connection to reconnect',
       path: ['chooseAccounts'],
     }),
   scope: 'write',
   surface: 'app',
-  run: async (ctx, { connectionId, chooseAccounts }) => ({
-    linkToken: await createLinkToken(ctx, connectionId, { chooseAccounts }),
-  }),
+  run: async (ctx, { connectionId, chooseAccounts, hosted }) => {
+    const { token, hostedUrl } = await createLinkToken(ctx, connectionId, {
+      chooseAccounts,
+      hosted,
+    })
+    return { linkToken: token, hostedLinkUrl: hostedUrl }
+  },
+})
+
+export const hostedBankLoginAction = defineAction({
+  name: 'hosted_bank_login',
+  title: "Check a bank sign-in on Plaid's page",
+  description:
+    "How a bank sign-in opened on Plaid's own page stands: waiting; exited (closed without finishing); linked, with the token, bank and accounts to save with link_bank, or bank_reconnected for a reconnect; reconnected (repaired, nothing new to save); saved (already saved); or gone (replaced or expired).",
+  input: z.object({ linkToken: z.string().min(1).max(200) }),
+  scope: 'write',
+  surface: 'app',
+  run: (ctx, { linkToken }) => hostedLoginResult(ctx, linkToken),
 })
 
 export const resumeBankLoginAction = defineAction({

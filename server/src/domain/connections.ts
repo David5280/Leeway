@@ -1,7 +1,7 @@
 // Bank connections: linking a bank, repairing its login, removing it, and
 // acting on the bank's webhooks. Pulling data in is bank sync (sync.ts).
 
-import { BankError, type BankWebhook } from '../bank/provider.js'
+import { BankError, type BankWebhook, type LinkToken } from '../bank/provider.js'
 import type { AppContext } from '../context.js'
 import type { Db } from '../db/pool.js'
 import { encrypt } from '../lib/crypto.js'
@@ -57,26 +57,29 @@ function webhookUrl(ctx: AppContext): string | null {
 /**
  * A token the browser uses to open the bank login. Pass a connection to open
  * it for that login instead (Plaid's update mode), which repairs it without a
- * new Item; `chooseAccounts` also lets the owner share accounts they left out.
+ * new Item; `chooseAccounts` also lets the owner share accounts they left out,
+ * and `hosted` also asks for the login as a page on Plaid's own site.
  */
 export async function createLinkToken(
   ctx: AppContext,
   connectionId?: string,
-  options: { chooseAccounts?: boolean } = {},
-): Promise<string> {
+  options: { chooseAccounts?: boolean; hosted?: boolean } = {},
+): Promise<LinkToken> {
   const bank = requireBank(ctx)
-  let linkToken: string
+  let linkToken: LinkToken
   try {
     const token = connectionId ? await accessTokenOf(ctx, connectionId) : undefined
     linkToken = await bank.createLinkToken({
       ...(token ? { accessToken: token, chooseAccounts: options.chooseAccounts ?? false } : {}),
       webhookUrl: webhookUrl(ctx),
+      ...(options.hosted ? { hosted: true } : {}),
     })
   } catch (error) {
     throw bankFailure(error)
   }
-  // Kept so a bank that signs in on its own site can send the owner back to finish it.
-  await rememberLinkToken(ctx.db, linkToken, connectionId ?? null)
+  // Kept so a bank that signs in on its own site can send the owner back to
+  // finish it, and so the hosted page's result is only read for this window.
+  await rememberLinkToken(ctx.db, linkToken.token, connectionId ?? null)
   return linkToken
 }
 

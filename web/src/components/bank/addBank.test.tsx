@@ -171,18 +171,6 @@ describe('the first bank', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
-  it("on an iPhone's Home Screen app, says to connect in Safari before opening the window", async () => {
-    vi.mocked(isAppleHomeScreenApp).mockReturnValue(true)
-    fakeServer({ create_link_token: () => ({ linkToken: 'link-token-1' }) })
-    renderSignedIn(<AddBank connections={[]} />)
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Connect a bank' }))
-    expect(await screen.findByRole('region', { name: 'Do this in Safari' })).toBeVisible()
-    expect(plaid.open).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Try here anyway' }))
-    await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
-  })
-
   it('shows why the window could not open, and clears that on a new try', async () => {
     let tries = 0
     fakeServer(

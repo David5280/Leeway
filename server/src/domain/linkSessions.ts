@@ -65,13 +65,26 @@ export async function resumeLink(db: Db): Promise<PendingLink | null> {
   return rows[0] ?? null
 }
 
-/** Where the sign-in a window started with `linkToken` stands. */
-export async function linkTokenState(db: Db, linkToken: string): Promise<LinkTokenState> {
-  const { rows } = await db.query<{ state: Exclude<LinkTokenState, 'gone'> }>(
-    `SELECT state FROM link_sessions WHERE link_token = $1 AND ${FRESH}`,
+/** A window still known here: where its sign-in stands, and the login it reconnects. */
+export interface KnownLink {
+  state: Exclude<LinkTokenState, 'gone'>
+  /** Null for a new bank. */
+  connectionId: string | null
+}
+
+/** The window started with `linkToken`; null once it is gone (replaced or expired). */
+export async function knownLink(db: Db, linkToken: string): Promise<KnownLink | null> {
+  const { rows } = await db.query<KnownLink>(
+    `SELECT state, connection_id AS "connectionId" FROM link_sessions
+     WHERE link_token = $1 AND ${FRESH}`,
     [linkToken],
   )
-  return rows[0]?.state ?? 'gone'
+  return rows[0] ?? null
+}
+
+/** Where the sign-in a window started with `linkToken` stands. */
+export async function linkTokenState(db: Db, linkToken: string): Promise<LinkTokenState> {
+  return (await knownLink(db, linkToken))?.state ?? 'gone'
 }
 
 /** Marks the window's sign-in saved, so the return page has nothing left to do. */

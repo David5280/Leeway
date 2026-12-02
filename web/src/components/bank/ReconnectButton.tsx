@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { call } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { useReloadHold } from '../../lib/update/useReloadHold'
 import { ErrorNote } from '../ui'
 import { PlaidWindow } from './PlaidWindow'
@@ -40,6 +41,7 @@ export function ReconnectButton({
   onExit?: () => void
 }) {
   const [token, setToken] = useState<string | null>(resume?.token ?? null)
+  const [hostedUrl, setHostedUrl] = useState<string | null>(null)
   const client = useQueryClient()
   const [error, setError] = useState<unknown>(null)
   const [starting, setStarting] = useState(false)
@@ -52,8 +54,15 @@ export function ReconnectButton({
     setError(null)
     setStarting(true)
     try {
-      const input = chooseAccounts ? { connectionId, chooseAccounts } : { connectionId }
-      setToken((await call('create_link_token', input)).linkToken)
+      const input = {
+        connectionId,
+        ...(chooseAccounts ? { chooseAccounts } : {}),
+        // The Home Screen app signs in on Plaid's hosted page (HostedSignIn).
+        ...(isAppleHomeScreenApp() ? { hosted: true } : {}),
+      }
+      const { linkToken, hostedLinkUrl } = await call('create_link_token', input)
+      setHostedUrl(hostedLinkUrl)
+      setToken(linkToken)
     } catch (caught) {
       setError(caught)
     } finally {
@@ -86,6 +95,7 @@ export function ReconnectButton({
       {token && (
         <PlaidWindow
           token={token}
+          hostedUrl={hostedUrl}
           receivedRedirectUri={token === resume?.token ? resume.receivedRedirectUri : undefined}
           onSuccess={() => void finish()}
           onExit={() => {

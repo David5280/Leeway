@@ -190,8 +190,6 @@ describe('ReconnectButton', () => {
       renderSignedIn(<Page />)
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      if (homeScreen)
-        await user.click(await screen.findByRole('button', { name: 'Try here anyway' }))
       await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
       act(comeBack)
       if (!hold) {
@@ -278,63 +276,6 @@ describe('ReconnectButton', () => {
       await user.click(screen.getByRole('button', { name: 'Refresh' }))
       release!()
       await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
-    })
-  })
-
-  describe("on an iPhone's Home Screen app", () => {
-    function start(more: Parameters<typeof fakeServer>[0] = {}) {
-      vi.mocked(isAppleHomeScreenApp).mockReturnValue(true)
-      fakeServer({ create_link_token: () => ({ linkToken: 'repair-token' }), ...more })
-      renderSignedIn(<ReconnectButton connectionId={connectionId} label="Fix login" />)
-      return userEvent.setup()
-    }
-
-    it('says to reconnect in Safari before opening a window the bank could not hand back to', async () => {
-      const user = start()
-      await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      expect(await screen.findByRole('region', { name: 'Do this in Safari' })).toBeVisible()
-      expect(plaid.open).not.toHaveBeenCalled()
-
-      await user.click(screen.getByRole('button', { name: 'Try here anyway' }))
-      await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
-      expect(screen.queryByRole('region', { name: 'Do this in Safari' })).toBeNull()
-    })
-
-    it("copies Leeway's address to open in Safari", async () => {
-      const user = start()
-      const writeText = vi.spyOn(navigator.clipboard, 'writeText')
-      await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      await user.click(await screen.findByRole('button', { name: 'Copy Leeway’s address' }))
-      expect(writeText).toHaveBeenCalledWith(window.location.origin)
-      expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible()
-    })
-
-    it('shows the address to copy by hand when the clipboard says no', async () => {
-      const user = start()
-      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
-      await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      await user.click(await screen.findByRole('button', { name: 'Copy Leeway’s address' }))
-      expect(screen.getByRole('button', { name: 'Copy Leeway’s address' })).toBeVisible()
-      expect(screen.getByText(window.location.origin)).toBeVisible()
-    })
-
-    it('closes once the sign-in was started over somewhere else', async () => {
-      const user = start({ bank_login_state: () => ({ state: 'gone' }) })
-      await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      await screen.findByRole('region', { name: 'Do this in Safari' })
-      act(visibleAgain)
-      await waitFor(() =>
-        expect(screen.queryByRole('region', { name: 'Do this in Safari' })).toBeNull(),
-      )
-      expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
-    })
-
-    it('lets the owner back out, freeing the button', async () => {
-      const user = start()
-      await user.click(screen.getByRole('button', { name: 'Fix login' }))
-      await user.click(await screen.findByRole('button', { name: 'Not now' }))
-      expect(screen.getByRole('button', { name: 'Fix login' })).toBeEnabled()
-      expect(plaid.open).not.toHaveBeenCalled()
     })
   })
 })

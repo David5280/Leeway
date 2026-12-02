@@ -9,51 +9,61 @@
 //
 // Plaid opens most such banks in a new tab rather than leaving, though. From
 // the app added to an iPhone's Home Screen that tab is Safari, which can
-// never hand back, so there the owner is told to reconnect in Safari first
-// (BankInSafariNote).
+// never hand back, so there the sign-in runs on Plaid's hosted page instead
+// (HostedSignIn), whenever Plaid gave one.
 
-import { useEffect, useRef, useState } from 'react'
-import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from 'react-plaid-link'
+import { useEffect, useRef } from 'react'
+import { usePlaidLink } from 'react-plaid-link'
 import { call } from '../../api/client'
 import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
-import { BankInSafariNote } from './BankInSafariNote'
+import { HostedSignIn } from './HostedSignIn'
+import { pickedLink, type PickedLink } from './linking'
+
+export interface PlaidWindowProps {
+  token: string
+  /** Plaid's hosted page for the token, asked for on the Home Screen app; opened in its place. */
+  hostedUrl?: string | null
+  /** On the return page: the address the bank sent the owner back to, so Plaid picks up there. */
+  receivedRedirectUri?: string
+  /**
+   * The bank and accounts picked, for link_bank; null when Plaid repaired a
+   * login without handing back a new token, which only a reconnect needs.
+   */
+  onSuccess: (link: PickedLink | null) => void
+  onExit: () => void
+  /** The return page saved the sign-in this window started; it closes without a token. */
+  onFinishedElsewhere?: () => void
+}
 
 /**
  * Opens Plaid's window for a link token and reports how it went. Leeway only
  * sees what the window hands back: a public token and which bank and accounts
  * were picked, never the login itself.
  */
-export function PlaidWindow({
+export function PlaidWindow({ hostedUrl, ...props }: PlaidWindowProps) {
+  return hostedUrl ? <HostedSignIn url={hostedUrl} {...props} /> : <InAppWindow {...props} />
+}
+
+function InAppWindow({
   token,
   receivedRedirectUri,
   onSuccess,
   onExit,
   onFinishedElsewhere,
-}: {
-  token: string
-  /** On the return page: the address the bank sent the owner back to, so Plaid picks up there. */
-  receivedRedirectUri?: string
-  onSuccess: (publicToken: string, metadata: PlaidLinkOnSuccessMetadata) => void
-  onExit: () => void
-  /** The return page saved the sign-in this window started; it closes without a token. */
-  onFinishedElsewhere?: () => void
-}) {
+}: Omit<PlaidWindowProps, 'hostedUrl'>) {
   const { open, ready } = usePlaidLink({
     token,
     ...(receivedRedirectUri ? { receivedRedirectUri } : {}),
     // Plaid can finish without a token; treat that like closing the window so the button frees up.
     onSuccess: (publicToken, metadata) =>
-      publicToken ? onSuccess(publicToken, metadata) : onExit(),
+      publicToken ? onSuccess(pickedLink(publicToken, metadata)) : onExit(),
     onExit: () => onExit(),
   })
-  // Held on the Home Screen app until the owner reads why their bank may not send them back.
-  const [held, setHeld] = useState(() => !receivedRedirectUri && isAppleHomeScreenApp())
   useEffect(() => {
-    if (ready && !held) open()
-  }, [ready, open, held])
+    if (ready) open()
+  }, [ready, open])
   // The return page's own window is where the sign-in finishes, so only the first window checks.
   useHandedOver(receivedRedirectUri ? null : token, { finished: onFinishedElsewhere, exit: onExit })
-  if (held) return <BankInSafariNote onContinue={() => setHeld(false)} onCancel={onExit} />
   return null
 }
 

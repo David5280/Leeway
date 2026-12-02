@@ -10,6 +10,7 @@ import { messageOf } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
+import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -18,8 +19,10 @@ import {
   type BankProvider,
   type BankTransaction,
   type BankWebhook,
+  type HostedLinkResult,
   type LiabilitiesResult,
   type LinkedItem,
+  type LinkToken,
   type LinkTokenOptions,
   type SyncPage,
 } from './provider.js'
@@ -159,22 +162,33 @@ export class PlaidProvider implements BankProvider {
     options: LinkTokenOptions,
     consent: boolean,
     redirect: boolean,
-  ): Promise<string> {
+  ): Promise<LinkToken> {
     const consented = consent ? { additional_consented_products: CONSENTED_PRODUCTS } : {}
-    const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
-      client_name: 'Leeway',
-      language: 'en',
-      country_codes: this.config.countryCodes,
-      user: { client_user_id: 'leeway-owner' },
-      ...(options.accessToken
-        ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
-        : { products: ['transactions'], transactions: { days_requested: 730 } }),
-      // Asked for at linking, so cards' due dates and rates can be read later.
-      ...consented,
-      ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
-      ...(redirect && this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
-    })
-    return link_token
+    // Plaid's hosted page has its own way back from the bank; the app's would land in that browser.
+    const returnTo = redirect && !options.hosted && this.config.redirectUri
+    const response = await this.call<{ link_token: string; hosted_link_url?: string }>(
+      '/link/token/create',
+      {
+        client_name: 'Leeway',
+        language: 'en',
+        country_codes: this.config.countryCodes,
+        user: { client_user_id: 'leeway-owner' },
+        ...(options.accessToken
+          ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
+          : { products: ['transactions'], transactions: { days_requested: 730 } }),
+        // Asked for at linking, so cards' due dates and rates can be read later.
+        ...consented,
+        ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
+        ...(returnTo ? { redirect_uri: returnTo } : {}),
+        ...(options.hosted ? { hosted_link: {} } : {}),
+      },
+    )
+    return { token: response.link_token, hostedUrl: response.hosted_link_url ?? null }
+  }
+
+  async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {
+    const answer = await this.call<LinkTokenGet>('/link/token/get', { link_token: linkToken })
+    return toHostedLinkResult(answer.link_sessions ?? [])
   }
 
   /**
