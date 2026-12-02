@@ -78,7 +78,12 @@ function useHandedOver(token: string | null, on: { finished?: () => void; exit: 
     let asking = false
     let closed = false
     async function check() {
-      if (asking || closed || document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible') {
+        // A question cut off when iOS put the app away may never come back; ask afresh next time.
+        asking = false
+        return
+      }
+      if (asking || closed) return
       asking = true
       const answer = await call('bank_login_state', { linkToken }).catch(() => null)
       asking = false
@@ -87,16 +92,16 @@ function useHandedOver(token: string | null, on: { finished?: () => void; exit: 
       if (answer.state === 'finished') latest.current.finished?.()
       else latest.current.exit()
     }
-    // iOS does not always tell an installed app it is visible again, so a
-    // regained focus or a page restored from memory asks as well.
+    // The Home Screen app on iOS does not always say it is visible again, so
+    // there a regained focus or a page restored from memory asks as well.
+    // Elsewhere focus also returns as Plaid's own pop-up closes, too early to ask.
+    const events = isAppleHomeScreenApp() ? ['focus', 'pageshow'] : []
     document.addEventListener('visibilitychange', check)
-    window.addEventListener('focus', check)
-    window.addEventListener('pageshow', check)
+    for (const event of events) window.addEventListener(event, check)
     return () => {
       closed = true
       document.removeEventListener('visibilitychange', check)
-      window.removeEventListener('focus', check)
-      window.removeEventListener('pageshow', check)
+      for (const event of events) window.removeEventListener(event, check)
     }
   }, [token])
 }

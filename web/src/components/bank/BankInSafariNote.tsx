@@ -19,9 +19,15 @@ export function BankInSafariNote({
   const [copied, setCopied] = useState(false)
   const address = window.location.origin
 
+  // The clipboard is missing outside https (a self-hosted Leeway on plain
+  // http), so the address also shows on screen to copy by hand.
   async function copy() {
-    await navigator.clipboard.writeText(address).catch(() => undefined)
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(address)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
   }
 
   return (
@@ -30,11 +36,16 @@ export function BankInSafariNote({
         Banks like Chase sign you in on their own site. From the Home Screen app that opens in
         Safari, which can't hand you back here, so the sign-in never finishes.
       </p>
-      <p className="small">Open Leeway in Safari or on a computer and connect your bank there.</p>
+      <p className="small">Open Leeway in Safari or on a computer and do it there:</p>
+      <p className="small">
+        <code style={{ wordBreak: 'break-all', userSelect: 'all' }}>{address}</code>
+      </p>
       <div className="row wrap">
-        <button type="button" className="btn small" onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy Leeway’s address'}
-        </button>
+        {navigator.clipboard && (
+          <button type="button" className="btn small" onClick={() => void copy()}>
+            {copied ? 'Copied' : 'Copy Leeway’s address'}
+          </button>
+        )}
         <button type="button" className="btn ghost small" onClick={onContinue}>
           Try here anyway
         </button>
