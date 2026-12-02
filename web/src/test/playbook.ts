@@ -131,6 +131,68 @@ export function planOf(
   }
 }
 
+type Split = NonNullable<Playbook['split']>
+type SplitLine = Split['lines'][number]
+
+/** A line of the split with only what a test cares about set. */
+const splitLine = (
+  fields: Pick<SplitLine, 'kind' | 'label' | 'amountCents'> & Partial<SplitLine>,
+): SplitLine => ({
+  reason: `Why ${fields.label}.`,
+  accountId: null,
+  goalId: null,
+  dueDate: null,
+  minimumCents: 0,
+  doneCents: 0,
+  done: false,
+  ...fields,
+})
+
+/**
+ * A $2,100 paycheck split five ways, part way through the pay period: the
+ * phone bill paid and the emergency fund topped up (2 of 4 steps done), $50
+ * of the card's $200 paid, rent not yet, and $310 of everyday's $500 spent.
+ */
+export const SPLIT: Split = {
+  paycheckCents: 210_000,
+  shortCents: 0,
+  periodStart: LAST_PAYDAY,
+  nextPayday: NEXT_PAYDAY,
+  lines: [
+    splitLine({ kind: 'bill', label: 'Rent', amountCents: 120_000, dueDate: '2026-11-20' }),
+    splitLine({
+      kind: 'bill',
+      label: 'Phone',
+      amountCents: 6_000,
+      dueDate: '2026-11-14',
+      doneCents: 6_000,
+      done: true,
+    }),
+    splitLine({
+      kind: 'debt',
+      label: 'Acme Card',
+      amountCents: 20_000,
+      minimumCents: 4_000,
+      dueDate: '2026-11-24',
+      accountId: 'card-a',
+      doneCents: 5_000,
+    }),
+    splitLine({
+      kind: 'everyday',
+      label: 'Everyday spending',
+      amountCents: 50_000,
+      doneCents: 31_000,
+    }),
+    splitLine({
+      kind: 'emergency_fund',
+      label: 'Emergency fund',
+      amountCents: 14_000,
+      doneCents: 14_000,
+      done: true,
+    }),
+  ],
+}
+
 interface PlaybookFacts {
   budgets?: Budgeted[] | null
   ideas?: LeftoverSuggestion[]
@@ -139,6 +201,7 @@ interface PlaybookFacts {
   paydayEstimate?: boolean
   /** The day it is read, for a notice in the few days after payday. */
   today?: string
+  split?: Split | null
 }
 
 /** The playbook from these facts; budgets null means no pay schedule is known. */
@@ -149,6 +212,7 @@ export function playbookOf({
   justPaid = false,
   paydayEstimate = false,
   today = TODAY,
+  split = null,
 }: PlaybookFacts = {}): Playbook {
   return {
     today,
@@ -160,7 +224,6 @@ export function playbookOf({
     closeOut: budgets ? closeOutOf(budgets) : null,
     suggestions: ideas,
     plan,
-    // The Payday screen does not show the split yet.
-    split: null,
+    split,
   }
 }

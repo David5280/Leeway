@@ -2,7 +2,8 @@
 // paycheck, pay minus this pay period's bills minus what is set aside, which
 // is what it leaves for everyday spending, the same all period. On payday
 // (the few days after one lands) the close-out leads instead: what was left
-// of the last paycheck and ideas for it, then this paycheck. Each card opens its math. What is set aside is
+// of the last paycheck and ideas for it, then this paycheck. Under it, every
+// dollar's job (PaycheckSplit), checked off as it happens. Each card opens its math. What is set aside is
 // only totalled here because the Goals tab explains it, and whether checking
 // dips before payday is the cash line's job, just below. The playbook only
 // suggests: Leeway never moves money.
@@ -19,6 +20,7 @@ import { useApp } from '../../../lib/app'
 import { closeOutDrill, planDrill, suggestionsDrill } from '../../../lib/drills/playbook'
 import { dayLabel, longDate, periodLabel, shortDate } from '../../../lib/format'
 import { paths } from '../../../routes'
+import { PaycheckSplit } from './PaycheckSplit'
 import { PlanRows } from './PlanRows'
 import {
   hasCloseOut,
@@ -157,6 +159,7 @@ export function Playbook() {
       {closeOut && <LastPaycheck closeOut={closeOut} ideas={ideas} />}
       {ideas && <LeftoverIdeas ideas={data.suggestions} leftover={leftover} />}
       <ThisPaycheck playbook={data} />
+      {data.split && <PaycheckSplit split={data.split} />}
       {data.plan.paycheckCents === null && <AddPay />}
     </>
   )
