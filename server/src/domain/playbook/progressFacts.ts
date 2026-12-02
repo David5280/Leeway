@@ -63,25 +63,31 @@ export async function readProgressFacts(
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const saving = accounts.filter((account) => isSavingsKind(account.kind))
   const [spending] = await spendingByRange(db, [{ start, end: addDays(today, 1) }])
+  // Bills are lines of their own, so everyday spending leaves out every due
+  // date the plan sees paid, for each bill paid since payday.
+  const paidSince = await billsPaidSince(db, start, today)
+  const billsCents = paid
+    .filter((line) => paidSince.has(line.name))
+    .reduce((sum, line) => sum + line.amountCents, 0)
   return {
     paidBills: new Set(paid.map((line) => billKey(line.name, line.dueDate))),
     paidByAccount: await paidDownSince(db, ids(owing), start),
     savedCents: await savedSince(db, ids(saving), start),
-    spentCents: Math.max(0, spending!.spentCents - (await billsPaidSince(db, start, today))),
+    spentCents: Math.max(0, spending!.spentCents - billsCents),
   }
 }
 
 /**
- * What the bills' latest payments came to since a day: bills are lines of
- * their own, so everyday spending leaves them out. A bill paid early, before
- * payday, was never in this period's spending and is not taken off.
+ * The bills last paid on or after a day, by name. A bill paid early, before
+ * payday, was never in this period's spending, so it is not taken off it.
  */
-async function billsPaidSince(db: Db, start: IsoDate, today: IsoDate): Promise<number> {
+async function billsPaidSince(db: Db, start: IsoDate, today: IsoDate): Promise<Set<string>> {
   const bills = await listBills(db, today)
-  return bills
-    .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= start)
-    // A bill's payment amount is always read with its date.
-    .reduce((sum, bill) => sum + Number(bill.lastPaidCents), 0)
+  return new Set(
+    bills
+      .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= start)
+      .map((bill) => bill.name),
+  )
 }
 
 const ids = (accounts: { id: string }[]) => accounts.map((account) => account.id)
