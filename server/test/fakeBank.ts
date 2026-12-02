@@ -3,6 +3,7 @@ import type {
   BankProvider,
   BankTransaction,
   BankWebhook,
+  HostedLinkResult,
   InvestmentsResult,
   LiabilitiesResult,
   LinkTokenOptions,
@@ -36,6 +37,10 @@ export class FakeBank implements BankProvider {
   investments: InvestmentsResult = { status: 'none' }
   /** Each window of trades the app asked for, as [since, until]. */
   investmentReads: [string, string][] = []
+  /** How the sign-in on Plaid's hosted page went, for every token. */
+  hostedResult: HostedLinkResult = { status: 'waiting' }
+  /** The tokens whose hosted sign-in the app asked about. */
+  hostedReads: string[] = []
 
   private throwIfFailing(): void {
     if (!this.failNext) return
@@ -47,7 +52,14 @@ export class FakeBank implements BankProvider {
   async createLinkToken(options: LinkTokenOptions) {
     this.throwIfFailing()
     this.linkTokenRequests.push(options)
-    return options.accessToken ? `link-update-${options.accessToken}` : 'link-new'
+    const token = options.accessToken ? `link-update-${options.accessToken}` : 'link-new'
+    return { token, hostedUrl: options.hosted ? `https://hosted.example/${token}` : null }
+  }
+
+  async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {
+    this.throwIfFailing()
+    this.hostedReads.push(linkToken)
+    return this.hostedResult
   }
 
   async exchangePublicToken(publicToken: string) {

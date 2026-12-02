@@ -85,6 +85,7 @@ import {
 import {
   bankLoginStateAction,
   createLinkTokenAction,
+  hostedBankLoginAction,
   linkBankAction,
   listConnectionsAction,
   reconnectedBankAction,
@@ -263,6 +264,7 @@ export const actionList = [
   createLinkTokenAction,
   linkBankAction,
   bankLoginStateAction,
+  hostedBankLoginAction,
   resumeBankLoginAction,
   reconnectedBankAction,
   removeConnectionAction,

@@ -11,7 +11,15 @@ import { messageOf } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
+import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
 import { readInvestments } from './plaidInvestments.js'
+import { REAUTH_CODES, webhookEvent } from './plaidLoginEvents.js'
+import {
+  CONSENT_LADDER,
+  isConsentRefusal,
+  isHostedRefusal,
+  isRedirectRefusal,
+} from './plaidRefusals.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -20,46 +28,14 @@ import {
   type BankProvider,
   type BankTransaction,
   type BankWebhook,
+  type HostedLinkResult,
   type InvestmentsResult,
   type LiabilitiesResult,
   type LinkedItem,
+  type LinkToken,
   type LinkTokenOptions,
   type SyncPage,
 } from './provider.js'
-
-// Errors that mean the person has to log in to their bank again.
-const REAUTH_CODES = new Set([
-  'ITEM_LOGIN_REQUIRED',
-  'PENDING_EXPIRATION',
-  'ACCESS_NOT_GRANTED',
-  'INVALID_CREDENTIALS',
-  'USER_PERMISSION_REVOKED',
-])
-
-/**
- * Products the owner agrees to share beside transactions, which Plaid only
- * reads when asked: Liabilities, for cards' and loans' due dates and rates,
- * and Investments, for what investment accounts hold.
- */
-const CONSENTED_PRODUCTS = ['liabilities', 'investments']
-
-/**
- * What to ask consent for, best first: every product, then each alone (a
- * Plaid account enabled for only one of them), then none. Plaid's refusal
- * does not say which product it is not enabled for, so each is tried.
- */
-const CONSENT_LADDER: string[][] = [
-  CONSENTED_PRODUCTS,
-  ...CONSENTED_PRODUCTS.map((product) => [product]),
-  [],
-]
-
-/** Plaid's refusal for a product this Plaid account is not enabled for. */
-const NOT_ENABLED = 'INVALID_PRODUCT'
-
-/** A refused redirect URI: not on the Plaid dashboard's allowed list, or not https. */
-const isRedirectRefusal = (error: BankError) =>
-  error.code === 'INVALID_FIELD' && /redirect/i.test(error.message)
 
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
@@ -152,18 +128,21 @@ export class PlaidProvider implements BankProvider {
    * A Link token, dropping what this Plaid account refuses rather than
    * failing: a product where it is not enabled, and the redirect URI until
    * it is on the dashboard's allowed list, where banks fall back to Plaid's
-   * own pop-up sign-in.
+   * own pop-up sign-in. A refused hosted page falls back to Plaid's window
+   * (hostedUrl null) rather than leaving the owner unable to link at all.
    */
   async createLinkToken(options: LinkTokenOptions) {
     let step = 0
     let redirect = this.config.redirectUri !== null
+    let hosted = options.hosted ?? false
     for (;;) {
       try {
-        return await this.linkToken(options, CONSENT_LADDER[step] ?? [], redirect)
+        return await this.linkToken({ ...options, hosted }, CONSENT_LADDER[step] ?? [], redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
-        if (step < CONSENT_LADDER.length - 1 && error.code === NOT_ENABLED) step++
+        if (step < CONSENT_LADDER.length - 1 && isConsentRefusal(error)) step++
         else if (redirect && isRedirectRefusal(error)) redirect = false
+        else if (hosted && isHostedRefusal(error)) hosted = false
         else throw error
       }
     }
@@ -174,22 +153,33 @@ export class PlaidProvider implements BankProvider {
     options: LinkTokenOptions,
     consent: string[],
     redirect: boolean,
-  ): Promise<string> {
+  ): Promise<LinkToken> {
     const consented = consent.length > 0 ? { additional_consented_products: consent } : {}
-    const { link_token } = await this.call<{ link_token: string }>('/link/token/create', {
-      client_name: 'Leeway',
-      language: 'en',
-      country_codes: this.config.countryCodes,
-      user: { client_user_id: 'leeway-owner' },
-      ...(options.accessToken
-        ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
-        : { products: ['transactions'], transactions: { days_requested: 730 } }),
-      // Asked for at linking, so cards' details and holdings can be read later.
-      ...consented,
-      ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
-      ...(redirect && this.config.redirectUri ? { redirect_uri: this.config.redirectUri } : {}),
-    })
-    return link_token
+    // Plaid's hosted page has its own way back from the bank; the app's would land in that browser.
+    const returnTo = redirect && !options.hosted && this.config.redirectUri
+    const response = await this.call<{ link_token: string; hosted_link_url?: string }>(
+      '/link/token/create',
+      {
+        client_name: 'Leeway',
+        language: 'en',
+        country_codes: this.config.countryCodes,
+        user: { client_user_id: 'leeway-owner' },
+        ...(options.accessToken
+          ? this.updateMode(options.accessToken, options.chooseAccounts ?? false)
+          : { products: ['transactions'], transactions: { days_requested: 730 } }),
+        // Asked for at linking, so cards' details and holdings can be read later.
+        ...consented,
+        ...(options.webhookUrl ? { webhook: options.webhookUrl } : {}),
+        ...(returnTo ? { redirect_uri: returnTo } : {}),
+        ...(options.hosted ? { hosted_link: {} } : {}),
+      },
+    )
+    return { token: response.link_token, hostedUrl: response.hosted_link_url ?? null }
+  }
+
+  async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {
+    const answer = await this.call<LinkTokenGet>('/link/token/get', { link_token: linkToken })
+    return toHostedLinkResult(answer.link_sessions ?? [])
   }
 
   /**
@@ -322,23 +312,6 @@ export class PlaidProvider implements BankProvider {
     }
     return { itemId: body.item_id ?? '', event: webhookEvent(body) }
   }
-}
-
-function webhookEvent(body: {
-  webhook_type?: string
-  webhook_code?: string
-  error?: { error_code?: string } | null
-}): BankWebhook['event'] {
-  const { webhook_type: type, webhook_code: code } = body
-  if (type === 'TRANSACTIONS' && code === 'SYNC_UPDATES_AVAILABLE') return 'sync'
-  if (type === 'ITEM' && code === 'LOGIN_REPAIRED') return 'repaired'
-  if (type === 'ITEM' && (code === 'PENDING_EXPIRATION' || code === 'PENDING_DISCONNECT')) {
-    return 'needs_reauth'
-  }
-  if (type === 'ITEM' && code === 'ERROR' && REAUTH_CODES.has(body.error?.error_code ?? '')) {
-    return 'needs_reauth'
-  }
-  return 'ignored'
 }
 
 function accountType(type: string): AccountType {

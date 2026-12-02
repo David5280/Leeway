@@ -9,8 +9,8 @@ import { ShareDetailsPrompt } from './ShareDetailsPrompt'
 
 // Plaid's window cannot open in jsdom; this stand-in opens at once and hands back a token.
 vi.mock('react-plaid-link', () => ({
-  usePlaidLink: (config: { onSuccess: (publicToken: string) => void }) => ({
-    open: () => config.onSuccess('public-sandbox-token'),
+  usePlaidLink: (config: { onSuccess: (publicToken: string, metadata: unknown) => void }) => ({
+    open: () => config.onSuccess('public-sandbox-token', { institution: null, accounts: [] }),
     ready: true,
   }),
 }))

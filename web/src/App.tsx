@@ -39,6 +39,7 @@ import { TripPage } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
 import { YourPayPage } from './pages/YourPay'
 import { CONNECT_ROUTES, OLD_ROUTES, paths, SCREEN_ROUTES } from './routes'
+import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
@@ -137,6 +138,8 @@ export function App() {
   return (
     <AppProvider settings={settings.data} status={status.data}>
       <AskProvider>
+        {/* A bank sign-in cut off when iOS closed the Home Screen app is picked up again. */}
+        <ResumeHostedLogin />
         <Routes>
           {/* An assistant asking to connect is answered even before setup is finished. */}
           <Route path={CONNECT_ROUTES.connectProblem} element={<ConnectProblem />} />

@@ -6,13 +6,18 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failing, fakeServer, holdRequest, renderSignedIn } from '../../test/fake'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid } from '../../test/plaid'
 import { ReconnectButton } from './ReconnectButton'
 
 vi.mock('react-plaid-link', async () => (await import('../../test/plaid')).plaidLinkMock)
+vi.mock('../../lib/homeScreenApp', () => ({ isAppleHomeScreenApp: vi.fn(() => false) }))
 
 afterEach(() => vi.unstubAllGlobals())
-beforeEach(resetPlaid)
+beforeEach(() => {
+  resetPlaid()
+  vi.mocked(isAppleHomeScreenApp).mockReturnValue(false)
+})
 
 const connectionId = '5f0c2a8e-1b7d-4c5e-9a3f-2d6b8e4c1a70'
 const synced = {
@@ -22,6 +27,11 @@ const synced = {
   modified: 0,
   removed: 0,
   error: null,
+}
+
+/** The owner switching back to the app. */
+const visibleAgain = () => {
+  document.dispatchEvent(new Event('visibilitychange'))
 }
 
 describe('ReconnectButton', () => {
@@ -153,7 +163,13 @@ describe('ReconnectButton', () => {
      * `state`. A Refresh button re-renders the button's parent, as the page
      * refreshing its data on return does.
      */
-    async function backInTheApp(state: string, hold = false) {
+    async function backInTheApp(
+      state: string,
+      hold = false,
+      comeBack = visibleAgain,
+      homeScreen = false,
+    ) {
+      vi.mocked(isAppleHomeScreenApp).mockReturnValue(homeScreen)
       const server = fakeServer({
         create_link_token: () => ({ linkToken: 'repair-token' }),
         bank_login_state: () => ({ state }),
@@ -175,7 +191,7 @@ describe('ReconnectButton', () => {
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'Fix login' }))
       await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
-      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      act(comeBack)
       if (!hold) {
         await waitFor(() =>
           expect(server.actions('bank_login_state')).toEqual([{ linkToken: 'repair-token' }]),
@@ -183,6 +199,57 @@ describe('ReconnectButton', () => {
       }
       return { server, onDone, user, release }
     }
+
+    it('asks too when the app only regains focus, as iOS may not say it is visible', async () => {
+      const { onDone } = await backInTheApp(
+        'finished',
+        false,
+        () => void window.dispatchEvent(new Event('focus')),
+        true,
+      )
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    })
+
+    it('leaves focus alone elsewhere, where Plaid closing its pop-up also brings it', async () => {
+      fakeServer({
+        create_link_token: () => ({ linkToken: 'repair-token' }),
+        bank_login_state: () => ({ state: 'resumed' }),
+      })
+      renderSignedIn(<ReconnectButton connectionId={connectionId} label="Fix login" />)
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Fix login' }))
+      await waitFor(() => expect(plaid.open).toHaveBeenCalledTimes(1))
+      act(() => void window.dispatchEvent(new Event('focus')))
+      expect(screen.getByRole('button', { name: 'Fix login' })).toBeDisabled()
+    })
+
+    it('asks afresh after the app was put away mid-question', async () => {
+      const { server, onDone, release } = await backInTheApp('finished', true)
+      act(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+        visibleAgain()
+        Reflect.deleteProperty(document, 'visibilityState')
+        visibleAgain()
+      })
+      release!()
+      // Both questions went out; the window still closes only once.
+      await waitFor(() => expect(server.actions('bank_login_state')).toHaveLength(2))
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    })
+
+    it('asks once and finishes once when coming back fires several events', async () => {
+      const { server, onDone } = await backInTheApp(
+        'finished',
+        false,
+        () => {
+          visibleAgain()
+          window.dispatchEvent(new Event('focus'))
+          window.dispatchEvent(new Event('pageshow'))
+        },
+        true,
+      )
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+      expect(server.actions('bank_login_state')).toHaveLength(1)
+    })
 
     it('closes the blank window once the sign-in was saved there', async () => {
       const { server, onDone } = await backInTheApp('finished')

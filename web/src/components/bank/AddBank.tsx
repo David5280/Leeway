@@ -18,10 +18,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { call, type Connection } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
+import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { useReloadHold } from '../../lib/update/useReloadHold'
 import { ErrorNote } from '../ui'
 import { AlreadyConnected } from './AlreadyConnected'
-import { duplicateOf, pickedLink, type DuplicateBankDetails, type PickedLink } from './linking'
+import { duplicateOf, type DuplicateBankDetails, type PickedLink } from './linking'
 import { PlaidWindow } from './PlaidWindow'
 import type { ResumedLogin } from './ReconnectButton'
 import { SameBankFound, SecondLogin } from './SameBankFound'
@@ -32,17 +33,25 @@ type Step =
   | { at: 'idle'; note?: string }
   /** The banks already connected, shown before Plaid's window opens. */
   | { at: 'checking' }
-  /** Plaid's window is open for a new bank; `receivedRedirectUri` when the bank sent the owner back. */
-  | { at: 'window'; token: string; receivedRedirectUri?: string }
+  /**
+   * Plaid's window is open for a new bank: on its hosted page when `hostedUrl`
+   * (the Home Screen app), and with `receivedRedirectUri` when the bank sent the owner back.
+   */
+  | { at: 'window'; token: string; hostedUrl?: string | null; receivedRedirectUri?: string }
   /** The bank picked is already connected; nothing was counted. */
   | { at: 'found'; link: PickedLink; duplicate: DuplicateBankDetails }
   /** Asking for a deliberate yes to a second login at that bank. */
   | { at: 'confirming'; link: PickedLink; duplicate: DuplicateBankDetails }
 
-/** Where adding a bank starts: nothing open, or Plaid's window when the bank sent the owner back. */
+/** Where adding a bank starts: nothing open, or Plaid's window for a sign-in to finish. */
 function firstStep(resume?: ResumedLogin): Step {
   return resume
-    ? { at: 'window', token: resume.token, receivedRedirectUri: resume.receivedRedirectUri }
+    ? {
+        at: 'window',
+        token: resume.token,
+        hostedUrl: resume.hostedUrl,
+        receivedRedirectUri: resume.receivedRedirectUri,
+      }
     : { at: 'idle' }
 }
 
@@ -78,8 +87,10 @@ export function AddBank({
     setError(null)
     setStarting(true)
     try {
-      const { linkToken } = await call('create_link_token', {})
-      setStep({ at: 'window', token: linkToken })
+      // The Home Screen app signs in on Plaid's hosted page (HostedSignIn).
+      const input = isAppleHomeScreenApp() ? { hosted: true } : {}
+      const { linkToken, hostedLinkUrl } = await call('create_link_token', input)
+      setStep({ at: 'window', token: linkToken, hostedUrl: hostedLinkUrl })
     } catch (caught) {
       setError(caught)
       setStep({ at: 'idle' })
@@ -161,10 +172,13 @@ export function AddBank({
       {step.at === 'window' && (
         <PlaidWindow
           token={step.token}
+          connectionId={null}
+          hostedUrl={step.hostedUrl}
           receivedRedirectUri={step.receivedRedirectUri}
-          onSuccess={(publicToken, metadata) => {
+          onSuccess={(picked) => {
             setStep({ at: 'idle' })
-            void save(pickedLink(publicToken, metadata))
+            // A new bank always comes with its token; without one there is nothing to save.
+            if (picked) void save(picked)
           }}
           onExit={() => setStep({ at: 'idle' })}
           onFinishedElsewhere={finishedElsewhere}

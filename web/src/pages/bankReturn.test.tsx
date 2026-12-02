@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, renderSignedIn } from '../test/fake'
 import { plaid, plaidExits, plaidSucceeds, resetPlaid, windowMetadata } from '../test/plaid'
+import { keepHostedLogin, keptHostedLogin } from '../components/bank/pendingHostedLogin'
 import { BankReturn } from './BankReturn'
 
 vi.mock('react-plaid-link', async () => (await import('../test/plaid')).plaidLinkMock)
@@ -14,7 +15,10 @@ const connectionId = '5f0c2a8e-1b7d-4c5e-9a3f-2d6b8e4c1a70'
 const RETURNED = '/plaid/return?oauth_state_id=state-123'
 
 beforeEach(resetPlaid)
-afterEach(() => window.history.replaceState({}, '', '/'))
+afterEach(() => {
+  window.history.replaceState({}, '', '/')
+  localStorage.clear()
+})
 
 /** Lands on the page at `address`, as the bank's redirect does, with the server's waiting sign-in. */
 function returnTo(address: string, pending: unknown) {
@@ -106,5 +110,50 @@ describe('BankReturn', () => {
     fakeServer({})
     renderSignedIn(<BankReturn />, { route: RETURNED })
     expect(await screen.findByText(/No fake for/)).toBeVisible()
+  })
+
+  describe("picking up a sign-in on Plaid's hosted page that iOS cut off", () => {
+    const hostedUrl = 'https://hosted.plaid.example/link/x'
+    const HOSTED = '/plaid/return?hosted'
+    const link = {
+      publicToken: 'public-abc',
+      institution: { id: 'ins_56', name: 'Chase' },
+      accounts: [{ name: 'Total Checking', mask: '1234' }],
+    }
+
+    function pickUp(kept: { token: string; connectionId: string | null } | null) {
+      if (kept) keepHostedLogin({ ...kept, hostedUrl })
+      window.history.replaceState({}, '', HOSTED)
+      const server = fakeServer({
+        hosted_bank_login: () => ({ status: 'linked', link }),
+        list_connections: () => [],
+        bank_reconnected: () => ({ connectionId, added: 0, modified: 0, removed: 0, error: null }),
+        link_bank: () => ({ possibleDuplicateOf: null, institutionName: 'Chase' }),
+      })
+      renderSignedIn(<BankReturn />, { route: HOSTED })
+      return server
+    }
+
+    it('finishes a reconnect where it left off, asking nothing of the server first', async () => {
+      const server = pickUp({ token: 'repair-token', connectionId })
+      expect(screen.getByText('Picking up where you left off.')).toBeVisible()
+      expect(await screen.findByRole('heading', { name: 'Your bank is reconnected' })).toBeVisible()
+      expect(server.actions('hosted_bank_login')).toEqual([{ linkToken: 'repair-token' }])
+      expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])
+      expect(server.actions('resume_bank_login')).toEqual([])
+      expect(keptHostedLogin()).toBeNull()
+      expect(plaid.open).not.toHaveBeenCalled()
+    })
+
+    it('saves a new bank where it left off', async () => {
+      const server = pickUp({ token: 'link-token-1', connectionId: null })
+      expect(await screen.findByRole('heading', { name: 'Your bank is connected' })).toBeVisible()
+      expect(server.actions('link_bank')).toEqual([{ ...link, allowSecondLogin: false }])
+    })
+
+    it('says there is nothing to finish when nothing was kept', () => {
+      pickUp(null)
+      expect(screen.getByRole('heading', { name: 'Nothing to finish' })).toBeVisible()
+    })
   })
 })

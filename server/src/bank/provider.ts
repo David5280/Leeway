@@ -156,7 +156,33 @@ export interface LinkTokenOptions {
   /** With an access token: also let the owner choose which accounts the login shares. */
   chooseAccounts?: boolean
   webhookUrl?: string | null
+  /**
+   * Also opens it as a page on Plaid's own site (Hosted Link), for an app
+   * whose bank sign-ins finish in another browser that cannot hand back.
+   */
+  hosted?: boolean
 }
+
+/** A login window's token, and its page on Plaid's own site when one was asked for. */
+export interface LinkToken {
+  token: string
+  hostedUrl: string | null
+}
+
+/** A bank linked on Plaid's own page: its token, and which bank and accounts were picked. */
+export interface HostedLink {
+  publicToken: string
+  institution: { id: string; name: string } | null
+  accounts: { name: string; mask: string | null }[]
+}
+
+/**
+ * How a sign-in on Plaid's own page went: still going; closed without
+ * finishing; or finished, with the bank it linked (null when Plaid finished
+ * without one, as a repaired login can).
+ */
+export type HostedLinkResult =
+  { status: 'waiting' } | { status: 'exited' } | { status: 'finished'; link: HostedLink | null }
 
 /** What a bank webhook tells us, after its signature has been checked. */
 export interface BankWebhook {
@@ -167,7 +193,9 @@ export interface BankWebhook {
 export interface BankProvider {
   readonly name: string
   /** A short-lived token the browser uses to open the bank login. Pass an access token to repair a login. */
-  createLinkToken(options: LinkTokenOptions): Promise<string>
+  createLinkToken(options: LinkTokenOptions): Promise<LinkToken>
+  /** How the sign-in on the hosted page of `linkToken` went. */
+  getHostedLinkResult(linkToken: string): Promise<HostedLinkResult>
   exchangePublicToken(publicToken: string): Promise<LinkedItem>
   getAccounts(accessToken: string): Promise<BankAccount[]>
   /** One page of changes since `cursor` (null = from the beginning). */
