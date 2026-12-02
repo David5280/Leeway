@@ -3,7 +3,7 @@
 // Plaid's own window opens banks like Chase in a new tab, and from the Home
 // Screen app that tab is Safari, which can never hand the result back: the
 // app was left on a blank screen and the login never saved. So there the
-// sign-in runs on Plaid's hosted page, opened in Safari from here. Plaid keeps
+// sign-in runs on Plaid's hosted page, opened from here in a window of its own. Plaid keeps
 // the result, and when the owner comes back the app asks the server for it
 // (hosted_bank_login), then saves it just as the window would have.
 
@@ -61,11 +61,11 @@ export function HostedSignIn({
     setOpened(true)
   }
   return (
-    <StepPanel title={opened ? 'Finish in Safari' : 'Sign in to your bank'}>
+    <StepPanel title={opened ? 'Finish signing in' : 'Sign in to your bank'}>
       <p className="small">
         {opened
           ? 'When your bank says you’re all set, come back here. Leeway picks it up on its own.'
-          : 'Your bank’s sign-in opens in Safari. Finish it there, then come back here.'}
+          : 'Your bank’s sign-in opens in a new window. Finish it there, then come back here.'}
       </p>
       <div className="row wrap">
         {/* A link, not a script, so iOS opens it from a tap without blocking it. */}

@@ -106,10 +106,11 @@ function Reconnecting({
 }) {
   const [state, setState] = useState<'open' | 'done' | 'stopped'>('open')
   const bank = name ?? 'Your bank'
+  const opening = name ? `Finishing your ${name} sign-in` : 'Finishing your bank sign-in'
   // A hosted sign-in is picked up in the app itself, so there is nowhere to go back to.
   const inApp = resume.hostedUrl !== undefined
   const wrapUp = inApp
-    ? 'Picking up where you left off in Safari.'
+    ? 'Picking up where you left off.'
     : 'Plaid opens here to wrap up. Nothing else to do.'
   if (state === 'done') {
     return (
@@ -122,7 +123,7 @@ function Reconnecting({
   }
   return (
     <Frame>
-      <h1>{state === 'open' ? `Finishing your ${bank} sign-in` : "The sign-in didn't finish"}</h1>
+      <h1>{state === 'open' ? opening : "The sign-in didn't finish"}</h1>
       <p className="muted">
         {state === 'open'
           ? wrapUp

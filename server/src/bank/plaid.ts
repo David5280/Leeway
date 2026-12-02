@@ -11,6 +11,7 @@ import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
 import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
+import { isConsentRefusal, isHostedRefusal, isRedirectRefusal } from './plaidRefusals.js'
 import { liabilitiesFailure, toBankLiabilities, type PlaidLiabilities } from './plaidLiabilities.js'
 import {
   BankError,
@@ -41,13 +42,6 @@ const REAUTH_CODES = new Set([
  * reads when asked: Liabilities, for cards' and loans' due dates and rates.
  */
 const CONSENTED_PRODUCTS = ['liabilities']
-
-/** Plaid's refusal for a product this Plaid account is not enabled for. */
-const NOT_ENABLED = 'INVALID_PRODUCT'
-
-/** A refused redirect URI: not on the Plaid dashboard's allowed list, or not https. */
-const isRedirectRefusal = (error: BankError) =>
-  error.code === 'INVALID_FIELD' && /redirect/i.test(error.message)
 
 /**
  * Where Plaid lets the owner change which accounts a login shares in update
@@ -152,9 +146,9 @@ export class PlaidProvider implements BankProvider {
         return await this.linkToken({ ...options, hosted }, consent, redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
-        if (consent && error.code === NOT_ENABLED) consent = false
+        if (consent && isConsentRefusal(error)) consent = false
         else if (redirect && isRedirectRefusal(error)) redirect = false
-        else if (hosted && !error.needsReauth) hosted = false
+        else if (hosted && isHostedRefusal(error)) hosted = false
         else throw error
       }
     }

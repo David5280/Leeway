@@ -2,7 +2,8 @@
 // the Home Screen app while the owner was in Safari.
 
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import {
@@ -53,7 +54,8 @@ describe('picking it up when the app starts', () => {
         <ResumeHostedLogin />
         <Routes>
           <Route path="/" element={<p>Home</p>} />
-          <Route path="/plaid/return" element={<p>Picking up</p>} />
+          <Route path="/plaid/return" element={<Link to="/banks">Picking up</Link>} />
+          <Route path="/banks" element={<p>Banks</p>} />
         </Routes>
       </MemoryRouter>,
     )
@@ -63,6 +65,14 @@ describe('picking it up when the app starts', () => {
     keepHostedLogin(login)
     start()
     expect(await screen.findByText('Picking up')).toBeVisible()
+  })
+
+  it('only on start, so the owner can go elsewhere while it is kept', async () => {
+    keepHostedLogin(login)
+    start()
+    await userEvent.click(await screen.findByRole('link', { name: 'Picking up' }))
+    expect(await screen.findByText('Banks')).toBeVisible()
+    expect(keptHostedLogin()).not.toBeNull()
   })
 
   it('stays put with nothing kept, or outside the Home Screen app', () => {

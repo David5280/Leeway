@@ -83,6 +83,24 @@ describe('asking Plaid for its hosted page', () => {
     expect(bodies[1]).toMatchObject({ redirect_uri: config.redirectUri })
   })
 
+  it.each([
+    ['a failure that passes', { error_code: 'RATE_LIMIT_EXCEEDED' }, 429],
+    ['an answer with no code', {}, 500],
+  ])(
+    'keeps the hosted page through %s, failing as it would without it',
+    async (_, error, status) => {
+      const bodies: Record<string, unknown>[] = []
+      const fetchImpl = (async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+        return new Response(JSON.stringify(error), { status })
+      }) as typeof fetch
+      await expect(
+        new PlaidProvider(config, fetchImpl).createLinkToken({ hosted: true }),
+      ).rejects.toThrow()
+      expect(bodies.every((body) => body.hosted_link)).toBe(true)
+    },
+  )
+
   it('says when Plaid gave no page', async () => {
     const { fetchImpl } = answering({ link_token: 'lt-1' })
     const plaid = new PlaidProvider(config, fetchImpl)
@@ -169,6 +187,14 @@ describe('reading how a hosted sign-in went', () => {
     const done = { started_at: '2026-12-02T00:00:00Z', results: { item_add_results: [linked] } }
     const again = { started_at: '2026-12-02T00:03:00.5Z', exit: {} }
     expect(toHostedLinkResult([done, again])).toEqual({ status: 'finished', link: expectedLink })
+  })
+
+  it('keeps a repaired login even when the page was opened again after it', () => {
+    const repaired = { started_at: '2026-12-02T00:00:00Z', finished_at: '2026-12-02T00:02:00Z' }
+    const again = { started_at: '2026-12-02T00:03:00Z', exit: {} }
+    const open = { started_at: '2026-12-02T00:04:00Z' }
+    expect(toHostedLinkResult([repaired, again])).toEqual({ status: 'finished', link: null })
+    expect(toHostedLinkResult([repaired, open])).toEqual({ status: 'finished', link: null })
   })
 
   it('goes by the session started last', () => {

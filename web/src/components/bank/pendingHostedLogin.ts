@@ -5,7 +5,7 @@
 // not know to ask for it, so the sign-in is kept here once its page is opened,
 // and the app picks it up when it starts again (ResumeHostedLogin).
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isAppleHomeScreenApp } from '../../lib/homeScreenApp'
 import { CONNECT_ROUTES } from '../../routes'
@@ -62,8 +62,15 @@ export function forgetHostedLogin(): void {
  */
 export function ResumeHostedLogin() {
   const navigate = useNavigate()
+  // navigate changes with every page, so without this the owner would be sent
+  // back here each time they went elsewhere with a sign-in still kept.
+  const started = useRef(false)
   useEffect(() => {
-    if (isAppleHomeScreenApp() && keptHostedLogin()) void navigate(RESUME_HOSTED_PATH)
+    if (started.current) return
+    started.current = true
+    if (isAppleHomeScreenApp() && keptHostedLogin()) {
+      void navigate(RESUME_HOSTED_PATH, { replace: true })
+    }
   }, [navigate])
   return null
 }

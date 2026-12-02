@@ -136,7 +136,7 @@ describe('BankReturn', () => {
 
     it('finishes a reconnect where it left off, asking nothing of the server first', async () => {
       const server = pickUp({ token: 'repair-token', connectionId })
-      expect(screen.getByText('Picking up where you left off in Safari.')).toBeVisible()
+      expect(screen.getByText('Picking up where you left off.')).toBeVisible()
       expect(await screen.findByRole('heading', { name: 'Your bank is reconnected' })).toBeVisible()
       expect(server.actions('hosted_bank_login')).toEqual([{ linkToken: 'repair-token' }])
       expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])

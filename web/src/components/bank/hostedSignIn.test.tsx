@@ -89,7 +89,7 @@ describe('reconnecting on the Home Screen app', () => {
   it('saves the reconnect when the owner comes back from a finished sign-in', async () => {
     const { server, onDone, user } = reconnect([{ status: 'linked', link }])
     await openPage(user)
-    expect(screen.getByRole('region', { name: 'Finish in Safari' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Finish signing in' })).toBeVisible()
     backInTheApp()
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
@@ -99,7 +99,7 @@ describe('reconnecting on the Home Screen app', () => {
     ])
     expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])
     expect(server.actions('link_bank')).toEqual([])
-    expect(screen.queryByRole('region', { name: 'Finish in Safari' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Finish signing in' })).toBeNull()
   })
 
   it('keeps the sign-in on this device while it is open, and forgets it once saved', async () => {
@@ -164,7 +164,7 @@ describe('reconnecting on the Home Screen app', () => {
         onDone={onDone}
       />,
     )
-    expect(screen.getByRole('region', { name: 'Finish in Safari' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Finish signing in' })).toBeVisible()
     backInTheApp()
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(server.actions('bank_reconnected')).toEqual([{ connectionId }])

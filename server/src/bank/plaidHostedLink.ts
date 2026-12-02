@@ -46,9 +46,10 @@ export interface LinkTokenGet {
 }
 
 /**
- * Where a hosted page's sign-in stands. A session that linked a bank wins,
- * even when the owner opened the page again afterwards; otherwise the newest
- * session decides, since reopening the page starts another.
+ * Where a hosted page's sign-in stands. A session that finished wins, even
+ * when the owner opened the page again afterwards: first one that linked a
+ * bank, then one that ended without an exit, which is a repaired login (it
+ * needs no new token). Otherwise the newest session decides.
  */
 export function toHostedLinkResult(sessions: PlaidLinkSession[]): HostedLinkResult {
   const newestFirst = [...sessions].sort((a, b) => startOf(b) - startOf(a))
@@ -56,11 +57,16 @@ export function toHostedLinkResult(sessions: PlaidLinkSession[]): HostedLinkResu
     const link = linkedIn(session)
     if (link) return { status: 'finished', link }
   }
-  const session = newestFirst[0]
-  if (!session) return { status: 'waiting' }
-  if (session.exit || session.on_exit) return { status: 'exited' }
-  // Finished with no bank and no exit: a repaired login needs no new token.
-  return session.finished_at ? { status: 'finished', link: null } : { status: 'waiting' }
+  if (newestFirst.some((session) => session.finished_at && !exited(session))) {
+    return { status: 'finished', link: null }
+  }
+  const newest = newestFirst[0]
+  return newest && exited(newest) ? { status: 'exited' } : { status: 'waiting' }
+}
+
+/** Whether the owner left the page without finishing, under either of Plaid's names. */
+function exited(session: PlaidLinkSession): boolean {
+  return Boolean(session.exit || session.on_exit)
 }
 
 /** When a session started, in milliseconds; 0 when Plaid did not say. */
