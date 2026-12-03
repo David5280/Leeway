@@ -52,7 +52,10 @@ interface BillRow extends BillInput {
    * assistant added or re-patterned, the transaction's shown name.
    */
   reads: RuleReads
-  /** The account it is paid from, when known: set when tracked from a recurring charge. */
+  /**
+   * The account it is paid from, when known: the one its latest payment came
+   * out of, else the one set when it was tracked from a recurring charge.
+   */
   accountId: string | null
   lastPaidDate: IsoDate | null
   lastPaidCents: number | null
@@ -141,13 +144,15 @@ export function dueBefore(bill: Bill, until: IsoDate): IsoDate[] {
 const SELECT = `
   SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
-    b.category_id AS "categoryId", b.autopay, b.reads, b.account_id AS "accountId",
+    b.category_id AS "categoryId", b.autopay, b.reads,
+    coalesce(paid.account_id, b.account_id) AS "accountId",
     paid.date AS "lastPaidDate", paid.amount_cents AS "lastPaidCents"
   FROM bills b
-  -- The newest payment whose merchant or description contains the pattern.
+  -- The newest payment whose merchant or description contains the pattern;
+  -- the bill follows the account it came out of, as a moved bill does.
   -- Bills that read shown names are matched afterwards (paidByShownName).
   LEFT JOIN LATERAL (
-    SELECT t.date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id
+    SELECT t.date, t.amount_cents, t.account_id FROM transactions t JOIN accounts a ON a.id = t.account_id
     WHERE b.match_pattern IS NOT NULL AND b.reads = 'bank_text' AND ${PAYMENT}
       AND t.date <= $1
       AND position(
