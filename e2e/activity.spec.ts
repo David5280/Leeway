@@ -101,10 +101,11 @@ test('the chips narrow the list by date, category, account and search', async ({
   await search.fill('chips')
   await expect.poll(() => rowNames(page)).toEqual(['Chips grocer', 'Chips mystery'])
 
-  // Dates: every date keeps both; this period is the default.
-  await page.getByRole('button', { name: 'Dates: This period' }).click()
-  await page.getByRole('menuitemradio', { name: 'All' }).click()
-  await expect(page.getByRole('button', { name: 'Dates: All' })).toBeVisible()
+  // Dates: a search looks back over all time, and This period, once picked,
+  // narrows it; both were added today, so both stay.
+  await page.getByRole('button', { name: 'Dates: All' }).click()
+  await page.getByRole('menuitemradio', { name: 'This period' }).click()
+  await expect(page.getByRole('button', { name: 'Dates: This period' })).toBeVisible()
   await expect.poll(() => rowNames(page)).toEqual(['Chips grocer', 'Chips mystery'])
 
   // Category: picked from an A to Z sheet, and kept in the address.
