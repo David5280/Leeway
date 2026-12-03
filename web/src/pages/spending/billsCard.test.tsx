@@ -35,8 +35,7 @@ describe('Bills and subscriptions on Spending', () => {
     serveSpending(undefined, listed)
     renderSpending()
     const bills = await card()
-    expect(bills).toHaveTextContent('$2,030 a month')
-    expect(bills).toHaveTextContent('Subscriptions are $15 of it.')
+    expect(bills).toHaveTextContent('$2,030 a month, $15 of it subscriptions')
     const names = within(bills)
       .getAllByText(/^(Rent|Netflix|Comcast|Car loan)$/)
       .map((name) => name.textContent)
@@ -52,6 +51,17 @@ describe('Bills and subscriptions on Spending', () => {
     expect(await card()).toHaveAttribute('href', '/spending/bills')
     await user.click(await card())
     expect(await screen.findByText('Landed on /spending/bills')).toBeVisible()
+  })
+
+  it('leaves subscriptions out of the total line when there are none', async () => {
+    const noSubscriptions = {
+      list_bills: () => ({ ...listed.list_bills(), subscriptionsMonthlyCents: 0 }),
+    }
+    serveSpending(undefined, noSubscriptions)
+    renderSpending()
+    const bills = await card()
+    expect(bills).toHaveTextContent('$2,030 a month')
+    expect(bills).not.toHaveTextContent('subscriptions')
   })
 
   it('says when none is tracked yet, and still leads to the bills', async () => {

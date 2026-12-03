@@ -42,28 +42,22 @@ export function BillsCard() {
   const shown = bills.slice(0, BILLS_SHOWN)
   return (
     <Card to={paths.bills()} label={BILLS_CARD_NAME} className="stack-sm">
-      <SectionHead
-        icon="receipt"
-        title={BILLS_CARD_NAME}
-        aside={
-          bills.length > 0 ? (
-            <span className="small muted">
-              <Money cents={monthlyCents} /> a month
-            </span>
-          ) : undefined
-        }
-      />
+      {/* The total sits under the title, not beside it, so the long title fits a small phone. */}
+      <SectionHead icon="receipt" title={BILLS_CARD_NAME} />
       {bills.length === 0 ? (
         <span className="small muted">
           No bills tracked yet. Add one, or track a repeating charge Leeway found.
         </span>
       ) : (
         <>
-          {subscriptionsMonthlyCents > 0 && (
-            <span className="small muted">
-              Subscriptions are <Money cents={subscriptionsMonthlyCents} /> of it.
-            </span>
-          )}
+          <span className="small muted">
+            <Money cents={monthlyCents} /> a month
+            {subscriptionsMonthlyCents > 0 && (
+              <>
+                , <Money cents={subscriptionsMonthlyCents} /> of it subscriptions
+              </>
+            )}
+          </span>
           {shown.map((bill) => (
             <BillLine key={bill.id} bill={bill} />
           ))}
