@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bankTextKey, merchantKey, textKey } from '../src/domain/merchantKey.js'
 import { fitsCadence } from '../src/domain/cadenceBands.js'
 import { detectRecurring, type PastTransaction } from '../src/domain/recurring.js'
+import { currentAmount } from '../src/domain/recurringSeries.js'
 
 /** No accounts with masks: names are only cleaned (see safeName.ts). */
 const NO_MASKS: string[] = []
@@ -106,6 +107,45 @@ describe('detectRecurring', () => {
       suggestedKind: 'bill',
       nextDate: '2026-11-21',
     })
+  })
+
+  it('takes a new price once it has held three times in a row, not a median across the change', () => {
+    const dates = ['2026-04-20', '2026-05-20', '2026-06-20', '2026-07-14', '2026-08-13']
+    const [loan] = detectRecurring(
+      charges(
+        'Car Loan',
+        [...dates, '2026-09-12', '2026-10-14', '2026-11-12'],
+        [65286, 65286, 65286, 42565, 42565, 42565, 42565, 42565],
+      ),
+      TODAY,
+      NO_MASKS,
+    )
+    expect(loan).toMatchObject({
+      typicalAmountCents: 42565,
+      amountVaries: true,
+      suggestedKind: 'bill',
+      nextDate: '2026-12-12',
+    })
+  })
+
+  it('files a bill under the account its latest payments came from', () => {
+    const dates = ['2026-06-14', '2026-07-14', '2026-08-13', '2026-09-12', '2026-10-14']
+    const paid = charges('Car Loan', [...dates, '2026-11-12'], 42565).map((charge, i) => ({
+      ...charge,
+      // Paid from savings for most of its history, from checking since September.
+      accountId: i < 3 ? 'savings' : 'checking',
+    }))
+    expect(detectRecurring(paid, TODAY, NO_MASKS)[0]!.accountId).toBe('checking')
+  })
+
+  it('keeps the usual price after a new one has shown only twice', () => {
+    expect(currentAmount([9000, 9000, 9000, 9000, 12656, 12656])).toBe(9000)
+    expect(currentAmount([9000, 9000, 12656, 12656, 12656])).toBe(12656)
+    // Close enough to the newest counts as the same price.
+    expect(currentAmount([5000, 5000, 7000, 7100, 7050])).toBe(7050)
+    // Never changed: the median of them all.
+    expect(currentAmount([1599, 1599, 1599])).toBe(1599)
+    expect(currentAmount([1599])).toBe(1599)
   })
 
   it('finds biweekly paychecks as money in', () => {

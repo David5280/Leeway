@@ -28,7 +28,10 @@ export interface RecurringSeries {
   name: string
   direction: 'out' | 'in'
   cadence: Cadence
-  /** The median amount, always positive. */
+  /**
+   * What it costs now, always positive: the median, or the latest steady
+   * amount once the price changed and held (currentAmount).
+   */
   typicalAmountCents: number
   /** False when every charge was within a few percent of the typical amount. */
   amountVaries: boolean
@@ -38,7 +41,7 @@ export interface RecurringSeries {
   nextDate: IsoDate
   /** The category most of them were filed under, if any. */
   categoryId: string | null
-  /** The account most of them came out of or went into. */
+  /** The account most of the latest few came out of or went into: where it is paid from now. */
   accountId: string | null
   /** A fixed monthly or yearly charge reads as a subscription; anything else as a bill. */
   suggestedKind: 'bill' | 'subscription'
@@ -50,6 +53,31 @@ export interface RecurringSeries {
 const REGULAR_SHARE = 0.75
 /** Amounts within this share of the median count as the same price. */
 const FIXED_AMOUNT_TOLERANCE = 0.05
+/** Charges in a row at one new price that show the price changed and held. */
+const NEW_PRICE_COUNT = 3
+/** The latest charges, which say which account it is paid from now. */
+const RECENT_COUNT = 3
+
+/** Whether two amounts are the same price, give or take the tolerance. */
+const samePrice = (amount: number, price: number) =>
+  Math.abs(amount - price) <= price * FIXED_AMOUNT_TOLERANCE
+
+/**
+ * What a series costs now, from its amounts (oldest first). Usually the
+ * median of them all. But when the latest few settled at a new price (a car
+ * loan refinanced from $653 to $426 a month), the median across the change
+ * is a price never charged, so the new price stands alone once it has held
+ * for NEW_PRICE_COUNT charges in a row. A single odd charge changes nothing.
+ */
+export function currentAmount(amounts: number[]): number {
+  const newest = amounts.at(-1)!
+  // Walk back from the newest charge while the price stays the same.
+  let start = amounts.length - 1
+  while (start > 0 && samePrice(amounts[start - 1]!, newest)) start -= 1
+  const held = amounts.length - start
+  const changed = start > 0 && held >= NEW_PRICE_COUNT
+  return median(changed ? amounts.slice(start) : amounts)
+}
 
 /**
  * The cadence whose band most gaps fall in, if enough of them do. The bands
@@ -91,8 +119,9 @@ function seriesOf(
   if (daysBetween(nextDate, today) > band.max / 2) return null
 
   const amounts = charges.map((c) => Math.abs(c.amountCents))
-  const typical = median(amounts)
-  const amountVaries = amounts.some((a) => Math.abs(a - typical) > typical * FIXED_AMOUNT_TOLERANCE)
+  const typical = currentAmount(amounts)
+  // Measured across every charge, so a series whose price changed reads as a bill.
+  const amountVaries = amounts.some((a) => !samePrice(a, typical))
   const subscriptionLike =
     direction === 'out' && !amountVaries && (band.cadence === 'month' || band.cadence === 'year')
   return {
@@ -106,7 +135,8 @@ function seriesOf(
     lastDate: last.date,
     nextDate,
     categoryId: mostCommon(charges.map((c) => c.categoryId)),
-    accountId: mostCommon(charges.map((c) => c.accountId ?? null)),
+    // A bill moved to another account follows its latest payments, not its history.
+    accountId: mostCommon(charges.slice(-RECENT_COUNT).map((c) => c.accountId ?? null)),
     suggestedKind: subscriptionLike ? 'subscription' : 'bill',
   }
 }
