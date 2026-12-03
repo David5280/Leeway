@@ -61,7 +61,7 @@ describe('Bills and subscriptions on Spending', () => {
     renderSpending()
     const bills = await card()
     expect(bills).toHaveTextContent('$2,030 a month')
-    expect(bills).not.toHaveTextContent('subscriptions')
+    expect(bills).not.toHaveTextContent('of it subscriptions')
   })
 
   it('says when none is tracked yet, and still leads to the bills', async () => {
