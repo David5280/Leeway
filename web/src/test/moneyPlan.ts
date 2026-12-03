@@ -1,0 +1,86 @@
+// The money plan for tests (get_money_plan): two cards, Acme Card at 28% and
+// Beta Card at 22%, with $2,000 of statements, compared under each plan.
+
+import type { CardPlan, MoneyPlan, PlanOption } from '../pages/settings/moneyPlan/planText'
+
+type Outlook = PlanOption['outlook']
+
+/** One plan as the server works it out, with Acme paid off first. */
+export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {}): PlanOption {
+  const outlook: Outlook = {
+    cardPlan,
+    months: 8,
+    debtFreeDate: '2027-08-02',
+    totalInterestCents: 31_000,
+    interestSavedCents: 120_000,
+    firstMonthCents: 70_000,
+    debts: [
+      {
+        id: 'card-acme',
+        name: 'Acme Card',
+        months: 5,
+        interestCents: 21_000,
+        paidOffDate: '2027-05-02',
+      },
+      {
+        id: 'card-beta',
+        name: 'Beta Card',
+        months: 8,
+        interestCents: 10_000,
+        paidOffDate: '2027-08-02',
+      },
+    ],
+  }
+  return {
+    cardPlan,
+    toCardsCents: 59_100,
+    toCushionCents: 59_100,
+    safeCents: 292_400,
+    leadCents: 145_500,
+    outlook,
+    ...fields,
+  }
+}
+
+/** Fastest in 8 months, Pay in full in 6 but short this paycheck, minimums in 4 years. */
+export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
+  const fastest = planOption('fastest')
+  return {
+    choice: {
+      cardPlan: 'fastest',
+      payoffOrder: 'rate',
+      starterCushionCents: 100_000,
+      cushionSharePercent: 50,
+    },
+    paycheckCents: 250_000,
+    statementsCents: 200_000,
+    options: [
+      planOption('minimums', {
+        toCardsCents: 5_000,
+        toCushionCents: 113_200,
+        outlook: {
+          ...fastest.outlook,
+          cardPlan: 'minimums',
+          months: 48,
+          debtFreeDate: '2030-12-02',
+          totalInterestCents: 151_000,
+          interestSavedCents: 0,
+        },
+      }),
+      planOption('statement', {
+        toCardsCents: 118_200,
+        toCushionCents: 0,
+        outlook: {
+          ...fastest.outlook,
+          cardPlan: 'statement',
+          months: 6,
+          debtFreeDate: '2027-06-02',
+          totalInterestCents: 25_000,
+          interestSavedCents: 126_000,
+        },
+      }),
+      fastest,
+    ],
+    ...fields,
+  }
+}

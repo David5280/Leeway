@@ -82,7 +82,10 @@ describe('cardOutlooks', () => {
       freeMonthlyCents: 0,
     })
     expect(stuck.minimums).toMatchObject({ months: null, debtFreeDate: null })
-    const clear = byPlan({ ...FACTS, debts: [LOW_RATE] })
+    // A debt with no known rate, or nothing left to pay down, is left out too.
+    const unknown = { ...STORE_CARD, aprBps: null }
+    const paid = { ...CARD, paydownCents: 0 }
+    const clear = byPlan({ ...FACTS, debts: [LOW_RATE, unknown, paid] })
     expect(clear.fastest).toMatchObject({ months: 0, totalInterestCents: 0, debts: [] })
   })
 })
