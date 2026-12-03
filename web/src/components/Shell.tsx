@@ -13,7 +13,9 @@
 // charts (styles/places.css); pages outside the tabs carry none. A tab's own
 // page can ask for columns: on a wide screen its cards then sit in two
 // balanced columns under the heading, the lead card first on the left
-// (shell/useColumns.ts), and a single stack elsewhere.
+// (shell/useColumns.ts), and a single stack elsewhere. While a text field has
+// focus the shell is marked as typing (shell/useTyping.ts), so on a touch
+// screen the tab bar and Ask Leeway's button step out of the keyboard's way.
 
 import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -28,6 +30,7 @@ import { TabLinks } from './shell/TabLinks'
 import { tabFor } from './shell/tabs'
 import { useColumns } from './shell/useColumns'
 import { useTabKeys } from './shell/useTabKeys'
+import { useTyping } from './shell/useTyping'
 import { Logo } from './ui'
 
 /** The logo and name, a link home. */
@@ -75,11 +78,17 @@ function Header({ actions, tabs }: { actions?: ReactNode; tabs?: boolean }) {
 }
 
 /**
- * The shell's classes: its frame, and whether Ask Leeway is on it, so the
- * page's end leaves room for its button and nothing rests under it.
+ * The shell's classes: its frame; whether Ask Leeway is on it, so the page's
+ * end leaves room for its button and nothing rests under it; and whether the
+ * owner is typing, so what is fixed to the bottom can make way for a keyboard.
  */
-function shellClass(frame: Frame, ask: AskControls | null): string {
-  return ['shell', `shell-${frame}`, ...(ask ? ['shell-ask'] : [])].join(' ')
+function shellClass(frame: Frame, ask: AskControls | null, typing: boolean): string {
+  return [
+    'shell',
+    `shell-${frame}`,
+    ...(ask ? ['shell-ask'] : []),
+    ...(typing ? ['shell-typing'] : []),
+  ].join(' ')
 }
 
 /** The page's classes: columns lays its cards out in two columns on a wide screen. */
@@ -111,10 +120,11 @@ export function Shell({
   const controls = useAskControls()
   // Offered on every screen but the full Chat page; "/" works there too, into its own box.
   const ask = useAskOffered()
+  const typing = useTyping()
   useTabKeys()
   useSlashKey(controls?.available ? controls.open : null)
   return (
-    <div className={shellClass(frame, ask)}>
+    <div className={shellClass(frame, ask, typing)}>
       {frame === 'sidebar' && <Sidebar />}
       <div ref={page} className={pageClass(columns)} data-place={place}>
         {frame === 'sidebar' ? (

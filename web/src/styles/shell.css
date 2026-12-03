@@ -39,6 +39,21 @@
   padding-bottom: calc(96px + var(--sab));
 }
 
+/* While typing on a touch screen (shell/useTyping.ts) the keyboard lifts
+   anything fixed to the bottom into the middle of the screen, over the field.
+   So the tab bar and Ask Leeway's button step aside until it closes, and an
+   open Ask Leeway box reaches down into the room the tab bar leaves. */
+@media (pointer: coarse) {
+  .shell-typing .tabbar,
+  .shell-typing .ask-fab-button {
+    display: none;
+  }
+
+  .shell-typing .ask-fab[data-frame='tabbar'] {
+    --ask-fab-bottom: calc(12px + var(--sab));
+  }
+}
+
 /* One tab: its icon over its name, the bar's height a finger's tap or more. */
 .tab {
   flex: 1;
