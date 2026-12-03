@@ -87,6 +87,20 @@ describe('planPayoff', () => {
     expect(planPayoff([unknown], 0, 'avalanche').months).not.toBeNull()
   })
 
+  it('takes an extra that changes month to month, as one the same each month', () => {
+    const steady = planPayoff([card, loan], 10000, 'avalanche')
+    expect(planPayoff([card, loan], () => 10000, 'avalanche')).toEqual(steady)
+    // Nothing extra for the first six months clears the debts later and costs more.
+    const later = planPayoff([card, loan], (month) => (month <= 6 ? 0 : 10000), 'avalanche')
+    expect(later.monthlyPaymentCents).toBe(startingMinimums([card, loan]))
+    expect(later.months!).toBeGreaterThan(steady.months!)
+    expect(later.totalInterestCents).toBeGreaterThan(steady.totalInterestCents)
+    // A negative extra counts as none.
+    expect(planPayoff([card, loan], -500, 'avalanche').monthlyPaymentCents).toBe(
+      startingMinimums([card, loan]),
+    )
+  })
+
   it('has nothing to plan without debts', () => {
     expect(planPayoff([], 5000, 'avalanche')).toEqual({
       strategy: 'avalanche',

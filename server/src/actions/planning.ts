@@ -35,11 +35,14 @@ export const planDebtPayoffAction = defineAction({
   name: 'plan_debt_payoff',
   title: 'Plan paying off debt',
   description:
-    'Payoff plans for counted credit cards and loans with a balance, paying every minimum plus extraCents a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). A card with no minimum uses the usual 1% plus interest, at least $25. This only plans; it never makes a payment.',
+    'Payoff plans for counted credit cards and loans with a balance, paying every minimum plus extraCents a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). A card with no minimum uses the usual 1% plus interest, at least $25. chosen is the strategy the money plan of the owner pays extra by (update_settings savingsPlan.payoffOrder: rate is avalanche, balance is snowball); lead with it. This only plans; it never makes a payment.',
   input: z.object({ extraCents: z.number().int().min(0).max(100_000_000).default(0) }),
   scope: 'read',
   surface: 'all',
-  run: async (ctx, { extraCents }) => debtPlans(ctx.db, extraCents, await today(ctx)),
+  run: async (ctx, { extraCents }) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return debtPlans(ctx.db, extraCents, today, settings.savingsPlan.payoffOrder)
+  },
 })
 
 export const getCashFlowAction = defineAction({

@@ -29,6 +29,7 @@ import {
 } from './retirement/pensions.js'
 import { pensionsOf } from './retirement/pensionStore.js'
 import { bankSeenRate, countedNote, countsPayroll, type SavingsRate } from './savings/rate.js'
+import { planChoice } from './savings/planSettings.js'
 import { getSavingsGlance, type SavingsGlance } from './savings/report.js'
 import type { Settings } from './settings.js'
 import { suggestionsOf, untrackedSeries } from './untrackedRecurring.js'
@@ -58,7 +59,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     getCashFlow(db, settings, today),
     listBills(db, today),
     listGoals(db, reading),
-    debtPlans(db, 0, today),
+    debtPlans(db, 0, today, settings.savingsPlan.payoffOrder),
     listConnections(db),
     series.then(suggestionsOf),
     getNetWorth(db, today, NET_WORTH_DAYS),
@@ -135,6 +136,8 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     },
     /** The budget's room held to what is safe to spend, and the one line that says when they differ. */
     spendable: budget.spendable,
+    /** How the owner's money plan shares out each paycheck (get_money_plan compares the plans). */
+    moneyPlan: planChoice(settings.savingsPlan),
     /** Pay from the employers paying now: an estimate while any one's cadence is unconfirmed. */
     pay: {
       monthlyCents: monthly.incomeCents,
@@ -166,8 +169,9 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
         : {
             owedCents: plans.debts.reduce((sum, d) => sum + d.balanceCents, 0),
             minimumsCents: plans.minimumsCents,
-            debtFreeDate: plans.avalanche.debtFreeDate,
-            totalInterestCents: plans.avalanche.totalInterestCents,
+            // By the owner's payoff order, paying the minimums with each cleared one rolling on.
+            debtFreeDate: plans[plans.chosen].debtFreeDate,
+            totalInterestCents: plans[plans.chosen].totalInterestCents,
             /** Interest the banks charged on the latest statements; null when none says. */
             interestChargedCents: statementInterest(accounts),
           },

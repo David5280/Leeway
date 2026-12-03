@@ -45,6 +45,12 @@ export function checkin(
       perDayCents: 0,
     },
     spendable: null,
+    moneyPlan: {
+      cardPlan: 'fastest',
+      payoffOrder: 'rate',
+      starterCushionCents: 100_000,
+      cushionSharePercent: 50,
+    },
     pay: { monthlyCents: null, estimate: false, cadence: null, paycheckCents: null, since: null },
     bills: { count: 0, monthlyCents: 0 },
     goals: [],

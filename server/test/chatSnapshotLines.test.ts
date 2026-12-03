@@ -1,6 +1,6 @@
 // The snapshot's lines read from the money check-in, each from a check-in
 // built by hand: what can be spent now, the budget period, bills by payday,
-// debts, the trend and what needs attention. No database.
+// debts, the money plan, the trend and what needs attention. No database.
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -8,6 +8,7 @@ import {
   billsDueLine,
   checkinLines,
   debtsLine,
+  moneyPlanLine,
   periodLine,
   spendNowLine,
   trendLine,
@@ -141,6 +142,18 @@ describe('bills, debts and the trend', () => {
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums, $32 interest on the latest statements.',
     )
     expect(debtsLine(checkin(), format)).toBe('Debts: no card or loan has a balance.')
+  })
+
+  it('says how the money plan shares out a paycheck', () => {
+    expect(moneyPlanLine(checkin(), format)).toBe(
+      'Money plan: pay cards down as fast as possible, highest rate first; a $1,000 starter cushion getting 50% of what is free while it fills (get_money_plan compares the plans).',
+    )
+    const plan = (fields: object) =>
+      moneyPlanLine(checkin({ moneyPlan: { ...checkin().moneyPlan, ...fields } }), format)
+    expect(plan({ cardPlan: 'statement', payoffOrder: 'balance', starterCushionCents: 0 })).toBe(
+      'Money plan: pay each card statement in full, smallest balance first; no starter cushion (get_money_plan compares the plans).',
+    )
+    expect(plan({ cardPlan: 'minimums' })).toMatch(/^Money plan: pay only card minimums,/)
   })
 
   it('says which way net worth moved', () => {
