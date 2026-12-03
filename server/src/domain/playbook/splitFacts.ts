@@ -19,10 +19,16 @@ import { essentialsFrom } from '../savings/emergency.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { byUrgency } from './suggestions.js'
-import { paycheckShare, type PaycheckPlan } from './plan.js'
-import type { SplitFacts, SplitSetAside } from './split.js'
+import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
+import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
 import { splitSpending } from './splitSpending.js'
+
+/** The plan's bills, as the split plans them. */
+export const splitBills = (lines: PlanLine[]): SplitBill[] =>
+  lines
+    .filter((line) => line.kind === 'bill')
+    .map(({ name, amountCents, dueDate }) => ({ name, amountCents, dueDate }))
 
 /** The pay period and cadences the split shares the plan's view of. */
 export interface SplitPeriod {
@@ -137,9 +143,7 @@ export async function readSplitFacts(
   return {
     paycheckCents: plan.paycheckCents,
     ...planChoice(settings.savingsPlan),
-    bills: plan.lines
-      .filter((line) => line.kind === 'bill')
-      .map(({ name, amountCents, dueDate }) => ({ name, amountCents, dueDate })),
+    bills: splitBills(plan.lines),
     debts: await splitDebts(db, plan.periodStart, plan.nextPayday),
     spending,
     setAsides: splitSetAsides(period),

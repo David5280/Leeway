@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { carriesMask } from '../src/domain/accountNumber.js'
+import { keepSplit } from '../src/domain/playbook/keptPlans.js'
+import { SPLIT_VERSION } from '../src/domain/playbook/split.js'
+import { line } from '../src/domain/playbook/splitLine.js'
 import { ESTIMATE_CAVEAT } from '../src/domain/purchasePlan.js'
 import { actionCaller } from './actionCaller.js'
+import { CHOICE } from './fixtures/split.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -316,6 +320,35 @@ describe('can_i_afford', () => {
     expect(result).toMatchObject({ verdict: 'no', leftAfterBillsCents: -6000, perDayAfterCents: 0 })
     expect(result.reasons[0]).toBe(
       'It would leave $60 too little for the bills due before payday on Nov 27.',
+    )
+  })
+
+  it('calls dipping into what the money plan holds tight, not short of the bills', async () => {
+    await paidBiweekly(150000)
+    const { accountId } = await insertBankAccount(ctx.db, { type: 'credit', name: 'Acme Card' })
+    const card = line({
+      kind: 'debt',
+      label: 'Acme Card',
+      amountCents: 40000,
+      reason: '',
+      accountId,
+    })
+    await keepSplit(
+      ctx.db,
+      { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
+      {
+        version: SPLIT_VERSION,
+        ...CHOICE,
+        paycheckCents: 200000,
+        lines: [card],
+        shortCents: 0,
+        funCategoryIds: [],
+      },
+    )
+    const result = await call('can_i_afford', { amountCents: 130000 })
+    expect(result).toMatchObject({ verdict: 'tight', leftAfterBillsCents: -20000 })
+    expect(result.reasons[0]).toBe(
+      'It would dip into the $400 your money plan sends to cards and savings before payday.',
     )
   })
 

@@ -76,7 +76,7 @@ export function CushionSection() {
     <Section
       id="cushion"
       title="Starter cushion"
-      hint="Under Fastest, cards get every spare dollar once this much is put by."
+      hint="While it fills, it takes its share of what is free. Once it is full, Fastest sends every spare dollar to cards."
     >
       <CushionControls />
     </Section>

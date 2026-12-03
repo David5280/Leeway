@@ -47,6 +47,7 @@ describe('planHolds', () => {
       amountCents: 59_100,
       reason: '',
       accountId: 'acme',
+      minimumCents: 5_000,
     }),
     tracked({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, reason: '' }),
     tracked({ kind: 'fun', label: 'Fun money', amountCents: 20_000, reason: '' }),
@@ -68,8 +69,21 @@ describe('planHolds', () => {
   it('leaves out the minimum the bills before payday already take out', () => {
     const [card] = planHolds(lines, [minimumDue('acme', 5_000), minimumDue('other', 9_000)])
     expect(card).toEqual({ kind: 'debt', label: 'Acme Card', amountCents: 54_100 })
-    // A minimum above what is left of the line holds nothing for it.
-    expect(planHolds(lines.slice(0, 2), [minimumDue('acme', 70_000)])).toEqual([])
+  })
+
+  it('counts the first payments toward the minimum, so none is held twice', () => {
+    const acme = (doneCents: number) => [{ ...lines[1]!, doneCents }]
+    const held = (doneCents: number, bills: BillDue[]) =>
+      planHolds(acme(doneCents), bills)[0]?.amountCents ?? 0
+    // Part of the minimum paid, still owed in the bills: the rest is held there.
+    expect(held(2_000, [minimumDue('acme', 3_000)])).toBe(54_100)
+    // Paid well past it while the bills still show it.
+    expect(held(20_000, [minimumDue('acme', 5_000)])).toBe(39_100)
+    // Once the minimum is paid it leaves the bills, and the payment counts here.
+    expect(held(20_000, [])).toBe(39_100)
+    // New charges outrun payments: never more than the line beyond its minimum.
+    expect(held(-8_000, [minimumDue('acme', 5_000)])).toBe(54_100)
+    expect(held(59_100, [])).toBe(0)
   })
 })
 

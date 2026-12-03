@@ -186,6 +186,19 @@ describe('Starter cushion', () => {
     expect(server.actions('update_settings')).toHaveLength(1)
   })
 
+  it('saves when the browser takes the drag away, as a scroll can on a phone', async () => {
+    const server = fakeServer(settingsHandlers())
+    renderSignedIn(<CushionSection />)
+    const slider = screen.getByRole('slider', { name: /goes to your cushion/ })
+    fireEvent.change(slider, { target: { value: '70' } })
+    fireEvent.lostPointerCapture(slider)
+    await waitFor(() =>
+      expect(server.actions('update_settings')).toEqual([
+        { savingsPlan: { cushionSharePercent: 70 } },
+      ]),
+    )
+  })
+
   it('has no share to set without a cushion', () => {
     const none = settingsWith({ savingsPlan: { ...settings.savingsPlan, starterCushionCents: 0 } })
     fakeServer(settingsHandlers(none))

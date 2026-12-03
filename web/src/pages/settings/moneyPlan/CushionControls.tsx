@@ -77,6 +77,7 @@ function ShareSlider({ percent }: { percent: number }) {
         value={shown}
         onChange={(e) => setShown(Number(e.target.value))}
         onPointerUp={commit}
+        onLostPointerCapture={commit}
         onKeyUp={commit}
         onBlur={commit}
       />
@@ -88,9 +89,10 @@ export function CushionControls() {
   const { starterCushionCents, cushionSharePercent } = useApp().settings.savingsPlan
   return (
     <div className="stack">
-      <CushionAmount cents={starterCushionCents} />
+      {/* Keyed by the saved value, so a change from elsewhere shows rather than a stale draft. */}
+      <CushionAmount key={starterCushionCents} cents={starterCushionCents} />
       {starterCushionCents > 0 ? (
-        <ShareSlider percent={cushionSharePercent} />
+        <ShareSlider key={cushionSharePercent} percent={cushionSharePercent} />
       ) : (
         <p className="small muted">No starter cushion, so every spare dollar goes to cards.</p>
       )}

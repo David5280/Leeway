@@ -72,6 +72,12 @@ export interface PaycheckSplit extends PlanChoice {
   shortCents: number
   /** The categories fun money counts spending in (progress.ts); empty without budgets. */
   funCategoryIds: string[]
+  /**
+   * The day it was worked out, when that was after payday: balances then
+   * already show what was paid before, so progress counts from here
+   * (progressFacts.ts). Left out by splits kept before this was recorded.
+   */
+  plannedOn?: IsoDate
 }
 
 export interface SplitBill {

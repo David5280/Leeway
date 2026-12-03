@@ -30,29 +30,20 @@ export interface PlanHold {
 /** The kinds of line whose money has to move out of checking for the plan. */
 const HELD_KINDS: ReadonlySet<SplitKind> = new Set(['debt', 'emergency_fund', 'goal', 'savings'])
 
-/** What the bills before payday already take out for each card or loan, by account id. */
-function countedByAccount(billsDue: BillDue[]): Map<string, number> {
-  const counted = new Map<string, number>()
-  for (const due of billsDue) {
-    if (!due.accountId) continue
-    counted.set(due.accountId, (counted.get(due.accountId) ?? 0) + due.amountCents)
-  }
-  return counted
-}
-
 /**
  * What each line of the tracked split still needs from checking: its amount
- * less what already went toward it, and for a card less the minimum the bills
- * before payday already take out, so no dollar is held twice. Pure.
+ * less what already went toward it. A card's minimum due before payday is in
+ * the bills before payday while it is owed, so it is held there and not
+ * here, and the first payments made go toward it; no dollar is held twice. Pure.
  */
 export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[] {
-  const counted = countedByAccount(billsDue)
+  const inBills = new Set(billsDue.flatMap((due) => (due.accountId ? [due.accountId] : [])))
   return lines
     .filter((line) => HELD_KINDS.has(line.kind))
     .map((line) => {
-      const left = line.amountCents - line.doneCents
-      const inBills = line.accountId ? (counted.get(line.accountId) ?? 0) : 0
-      return { kind: line.kind, label: line.label, amountCents: Math.max(0, left - inBills) }
+      const minimum = line.accountId && inBills.has(line.accountId) ? line.minimumCents : 0
+      const left = line.amountCents - minimum - Math.max(0, line.doneCents - minimum)
+      return { kind: line.kind, label: line.label, amountCents: Math.max(0, left) }
     })
     .filter((hold) => hold.amountCents > 0)
 }

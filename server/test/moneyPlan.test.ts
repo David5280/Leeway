@@ -35,10 +35,16 @@ describe('planOption', () => {
     spentCents: 0,
     funSpentCents: 0,
   }
-  const shared = (checking: { availableCents: number | null; balanceCents: number | null }[]) => ({
+  const shared = (
+    checking: { availableCents: number | null; balanceCents: number | null }[],
+    kept: { held: number; chosenFresh: number } = { held: 0, chosenFresh: 0 },
+  ) => ({
     progress: nothingYet,
     period: { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
-    flow: safeToSpend(checking, [], payday, TODAY),
+    flow: safeToSpend(checking, [], payday, TODAY, [
+      { kind: 'debt' as const, label: 'Acme Card', amountCents: kept.held },
+    ]),
+    chosenHeldCents: kept.chosenFresh,
     budgetLeftCents: 50_000,
     outlooks: cardOutlooks({
       debts: [CARD],
@@ -65,6 +71,24 @@ describe('planOption', () => {
       safeCents: 120_000,
     })
     expect(planOption(facts, 'minimums', cash).outlook.cardPlan).toBe('minimums')
+  })
+
+  it("reads the owner's own plan as the dashboard does, and the others moved by what they hold", () => {
+    // The dashboard holds $600 by the split kept at payday; worked out today
+    // the owner's plan (fastest) would hold $800.
+    const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
+      held: 60_000,
+      chosenFresh: 80_000,
+    })
+    expect(planOption(facts, 'fastest', cash).safeCents).toBe(140_000)
+    // Minimums hold the same $800 (the rest goes to savings), so it reads the same.
+    expect(planOption(facts, 'minimums', cash).safeCents).toBe(140_000)
+    // A plan that would hold less than the dashboard does today never holds below nothing.
+    const tight = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
+      held: 0,
+      chosenFresh: 200_000,
+    })
+    expect(planOption(facts, 'fastest', tight).safeCents).toBe(200_000)
   })
 
   it('knows nothing safe to spend without a checking balance, and leads with it without a budget', () => {

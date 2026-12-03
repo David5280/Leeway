@@ -374,6 +374,35 @@ describe('summaryFacts', () => {
     })
   })
 
+  it('tells an AI that safe to spend is after the money plan too, when it holds some back', () => {
+    const facts = summaryFacts(
+      checkin({
+        cashFlow: { cashKnown: true, cashCents: 30000, planHeldCents: 12200, safeCents: 17800 },
+        spendable: {
+          safeCents: 17800,
+          shortfallCents: 0,
+          overdraftCents: 0,
+          planHeldCents: 12200,
+          budgetLeftCents: null,
+          leadCents: 17800,
+          limitedBy: 'cash',
+          perDayCents: 1271,
+          cashKnown: true,
+          payday: '2026-12-01',
+          paydaySource: 'detected_income',
+          paydayEstimate: false,
+          note: null,
+          problem: false,
+        },
+      }),
+      monthly,
+      money,
+    )
+    expect(facts.spendNow?.meaning).toBe(
+      'safe to spend from checking before payday on Dec 1, after bills and the money plan',
+    )
+  })
+
   it('gives an AI the budget as the figure to quote while the budget leads, the cash as detail', () => {
     const facts = summaryFacts(
       checkin({

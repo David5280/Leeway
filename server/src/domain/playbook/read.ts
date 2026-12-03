@@ -26,7 +26,7 @@ import { planPaycheck, type PaycheckPlan } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
 import { readProgressFacts } from './progressFacts.js'
 import { splitPaycheck } from './split.js'
-import { readSplitFacts, type SplitPeriod } from './splitFacts.js'
+import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
 
@@ -122,8 +122,8 @@ export async function readPayPeriod(
 }
 
 /**
- * The pay period's split: the one kept when it began, or else worked out now,
- * with what the banks show was done toward each line since payday.
+ * The pay period's split: the one kept for it while it stands (keptPlans.ts),
+ * or else worked out now, with what the banks show was done toward each line.
  */
 async function readSplit(
   db: Db,
@@ -132,9 +132,10 @@ async function readSplit(
   period: SplitPeriod,
 ): Promise<TrackedSplit | null> {
   const { plan } = period
-  const kept = await readKeptSplit(db, plan.periodStart, planChoice(settings.savingsPlan))
+  const choice = planChoice(settings.savingsPlan)
+  const kept = await readKeptSplit(db, plan.periodStart, choice, splitBills(plan.lines))
   const facts = kept ? null : await readSplitFacts(db, settings, today, period)
-  const split = kept ?? (facts && splitPaycheck(facts))
+  const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
   if (!split) return null
   const window = { start: plan.periodStart, end: plan.nextPayday }
   const progress = await readProgressFacts(db, split, window, today)

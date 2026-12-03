@@ -31,7 +31,7 @@ function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
     limitedBy: spendable.limitedBy,
     meaning: byBudget
       ? 'left in the budgets after goals, which checking covers'
-      : `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills`,
+      : `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills${spendable.planHeldCents > 0 ? ' and the money plan' : ''}`,
     // Null until a checking account has a balance: the cash is unknown, not zero.
     checkingBalanceKnown: cashFlow.cashKnown,
     note: cashFlow.cashKnown ? cashNote(checkin, money, settings.locale) : null,

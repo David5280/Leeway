@@ -37,8 +37,11 @@
     background var(--duration-quick) ease;
 }
 
-.plan-tile:hover {
-  border-color: var(--tone-action);
+/* Only where a pointer can hover, so a tap does not leave a tile looking picked. */
+@media (hover: hover) {
+  .plan-tile:hover {
+    border-color: var(--tone-action);
+  }
 }
 
 .plan-tile.chosen {
@@ -129,5 +132,7 @@
 
 .plan-share {
   width: 100%;
+  /* Tall enough to hit with a thumb; the track itself stays thin. */
+  min-height: 44px;
   accent-color: var(--tone-action);
 }

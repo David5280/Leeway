@@ -14,10 +14,15 @@ import { planHolds } from '../playbook/planHold.js'
 import { trackSplit, type ProgressFacts } from '../playbook/progress.js'
 import { readProgressFacts } from '../playbook/progressFacts.js'
 import { readPayPeriod, readPlaybook } from '../playbook/read.js'
-import { splitPaycheck, type PaycheckSplit, type SplitFacts } from '../playbook/split.js'
+import {
+  splitPaycheck,
+  type PaycheckSplit,
+  type SplitDebt,
+  type SplitFacts,
+} from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
 import { periodConfig, type Settings } from '../settings.js'
-import { cardOutlooks, type CardOutlook } from './planOutlook.js'
+import { cardOutlooks, inOutlook, type CardOutlook } from './planOutlook.js'
 import { planChoice, type CardPlan, type PlanChoice } from './planSettings.js'
 
 /** One card plan, as it would stand if the owner chose it. */
@@ -52,22 +57,42 @@ const sumOf = (split: PaycheckSplit, kinds: Set<string>) =>
     .filter((line) => kinds.has(line.kind))
     .reduce((sum, line) => sum + line.amountCents, 0)
 
-/** What one card plan would do, given the facts every plan shares. Pure. */
-export function planOption(
-  facts: SplitFacts,
-  cardPlan: CardPlan,
-  shared: {
-    progress: ProgressFacts
-    period: { periodStart: IsoDate; nextPayday: IsoDate }
-    flow: CashFlow
-    budgetLeftCents: number | null
-    outlooks: CardOutlook[]
-  },
-): PlanOption {
-  const split = splitPaycheck({ ...facts, cardPlan })
+/** What the plan outlook pays from: the free lines, less any debt it leaves to its own schedule. */
+const outlookFree = (split: PaycheckSplit, debts: SplitDebt[]) => {
+  const outlook = new Set(debts.filter(inOutlook).map((debt) => debt.accountId))
+  return split.lines
+    .filter((line) => FREE_KINDS.has(line.kind))
+    .filter((line) => line.kind !== 'debt' || (line.accountId && outlook.has(line.accountId)))
+    .reduce((sum, line) => sum + line.amountCents, 0)
+}
+
+/** What safe to spend would hold back for a split, as worked out today. */
+function heldFor(split: PaycheckSplit, shared: Pick<Shared, 'period' | 'progress' | 'flow'>) {
   const tracked = trackSplit(split, shared.period, shared.progress)
+  return planHolds(tracked.lines, shared.flow.billsDue).reduce((sum, h) => sum + h.amountCents, 0)
+}
+
+/** What every plan is weighed with. */
+interface Shared {
+  progress: ProgressFacts
+  period: { periodStart: IsoDate; nextPayday: IsoDate }
+  flow: CashFlow
+  budgetLeftCents: number | null
+  outlooks: CardOutlook[]
+  /** What the owner's own plan, worked out today, would hold back. */
+  chosenHeldCents: number
+}
+
+/**
+ * What one card plan would do, given the facts every plan shares. Safe to
+ * spend starts from what the dashboard holds back now (the split kept for
+ * this pay period), moved by how much more or less this plan would hold than
+ * the owner's own, so the owner's plan reads exactly as the dashboard does. Pure.
+ */
+export function planOption(facts: SplitFacts, cardPlan: CardPlan, shared: Shared): PlanOption {
+  const split = splitPaycheck({ ...facts, cardPlan })
   const { flow } = shared
-  const held = planHolds(tracked.lines, flow.billsDue).reduce((sum, h) => sum + h.amountCents, 0)
+  const held = Math.max(0, flow.planHeldCents + heldFor(split, shared) - shared.chosenHeldCents)
   const left = flow.cashCents - flow.billsDueCents - flow.overdraftCents
   const safeCents = flow.cashKnown ? Math.max(0, left - held) : 0
   const { budgetLeftCents } = shared
@@ -108,18 +133,18 @@ export async function readMoneyPlan(
   const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   const outlooks = cardOutlooks({
     debts: facts.debts,
-    freeMonthlyCents: convertCadence(sumOf(current, FREE_KINDS), period.cadence, 'month'),
+    freeMonthlyCents: convertCadence(outlookFree(current, facts.debts), period.cadence, 'month'),
     cushionShortCents: facts.emergency.starterShortCents,
     cushionSharePercent: choice.cushionSharePercent,
     payoffOrder: choice.payoffOrder,
     today,
   })
+  const weighed = { progress, period: plan, flow }
   const shared = {
-    progress,
-    period: plan,
-    flow,
+    ...weighed,
     budgetLeftCents: budget.spendable?.budgetLeftCents ?? null,
     outlooks,
+    chosenHeldCents: heldFor(current, weighed),
   }
   return {
     choice,
