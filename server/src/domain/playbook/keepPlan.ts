@@ -6,6 +6,7 @@
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
+import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { keepSplit, readKeptSplit } from './keptPlans.js'
 import { readPayPeriod, readPlaybook } from './read.js'
@@ -19,7 +20,7 @@ export async function keepPaycheckPlan(
 ): Promise<boolean> {
   // The pay period alone first: cheap, and enough to tell whether one is kept.
   const period = await readPayPeriod(db, settings, today)
-  if (!period || (await readKeptSplit(db, period.end, settings.savingsPlan.cardPlan))) {
+  if (!period || (await readKeptSplit(db, period.end, planChoice(settings.savingsPlan)))) {
     return false
   }
   const { split } = await readPlaybook(db, settings, today, now)

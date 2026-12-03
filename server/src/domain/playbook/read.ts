@@ -17,6 +17,7 @@ import { paydayFrom } from '../pay/payday.js'
 import type { PaycheckPeriod } from '../pay/period.js'
 import type { GivenPayday } from '../pay/periodPayday.js'
 import { readCurrentPay } from '../pay/source.js'
+import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
 import { readSuggestionFacts } from './facts.js'
@@ -131,7 +132,7 @@ async function readSplit(
   period: SplitPeriod,
 ): Promise<TrackedSplit | null> {
   const { plan } = period
-  const kept = await readKeptSplit(db, plan.periodStart, settings.savingsPlan.cardPlan)
+  const kept = await readKeptSplit(db, plan.periodStart, planChoice(settings.savingsPlan))
   const facts = kept ? null : await readSplitFacts(db, settings, today, period)
   const split = kept ?? (facts && splitPaycheck(facts))
   if (!split) return null

@@ -126,6 +126,9 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       /** The card payments within billsDueCents, from their banks. */
       cardPayments: paymentsTotal(cashFlow.billsDue),
       overdraftCents: cashFlow.overdraftCents,
+      /** What the money plan still sends to cards and savings this pay period, held out of safeCents. */
+      planHeldCents: cashFlow.planHeldCents,
+      planHeld: cashFlow.planHeld,
       safeCents: cashFlow.safeCents,
       shortfallCents: cashFlow.shortfallCents,
       perDayCents: cashFlow.perDayCents,

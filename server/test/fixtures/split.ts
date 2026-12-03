@@ -1,6 +1,7 @@
 // Made-up facts for the paycheck split's tests (playbookSplit*.test.ts).
 
 import type { SplitDebt, SplitFacts } from '../../src/domain/playbook/split.js'
+import type { PlanChoice } from '../../src/domain/savings/planSettings.js'
 
 /** A card at 24.99% with $50 due before payday. */
 export const CARD: SplitDebt = {
@@ -33,10 +34,18 @@ export const MET_FUND: SplitFacts['emergency'] = {
   shortCents: 0,
 }
 
+/** The default money plan: fastest, highest rate first, a $1,000 cushion filled half and half. */
+export const CHOICE: PlanChoice = {
+  cardPlan: 'fastest',
+  payoffOrder: 'rate',
+  starterCushionCents: 100_000,
+  cushionSharePercent: 50,
+}
+
 /** A $3,000 paycheck with $200 of bills, $2,000 of essentials and nothing else owed. */
 export const BASE: SplitFacts = {
+  ...CHOICE,
   paycheckCents: 300_000,
-  cardPlan: 'fastest',
   bills: [{ name: 'Phone', amountCents: 20_000, dueDate: '2026-11-18' }],
   debts: [],
   spending: { essentialsCents: 200_000, funCents: 0, funCategoryIds: [], fromBudgets: false },

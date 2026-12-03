@@ -14,6 +14,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { CHOICE } from './fixtures/split.js'
 
 // The test clock reads Tue, Nov 17, 2026. Pay comes every other Friday, the
 // newest on Nov 13, so the pay period still running is Nov 13 to Nov 27.
@@ -198,7 +199,7 @@ describe('get_paycheck_history', () => {
     await paidChecking()
     const split: PaycheckSplit = {
       version: SPLIT_VERSION,
-      cardPlan: 'fastest',
+      ...CHOICE,
       paycheckCents: 210_000,
       shortCents: 0,
       funCategoryIds: [],

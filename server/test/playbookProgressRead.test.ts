@@ -7,7 +7,8 @@ import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
 import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
 import { SPLIT_VERSION, type PaycheckSplit } from '../src/domain/playbook/split.js'
-import { getSettings, type CardPlan } from '../src/domain/settings.js'
+import type { PlanChoice } from '../src/domain/savings/planSettings.js'
+import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -16,6 +17,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { CHOICE } from './fixtures/split.js'
 
 // The test clock reads Tue, Nov 17, 2026. Pay comes every other Friday, the
 // newest on Nov 13, so this pay period runs to Nov 26.
@@ -87,7 +89,7 @@ describe('readWindow', () => {
 
 const SPLIT: PaycheckSplit = {
   version: SPLIT_VERSION,
-  cardPlan: 'fastest',
+  ...CHOICE,
   paycheckCents: 100_000,
   shortCents: 0,
   lines: [],
@@ -96,28 +98,43 @@ const SPLIT: PaycheckSplit = {
 
 describe('kept plans', () => {
   const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
-  const read = (cardPlan: CardPlan | null) => readKeptSplit(ctx.db, period.periodStart, cardPlan)
+  /** The kept split as read by the default choices with these changed; null takes any. */
+  const read = (choice: Partial<PlanChoice> | null) =>
+    readKeptSplit(ctx.db, period.periodStart, choice && { ...CHOICE, ...choice })
 
   it('keeps the first split for a pay period', async () => {
-    expect(await read('fastest')).toBeNull()
+    expect(await read({})).toBeNull()
     await keepSplit(ctx.db, period, SPLIT)
     await keepSplit(ctx.db, period, { ...SPLIT, paycheckCents: 1 })
-    expect(await read('fastest')).toEqual(SPLIT)
+    expect(await read({})).toEqual(SPLIT)
   })
 
   it('replaces one kept by another card plan or in an older shape', async () => {
     await keepSplit(ctx.db, period, SPLIT)
-    expect(await read('minimums')).toBeNull()
+    expect(await read({ cardPlan: 'minimums' })).toBeNull()
     expect(await read(null)).toEqual(SPLIT)
     const minimums = { ...SPLIT, cardPlan: 'minimums' as const }
     await keepSplit(ctx.db, period, minimums)
-    expect(await read('minimums')).toEqual(minimums)
+    expect(await read({ cardPlan: 'minimums' })).toEqual(minimums)
 
     const older = { ...SPLIT, version: SPLIT_VERSION - 1 }
     await ctx.db.query('UPDATE paycheck_plans SET split = $1', [JSON.stringify(older)])
     expect(await read(null)).toBeNull()
     await keepSplit(ctx.db, period, SPLIT)
-    expect(await read('fastest')).toEqual(SPLIT)
+    expect(await read({})).toEqual(SPLIT)
+  })
+
+  it('replaces one kept by another payoff order, cushion or cushion share', async () => {
+    for (const change of [
+      { payoffOrder: 'balance' as const },
+      { starterCushionCents: 50_000 },
+      { cushionSharePercent: 25 },
+    ]) {
+      await keepSplit(ctx.db, period, SPLIT)
+      expect(await read(change)).toBeNull()
+      await keepSplit(ctx.db, period, { ...SPLIT, ...change })
+      expect(await read(change)).toEqual({ ...SPLIT, ...change })
+    }
   })
 })
 
@@ -212,7 +229,9 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(await keep()).toBe(true)
     expect((await call('get_payday_playbook')).split?.cardPlan).toBe('fastest')
     await call('update_settings', { savingsPlan: { cardPlan: 'minimums' } })
-    expect(await readKeptSplit(ctx.db, '2026-11-13', 'minimums')).not.toBeNull()
+    expect(
+      await readKeptSplit(ctx.db, '2026-11-13', { ...CHOICE, cardPlan: 'minimums' }),
+    ).not.toBeNull()
     const { split } = await call('get_payday_playbook')
     expect(split?.cardPlan).toBe('minimums')
     expect(split!.lines.find((line) => line.kind === 'debt')?.amountCents).toBe(4_000)

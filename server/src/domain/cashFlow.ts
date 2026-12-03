@@ -8,8 +8,9 @@
 // available balance; never savings, investments or retirement), less the
 // bills due by payday (a card's or loan's payment due by then among them,
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
-// zero, and never below zero: what those outrun the cash by is the
-// shortfall, a figure of its own.
+// zero, less what the money plan still sends from checking this pay period
+// (playbook/planHold.ts), and never below zero: what the bills and overdraft
+// outrun the cash by is the shortfall, a figure of its own.
 
 import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
@@ -19,9 +20,10 @@ import { dueBefore, listBills, type Bill } from './bills.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
+import { readPlanHolds, type PlanHold } from './playbook/planHold.js'
 import type { Settings } from './settings.js'
 
-export type { Payday, PaydaySource }
+export type { Payday, PaydaySource, PlanHold }
 
 export interface BillDue {
   /** The bill, or null for a card's or loan's payment (accountId). */
@@ -54,9 +56,12 @@ export interface CashFlow {
   billsDueCents: number
   /** What overdrawn checking accounts need to get back to zero. */
   overdraftCents: number
-  /** Cash less the bills before payday and any overdraft, never below zero. */
+  /** What the money plan still sends from checking this pay period: cards beyond the minimums above, and savings. */
+  planHeld: PlanHold[]
+  planHeldCents: number
+  /** Cash less the bills before payday, any overdraft and what the plan holds, never below zero. */
   safeCents: number
-  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. */
+  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold never adds to it. */
   shortfallCents: number
   /** Safe to spend per day until payday, counting today. */
   perDayCents: number
@@ -122,12 +127,16 @@ export function accountCash(account: CheckingAccount): {
   return { cashCents: Math.max(0, lowest), overdraftCents: Math.max(0, -lowest) }
 }
 
-/** Safe to spend from checking, the bills before payday and the payday. Pure. */
+/**
+ * Safe to spend from checking, the bills before payday, the payday and what
+ * the money plan holds back (playbook/planHold.ts). Pure.
+ */
 export function safeToSpend(
   checking: CheckingAccount[],
   billsDue: BillDue[],
   payday: Payday,
   today: IsoDate,
+  planHeld: PlanHold[] = [],
 ): CashFlow {
   const each = checking.map(accountCash)
   const cashCents = each.reduce((sum, account) => sum + account.cashCents, 0)
@@ -136,8 +145,11 @@ export function safeToSpend(
   const cashKnown = checking.some(
     (account) => (account.availableCents ?? account.balanceCents) !== null,
   )
+  const planHeldCents = planHeld.reduce((sum, hold) => sum + hold.amountCents, 0)
+  // A shortfall is what must leave checking and cannot: the plan's hold is
+  // a choice the owner can change, so it lowers safe to spend but is never short.
   const left = cashCents - billsDueCents - overdraftCents
-  const safeCents = Math.max(0, left)
+  const safeCents = Math.max(0, left - planHeldCents)
   const daysUntilPayday = daysBetween(today, payday.date)
   return {
     today,
@@ -151,6 +163,8 @@ export function safeToSpend(
     billsDue,
     billsDueCents,
     overdraftCents,
+    planHeld,
+    planHeldCents,
     safeCents,
     // With no balance to go by, bills cannot be said to outrun it.
     shortfallCents: cashKnown ? Math.max(0, -left) : 0,
@@ -172,5 +186,6 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   const accounts = await listAccounts(db, false)
   const payments = await paymentsDue(db, accounts, today)
   const due = billsBefore(bills, payments, payday.date, today)
-  return safeToSpend(accounts.filter(paysBills), due, payday, today)
+  const held = await readPlanHolds(db, settings, today, due)
+  return safeToSpend(accounts.filter(paysBills), due, payday, today, held)
 }

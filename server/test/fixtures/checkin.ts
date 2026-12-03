@@ -38,6 +38,8 @@ export function checkin(
       billsDueCents: 0,
       cardPayments: { count: 0, minimumCents: 0, statementCents: null, overdue: 0 },
       overdraftCents: 0,
+      planHeldCents: 0,
+      planHeld: [],
       safeCents: 0,
       shortfallCents: 0,
       perDayCents: 0,

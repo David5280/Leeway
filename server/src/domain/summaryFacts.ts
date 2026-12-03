@@ -49,6 +49,10 @@ function cashInChecking({ cashFlow }: Checkin, money: Money, date: (iso: IsoDate
     cashInChecking: money(cashFlow.cashCents),
     billsDueByPayday: money(cashFlow.billsDueCents),
     overdraftToBringBackToZero: money(cashFlow.overdraftCents),
+    // The money plan's own steps this pay period, so the AI can say why safe to spend is lower.
+    heldForTheMoneyPlan: cashFlow.planHeld.map(
+      (hold) => `${hold.label} ${money(hold.amountCents)}`,
+    ),
     shortfall: cashFlow.shortfallCents > 0 ? money(cashFlow.shortfallCents) : null,
   }
 }

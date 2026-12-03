@@ -27,6 +27,7 @@ function spendable(fields: Partial<Spendable> = {}): Spendable {
     safeCents: 90_000,
     shortfallCents: 0,
     overdraftCents: 0,
+    planHeldCents: 0,
     budgetLeftCents: 57_000,
     leadCents: 57_000,
     limitedBy: 'budget',

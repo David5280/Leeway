@@ -166,6 +166,31 @@ describe('spendable', () => {
     })
   })
 
+  it('says what the money plan holds back, beside the budget or alone, and never as a problem', () => {
+    const plan = [{ kind: 'debt' as const, label: 'Acme Card', amountCents: 5_000 }]
+    const held = safeToSpend([everyday], [], payday(), TODAY, plan)
+    expect(room(140_400, held)).toMatchObject({
+      leadCents: 12_800,
+      planHeldCents: 5_000,
+      note: 'Your budget has $1,404 left, but you have $128 you can safely spend before payday on Nov 30. That is after $50 your money plan sends to cards and savings.',
+      problem: false,
+    })
+    // Nothing budgeted: the cash leads, and the hold still needs its why.
+    expect(room(0, held).note).toBe(
+      'You can safely spend $128 before payday on Nov 30. That is after $50 your money plan sends to cards and savings.',
+    )
+    const overdrawn = safeToSpend(
+      [everyday, { availableCents: 0, balanceCents: -1_000 }],
+      [],
+      payday(),
+      TODAY,
+      plan,
+    )
+    expect(room(0, overdrawn).note).toBe(
+      'You can safely spend $118 before payday on Nov 30. That is after $50 your money plan sends to cards and savings and $10 to bring an overdraft back to zero.',
+    )
+  })
+
   it('is red only for an overdraft or a shortfall', () => {
     const overdrawn = safeToSpend(
       [everyday, { availableCents: 0, balanceCents: -5_000 }],
