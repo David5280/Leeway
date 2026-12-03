@@ -80,13 +80,14 @@ for (const [name, viewport] of PHONES) {
       await expect(box.getByRole('textbox', { name: 'Your question' })).toBeFocused()
       // Measured once it has grown from the corner, not partway through.
       await stillOn(box)
-      // Inside the screen, clear of the tab bar, its field and close button full taps.
+      // Inside the screen, its field and close button full taps. With its field
+      // focused the keyboard is up, so the tab bar steps aside for it.
       const opened = (await box.boundingBox())!
       expect(opened.x).toBeGreaterThanOrEqual(0)
       expect(opened.y).toBeGreaterThanOrEqual(0)
       expect(opened.x + opened.width).toBeLessThanOrEqual(viewport.width)
       expect(opened.y + opened.height).toBeLessThanOrEqual(viewport.height)
-      if (tabbar) expect(overlapping(opened, tabbar)).toBe(false)
+      if (tabbar) await expect(tabs).toBeHidden()
       const targets = box.locator('.chat-foot textarea, .ask-box-close')
       for (const target of await boxes(targets)) expect(target.height).toBeGreaterThanOrEqual(44)
 

@@ -2,7 +2,7 @@
 // for the window's size, the header's links, which tab is lit, and the keys
 // that switch tabs.
 
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, renderSignedIn } from '../../test/fake'
@@ -77,6 +77,18 @@ describe('on a phone', () => {
     // Ask Leeway's button stands in for it.
     expect(await screen.findByRole('button', { name: /^Ask Leeway/ })).toBeVisible()
     expect(more.queryByRole('link', { name: 'Chat' })).not.toBeInTheDocument()
+  })
+
+  it('marks the shell as typing while a text field has focus, for the keyboard', async () => {
+    windowOf(PHONE)
+    renderShell()
+    const shell = screen.getByRole('navigation', { name: 'Main' }).parentElement
+    expect(shell).not.toHaveClass('shell-typing')
+    act(() => screen.getByLabelText('Note').focus())
+    expect(shell).toHaveClass('shell-typing')
+    // Back once the keyboard would have closed.
+    act(() => screen.getByLabelText('Note').blur())
+    await waitFor(() => expect(shell).not.toHaveClass('shell-typing'))
   })
 
   it('keeps the tab bar on a tablet held upright', () => {
