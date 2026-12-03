@@ -21,13 +21,13 @@ const quietBills = {
 }
 
 describe('Bills', () => {
-  it('lists the bills under a way back to Payday, without the cash until payday', async () => {
+  it('lists the bills under a way back to Spending, without the cash until payday', async () => {
     const server = planServer(quietBills)
     renderPlanning(paths.bills())
     expect(screen.getByRole('heading', { level: 1, name: 'Bills' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Payday', current: false })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Spending', current: false })).toHaveAttribute(
       'href',
-      '/payday',
+      '/spending',
     )
     expect(await screen.findByRole('region', { name: 'Bills and subscriptions' })).toBeVisible()
     // Each is shown once, on Payday or under Wealth.

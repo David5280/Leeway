@@ -5,8 +5,8 @@
 // links already stored or sent keep working.
 
 export const APP_PATHS = {
-  /** Bills and subscriptions, under Payday. */
-  bills: '/payday/bills',
+  /** Bills and subscriptions, under Spending. */
+  bills: '/spending/bills',
   /** All activity, under Spending. */
   activity: '/spending/activity',
   /** The Inbox: what needs the owner now, then every alert as it happened. */

@@ -57,8 +57,8 @@ describe('an old address', () => {
     ['/budgets/cat-1', '/spending/cat-1'],
     ['/plan', '/payday'],
     ['/plan/payday', '/payday'],
-    ['/plan/bills', '/payday/bills'],
-    ['/plan/bills?bill=bill-1', '/payday/bills?bill=bill-1'],
+    ['/plan/bills', '/spending/bills'],
+    ['/plan/bills?bill=bill-1', '/spending/bills?bill=bill-1'],
     ['/plan/goals', '/goals'],
     [
       '/plan/goals?new=purchase&name=Gala&by=2026-12-10',
@@ -74,6 +74,8 @@ describe('an old address', () => {
     ['/customize', '/settings'],
     ['/customize/banks', '/settings/banks'],
     ['/alerts', '/inbox'],
+    ['/payday/bills', '/spending/bills'],
+    ['/payday/bills?bill=bill-1', '/spending/bills?bill=bill-1'],
   ])('%s lands on %s', (old, expected) => {
     renderOld(old)
     expect(address()).toBe(expected)
@@ -81,7 +83,7 @@ describe('an old address', () => {
 
   it('keeps its hash along with its query', () => {
     renderOld('/plan/bills?bill=bill-1#rent')
-    expect(address()).toBe('/payday/bills?bill=bill-1#rent')
+    expect(address()).toBe('/spending/bills?bill=bill-1#rent')
     renderOld('/customize/budgeting?from=email#region')
     expect(screen.getAllByLabelText('Address').at(-1)).toHaveTextContent(
       '/settings/budgeting?from=email#region',

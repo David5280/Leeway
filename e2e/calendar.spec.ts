@@ -27,13 +27,13 @@ test('with no calendar linked, it is one quiet entry in Settings and nowhere els
   // Home's bills are Due by payday; nothing on Home says something is coming up.
   await expect(page.getByText(/coming up/i)).toHaveCount(0)
   await expect(page.getByRole('link', { name: /calendar/i })).toHaveCount(0)
-  // Payday's next two weeks list paydays and bills, and say nothing of a calendar.
+  // The six weeks ahead list paydays and bills, and say nothing of a calendar.
   const forecast = page.waitForResponse('**/api/actions/get_forecast')
-  await page.goto('/payday')
+  await page.goto('/payday/six-weeks')
   await forecast
-  const twoWeeks = page.getByRole('region', { name: 'Next two weeks' })
-  await expect(twoWeeks).toBeVisible()
-  await expect(twoWeeks.getByText(/calendar/i)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByText(/calendar/i)).toHaveCount(0)
   await page.goto('/settings/calendar')
   await expect(page.getByRole('button', { name: 'Connect a calendar', exact: true })).toBeDisabled()
 })
@@ -67,7 +67,7 @@ test('the weeks ahead show paydays, bills and events, and open a trip', async ({
   await expect(page.getByText(/^Nothing due .+ to .+\.$/)).toHaveCount(1)
   // A bill opens its own form; an event, a purchase to save for it.
   await page.getByRole('link', { name: /Renters insurance/ }).click()
-  await expect(page).toHaveURL(/\/payday\/bills\?bill=b1$/)
+  await expect(page).toHaveURL(/\/spending\/bills\?bill=b1$/)
   await page.goBack()
   await page.getByRole('link', { name: new RegExp(LONG_EVENT) }).click()
   await expect(page.getByRole('form', { name: 'New purchase' })).toBeVisible()

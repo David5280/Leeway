@@ -1,11 +1,11 @@
-// What the old Plan screen held, now on Payday, Goals and Wealth: bills,
+// What the old Plan screen held, now on Spending, Goals and Wealth: bills,
 // savings goals, debts and net worth.
 
 import { expect, test } from '@playwright/test'
 import { action, addAccount } from './manual'
 
 test('a bill added by hand is listed with the others', async ({ page }) => {
-  await page.goto('/payday/bills')
+  await page.goto('/spending/bills')
   await page.getByRole('button', { name: 'Add a bill' }).click()
   const form = page.getByRole('form', { name: 'New bill' })
   await form.getByRole('textbox', { name: 'Name' }).fill('Rent')

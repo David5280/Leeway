@@ -16,6 +16,7 @@ import {
   progressWords,
   stepsDone,
   type TrackedLine,
+  withBillsAsOne,
 } from './splitText'
 
 const money = (cents: number) => `$${cents / 100}`
@@ -26,6 +27,52 @@ const words = { money, date, days: 10 }
 const lineOf = (label: string, fields: Partial<TrackedLine> = {}): TrackedLine => ({
   ...SPLIT.lines.find((line) => line.label === label)!,
   ...fields,
+})
+
+describe('withBillsAsOne', () => {
+  const kinds = (lines: TrackedLine[]) => lines.map((line) => line.kind)
+
+  it('folds every bill into one line where the first bill was', () => {
+    const folded = withBillsAsOne(SPLIT)
+    expect(kinds(folded.lines)).toEqual(['bill', ...kinds(SPLIT.lines).filter((k) => k !== 'bill')])
+    expect(folded.lines[0]).toMatchObject({
+      kind: 'bill',
+      label: 'Bills due before payday',
+      reason: '2 bills, each listed under Spending.',
+      amountCents: 126_000,
+      doneCents: 6_000,
+      done: false,
+      dueDate: null,
+    })
+    // The paycheck's jobs add up the same either way.
+    expect(jobTotals(folded)).toEqual(jobTotals(SPLIT))
+  })
+
+  it('keeps the line in place when other lines come before the bills', () => {
+    const debt = lineOf('Acme Card')
+    const lines = [debt, lineOf('Rent'), lineOf('Phone')]
+    expect(withBillsAsOne({ ...SPLIT, lines }).lines.map((line) => line.label)).toEqual([
+      'Acme Card',
+      'Bills due before payday',
+    ])
+  })
+
+  it('is done once every bill is paid, and says one bill as one', () => {
+    const paid = withBillsAsOne({ ...SPLIT, lines: [lineOf('Phone')] }).lines[0]!
+    expect(paid).toMatchObject({ done: true, doneCents: 6_000 })
+    expect(paid.reason).toBe('One bill, listed under Spending.')
+  })
+
+  it('is never done when the bills ask for nothing', () => {
+    const nothing = lineOf('Rent', { amountCents: 0, doneCents: 0, done: false })
+    expect(withBillsAsOne({ ...SPLIT, lines: [nothing] }).lines[0]!.done).toBe(false)
+  })
+
+  it('leaves a split without bills as it is', () => {
+    const lines = SPLIT.lines.filter((line) => line.kind !== 'bill')
+    const split = { ...SPLIT, lines }
+    expect(withBillsAsOne(split)).toBe(split)
+  })
 })
 
 describe('jobTotals', () => {

@@ -50,7 +50,7 @@ describe('isAppLink', () => {
     'javascript:alert(1)',
     'payday',
     '/not-a-screen',
-    '/payday/bills/extra/deep',
+    '/spending/bills/extra/deep',
   ])('refuses %s', (href) => {
     expect(isAppLink(href)).toBe(false)
   })

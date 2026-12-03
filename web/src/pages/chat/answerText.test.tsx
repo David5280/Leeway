@@ -33,11 +33,11 @@ describe('AnswerText', () => {
     render(
       <MemoryRouter>
         <p>
-          <AnswerText text="Open [Bills](/payday/bills), not [this](https://evil.example)." />
+          <AnswerText text="Open [Bills](/spending/bills), not [this](https://evil.example)." />
         </p>
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: 'Bills' })).toHaveAttribute('href', '/payday/bills')
+    expect(screen.getByRole('link', { name: 'Bills' })).toHaveAttribute('href', '/spending/bills')
     expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.getByText(/not this\./)).toBeInTheDocument()
   })

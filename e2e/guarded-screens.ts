@@ -139,9 +139,9 @@ export const SCREENS: Screen[] = [
     name: '/payday what this paycheck covers',
     then: open(/This paycheck/, (page) => page.getByRole('dialog', { name: 'This paycheck' })),
   }),
-  at('bills', '/payday/bills'),
-  at('bills', '/payday/bills', {
-    name: '/payday/bills adding a bill',
+  at('bills', '/spending/bills'),
+  at('bills', '/spending/bills', {
+    name: '/spending/bills adding a bill',
     then: open('Add a bill', (page) => page.getByRole('region', { name: 'New bill' })),
   }),
   at('goals', '/goals'),

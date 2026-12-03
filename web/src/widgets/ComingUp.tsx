@@ -1,7 +1,7 @@
 // Home's Due by payday card: the next few bills due by payday (those due on
 // payday itself included), soonest
-// first, each with its date and amount, and the whole card opens Payday's
-// bills. The bills are the server's own list behind cash to payday
+// first, each with its date and amount, and the whole card opens Bills and
+// subscriptions, under Spending. The bills are the server's own list behind cash to payday
 // (get_cash_flow's billsDue), so a bill already paid is never here and the
 // two can never disagree. With nothing due, one calm line says so instead of
 // an empty card.
@@ -20,7 +20,7 @@ import { paths } from '../routes'
 
 const NAME = 'Due by payday'
 
-/** Bills shown at most: the rest are a tap away on Payday's bills. */
+/** Bills shown at most: the rest are a tap away in Bills and subscriptions. */
 export const COMING_UP_LIMIT = 3
 
 type BillDue = CashFlow['billsDue'][number]

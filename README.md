@@ -572,7 +572,7 @@ nothing else; no other key or session can read the summary. The summary
 names bills by the names Leeway shows, counts account alerts without naming
 the accounts, and never holds an account number, mask or transaction text. A
 bill you made from a recurring charge starts out named as the bank wrote it,
-so rename it in **Payday**, then **Bills and subscriptions**, if you'd rather
+so rename it in **Spending**, then **Bills and subscriptions**, if you'd rather
 the widget said something else. The widget only sends the token over `https`, so it needs
 Leeway at a public address, as Railway gives you. Making a new token
 replaces the old one, and **Revoke** stops it at once.

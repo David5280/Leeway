@@ -15,6 +15,7 @@
 
 import type { APIRequestContext, Page } from '@playwright/test'
 import { checkIdleCash } from '../server/src/domain/idleCash'
+import { businessDayOnOrBefore } from '../server/src/domain/pay/businessDays'
 import type { Settings } from '../server/src/domain/settings'
 import { action } from './seed'
 
@@ -53,7 +54,7 @@ function ownerCalendar(timeZone: string) {
   }
 }
 
-/** Pay lands every other week, last 5 days ago, so the next payday is 9 days off. */
+/** Pay lands every other week, last 5 days ago, so the next payday is about 9 days off. */
 const PAY_EVERY_DAYS = 14
 const LAST_PAY_DAYS_AGO = 5
 const NEXT_PAY_IN_DAYS = PAY_EVERY_DAYS - LAST_PAY_DAYS_AGO
@@ -129,7 +130,9 @@ export async function seedIdleCash(
     anchorDate: fromToday(4),
   })
   seed.bills.push(rent.id)
-  return { nextPayday: fromToday(NEXT_PAY_IN_DAYS) }
+  // A payday on a weekend or bank holiday is paid the business day before,
+  // as the server expects, so the date depends on the day the run starts.
+  return { nextPayday: businessDayOnOrBefore(fromToday(NEXT_PAY_IN_DAYS)) }
 }
 
 /** Removes everything seedIdleCash added, however far it got, and puts the period back. */

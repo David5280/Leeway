@@ -123,7 +123,7 @@ export async function fakeLongInbox(page: Page) {
       kind: 'bill_due',
       title: 'Bill due soon',
       message: `${LONG.bill} ($24) is due tomorrow.`,
-      link: '/payday/bills',
+      link: '/spending/bills',
       createdAt: at(60 * 30),
       readAt: at(60 * 20),
       resolvedAt: null,

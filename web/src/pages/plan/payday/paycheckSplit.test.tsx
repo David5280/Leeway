@@ -1,5 +1,5 @@
-// Every dollar's job on Payday: the paycheck as one bar split by job, each
-// step checked off once the banks show it done, essentials and fun money
+// Every dollar's job on Payday: the paycheck as one bar split by job, the
+// bills as one line, each step checked off once the banks show it done, essentials and fun money
 // against their limits, a warning when the musts outrun the paycheck, and
 // the switch for how cards are paid.
 
@@ -28,7 +28,8 @@ describe("Every dollar's job", () => {
   it('follows this paycheck, with how many steps are done', async () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
-    expect(split).toHaveTextContent('2 of 4 done')
+    // Bills (one paid of two), the card and the emergency fund: only the fund is done.
+    expect(split).toHaveTextContent('1 of 3 done')
     const names = screen.getAllByRole('region').map((one) => one.getAttribute('aria-label'))
     expect(names.indexOf("Every dollar's job")).toBe(names.indexOf('This paycheck') + 1)
   })
@@ -50,16 +51,34 @@ describe("Every dollar's job", () => {
   it('checks off what is done and says how far the rest has got', async () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
-    expect(rowOf(split, 'Phone')).toHaveClass('is-done')
-    expect(rowOf(split, 'Phone')).toHaveTextContent('Paid')
     expect(rowOf(split, 'Emergency fund')).toHaveTextContent('Done')
-    expect(rowOf(split, 'Rent')).not.toHaveClass('is-done')
-    expect(rowOf(split, 'Rent')).toHaveTextContent('Not yet')
+    expect(rowOf(split, 'Bills due before payday')).not.toHaveClass('is-done')
+    expect(rowOf(split, 'Bills due before payday')).toHaveTextContent('$60 of $1,260 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50 of $200 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$40 minimum plus $160 extra.')
     expect(rowOf(split, 'Fun money')).toHaveTextContent('$40 left, about $4 a day until payday')
-    expect(split.querySelectorAll('.split-mark-done')).toHaveLength(2)
+    expect(split.querySelectorAll('.split-mark-done')).toHaveLength(1)
     expect(split).toHaveTextContent('Suggestions only. You move the money yourself.')
+  })
+
+  it('shows the bills as one line, leaving each bill to Spending', async () => {
+    show(playbookOf({ split: SPLIT }))
+    const split = await card()
+    const bills = rowOf(split, 'Bills due before payday')
+    expect(bills).toHaveTextContent('2 bills, each listed under Spending.')
+    expect(bills).toHaveTextContent('$1,260')
+    expect(within(split).queryByText('Rent')).toBeNull()
+    expect(within(split).queryByText('Phone')).toBeNull()
+  })
+
+  it('checks the bills line off once every bill is paid', async () => {
+    const lines = SPLIT.lines.map((line) =>
+      line.kind === 'bill' ? { ...line, doneCents: line.amountCents, done: true } : line,
+    )
+    show(playbookOf({ split: { ...SPLIT, lines } }))
+    const bills = rowOf(await card(), 'Bills due before payday')
+    expect(bills).toHaveClass('is-done')
+    expect(bills).toHaveTextContent('Paid')
   })
 
   it('shows a card with nothing due this paycheck, without a progress line', async () => {

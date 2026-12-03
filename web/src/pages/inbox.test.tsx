@@ -19,7 +19,7 @@ const bill = inboxItem({
   kind: 'bill_due',
   title: 'Bill due soon',
   message: 'Rent is due tomorrow.',
-  link: '/payday/bills',
+  link: '/spending/bills',
   readAt: new Date(),
   createdAt: new Date(Date.now() - 3 * 3_600_000),
 })

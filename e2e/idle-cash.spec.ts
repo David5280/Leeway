@@ -36,7 +36,7 @@ test.describe('cash that could earn more', () => {
       billsCents: 145_000,
       // $412.30 owed, rounded up as every need is.
       cardsOwedCents: 41_300,
-      // About $40 a day of everyday spending over the 9 days to payday and a
+      // About $40 a day of everyday spending over the 9 days or so to payday and a
       // 14-day cushion, whatever the months' lengths, keeps $2,800 or so
       // back, leaving $7,000 and some dollars to round off.
       idleCents: 700_000,

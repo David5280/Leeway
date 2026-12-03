@@ -1,5 +1,6 @@
 // The paycheck split on Payday: every dollar of this paycheck given a job
-// (bills, each card, essentials, fun money, saving), drawn as one bar split
+// (bills as one line, each card, essentials, fun money, saving; each bill
+// itself is listed under Spending), drawn as one bar split
 // by job, then each step with a checkmark once the banks show it done, and
 // the switch for how cards are paid (CardPlanSwitch.tsx). The amounts are
 // the ones kept on payday, so they hold still while the owner follows them.
@@ -32,6 +33,7 @@ import {
   stepsDone,
   type TrackedLine,
   type TrackedSplit,
+  withBillsAsOne,
 } from './splitText'
 
 /** The paycheck as one bar, a segment per job, with a key naming each. */
@@ -110,7 +112,8 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
 }
 
 /** The split, step by step, as of today; nothing until there is pay and budgets or a spending history. */
-export function PaycheckSplit({ split, today }: { split: TrackedSplit; today: string }) {
+export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; today: string }) {
+  const split = withBillsAsOne(planned)
   const { money, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const steps = stepsDone(split)

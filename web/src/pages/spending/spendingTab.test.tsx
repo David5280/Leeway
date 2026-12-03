@@ -33,6 +33,7 @@ const SECTIONS = [
   'Spent this month',
   'Spending pace',
   'Spending categories',
+  'Bills and subscriptions',
   'Latest transactions',
   'Trends',
 ]

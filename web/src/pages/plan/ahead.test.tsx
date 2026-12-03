@@ -87,7 +87,7 @@ describe('Six weeks ahead', () => {
     planServer({ get_forecast: () => forecastOf(ITEMS) })
     renderPlanning(paths.sixWeeks())
     const rent = await screen.findByRole('link', { name: /Rent/ })
-    expect(rent).toHaveAttribute('href', '/payday/bills?bill=b1')
+    expect(rent).toHaveAttribute('href', '/spending/bills?bill=b1')
     // A trip is saved for on its page, by its budget: before, it opened a second "Trip" goal.
     const week = within(screen.getByRole('region', { name: 'Week of Dec 8' }))
     expect(week.getByRole('link', { name: /Lisbon trip/ })).toHaveAttribute(
