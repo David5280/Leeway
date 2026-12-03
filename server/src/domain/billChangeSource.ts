@@ -61,11 +61,12 @@ async function billsWithCharges(db: Db, today: IsoDate): Promise<BillAndCharges[
        to_char(b.amount_set_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
          AS "amountSetStamp",
        coalesce(json_agg(json_build_object('accountId', p.account_id,
-         'date', to_char(p.date, 'YYYY-MM-DD'), 'amountCents', p.amount_cents)
+         'date', to_char(p.date, 'YYYY-MM-DD'), 'amountCents', p.amount_cents,
+         'syncedAfterTracking', p.created_at > b.created_at)
          ORDER BY p.date DESC) FILTER (WHERE p.date IS NOT NULL), '[]') AS charges
      FROM bills b
      LEFT JOIN LATERAL (
-       SELECT t.account_id, t.date, t.amount_cents FROM transactions t
+       SELECT t.account_id, t.date, t.amount_cents, t.created_at FROM transactions t
        JOIN accounts a ON a.id = t.account_id
        WHERE b.reads = 'bank_text' AND ${PAYMENT} AND NOT t.pending
          AND t.date BETWEEN $2 AND $1
@@ -80,8 +81,10 @@ async function billsWithCharges(db: Db, today: IsoDate): Promise<BillAndCharges[
   return rows
 }
 
-/** A posted payment, as its shown name is worked out. */
-interface Payment extends Movement, BillCharge {}
+/** A posted payment, as its shown name is worked out, with when it reached Leeway. */
+interface Payment extends Movement, BillCharge {
+  syncedAt: Date
+}
 
 /** For bills that read shown names: their last few charges, found by shown name. */
 async function byShownName(
@@ -92,7 +95,8 @@ async function byShownName(
   if (!bills.some((bill) => bill.reads === 'shown_name')) return bills
   const [{ rows }, masks] = await Promise.all([
     db.query<Payment>(
-      `SELECT t.account_id AS "accountId", to_char(t.date, 'YYYY-MM-DD') AS date, t.name,
+      `SELECT t.account_id AS "accountId", to_char(t.date, 'YYYY-MM-DD') AS date,
+         t.created_at AS "syncedAt", t.name,
          t.merchant_name AS "merchantName", t.amount_cents::int AS "amountCents",
          t.provider_category_primary AS "providerCategoryPrimary",
          t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType"
@@ -114,7 +118,12 @@ async function byShownName(
     const charges = keyed
       .filter(({ keys }) => pattern && keys.some((key) => key.includes(pattern)))
       .slice(0, CHARGES_READ)
-      .map(({ payment: { accountId, date, amountCents } }) => ({ accountId, date, amountCents }))
+      .map(({ payment: { accountId, date, amountCents, syncedAt } }) => ({
+        accountId,
+        date,
+        amountCents,
+        syncedAfterTracking: syncedAt > bill.createdAt,
+      }))
     return { ...bill, charges }
   })
 }

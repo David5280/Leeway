@@ -171,6 +171,15 @@ function postedAfter(
 }
 
 /**
+ * Whether a cycle (by its newest charge) is news since the bill was tracked:
+ * dated after that day, or synced after it though dated before, as a card
+ * charge posting a few days late is.
+ */
+function newSinceTracking(charge: BillCharge, bill: WatchedBill): boolean {
+  return charge.date > bill.trackedOn || charge.syncedAfterTracking === true
+}
+
+/**
  * A steady bill's latest cycle against its usual amount and the cycle before:
  * settled when both sit at the new amount, changed when only the latest does.
  * Two in a row settle only when both came after the owner last set the
@@ -205,7 +214,7 @@ function steadyBillChange(
 
 /**
  * What a bill's latest cycle says about its amount, or null when nothing:
- * no charge since the bill was tracked or within the last cycle and a half,
+ * no charge since the bill was tracked (newSinceTracking) or within the last cycle and a half,
  * or, for a steady bill, a total near the usual amount, a missed cycle or no
  * cycle before it, or a change on the first charge since tracking when the
  * charge before it was off the usual amount too, so that amount was only a
@@ -219,7 +228,7 @@ function steadyBillChange(
 export function billChangeOf(bill: WatchedBill, today: IsoDate): BillChange | null {
   const cycle = CYCLE_DAYS[bill.cadence]
   const [latest, ...earlier] = cyclesOf(bill.charges, cycle)
-  if (!latest || latest.date <= bill.trackedOn) return null
+  if (!latest || !newSinceTracking(latest, bill)) return null
   if (missedBetween(latest.date, today, cycle)) return null
   // The owner set the amount after this cycle came: their figure is newer than it.
   if (!postedAfter(bill.amountSetOn, bill, latest, cycle)) return null
