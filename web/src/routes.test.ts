@@ -108,8 +108,8 @@ describe('the link builders', () => {
     expect(paths.activity(new URLSearchParams({ merchant: 'tx 9' }))).toBe(
       '/spending/activity?merchant=tx+9',
     )
-    expect(paths.bills()).toBe('/payday/bills')
-    expect(paths.bills('bill-1')).toBe('/payday/bills?bill=bill-1')
+    expect(paths.bills()).toBe('/spending/bills')
+    expect(paths.bills('bill-1')).toBe('/spending/bills?bill=bill-1')
     expect(paths.goals({ new: 'purchase', name: 'Gift' })).toBe('/goals?new=purchase&name=Gift')
   })
 
@@ -137,7 +137,7 @@ describe('the link builders', () => {
 describe('the old Plan sections', () => {
   it.each([
     ['payday', '/payday'],
-    ['bills', '/payday/bills'],
+    ['bills', '/spending/bills'],
     ['goals', '/goals'],
     ['debts', '/wealth/debts'],
     ['net-worth', '/wealth'],

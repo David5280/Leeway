@@ -86,7 +86,7 @@ describe('opening the box', () => {
     ['/payday', 'Payday'],
     ['/', 'Home'],
     ['/spending/activity', 'All activity'],
-    ['/payday/bills', 'Bills and subscriptions'],
+    ['/spending/bills', 'Bills and subscriptions'],
     ['/settings/banks', 'Settings'],
   ])('on %s focuses the field, which asks about %s', async (route, name) => {
     const user = userEvent.setup()
@@ -185,12 +185,12 @@ describe('closing the box', () => {
     const user = userEvent.setup()
     const messages = [
       message('q', 'user', 'Where are my bills?'),
-      message('a', 'assistant', 'They are on [Bills](/payday/bills).'),
+      message('a', 'assistant', 'They are on [Bills](/spending/bills).'),
     ]
     renderAsk('/', { messages, shellPerPage: true })
     const opened = await openBox(user)
     await user.click(await within(opened).findByRole('link', { name: 'Bills' }))
-    expect(address()).toHaveTextContent('/payday/bills')
+    expect(address()).toHaveTextContent('/spending/bills')
     await closed()
     // The new screen draws its own button, and focus lands on it.
     await waitFor(async () => expect(await button()).toHaveFocus())

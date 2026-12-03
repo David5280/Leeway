@@ -29,7 +29,7 @@ describe('cashFlowDrill', () => {
         label: 'Phone',
         detail: 'Due on 2026-11-20',
         value: { cents: 6000 },
-        to: '/payday/bills',
+        to: '/spending/bills',
       },
     ])
     expect(drill.more).toEqual({ to: '/payday', label: 'Open payday' })

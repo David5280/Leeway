@@ -183,7 +183,7 @@ describe('bills', () => {
     expect(found[0]).toMatchObject({
       title: 'Bill due soon',
       message: 'Rent is due today (on 2026-11-17), usually $1800.00.',
-      link: '/payday/bills',
+      link: '/spending/bills',
     })
   })
 

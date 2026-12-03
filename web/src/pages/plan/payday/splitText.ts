@@ -37,6 +37,43 @@ export const JOB_WORDS: Record<Job, string> = {
   saving: 'Saving',
 }
 
+/** The one line every bill in the split is shown as. */
+export const BILLS_LINE_LABEL = 'Bills due before payday'
+
+/** What the bills line says of the bills behind it, which are listed under Spending. */
+export const billsLineReason = (count: number): string =>
+  count === 1 ? 'One bill, listed under Spending.' : `${count} bills, each listed under Spending.`
+
+/**
+ * The split with its bills folded into one line, where the first bill was:
+ * Payday says how much of this paycheck goes to bills, and the bills
+ * themselves live under Spending. A bill's progress is all or nothing, paid
+ * or not, so the line counts what is paid so far and is done once every bill
+ * with an amount is.
+ */
+export function withBillsAsOne(split: TrackedSplit): TrackedSplit {
+  const bills = split.lines.filter((line) => line.kind === 'bill')
+  if (bills.length === 0) return split
+  const sum = (cents: (line: TrackedLine) => number) =>
+    bills.reduce((total, line) => total + cents(line), 0)
+  const amountCents = sum((line) => line.amountCents)
+  const doneCents = sum((line) => line.doneCents)
+  const billsLine: TrackedLine = {
+    ...bills[0]!,
+    label: BILLS_LINE_LABEL,
+    reason: billsLineReason(bills.length),
+    amountCents,
+    doneCents,
+    // The same test the server's progress uses: something asked, and all of it in.
+    done: amountCents > 0 && doneCents >= amountCents,
+    // Each bill has its own date; the line has none.
+    dueDate: null,
+  }
+  const at = split.lines.indexOf(bills[0]!)
+  const others = split.lines.filter((line) => line.kind !== 'bill')
+  return { ...split, lines: [...others.slice(0, at), billsLine, ...others.slice(at)] }
+}
+
 /** Each job's share of the paycheck, in order, leaving out jobs with nothing in them. */
 export function jobTotals(split: TrackedSplit): { job: Job; cents: number }[] {
   return JOBS.map((job) => ({

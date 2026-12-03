@@ -104,7 +104,7 @@ describe('cash that could earn more, under Wealth', () => {
 
   it('is no longer on Bills', async () => {
     const server = planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     expect(await screen.findByRole('heading', { level: 1, name: 'Bills' })).toBeVisible()
     await waitFor(() => expect(server.actions('list_bills')).toHaveLength(1))
     expect(server.actions('get_idle_cash')).toHaveLength(0)

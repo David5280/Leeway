@@ -15,6 +15,8 @@ export const SCREEN_ROUTES = {
   compareAccounts: '/accounts/compare',
   /** Spending: am I on budget, and where did it go? */
   spending: '/spending',
+  /** Bills and subscriptions: static, so it wins over a category's :id below. */
+  bills: '/spending/bills',
   /** Every transaction, with filters in the query (see paths.activity). */
   activity: '/spending/activity',
   importTransactions: '/spending/activity/import',
@@ -24,9 +26,8 @@ export const SCREEN_ROUTES = {
   topMerchants: '/spending/merchants',
   /** One category's own page. Static paths above win over this one. */
   category: '/spending/:id',
-  /** Payday: will I make it to payday, and what's due before then? */
+  /** Payday: will I make it to payday, and where does the paycheck go? */
   payday: '/payday',
-  bills: '/payday/bills',
   /** Your pay: what Leeway found, confirm or change it, and what the paystub shows. */
   pay: '/payday/pay',
   /** The six weeks ahead: paydays, bills and calendar events, week by week. */
@@ -92,6 +93,8 @@ export const OLD_ROUTES = {
   customize: '/customize/:group?',
   /** Every alert had its own page before the Inbox held them. */
   alerts: '/alerts',
+  /** Bills and subscriptions, while they sat under Payday. */
+  paydayBills: '/payday/bills',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const

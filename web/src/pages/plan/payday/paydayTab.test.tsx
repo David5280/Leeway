@@ -1,7 +1,7 @@
 // The Payday tab in the map's order: this paycheck (or on payday the
-// close-out first), cash until payday, the next two weeks, then the pages a
-// tap deeper. And those pages: Your pay and the six weeks ahead, each
-// reachable from Payday with a way back.
+// close-out first), cash until payday, then the pages a tap deeper. Bills
+// live under Spending, so none is listed here. And those pages: Your pay and
+// the six weeks ahead, each reachable from Payday with a way back.
 
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,7 +12,6 @@ import { forecastOf } from '../../../test/calendar'
 import { payView } from '../../../test/pay'
 import { planServer, renderPlanning } from '../../../test/planning'
 import { playbookOf } from '../../../test/playbook'
-import { nextTwoWeeks } from './NextTwoWeeks'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -59,20 +58,14 @@ const SOON: ForecastItem[] = [
 ]
 
 describe('Payday', () => {
-  it('reads top to bottom as the map says: paycheck, cash, two weeks, then a tap deeper', async () => {
-    planServer(quietBills)
+  it('reads top to bottom as the map says: paycheck, cash, then a tap deeper', async () => {
+    planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
     renderPlanning(paths.payday())
     await screen.findByRole('region', { name: 'This paycheck' })
     await screen.findByRole('region', { name: 'Until payday' })
-    expect(regionNames()).toEqual([
-      'This paycheck',
-      'Until payday',
-      'Next two weeks',
-      'More on payday',
-    ])
+    expect(regionNames()).toEqual(['This paycheck', 'Until payday', 'More on payday'])
     const more = within(screen.getByRole('region', { name: 'More on payday' }))
     const href = (name: RegExp) => more.getByRole('link', { name }).getAttribute('href')
-    expect(href(/Bills and subscriptions/)).toBe('/payday/bills')
     expect(href(/Your pay/)).toBe('/payday/pay')
     expect(href(/Six weeks ahead/)).toBe('/payday/six-weeks')
     expect(href(/Set aside/)).toBe('/goals')
@@ -81,68 +74,21 @@ describe('Payday', () => {
     expect(screen.queryByRole('region', { name: 'This week' })).toBeNull()
   })
 
+  it('lists no bill and leads to none: bills live under Spending', async () => {
+    planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
+    renderPlanning(paths.payday())
+    await screen.findByRole('region', { name: 'Until payday' })
+    expect(screen.queryByRole('region', { name: 'Next two weeks' })).toBeNull()
+    expect(screen.queryByText('Rent')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Bills and subscriptions/ })).toBeNull()
+  })
+
   it('opens with how the last period closed on payday, then this paycheck', async () => {
     planServer({ ...quietBills, get_payday_playbook: () => playbookOf({ justPaid: true }) })
     renderPlanning(paths.payday())
     await screen.findByRole('region', { name: 'Last paycheck' })
     await screen.findByRole('region', { name: 'Until payday' })
     expect(regionNames().slice(0, 3)).toEqual(['Last paycheck', 'This paycheck', 'Until payday'])
-  })
-})
-
-describe('Next two weeks', () => {
-  it('lists paydays, bills and events in date order, a trip opening its page on Goals', async () => {
-    planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
-    renderPlanning(paths.payday())
-    const card = await screen.findByRole('region', { name: 'Next two weeks' })
-    const rows = await within(card).findAllByText(/^(Payday|Rent|Cabin weekend|Comedy show)$/)
-    expect(rows.map((row) => row.textContent)).toEqual([
-      'Payday',
-      'Rent',
-      'Cabin weekend',
-      'Payday',
-    ])
-    expect(within(card).getByRole('link', { name: /Cabin weekend/ })).toHaveAttribute(
-      'href',
-      '/goals/trips/2026-11-27/2026-11-29',
-    )
-    expect(within(card).getByRole('link', { name: /Rent/ })).toHaveAttribute(
-      'href',
-      '/payday/bills?bill=b1',
-    )
-  })
-
-  it('still lists paydays and bills without a calendar, never mentioning one', async () => {
-    const paydaysAndBills = SOON.filter((item) => item.type !== 'event')
-    planServer({
-      ...quietBills,
-      get_forecast: () => ({ ...forecastOf(paydaysAndBills), connected: false }),
-    })
-    renderPlanning(paths.payday())
-    const card = await screen.findByRole('region', { name: 'Next two weeks' })
-    await within(card).findByText('Rent')
-    expect(card).toHaveTextContent('RentDue Wed, Nov 25$1,500')
-    expect(within(card).getAllByText('Payday')).toHaveLength(2)
-    expect(card).not.toHaveTextContent(/calendar/i)
-  })
-
-  it('says so when nothing falls in the next two weeks', async () => {
-    planServer({ ...quietBills, get_forecast: () => forecastOf([]) })
-    renderPlanning(paths.payday())
-    const card = await screen.findByRole('region', { name: 'Next two weeks' })
-    expect(
-      await within(card).findByText('No paydays or bills in the next two weeks.'),
-    ).toBeVisible()
-  })
-
-  it('takes only the first two of the forecast weeks', () => {
-    const items = nextTwoWeeks(forecastOf(SOON))
-    expect(items.map((item) => item.date)).toEqual([
-      '2026-11-20',
-      '2026-11-25',
-      '2026-11-27',
-      '2026-11-30',
-    ])
   })
 })
 

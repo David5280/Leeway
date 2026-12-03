@@ -1,5 +1,6 @@
 // The Spending tab's fake server and render, shared by its tests: a budget,
-// the stored categories, and quiet answers for the sections around them.
+// the stored categories, and quiet answers for the sections around them
+// (no bills tracked, unless a test says otherwise).
 
 import { Route, Routes, useLocation } from 'react-router-dom'
 import type { Category } from '../api/client'
@@ -20,6 +21,14 @@ export const NO_PACE = {
   projectedCents: 0,
 }
 
+/** No bills tracked, as a fresh install has. */
+export const NO_BILLS = {
+  bills: [],
+  monthlyCents: 0,
+  subscriptionsMonthlyCents: 0,
+  cardPayments: [],
+}
+
 /** The server for Spending, with groceries budgeted unless a test says otherwise. */
 export function serveSpending(
   list: Category[] = [groceries],
@@ -32,6 +41,7 @@ export function serveSpending(
       list_categories: () => list,
       get_spending_pace: () => NO_PACE,
       list_transactions: () => ({ transactions: [], total: 0 }),
+      list_bills: () => NO_BILLS,
       ...extra,
     },
     routes,

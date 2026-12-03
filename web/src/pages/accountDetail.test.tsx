@@ -168,7 +168,7 @@ describe("an account's own page", () => {
     const bills = await screen.findByRole('region', { name: 'Bills paid from here' })
     expect(within(bills).getByRole('link', { name: /Rent/ })).toHaveAttribute(
       'href',
-      '/payday/bills',
+      '/spending/bills',
     )
     // Power is paid from somewhere else.
     expect(within(bills).queryByText('Power')).not.toBeInTheDocument()

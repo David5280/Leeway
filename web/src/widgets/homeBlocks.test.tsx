@@ -52,7 +52,7 @@ describe('Due by payday', () => {
       'Nov 25Rent$1,800.00',
     ])
     expect(card).toHaveTextContent('Payday Fri, Nov 27')
-    expect(within(card).getByRole('link')).toHaveAttribute('href', '/payday/bills')
+    expect(within(card).getByRole('link')).toHaveAttribute('href', '/spending/bills')
   })
 
   it('shows three at most, and says how many more are due by payday', async () => {
@@ -79,7 +79,7 @@ describe('Due by payday', () => {
     renderSignedIn(<ComingUpWidget />)
     const line = await screen.findByRole('link', { name: /No bills due/ })
     expect(line).toHaveTextContent('No bills due by payday, Fri, Nov 27')
-    expect(line).toHaveAttribute('href', '/payday/bills')
+    expect(line).toHaveAttribute('href', '/spending/bills')
     expect(screen.queryByRole('region', { name: NAME })).not.toBeInTheDocument()
   })
 
