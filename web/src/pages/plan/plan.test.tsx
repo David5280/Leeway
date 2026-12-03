@@ -383,6 +383,13 @@ describe('Debts', () => {
     expect(plan.getByText(/smallest balance first/)).toBeInTheDocument()
   })
 
+  it('opens on the strategy the money plan pays extra by', async () => {
+    serve([rewards, loan], { ...debtPlans([rewardsDebt, loanDebt]), chosen: 'snowball' })
+    renderPlanning('/wealth/debts')
+    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
+    expect(await plan.findByText(/smallest balance first/)).toBeInTheDocument()
+  })
+
   it('asks for an extra amount and plans with it', async () => {
     const server = serve([rewards, loan])
     renderPlanning('/wealth/debts')

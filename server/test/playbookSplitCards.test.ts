@@ -198,7 +198,7 @@ describe('card helpers', () => {
   })
 
   it('says the minimum and the statement together', () => {
-    expect(debtReason(CARD, 10_000, 0, -1)).toBe(
+    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
       "The minimum due before payday, so there's no late fee. Pays off the statement balance, so no interest is charged on it.",
     )
   })

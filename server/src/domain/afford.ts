@@ -18,9 +18,9 @@ export interface Affordability {
   /** Whether a checking balance was there to weigh it against; without one only the budget is weighed. */
   cashKnown: boolean
   /**
-   * Cash left after the bills due by payday and any overdraft, once this is
-   * bought: safe to spend less the purchase, negative when it does not fit;
-   * null when the cash is unknown.
+   * Cash left after the bills due by payday, any overdraft and what the
+   * money plan holds back, once this is bought: safe to spend less the
+   * purchase, negative when it does not fit; null when the cash is unknown.
    */
   leftAfterBillsCents: number | null
   /** What goals set aside from the budget hold back this period. */
@@ -67,22 +67,35 @@ interface Weighed {
   room: Spendable
 }
 
-/** Whether the cash covers the purchase, the bills before payday and the goals, and how it squeezes each day. */
+/**
+ * Whether the cash covers the purchase and the bills before payday ("no" if
+ * not), then what the money plan still sends to cards and savings, and the
+ * goals ("tight" when it dips into either: both can wait or change).
+ */
 function cashReason(
   { cashFlow, budget, room }: Weighed,
-  leftAfterBills: number,
+  amountCents: number,
   money: Money,
   locale: string,
 ): Reason | null {
-  if (leftAfterBills < 0) {
+  // Cash after the bills, any overdraft and the purchase, before the plan's hold.
+  const afterBills =
+    cashFlow.cashCents - cashFlow.billsDueCents - cashFlow.overdraftCents - amountCents
+  if (afterBills < 0) {
     const owed = cashFlow.overdraftCents > 0 ? 'the bills and overdraft' : 'the bills'
     // "before payday on Nov 27", or "before payday, best guess Nov 27" while payday is a guess.
     return {
       level: 'no',
-      text: `It would leave ${money(-leftAfterBills)} too little for ${owed} due ${untilWords(room, locale)}.`,
+      text: `It would leave ${money(-afterBills)} too little for ${owed} due ${untilWords(room, locale)}.`,
     }
   }
-  if (leftAfterBills < budget.totals.setAsideCents) {
+  if (afterBills < cashFlow.planHeldCents) {
+    return {
+      level: 'tight',
+      text: `It would dip into the ${money(cashFlow.planHeldCents)} your money plan sends to cards and savings before payday.`,
+    }
+  }
+  if (afterBills - cashFlow.planHeldCents < budget.totals.setAsideCents) {
     return {
       level: 'tight',
       text: `It would dip into ${heldFor(budget, money)}.`,
@@ -180,7 +193,7 @@ export function affordability(
     ),
   }
   const reasons = [
-    cashKnown ? cashReason(weighed, leftAfterBills, money, locale) : null,
+    cashKnown ? cashReason(weighed, amountCents, money, locale) : null,
     budgetReason(budgetRow, budget, money),
     squeezeReason(perDay, money),
   ].filter((reason) => reason !== null)

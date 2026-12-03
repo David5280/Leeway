@@ -31,7 +31,7 @@ import { FundAccountsForm } from './FundAccounts'
  * opens the picker whenever there is something to pick (canPickEssentials):
  * bills alone are plain words, with no categories behind them.
  */
-function EssentialsLine({ view, open = false }: { view: EmergencyView; open?: boolean }) {
+export function EssentialsLine({ view, open = false }: { view: EmergencyView; open?: boolean }) {
   const [picking, setPicking] = useState(open)
   const sentence = essentialsSentence(view)
   if (!canPickEssentials(view)) return <p className="small muted">{sentence}</p>

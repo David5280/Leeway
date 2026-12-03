@@ -4,10 +4,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
-import { keepSplit, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
+import { readKeptSplit } from '../src/domain/playbook/keptPlans.js'
 import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
-import { SPLIT_VERSION, type PaycheckSplit } from '../src/domain/playbook/split.js'
-import { getSettings, type CardPlan } from '../src/domain/settings.js'
+import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -16,6 +15,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { CHOICE } from './fixtures/split.js'
 
 // The test clock reads Tue, Nov 17, 2026. Pay comes every other Friday, the
 // newest on Nov 13, so this pay period runs to Nov 26.
@@ -85,42 +85,6 @@ describe('readWindow', () => {
   })
 })
 
-const SPLIT: PaycheckSplit = {
-  version: SPLIT_VERSION,
-  cardPlan: 'fastest',
-  paycheckCents: 100_000,
-  shortCents: 0,
-  lines: [],
-  funCategoryIds: [],
-}
-
-describe('kept plans', () => {
-  const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
-  const read = (cardPlan: CardPlan | null) => readKeptSplit(ctx.db, period.periodStart, cardPlan)
-
-  it('keeps the first split for a pay period', async () => {
-    expect(await read('fastest')).toBeNull()
-    await keepSplit(ctx.db, period, SPLIT)
-    await keepSplit(ctx.db, period, { ...SPLIT, paycheckCents: 1 })
-    expect(await read('fastest')).toEqual(SPLIT)
-  })
-
-  it('replaces one kept by another card plan or in an older shape', async () => {
-    await keepSplit(ctx.db, period, SPLIT)
-    expect(await read('minimums')).toBeNull()
-    expect(await read(null)).toEqual(SPLIT)
-    const minimums = { ...SPLIT, cardPlan: 'minimums' as const }
-    await keepSplit(ctx.db, period, minimums)
-    expect(await read('minimums')).toEqual(minimums)
-
-    const older = { ...SPLIT, version: SPLIT_VERSION - 1 }
-    await ctx.db.query('UPDATE paycheck_plans SET split = $1', [JSON.stringify(older)])
-    expect(await read(null)).toBeNull()
-    await keepSplit(ctx.db, period, SPLIT)
-    expect(await read('fastest')).toEqual(SPLIT)
-  })
-})
-
 /** Checking paid $2,100 every two weeks, with spending since September; its id. */
 async function paidChecking(): Promise<string> {
   const { accountId } = await insertBankAccount(ctx.db, {
@@ -185,7 +149,7 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(planned).toMatchObject({ doneCents: 0, done: false })
 
     // Paying the card would shrink a plan worked out fresh; the kept one holds.
-    await moveIn(card, '2026-11-16', planned.amountCents)
+    await moveIn(card, TODAY, planned.amountCents)
     await ctx.db.query('UPDATE accounts SET balance_cents = balance_cents - $2 WHERE id = $1', [
       card,
       planned.amountCents,
@@ -196,7 +160,7 @@ describe('keepPaycheckPlan and the playbook', () => {
       done: true,
     })
 
-    await moveIn(savings, '2026-11-16', 1_000)
+    await moveIn(savings, TODAY, 1_000)
     const { split } = await call('get_payday_playbook')
     expect(split).toMatchObject({ periodStart: '2026-11-13', nextPayday: '2026-11-27' })
     const saving = split!.lines.filter((line) => line.kind !== 'debt' && line.kind !== 'bill')
@@ -212,10 +176,47 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(await keep()).toBe(true)
     expect((await call('get_payday_playbook')).split?.cardPlan).toBe('fastest')
     await call('update_settings', { savingsPlan: { cardPlan: 'minimums' } })
-    expect(await readKeptSplit(ctx.db, '2026-11-13', 'minimums')).not.toBeNull()
+    expect(
+      await readKeptSplit(ctx.db, '2026-11-13', { ...CHOICE, cardPlan: 'minimums' }),
+    ).not.toBeNull()
     const { split } = await call('get_payday_playbook')
     expect(split?.cardPlan).toBe('minimums')
     expect(split!.lines.find((line) => line.kind === 'debt')?.amountCents).toBe(4_000)
+  })
+
+  it('plans the pay period again when a bill due in it is added, counting progress from then', async () => {
+    await paidChecking()
+    const card = await owingCard()
+    await moveIn(card, '2026-11-14', 4_000) // paid before the plan was kept, which its balance shows
+    expect(await keep()).toBe(true)
+    const before = (await call('get_payday_playbook')).split!
+    expect(before.lines.some((line) => line.kind === 'bill')).toBe(false)
+
+    await call('create_bill', {
+      name: 'Car Loan',
+      amountCents: 45_000,
+      cadence: 'month',
+      anchorDate: '2026-11-24',
+    })
+    // Before the plan is kept again, the playbook already plans with the bill.
+    const fresh = (await call('get_payday_playbook')).split!
+    expect(fresh.lines[0]).toMatchObject({ kind: 'bill', label: 'Car Loan', amountCents: 45_000 })
+    expect(fresh.plannedOn).toBe(TODAY)
+    expect(await keep()).toBe(true)
+    expect(await keep()).toBe(false)
+
+    const { split } = await call('get_payday_playbook')
+    expect(split!.lines.find((line) => line.kind === 'bill')).toMatchObject({
+      label: 'Car Loan',
+      dueDate: '2026-11-24',
+      done: false,
+    })
+    // Every dollar still has one job: the bill comes out of the rest.
+    const total = (lines: { amountCents: number }[]) =>
+      lines.reduce((sum, line) => sum + line.amountCents, 0)
+    expect(total(split!.lines)).toBe(total(before.lines))
+    // The card payment before the plan was made is not counted toward it again.
+    expect(split!.lines.find((line) => line.kind === 'debt')?.doneCents).toBe(0)
   })
 
   it('checks off a bill paid since payday, and leaves bills out of essentials', async () => {

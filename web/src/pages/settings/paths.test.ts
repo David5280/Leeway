@@ -19,11 +19,11 @@ describe('settingsPath', () => {
 describe('landingPath', () => {
   it('opens the remembered group, or the first when none is remembered', () => {
     expect(landingPath('', 'email')).toBe('/settings/email')
-    expect(landingPath('', null)).toBe('/settings/appearance')
+    expect(landingPath('', null)).toBe('/settings/money-plan')
   })
 
   it('opens the first group when the remembered one no longer exists', () => {
-    expect(landingPath('', 'retirement-old')).toBe('/settings/appearance')
+    expect(landingPath('', 'retirement-old')).toBe('/settings/money-plan')
   })
 
   it('sends an old anchor to its group, ahead of the remembered one', () => {
@@ -33,7 +33,7 @@ describe('landingPath', () => {
 
   it('ignores an anchor it does not know, even one an object has built in', () => {
     expect(landingPath('#nowhere', 'data')).toBe('/settings/data')
-    expect(landingPath('#constructor', null)).toBe('/settings/appearance')
+    expect(landingPath('#constructor', null)).toBe('/settings/money-plan')
   })
 })
 

@@ -158,6 +158,9 @@ const splitLine = (
 export const SPLIT: Split = {
   version: 2,
   cardPlan: 'fastest',
+  payoffOrder: 'rate',
+  starterCushionCents: 100_000,
+  cushionSharePercent: 50,
   paycheckCents: 210_000,
   shortCents: 0,
   funCategoryIds: ['cat-dining'],

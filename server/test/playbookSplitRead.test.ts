@@ -67,7 +67,7 @@ describe('emergencyNeeds', () => {
   }
 
   it('measures the starter cushion and the target from the fund', () => {
-    expect(emergencyNeeds(profile, 6, 'goal-fund')).toEqual({
+    expect(emergencyNeeds(profile, 6, 'goal-fund', 100_000)).toEqual({
       goalId: 'goal-fund',
       starterShortCents: 50_000,
       shortCents: 1_150_000,
@@ -76,16 +76,16 @@ describe('emergencyNeeds', () => {
 
   it('never asks less of the target than of the starter cushion', () => {
     const small = { ...profile, emergencyFund: { ...fund, shortCents: 10_000 } as never }
-    expect(emergencyNeeds(small, 6, null).shortCents).toBe(50_000)
+    expect(emergencyNeeds(small, 6, null, 100_000).shortCents).toBe(50_000)
   })
 
   it('never asks for a negative starter once a month is saved', () => {
     const rich = { ...profile, emergencyFund: { ...fund, savedCents: 900_000 } as never }
-    expect(emergencyNeeds(rich, 6, null).starterShortCents).toBe(0)
+    expect(emergencyNeeds(rich, 6, null, 100_000).starterShortCents).toBe(0)
   })
 
   it('sizes the whole fund from essentials before any savings account', () => {
-    expect(emergencyNeeds({ ...profile, emergencyFund: null }, 6, null)).toEqual({
+    expect(emergencyNeeds({ ...profile, emergencyFund: null }, 6, null, 100_000)).toEqual({
       goalId: null,
       starterShortCents: 100_000,
       shortCents: 1_200_000,
@@ -98,7 +98,7 @@ describe('emergencyNeeds', () => {
       monthly: { essentialSpendingCents: null } as never,
       bills: { count: 0, monthlyCents: 0 },
     }
-    expect(emergencyNeeds(unknown, 6, null)).toEqual({
+    expect(emergencyNeeds(unknown, 6, null, 100_000)).toEqual({
       goalId: null,
       starterShortCents: 100_000,
       shortCents: 100_000,

@@ -1,0 +1,138 @@
+/* Your money plan (pages/settings/moneyPlan): the strip of what the chosen
+   plan does this paycheck, the three plan tiles that are also the picker,
+   and each card's payoff under the chosen plan. The chosen tile carries the
+   action color; amber marks a plan this paycheck cannot keep. */
+
+.plan-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+
+.plan-strip-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--tone-action);
+  border-radius: var(--radius-sm);
+  background: var(--tone-neutral-soft);
+}
+
+.plan-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+/* A tile is a button, so its text keeps the page's look rather than a button's. */
+.plan-tile {
+  align-items: flex-start;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-quick) ease,
+    background var(--duration-quick) ease;
+}
+
+/* Only where a pointer can hover, so a tap does not leave a tile looking picked. */
+@media (hover: hover) {
+  .plan-tile:hover {
+    border-color: var(--tone-action);
+  }
+}
+
+.plan-tile.chosen {
+  border: 2px solid var(--tone-action);
+  background: var(--tone-action-soft);
+}
+
+.plan-tile.short {
+  border-color: var(--tone-warn);
+}
+
+.plan-tile.short.chosen {
+  background: var(--tone-warn-soft);
+}
+
+.plan-tile-name {
+  font-weight: 600;
+}
+
+/* The month the cards are clear: the tile's one large figure. */
+.plan-tile-date {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How long the plan takes against the slowest, so the three compare at a glance. */
+.plan-tile-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.plan-tile-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone-action);
+}
+
+.plan-tile.short .plan-tile-bar > span {
+  background: var(--tone-warn);
+}
+
+.plan-tile-warn {
+  color: var(--tone-warn);
+}
+
+.plan-cards {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card's name, when it is paid off and its interest, on one line where there is room. */
+.plan-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.plan-card-row:nth-child(odd) {
+  background: var(--tone-neutral-soft);
+}
+
+.plan-card-name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .plan-card-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan-card-row > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.plan-share {
+  width: 100%;
+  /* Tall enough to hit with a thumb; the track itself stays thin. */
+  min-height: 44px;
+  accent-color: var(--tone-action);
+}

@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { billKey, trackSplit, type ProgressFacts } from '../src/domain/playbook/progress.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
+import { CHOICE } from './fixtures/split.js'
 
 const PERIOD = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
 
@@ -24,7 +25,7 @@ const line = (kind: SplitLine['kind'], amountCents: number, fields: Partial<Spli
 
 const SPLIT: PaycheckSplit = {
   version: SPLIT_VERSION,
-  cardPlan: 'fastest',
+  ...CHOICE,
   paycheckCents: 300_000,
   shortCents: 0,
   funCategoryIds: ['cat-dining'],

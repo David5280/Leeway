@@ -86,14 +86,24 @@ export function funSpent(
   return Math.max(0, cents)
 }
 
+/**
+ * The window paying down and saving count over: from when the split was
+ * worked out, if that was after payday. A split planned again mid-period sized
+ * its card and savings lines from balances that already show the earlier
+ * payments, so counting those again would mark lines done too soon.
+ */
+export const balanceWindow = (window: Window, plannedOn: IsoDate | undefined): Window =>
+  plannedOn !== undefined && plannedOn > window.start ? { ...window, start: plannedOn } : window
+
 /** Everything the split's progress needs over a pay period, as of today. */
 export async function readProgressFacts(
   db: Db,
-  split: Pick<PaycheckSplit, 'lines' | 'funCategoryIds'>,
+  split: Pick<PaycheckSplit, 'lines' | 'funCategoryIds' | 'plannedOn'>,
   period: Window,
   today: IsoDate,
 ): Promise<ProgressFacts> {
   const window = readWindow(period, today)
+  const balances = balanceWindow(window, split.plannedOn)
   // One at a time: db may be a transaction's client, which runs one query at once.
   const bills = await listBills(db, addDays(window.end, -1))
   const paid = paidBillLines(split.lines, bills)
@@ -114,8 +124,8 @@ export async function readProgressFacts(
     .reduce((sum, line) => sum + line.amountCents, 0)
   return {
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
-    paidByAccount: await paidDownBetween(db, ids(owing), window),
-    savedCents: await savedBetween(db, ids(saving), window),
+    paidByAccount: await paidDownBetween(db, ids(owing), balances),
+    savedCents: await savedBetween(db, ids(saving), balances),
     spentCents: Math.max(0, spending!.spentCents - billsCents),
     funSpentCents: funSpent(spending!.totals, split.funCategoryIds),
   }

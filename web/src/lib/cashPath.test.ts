@@ -24,6 +24,8 @@ const flow = (cashCents: number, billsDue: CashFlow['billsDue']): CashFlow => ({
   billsDue,
   billsDueCents: billsDue.reduce((sum, one) => sum + one.amountCents, 0),
   overdraftCents: 0,
+  planHeld: [],
+  planHeldCents: 0,
   safeCents: cashCents,
   shortfallCents: 0,
   perDayCents: 0,

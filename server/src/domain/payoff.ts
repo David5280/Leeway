@@ -71,21 +71,30 @@ export function startingMinimums(debts: Debt[]): number {
   }, 0)
 }
 
+/** The extra paid each month beyond the minimums: the same every month, or by month (1 is the first). */
+export type Extra = number | ((month: number) => number)
+
 /**
  * Simulates paying the debts. Each month interest is added, every debt gets
  * its minimum, and the rest of the monthly payment goes to the target debt
  * per the strategy, then the next. The monthly payment stays the same as
  * debts clear, so a paid-off debt's minimum rolls onto the next target.
- * With strategy "minimums" there is no extra and nothing rolls over.
+ * An extra given by month changes that payment month to month, as when a
+ * cushion takes part of the money until it fills. With strategy "minimums"
+ * there is no extra and nothing rolls over.
  */
-export function planPayoff(debts: Debt[], extraCents: number, strategy: Strategy): PayoffPlan {
+export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy): PayoffPlan {
   const order = targetOrder(debts, strategy)
   const balances = new Map(debts.map((d) => [d.id, d.balanceCents]))
   const interest = new Map(debts.map((d) => [d.id, 0]))
   const paidOffAt = new Map<string, number>()
-  const budget = strategy === 'minimums' ? 0 : startingMinimums(debts) + extraCents
+  const minimums = startingMinimums(debts)
+  const extraIn = typeof extraCents === 'number' ? () => extraCents : extraCents
+  const budgetIn = (month: number) =>
+    strategy === 'minimums' ? 0 : minimums + Math.max(0, extraIn(month))
 
   for (let month = 1; month <= MAX_MONTHS && paidOffAt.size < debts.length; month++) {
+    const budget = budgetIn(month)
     let spent = 0
     for (const debt of order) {
       const owed = balances.get(debt.id)!
@@ -120,7 +129,7 @@ export function planPayoff(debts: Debt[], extraCents: number, strategy: Strategy
   const finished = paidOffAt.size === debts.length
   return {
     strategy,
-    monthlyPaymentCents: strategy === 'minimums' ? startingMinimums(debts) : budget,
+    monthlyPaymentCents: strategy === 'minimums' ? minimums : budgetIn(1),
     months: finished ? Math.max(0, ...paidOffAt.values()) : null,
     totalInterestCents: outcomes.reduce((sum, o) => sum + o.interestCents, 0),
     debts: outcomes,

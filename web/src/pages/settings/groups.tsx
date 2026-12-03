@@ -13,6 +13,12 @@ import { DataSection } from './Data'
 import { EmailSection } from './Email'
 import { LayoutSection } from './Layout'
 import { LookSection } from './Look'
+import {
+  BudgetPaceSection,
+  CardPaymentsSection,
+  CushionSection,
+  GoalsSection,
+} from './moneyPlan/MoneyPlan'
 import { NotificationsSection } from './Notifications'
 import { PaystubSection } from './Paystub'
 import { PlanningSection } from './Planning'
@@ -34,6 +40,13 @@ export interface SettingsGroup {
 
 export const SETTINGS_GROUPS = [
   {
+    id: 'money-plan',
+    title: 'Your money plan',
+    description:
+      'How each paycheck is shared out. Safe to spend and every plan in Leeway follow it.',
+    sections: [CardPaymentsSection, CushionSection, GoalsSection, BudgetPaceSection],
+  },
+  {
     id: 'appearance',
     title: 'Appearance',
     description: 'Theme, colors and type, and what the overview shows.',
@@ -42,7 +55,7 @@ export const SETTINGS_GROUPS = [
   {
     id: 'budgeting',
     title: 'Budgeting',
-    description: 'When a period starts, when warnings show, and your currency and time zone.',
+    description: 'When a period starts, pending transactions, and your currency and time zone.',
     sections: [BudgetingSection, RegionSection],
   },
   {

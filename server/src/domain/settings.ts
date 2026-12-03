@@ -9,12 +9,8 @@ import { tabRowBesideTabCard, WIDGETS, withoutRemovedWidgets } from './homeCards
 import { aiSettingsSchema } from './ai/settings.js'
 import { paySettingsSchema } from './pay/ownPay.js'
 import type { PeriodConfig } from '../lib/periods.js'
-import {
-  MAX_MONTHLY_CENTS,
-  retirementPatchSchema,
-  retirementSchema,
-} from './retirement/assumptions.js'
-import { DEFAULT_EMERGENCY_MONTHS } from './savings/emergency.js'
+import { retirementPatchSchema, retirementSchema } from './retirement/assumptions.js'
+import { savingsPlanFields, savingsPlanSchema } from './savings/planSettings.js'
 
 const periodSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -104,67 +100,6 @@ const widgetsSchema = z
 const accountSelectionSchema = z.array(z.uuid()).max(100)
 
 /**
- * How savings are judged: the emergency fund's target, what counts as
- * essential spending, the savings rate to aim for and what goes to goals.
- */
-const savingsPlanFields = {
-  /** Months of essential spending the emergency fund should cover. */
-  emergencyFundMonths: z
-    .number()
-    .int('Use a whole number of months')
-    .min(1, 'Aim for at least one month')
-    .max(24, 'Use 24 months or fewer'),
-  /**
-   * Spending categories that count as essential, as the owner picked them.
-   * Null (and an empty list) has Leeway find them from each category's bank
-   * codes and name (essentials.ts), counting every spending category when none
-   * read as essential: no essentials at all would make any savings balance
-   * look like endless cover. Before the emergency fund, null counted every
-   * spending category; existing installs move to the found ones, which the
-   * owner sees and can change from the fund's card.
-   */
-  essentialCategoryIds: z
-    .array(z.uuid())
-    .max(200)
-    .nullable()
-    .transform((ids) => (ids?.length ? ids : null)),
-  /** Percent of pay to aim to save. Null sets no target. */
-  savingsRateTargetPercent: z
-    .number()
-    .int('Use a whole percent')
-    .min(1, 'Aim for at least 1%')
-    .max(90, 'Use 90% or less')
-    .nullable(),
-  /**
-   * What the owner puts toward goals each month, which fills them in their
-   * order (goalOrder.ts). Null uses the pace Leeway sees going into them.
-   */
-  goalsMonthlyCents: z
-    .number()
-    .int('Use whole cents')
-    .min(0, 'An amount cannot be negative')
-    .max(MAX_MONTHLY_CENTS, 'Use $100,000 a month or less')
-    .nullable(),
-  /**
-   * How the paycheck plan pays credit cards beyond their minimums
-   * (playbook/splitCards.ts): pay the costliest debt down fastest, pay each
-   * statement balance, or only the minimums.
-   */
-  cardPlan: z.enum(['fastest', 'statement', 'minimums']),
-}
-
-const savingsPlanSchema = z.object({
-  emergencyFundMonths: savingsPlanFields.emergencyFundMonths.default(DEFAULT_EMERGENCY_MONTHS),
-  essentialCategoryIds: savingsPlanFields.essentialCategoryIds.default(null),
-  // No target until the owner sets one: the rate counts only what the bank
-  // shows, so a default would call a pension member short of a goal they
-  // may well meet through payroll.
-  savingsRateTargetPercent: savingsPlanFields.savingsRateTargetPercent.default(null),
-  goalsMonthlyCents: savingsPlanFields.goalsMonthlyCents.default(null),
-  cardPlan: savingsPlanFields.cardPlan.default('fastest'),
-})
-
-/**
  * Every preference in one validated document. Defaults fill anything missing,
  * so an empty document is a complete, sensible setup.
  */
@@ -209,8 +144,7 @@ export const settingsSchema = z.object({
 
 export type Settings = z.infer<typeof settingsSchema>
 
-/** How the paycheck plan pays cards beyond their minimums (playbook/splitCards.ts). */
-export type CardPlan = Settings['savingsPlan']['cardPlan']
+export type { CardPlan, PayoffOrder } from './savings/planSettings.js'
 
 /**
  * What a caller may change: any subset. appearance, savingsPlan and retirement

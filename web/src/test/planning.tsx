@@ -155,6 +155,8 @@ export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[
     ],
     billsDueCents: 6000,
     overdraftCents: 0,
+    planHeld: [],
+    planHeldCents: 0,
     safeCents: 144000,
     shortfallCents: 0,
     perDayCents: 14400,
@@ -193,6 +195,7 @@ export function debtPlans(
     avalanche: withDate(planPayoff(debts, extraCents, 'avalanche')),
     snowball: withDate(planPayoff(debts, extraCents, 'snowball')),
     minimumsOnly: withDate(planPayoff(debts, 0, 'minimums')),
+    chosen: 'avalanche',
   }
 }
 

@@ -2,37 +2,105 @@
 // 044_paycheck_plans.sql). Kept so its amounts hold still while the owner
 // follows it: worked out fresh, a card's line would shrink as soon as the
 // card was paid, and that step could never show as done.
-// A split kept in an older shape (SPLIT_VERSION), or by another card plan
-// than the owner's now, is planned again and kept in its place.
+// A split kept in an older shape (SPLIT_VERSION), by other plan choices than
+// the owner's now (savings/planSettings.ts), or before a bill due this pay
+// period was added or changed, is planned again and kept in its place.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
-import type { CardPlan } from '../settings.js'
-import { SPLIT_VERSION, type PaycheckSplit } from './split.js'
+import {
+  PLAN_CHOICES,
+  planChoice,
+  savingsPlanSchema,
+  type PlanChoice,
+} from '../savings/planSettings.js'
+import { SPLIT_VERSION, type PaycheckSplit, type SplitBill } from './split.js'
 
-/** Whether a kept split still stands: in the current shape, by that card plan. */
-const stands = (split: PaycheckSplit, cardPlan: CardPlan | null) =>
-  split.version === SPLIT_VERSION && (cardPlan === null || split.cardPlan === cardPlan)
+/** The choices a split kept before a choice existed was made by: that choice's default. */
+const DEFAULT_CHOICE = planChoice(savingsPlanSchema.parse({}))
+
+/** A bill as a split plans it, by when it is due, how much and its name. */
+const billKey = (bill: SplitBill) => `${bill.dueDate}|${bill.amountCents}|${bill.name}`
+
+/** Whether a split was planned with exactly these bills: none added, dropped or changed since. */
+export function sameBills(split: PaycheckSplit, bills: SplitBill[]): boolean {
+  const planned = split.lines
+    .filter((line) => line.kind === 'bill')
+    .map((line) =>
+      billKey({ name: line.label, amountCents: line.amountCents, dueDate: line.dueDate }),
+    )
+    .sort()
+  const now = bills.map(billKey).sort()
+  return planned.length === now.length && planned.every((key, i) => key === now[i])
+}
+
+/**
+ * Whether a kept split still stands: in the current shape, by those plan
+ * choices, and with those bills. A null choice or null bills takes any.
+ */
+export const stands = (
+  split: PaycheckSplit,
+  choice: PlanChoice | null,
+  bills: SplitBill[] | null = null,
+) =>
+  split.version === SPLIT_VERSION &&
+  (choice === null ||
+    PLAN_CHOICES.every(
+      (key) => ((split as Partial<PlanChoice>)[key] ?? DEFAULT_CHOICE[key]) === choice[key],
+    )) &&
+  (bills === null || sameBills(split, bills))
+
+/** The split kept for the pay period starting on that payday, as kept, with the payday it ends on. */
+export async function readKept(
+  db: Db,
+  periodStart: IsoDate,
+): Promise<{ nextPayday: IsoDate; split: PaycheckSplit } | null> {
+  const { rows } = await db.query<{ nextPayday: IsoDate; split: PaycheckSplit }>(
+    'SELECT next_payday AS "nextPayday", split FROM paycheck_plans WHERE period_start = $1',
+    [periodStart],
+  )
+  return rows[0] ?? null
+}
 
 /**
  * The split kept for the pay period starting on that payday; null before one
- * is, or when the kept one no longer stands. A null cardPlan takes any plan,
- * for looking back at a closed pay period as it was.
+ * is, or when the kept one no longer stands. A null choice takes any plan,
+ * and null bills any bills, for looking back at a closed pay period as it was.
  */
 export async function readKeptSplit(
   db: Db,
   periodStart: IsoDate,
-  cardPlan: CardPlan | null,
+  choice: PlanChoice | null,
+  bills: SplitBill[] | null = null,
 ): Promise<PaycheckSplit | null> {
-  const { rows } = await db.query<{ split: PaycheckSplit }>(
-    'SELECT split FROM paycheck_plans WHERE period_start = $1',
-    [periodStart],
-  )
-  const split = rows[0]?.split
-  return split && stands(split, cardPlan) ? split : null
+  const split = (await readKept(db, periodStart))?.split
+  return split && stands(split, choice, bills) ? split : null
 }
 
-/** Keeps a pay period's split; one already kept stays unless it is in another shape or card plan. */
+/**
+ * The split kept for the pay period running today, with its dates; null
+ * before one is kept, or when the kept one no longer stands.
+ */
+export async function readCurrentKeptSplit(
+  db: Db,
+  today: IsoDate,
+  choice: PlanChoice,
+): Promise<{ periodStart: IsoDate; nextPayday: IsoDate; split: PaycheckSplit } | null> {
+  const { rows } = await db.query<{
+    periodStart: IsoDate
+    nextPayday: IsoDate
+    split: PaycheckSplit
+  }>(
+    `SELECT period_start AS "periodStart", next_payday AS "nextPayday", split
+     FROM paycheck_plans WHERE period_start <= $1 AND next_payday > $1
+     ORDER BY period_start DESC LIMIT 1`,
+    [today],
+  )
+  const kept = rows[0]
+  return kept && stands(kept.split, choice) ? kept : null
+}
+
+/** Keeps a pay period's split in place of any kept before: the caller has found the old one no longer stands. */
 export async function keepSplit(
   db: Db,
   period: { periodStart: IsoDate; nextPayday: IsoDate },
@@ -41,9 +109,7 @@ export async function keepSplit(
   await db.query(
     `INSERT INTO paycheck_plans (period_start, next_payday, split) VALUES ($1, $2, $3)
      ON CONFLICT (period_start) DO UPDATE
-       SET next_payday = EXCLUDED.next_payday, split = EXCLUDED.split, created_at = now()
-       WHERE paycheck_plans.split->'version' IS DISTINCT FROM EXCLUDED.split->'version'
-          OR paycheck_plans.split->'cardPlan' IS DISTINCT FROM EXCLUDED.split->'cardPlan'`,
+       SET next_payday = EXCLUDED.next_payday, split = EXCLUDED.split, created_at = now()`,
     [period.periodStart, period.nextPayday, JSON.stringify(split)],
   )
 }

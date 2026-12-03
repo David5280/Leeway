@@ -20,6 +20,8 @@ export interface Spendable {
   shortfallCents: number
   /** What overdrawn checking needs to get back to zero. */
   overdraftCents: number
+  /** What the money plan still sends to cards and savings this pay period, taken out of safe to spend. */
+  planHeldCents: number
   /** Left in the budgets after what goals hold back; null when nothing is budgeted. */
   budgetLeftCents: number | null
   /** The figure to lead with: the lesser of the budget's room and safe to spend; 0 when neither is known. */
@@ -77,7 +79,12 @@ export function untilWords(
 export type NoteFacts = Until &
   Pick<
     Spendable,
-    'safeCents' | 'shortfallCents' | 'overdraftCents' | 'budgetLeftCents' | 'limitedBy'
+    | 'safeCents'
+    | 'shortfallCents'
+    | 'overdraftCents'
+    | 'planHeldCents'
+    | 'budgetLeftCents'
+    | 'limitedBy'
   > & {
     /** Whether goals hold some of the budget back, so its room is said to be after them. */
     afterGoals: boolean
@@ -98,19 +105,30 @@ export function spendableNote(facts: NoteFacts, money: Money, locale: string): s
     return `Checking ${is} ${money(facts.shortfallCents)} short of ${owed} ${until}.`
   }
   const overdraft = money(facts.overdraftCents)
+  const after = afterWords(facts, money)
   if (facts.budgetLeftCents !== null && facts.budgetLeftCents > facts.safeCents) {
     const afterGoals = facts.afterGoals ? ' after goals' : ''
-    const afterOverdraft =
-      facts.overdraftCents > 0
-        ? ` That is after ${overdraft} to bring an overdraft back to zero.`
-        : ''
-    return `Your budget has ${money(facts.budgetLeftCents)} left${afterGoals}, but you have ${money(facts.safeCents)} you can safely spend ${until}.${afterOverdraft}`
+    return `Your budget has ${money(facts.budgetLeftCents)} left${afterGoals}, but you have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
   }
-  // Only while the cash leads, where its figure is red and needs its why;
-  // otherwise the overdrawn account's own alert says it.
-  if (facts.overdraftCents > 0 && facts.limitedBy === 'cash')
+  if (facts.limitedBy !== 'cash') return null
+  // While the cash leads with no budget to compare, the plan's hold needs its
+  // why; an overdraft too, as its figure is red. Otherwise the overdrawn
+  // account's own alert says it.
+  if (facts.planHeldCents > 0)
+    return `You can safely spend ${money(facts.safeCents)} ${until}.${after}`
+  if (facts.overdraftCents > 0)
     return `An overdrawn account needs ${overdraft} to get back to zero.`
   return null
+}
+
+/** What safe to spend is after, as a sentence: the money plan's hold and any overdraft; '' for neither. */
+function afterWords(facts: NoteFacts, money: Money): string {
+  const parts = [
+    facts.planHeldCents > 0 &&
+      `${money(facts.planHeldCents)} your money plan sends to cards and savings`,
+    facts.overdraftCents > 0 && `${money(facts.overdraftCents)} to bring an overdraft back to zero`,
+  ].filter((part) => part !== false)
+  return parts.length > 0 ? ` That is after ${parts.join(' and ')}.` : ''
 }
 
 /** How much room there is, and over how many days (counting today) it has to last. */
@@ -154,6 +172,7 @@ export function spendable(
     safeCents: cashFlow.safeCents,
     shortfallCents: cashFlow.shortfallCents,
     overdraftCents: cashFlow.overdraftCents,
+    planHeldCents: cashFlow.planHeldCents,
     budgetLeftCents,
     limitedBy,
     payday: cashFlow.nextPayday,

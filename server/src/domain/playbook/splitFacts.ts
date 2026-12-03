@@ -16,12 +16,19 @@ import { goalReading, type Goal } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
 import { getFinancialProfile, type FinancialProfile } from '../profile/profile.js'
 import { essentialsFrom } from '../savings/emergency.js'
+import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { byUrgency } from './suggestions.js'
-import { paycheckShare, type PaycheckPlan } from './plan.js'
-import { STARTER_CUSHION_CENTS, type SplitFacts, type SplitSetAside } from './split.js'
+import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
+import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
 import { splitSpending } from './splitSpending.js'
+
+/** The plan's bills, as the split plans them. */
+export const splitBills = (lines: PlanLine[]): SplitBill[] =>
+  lines
+    .filter((line) => line.kind === 'bill')
+    .map(({ name, amountCents, dueDate }) => ({ name, amountCents, dueDate }))
 
 /** The pay period and cadences the split shares the plan's view of. */
 export interface SplitPeriod {
@@ -41,10 +48,11 @@ export function emergencyNeeds(
   profile: Pick<FinancialProfile, 'emergencyFund' | 'monthly' | 'bills'>,
   targetMonths: number,
   goalId: string | null,
+  starterCents: number,
 ): SplitFacts['emergency'] {
   const fund = profile.emergencyFund
   if (fund) {
-    const starterShortCents = Math.max(0, STARTER_CUSHION_CENTS - fund.savedCents)
+    const starterShortCents = Math.max(0, starterCents - fund.savedCents)
     return { goalId, starterShortCents, shortCents: Math.max(starterShortCents, fund.shortCents) }
   }
   const essentials = essentialsFrom(
@@ -54,8 +62,8 @@ export function emergencyNeeds(
   const target = essentials ? targetFor(targetMonths, essentials.cents) : 0
   return {
     goalId,
-    starterShortCents: STARTER_CUSHION_CENTS,
-    shortCents: Math.max(STARTER_CUSHION_CENTS, target),
+    starterShortCents: starterCents,
+    shortCents: Math.max(starterCents, target),
   }
 }
 
@@ -134,14 +142,17 @@ export async function readSplitFacts(
   const fund = findFund(goals)
   return {
     paycheckCents: plan.paycheckCents,
-    cardPlan: settings.savingsPlan.cardPlan,
-    bills: plan.lines
-      .filter((line) => line.kind === 'bill')
-      .map(({ name, amountCents, dueDate }) => ({ name, amountCents, dueDate })),
+    ...planChoice(settings.savingsPlan),
+    bills: splitBills(plan.lines),
     debts: await splitDebts(db, plan.periodStart, plan.nextPayday),
     spending,
     setAsides: splitSetAsides(period),
-    emergency: emergencyNeeds(profile, settings.savingsPlan.emergencyFundMonths, fund?.id ?? null),
+    emergency: emergencyNeeds(
+      profile,
+      settings.savingsPlan.emergencyFundMonths,
+      fund?.id ?? null,
+      settings.savingsPlan.starterCushionCents,
+    ),
     goals: splitGoals(goals),
   }
 }

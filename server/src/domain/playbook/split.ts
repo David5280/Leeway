@@ -21,7 +21,7 @@
 // again (keptPlans.ts).
 
 import type { IsoDate } from '../../lib/dates.js'
-import type { CardPlan } from '../settings.js'
+import type { PlanChoice } from '../savings/planSettings.js'
 import { debtLines, payCards } from './splitCards.js'
 import { line, Purse, total } from './splitLine.js'
 
@@ -30,9 +30,6 @@ export const SPLIT_VERSION = 2
 
 /** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
 export const LOW_RATE_BPS = 600
-
-/** A starter cushion, so a surprise bill doesn't land on a card while cards are paid down. */
-export const STARTER_CUSHION_CENTS = 100_000
 
 export const SPLIT_KINDS = [
   'bill',
@@ -66,16 +63,21 @@ export interface SplitLine {
   interestSavedCents: number
 }
 
-export interface PaycheckSplit {
+/** Worked out by the owner's plan choices; a change to any of them plans the pay period again. */
+export interface PaycheckSplit extends PlanChoice {
   version: number
-  /** The card plan it was worked out by; a change plans the pay period again. */
-  cardPlan: CardPlan
   paycheckCents: number
   lines: SplitLine[]
   /** How far the musts (bills, minimums and essentials) outrun the paycheck; 0 when they fit. */
   shortCents: number
   /** The categories fun money counts spending in (progress.ts); empty without budgets. */
   funCategoryIds: string[]
+  /**
+   * The day it was worked out, when that was after payday: balances then
+   * already show what was paid before, so progress counts from here
+   * (progressFacts.ts). Left out by splits kept before this was recorded.
+   */
+  plannedOn?: IsoDate
 }
 
 export interface SplitBill {
@@ -119,9 +121,8 @@ export interface SplitSpending {
   fromBudgets: boolean
 }
 
-export interface SplitFacts {
+export interface SplitFacts extends PlanChoice {
   paycheckCents: number
-  cardPlan: CardPlan
   /** This pay period's bills, paid or not. */
   bills: SplitBill[]
   debts: SplitDebt[]
@@ -223,11 +224,14 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const split = {
     version: SPLIT_VERSION,
     cardPlan: facts.cardPlan,
+    payoffOrder: facts.payoffOrder,
+    starterCushionCents: facts.starterCushionCents,
+    cushionSharePercent: facts.cushionSharePercent,
     paycheckCents: facts.paycheckCents,
     funCategoryIds: facts.spending.funCategoryIds,
   }
   if (left < 0) {
-    const lines = [...bills, ...debtLines(facts.debts, new Map()), essentials]
+    const lines = [...bills, ...debtLines(facts.debts, new Map(), facts.payoffOrder), essentials]
     return { ...split, lines: [...lines, ...funLine(facts, new Purse(0))], shortCents: -left }
   }
 
@@ -249,6 +253,6 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     const amountCents = purse.take(purse.left)
     saving.push(line({ kind: 'savings', label: 'Savings or investing', amountCents, reason }))
   }
-  const debts = debtLines(facts.debts, extras)
+  const debts = debtLines(facts.debts, extras, facts.payoffOrder)
   return { ...split, lines: [...bills, ...debts, essentials, ...fun, ...saving], shortCents: 0 }
 }

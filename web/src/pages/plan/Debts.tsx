@@ -54,13 +54,15 @@ function StrategyTile({ plans, strategy }: { plans: DebtPlans; strategy: Strateg
 }
 
 function PayoffPlan({ extraCents }: { extraCents: number }) {
-  const [strategy, setStrategy] = useState<Strategy>('avalanche')
+  // Opens on the strategy the money plan pays extra by, until the owner picks another here.
+  const [picked, setPicked] = useState<Strategy | null>(null)
   const plans = useAction('plan_debt_payoff', { extraCents }, { placeholderData: keepPreviousData })
   if (!plans.data) return <LoadingOrError error={plans.error} />
   const data = plans.data
   if (data.debts.length === 0) {
     return <p className="empty">Add an interest rate for a debt above to see a plan.</p>
   }
+  const strategy = picked ?? data.chosen
   const plan = data[strategy]
   // Soonest paid off first; a debt that never clears goes last.
   const order = [...plan.debts].sort((a, b) => (a.months ?? Infinity) - (b.months ?? Infinity))
@@ -74,7 +76,7 @@ function PayoffPlan({ extraCents }: { extraCents: number }) {
       <span className="small muted">
         Paying <Money cents={plan.monthlyPaymentCents} /> a month in all.
       </span>
-      <Segmented label="Strategy" value={strategy} options={STRATEGIES} onChange={setStrategy} />
+      <Segmented label="Strategy" value={strategy} options={STRATEGIES} onChange={setPicked} />
       <span className="small">{STRATEGIES.find((s) => s.value === strategy)!.about}</span>
       {order.map((debt, index) => (
         <div key={debt.id} className="list-row">
