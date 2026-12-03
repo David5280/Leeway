@@ -91,7 +91,7 @@
 
 /* Top row (phone turned sideways) ------------------------------------------ */
 
-/* The five tabs between the logo and the header's links, each its icon beside
+/* The four tabs between the logo and the header's links, each its icon beside
    its name. A wide font scrolls them sideways rather than wrapping the row. */
 .row-tabs {
   display: flex;

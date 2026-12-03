@@ -117,7 +117,7 @@ describe('takesFocus', () => {
 
   it('is true for a field, a link or a button, and for words inside one', () => {
     expect(takesFocus(element('<input id="x" />', 'x'))).toBe(true)
-    expect(takesFocus(element('<a href="/goals"><span id="x">Goals</span></a>', 'x'))).toBe(true)
+    expect(takesFocus(element('<a href="/plan"><span id="x">Goals</span></a>', 'x'))).toBe(true)
     expect(takesFocus(element('<button><svg id="x"></svg></button>', 'x'))).toBe(true)
   })
 

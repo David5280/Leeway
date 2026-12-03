@@ -59,7 +59,7 @@ const card = (name: string) => screen.getByRole('region', { name })
 
 describe('a card with nothing to focus, with Ask Leeway on', () => {
   it('is one tab stop, and the context menu key on it asks about it', async () => {
-    renderAsk('/payday', { size: COMPUTER, children: CARDS })
+    renderAsk('/plan', { size: COMPUTER, children: CARDS })
     await waitFor(() => expect(card('Net worth')).toHaveAttribute('tabindex', '0'))
     card('Net worth').focus()
     fireEvent.keyDown(card('Net worth'), { key: 'F10', shiftKey: true })
@@ -68,7 +68,7 @@ describe('a card with nothing to focus, with Ask Leeway on', () => {
   })
 
   it('adds no stop to cards the keyboard already reaches through their own controls', async () => {
-    renderAsk('/payday', { size: COMPUTER, children: CARDS })
+    renderAsk('/plan', { size: COMPUTER, children: CARDS })
     await waitFor(() => expect(card('Net worth')).toHaveAttribute('tabindex', '0'))
     expect(card('Spent')).not.toHaveAttribute('tabindex')
     expect(card('Pay')).not.toHaveAttribute('tabindex')
@@ -76,7 +76,7 @@ describe('a card with nothing to focus, with Ask Leeway on', () => {
 
   it('drops its stop once something inside it can take focus', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday', { size: COMPUTER, children: CARDS })
+    renderAsk('/plan', { size: COMPUTER, children: CARDS })
     await waitFor(() => expect(card('Growing')).toHaveAttribute('tabindex', '0'))
     await user.click(screen.getByRole('button', { name: 'Grow' }))
     await waitFor(() => expect(card('Growing')).not.toHaveAttribute('tabindex'))
@@ -85,7 +85,7 @@ describe('a card with nothing to focus, with Ask Leeway on', () => {
 
 describe('without an AI key', () => {
   it('adds no tab stop to any card', async () => {
-    const { server } = renderAsk('/payday', { chat: false, size: COMPUTER, children: CARDS })
+    const { server } = renderAsk('/plan', { chat: false, size: COMPUTER, children: CARDS })
     await waitFor(() => expect(server.actions('get_chat_status')).toHaveLength(1))
     expect(document.querySelector('.card[tabindex]')).toBeNull()
   })

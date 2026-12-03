@@ -20,13 +20,18 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   importTransactions: () => paths.importTransactions(),
   budgets: () => paths.spending(),
   category: ({ id = '' }) => paths.category(id),
-  plan: () => paths.payday(),
   planSection: ({ section }) => planSectionHome(section),
   trip: ({ start = '', end = '' }) => paths.trip(start, end),
   // Settings keeps its own address; only the old Customize name moves.
   customize: ({ group }) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
   alerts: () => paths.inbox(),
   paydayBills: () => paths.bills(),
+  // Payday and Goals are both on Plan now, with their pages beneath it.
+  payday: () => paths.plan(),
+  paydayPay: () => paths.pay(),
+  paydaySixWeeks: () => paths.sixWeeks(),
+  goals: () => paths.plan(),
+  goalsTrip: ({ start = '', end = '' }) => paths.trip(start, end),
 }
 
 /** Replaces an old address with its new one, so Back never returns to the old one. */

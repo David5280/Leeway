@@ -42,7 +42,7 @@ export interface Closing {
 export interface AskControls {
   /** Whether Ask Leeway is on: only with an AI key on the server. */
   available: boolean
-  /** The screen's name, like "Payday", for the box and the question. */
+  /** The screen's name, like "Plan", for the box and the question. */
   screen: string
   /** Whether this is the full Chat page, where the button steps aside. */
   onChatPage: boolean

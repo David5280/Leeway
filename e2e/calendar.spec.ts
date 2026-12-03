@@ -29,7 +29,7 @@ test('with no calendar linked, it is one quiet entry in Settings and nowhere els
   await expect(page.getByRole('link', { name: /calendar/i })).toHaveCount(0)
   // The six weeks ahead list paydays and bills, and say nothing of a calendar.
   const forecast = page.waitForResponse('**/api/actions/get_forecast')
-  await page.goto('/payday/six-weeks')
+  await page.goto('/plan/six-weeks')
   await forecast
   await expect(page.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
@@ -55,7 +55,7 @@ test('a calendar link is checked before anything is saved', async ({ page }) => 
 
 test('the weeks ahead show paydays, bills and events, and open a trip', async ({ page }) => {
   await pretendCalendar(page)
-  await page.goto('/payday/six-weeks')
+  await page.goto('/plan/six-weeks')
   await expect(page.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'This week' })).toContainText('Payday')
   await expect(page.getByRole('region', { name: 'Next week' })).toContainText(LONG_TRIP)

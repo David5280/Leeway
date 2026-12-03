@@ -36,7 +36,7 @@ async function show(flow: CashFlow) {
     find_recurring: () => [],
     get_cash_flow: () => flow,
   })
-  renderPlanning('/payday')
+  renderPlanning('/plan')
   // The card is drawn anew once the numbers arrive, so it is found after them.
   await screen.findByText(/in checking/)
   return screen.getByRole('region', { name: 'Until payday' })

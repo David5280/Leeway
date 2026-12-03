@@ -1,4 +1,4 @@
-// What the old Plan screen held, now on Spending, Goals and Wealth: bills,
+// What the old Plan screen held, now on Spending, Plan and Wealth: bills,
 // savings goals, debts and net worth.
 
 import { expect, test } from '@playwright/test'
@@ -26,7 +26,7 @@ test.describe('a goal named as an emergency fund', () => {
   })
 
   test('a savings goal shows what is saved so far', async ({ page }) => {
-    await page.goto('/goals')
+    await page.goto('/plan')
     await page.getByRole('button', { name: 'Add a goal' }).click()
     const form = page.getByRole('form', { name: 'New goal' })
     await form.getByRole('textbox', { name: 'Name' }).fill('Emergency fund')

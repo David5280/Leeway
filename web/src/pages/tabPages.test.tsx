@@ -1,5 +1,5 @@
-// What Bills and Goals hold: the sections the old Plan screen had, each shown
-// once. Payday's own order is in plan/payday/paydayTab.test.tsx, and Wealth's
+// What Bills and Plan hold: the sections the old Plan screen had, each shown
+// once. Plan's own order is in plan/payday/paydayTab.test.tsx, and Wealth's
 // in wealthTab.test.tsx.
 
 import { screen } from '@testing-library/react'
@@ -36,11 +36,11 @@ describe('Bills', () => {
   })
 })
 
-describe('Goals', () => {
-  it('heads the goals with the tab’s own name, once', async () => {
+describe('Plan', () => {
+  it('heads the paycheck and goals with the tab’s own name, once', async () => {
     planServer({ list_goals: () => [], list_accounts: () => [] })
-    renderPlanning(paths.goals())
-    expect(await screen.findByRole('heading', { level: 1, name: 'Goals' })).toBeVisible()
-    expect(screen.getAllByRole('heading', { name: 'Goals' })).toHaveLength(1)
+    renderPlanning(paths.plan())
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeVisible()
+    expect(screen.getAllByRole('heading', { name: 'Plan' })).toHaveLength(1)
   })
 })

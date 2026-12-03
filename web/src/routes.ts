@@ -26,16 +26,14 @@ export const SCREEN_ROUTES = {
   topMerchants: '/spending/merchants',
   /** One category's own page. Static paths above win over this one. */
   category: '/spending/:id',
-  /** Payday: will I make it to payday, and where does the paycheck go? */
-  payday: '/payday',
+  /** Plan: where does this paycheck go, and am I on track for what I'm saving for? */
+  plan: '/plan',
   /** Your pay: what Leeway found, confirm or change it, and what the paystub shows. */
-  pay: '/payday/pay',
+  pay: '/plan/pay',
   /** The six weeks ahead: paydays, bills and calendar events, week by week. */
-  sixWeeks: '/payday/six-weeks',
-  /** Goals: am I on track for what I'm saving for? */
-  goals: '/goals',
+  sixWeeks: '/plan/six-weeks',
   /** One trip, by its first and last day. */
-  trip: '/goals/trips/:start/:end',
+  trip: '/plan/trips/:start/:end',
   /** Wealth: what I'm worth, owe and will retire with. */
   wealth: '/wealth',
   /** Things the owner enters by hand: a home, a car, a loan. */
@@ -86,7 +84,7 @@ export const OLD_ROUTES = {
   importTransactions: '/transactions/import',
   budgets: '/budgets',
   category: '/budgets/:id',
-  plan: '/plan',
+  /** A section of the old Plan screen; Plan's own pages above win over it. */
   planSection: '/plan/:section',
   trip: '/trips/:start/:end',
   /** The address Settings had when it was called Customize. */
@@ -95,6 +93,12 @@ export const OLD_ROUTES = {
   alerts: '/alerts',
   /** Bills and subscriptions, while they sat under Payday. */
   paydayBills: '/payday/bills',
+  /** Payday and Goals were tabs of their own before Plan held both. */
+  payday: '/payday',
+  paydayPay: '/payday/pay',
+  paydaySixWeeks: '/payday/six-weeks',
+  goals: '/goals',
+  goalsTrip: '/goals/trips/:start/:end',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const
@@ -142,15 +146,14 @@ export const paths = {
   /** One category's page, on an earlier budget period when given one, as Spending is. */
   category: (id: string, period?: number) =>
     withQuery(`${SCREEN_ROUTES.spending}/${segment(id)}`, periodQuery(period)),
-  payday: () => SCREEN_ROUTES.payday,
+  /** Plan, with a query that can open a new goal's form (see GoalsSection). */
+  plan: (query?: Query) => withQuery(SCREEN_ROUTES.plan, query),
   /** Bills and subscriptions, opened onto one bill's form when given its id. */
   bills: (billId?: string) => withQuery(SCREEN_ROUTES.bills, billId ? { bill: billId } : {}),
   pay: () => SCREEN_ROUTES.pay,
   sixWeeks: () => SCREEN_ROUTES.sixWeeks,
-  /** Goals, with a query that can open a new goal's form (see GoalsSection). */
-  goals: (query?: Query) => withQuery(SCREEN_ROUTES.goals, query),
   trip: (startsOn: string, endsOn: string) =>
-    `${SCREEN_ROUTES.goals}/trips/${segment(startsOn)}/${segment(endsOn)}`,
+    `${SCREEN_ROUTES.plan}/trips/${segment(startsOn)}/${segment(endsOn)}`,
   wealth: () => SCREEN_ROUTES.wealth,
   owned: () => SCREEN_ROUTES.owned,
   debts: () => SCREEN_ROUTES.debts,
@@ -164,13 +167,13 @@ export const paths = {
 } as const
 
 /**
- * Where each section of the old Plan screen lives now. A section it never
- * had lands on Payday, as Plan itself opened on Payday.
+ * Where each section of the old Plan screen lives now. Its paycheck and
+ * goals are the new Plan tab, where a section it never had lands too.
  */
 const PLAN_SECTIONS: Record<string, () => string> = {
-  payday: paths.payday,
+  payday: () => paths.plan(),
   bills: () => SCREEN_ROUTES.bills,
-  goals: () => SCREEN_ROUTES.goals,
+  goals: () => paths.plan(),
   debts: paths.debts,
   'net-worth': paths.wealth,
   retirement: paths.retirement,
@@ -180,5 +183,5 @@ const PLAN_SECTIONS: Record<string, () => string> = {
 /** The new home of an old Plan section, by the section's name in the old address. */
 export function planSectionHome(section: string | undefined): string {
   const home = section !== undefined && Object.hasOwn(PLAN_SECTIONS, section)
-  return home ? PLAN_SECTIONS[section]!() : paths.payday()
+  return home ? PLAN_SECTIONS[section]!() : paths.plan()
 }

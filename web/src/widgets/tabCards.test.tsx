@@ -45,7 +45,7 @@ describe('Cash to payday', () => {
     const region = await card('Cash to payday')
     expect(region).toHaveTextContent('$60')
     expect(region).toHaveTextContent('CoveredBills before payday Fri, Nov 27')
-    expect(opens(region)).toBe('/payday')
+    expect(opens(region)).toBe('/plan')
   })
 
   it('says how short the cash falls, in red, before a known payday', async () => {
@@ -116,7 +116,7 @@ describe('Your top goal', () => {
     const region = await card('Your top goal')
     expect(region).toHaveTextContent('25%')
     expect(region).toHaveTextContent('Trip')
-    expect(opens(region)).toBe('/goals')
+    expect(opens(region)).toBe('/plan')
   })
 
   it('invites a first goal when there are none', async () => {

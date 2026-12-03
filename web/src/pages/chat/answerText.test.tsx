@@ -8,9 +8,9 @@ import { answerPieces, AnswerText } from './AnswerText'
 
 describe('answerPieces', () => {
   it('keeps the words around a link to a screen', () => {
-    expect(answerPieces('See [Payday](/payday) for more.')).toEqual([
+    expect(answerPieces('See [Plan](/plan) for more.')).toEqual([
       { text: 'See ' },
-      { text: 'Payday', to: '/payday' },
+      { text: 'Plan', to: '/plan' },
       { text: ' for more.' },
     ])
   })

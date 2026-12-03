@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 function show(playbook: Playbook) {
   planServer({ get_payday_playbook: () => playbook })
-  renderPlanning('/payday')
+  renderPlanning('/plan')
   return userEvent.setup()
 }
 
@@ -141,9 +141,6 @@ describe('This paycheck', () => {
     expect(card).toHaveTextContent('Bills this pay periodRent and Phone$1,260')
     expect(card).not.toHaveTextContent('−')
     expect(card).not.toHaveTextContent('Left for everyday spending')
-    expect(screen.getByRole('link', { name: 'Add your pay' })).toHaveAttribute(
-      'href',
-      '/payday/pay',
-    )
+    expect(screen.getByRole('link', { name: 'Add your pay' })).toHaveAttribute('href', '/plan/pay')
   })
 })

@@ -1,4 +1,4 @@
-// Fixtures for the planning screens (Payday, Bills, Goals and Wealth's pages),
+// Fixtures for the planning screens (Plan, Bills and Wealth's pages),
 // built with the server's own math where there is some.
 
 import { belowZero, type SavingsSource } from '../../../server/src/domain/belowZero'
@@ -24,10 +24,9 @@ import type {
 import type { RetirementView } from '../pages/plan/retirement/fields'
 import { BillsPage } from '../pages/Bills'
 import { DebtsPage } from '../pages/Debts'
-import { Goals } from '../pages/Goals'
 import { IdleCashPage } from '../pages/IdleCash'
-import { Payday } from '../pages/Payday'
 import { OwnedPage } from '../pages/Owned'
+import { Plan } from '../pages/Plan'
 import { RetirementPage } from '../pages/Retirement'
 import { SavingsPage } from '../pages/Savings'
 import { SixWeeksPage } from '../pages/SixWeeks'
@@ -200,7 +199,7 @@ export function debtPlans(
 }
 
 /**
- * The server for the planning screens (Payday, Goals, Wealth and the pages
+ * The server for the planning screens (Plan, Wealth and the pages
  * under them): cash flow and an everyday payday playbook are always there,
  * with no emergency fund to offer, no goal order, nothing entered by hand, no
  * calendar, no trips and no accounts' extras unless a test says otherwise;
@@ -230,17 +229,16 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
 
 /**
  * The planning screens at an address, with their routes as the app has them,
- * and the settings given: Payday with Bills, Your pay and the six weeks, Goals, and Wealth with Debts,
+ * and the settings given: Plan with Your pay and the six weeks, Bills, and Wealth with Debts,
  * Retirement and cash that could earn more.
  */
-export function renderPlanning(path: string = paths.payday(), settings?: Settings) {
+export function renderPlanning(path: string = paths.plan(), settings?: Settings) {
   return renderSignedIn(
     <Routes>
-      <Route path={SCREEN_ROUTES.payday} element={<Payday />} />
+      <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />
-      <Route path={SCREEN_ROUTES.goals} element={<Goals />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />
       <Route path={SCREEN_ROUTES.debts} element={<DebtsPage />} />

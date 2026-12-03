@@ -74,9 +74,9 @@ describe('Home', () => {
       waitFor(() =>
         within(screen.getByRole('region', { name })).getByRole('link').getAttribute('href'),
       )
-    expect(await opens('Cash to payday')).toBe('/payday')
+    expect(await opens('Cash to payday')).toBe('/plan')
     expect(await opens('Spending pace')).toBe('/spending')
-    expect(await opens('Your top goal')).toBe('/goals')
+    expect(await opens('Your top goal')).toBe('/plan')
     expect(await opens('Net worth')).toBe('/wealth')
   })
 

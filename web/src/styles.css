@@ -2580,7 +2580,7 @@ details.more[open] summary {
 
 /* Short screens: a phone turned sideways (or any window under 500px tall).
    The header would take a third of the height on its own, so it becomes one
-   slim row: the logo, the five tabs (styles/shell.css), then Chat, the Inbox
+   slim row: the logo, the four tabs (styles/shell.css), then Chat, the Inbox
    and Settings, and the tab bar gives its height back to the page. The left
    and right gutters still clear the notch. */
 @media (orientation: landscape) and (max-height: 500px) {

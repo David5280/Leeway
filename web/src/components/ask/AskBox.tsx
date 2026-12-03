@@ -13,7 +13,7 @@ import { Icon, Logo } from '../ui'
 import type { AskControls } from './AskProvider'
 import { takesFocus, useOutsidePress } from './useOutsidePress'
 
-/** What the empty field says, naming the screen: "Ask about Payday". */
+/** What the empty field says, naming the screen: "Ask about Plan". */
 export function askPrompt(screen: string): string {
   return `Ask about ${screen}`
 }

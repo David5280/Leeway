@@ -19,8 +19,7 @@ const SCREENS = [
   '/wealth',
   '/spending/activity',
   '/spending',
-  '/payday',
-  '/goals',
+  '/plan',
   // Settings runs its pill row edge to edge, so its gutters are worth a look.
   '/settings/appearance',
   '/settings/accounts',

@@ -289,7 +289,7 @@ describe('every card on the redesigned screens keeps the card contract', () => {
 
   it("on Payday's cash until payday", async () => {
     serve()
-    renderSignedIn(<CashFlowCard />, { route: paths.payday() })
+    renderSignedIn(<CashFlowCard />, { route: paths.plan() })
     await screen.findByText(/in checking/)
     expect((await checkEveryCard()).drill).toBe(1)
   })

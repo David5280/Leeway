@@ -23,7 +23,7 @@ const quietBills = {
 describe('Until payday', () => {
   async function show(flow: CashFlow) {
     planServer({ ...quietBills, get_cash_flow: () => flow })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     // The card is drawn anew once the numbers arrive, so it is found after them.
     await screen.findByText(/in checking/)
     return screen.getByRole('region', { name: 'Until payday' })
@@ -81,7 +81,7 @@ describe('Until payday', () => {
       ...quietBills,
       get_cash_flow: () => cashFlow({ cashKnown: false, cashCents: 0, safeCents: 0 }),
     })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     await screen.findByText(/balance isn.t known yet/)
     const card = screen.getByRole('region', { name: 'Until payday' })
     expect(card).toHaveTextContent("Checking's balance isn't known yet.")
@@ -221,7 +221,7 @@ describe('Until payday', () => {
 
   it('shows why it could not load', async () => {
     planServer(quietBills, { '/api/actions/get_cash_flow': failing('No accounts yet', 500) })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     expect(await screen.findByText('No accounts yet')).toBeInTheDocument()
   })
 })

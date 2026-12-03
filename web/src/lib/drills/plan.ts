@@ -85,7 +85,7 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
             })),
           }
         : undefined,
-    more: { to: paths.payday(), label: 'Open payday' },
+    more: { to: paths.plan(), label: 'Open Plan' },
   }
 }
 

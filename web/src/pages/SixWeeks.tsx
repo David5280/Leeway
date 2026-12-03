@@ -10,7 +10,7 @@ import { AheadSection } from './plan/Ahead'
 export function SixWeeksPage() {
   return (
     <Shell>
-      <BackLink to={paths.payday()} label="Payday" />
+      <BackLink to={paths.plan()} label="Plan" />
       <h1>Six weeks ahead</h1>
       <AheadSection />
     </Shell>

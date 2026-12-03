@@ -101,7 +101,7 @@ function Screen({ shellPerPage, children }: { shellPerPage: boolean; children: R
  * server, the questions sent to /api/chat (with their context), a way to
  * press the browser's Back button, and one to resize the window.
  */
-export function renderAsk(route = '/payday', options: AskOptions = {}) {
+export function renderAsk(route = '/plan', options: AskOptions = {}) {
   const {
     chat = true,
     size = { width: 390, height: 844 },

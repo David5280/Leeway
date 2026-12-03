@@ -16,11 +16,11 @@ const chatScreen = (name: string, more: Pick<Screen, 'before' | 'then'>): Screen
   ...more,
 })
 
-/** Payday with Ask Leeway on, named for what it shows. */
+/** Plan with Ask Leeway on, named for what it shows. */
 const askScreen = (name: string, more: Pick<Screen, 'then'> = {}): Screen => ({
-  name: `/payday ${name}`,
-  route: 'payday',
-  path: () => '/payday',
+  name: `/plan ${name}`,
+  route: 'plan',
+  path: () => '/plan',
   before: (page) => pretendChatOn(page, true),
   ...more,
 })

@@ -11,7 +11,7 @@ import { PaystubCard } from './plan/payday/PaystubCard'
 export function YourPayPage() {
   return (
     <Shell>
-      <BackLink to={paths.payday()} label="Payday" />
+      <BackLink to={paths.plan()} label="Plan" />
       <h1>Your pay</h1>
       <PayCard />
       <PaystubCard />
