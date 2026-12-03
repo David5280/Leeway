@@ -179,8 +179,11 @@ function steadyBillChange(
     if (!postedAfter(bill.amountSetOn, bill, previous, cycle)) return changed
     return { kind: 'settled', bill, amountCents: latest.amountCents }
   }
-  // The first charge since tracking: the usual amount was only an estimate from history.
-  if (previous.date <= bill.trackedOn) return null
+  // The first charge since tracking, after one the usual amount did not fit
+  // either: that amount was only a rough estimate, so this is no news yet.
+  if (previous.date <= bill.trackedOn && isAmountChange(bill.amountCents, previous.amountCents)) {
+    return null
+  }
   return changed
 }
 
@@ -188,8 +191,10 @@ function steadyBillChange(
  * What a bill's latest cycle says about its amount, or null when nothing:
  * no charge since the bill was tracked or within the last cycle and a half,
  * or, for a steady bill, a total near the usual amount, a missed cycle or no
- * cycle before it, or a change on the first charge since tracking, when the
- * usual amount was only an estimate from history. A bill whose amount varies
+ * cycle before it, or a change on the first charge since tracking when the
+ * charge before it was off the usual amount too, so that amount was only a
+ * rough estimate. One the charge before it fits, as a bill tracked at the
+ * price it held for months does, is news. A bill whose amount varies
  * (flagged when tracked, or by its own history) is never changed, only
  * settled at what its recent cycles say it costs now. A latest cycle with a
  * charge on or before the day the owner last set the amount says nothing.

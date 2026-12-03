@@ -290,3 +290,30 @@ describe('recurring charges', () => {
     )
   })
 })
+
+describe("a bill's account", () => {
+  it('follows the account its latest payment came out of, for either kind of match', async () => {
+    const tracked = await insertBankAccount(ctx.db, { name: 'Old checking' })
+    const moved = await insertBankAccount(ctx.db, { name: 'New checking' })
+    const owners = await call('create_bill', netflix)
+    const assistants = await assistant.call('create_bill', { ...netflix, name: 'Gym' })
+    // Both were tracked as paid from the old account.
+    await ctx.db.query(`UPDATE bills SET account_id = $1`, [tracked.accountId])
+    const accounts = async () =>
+      (await call('list_bills')).bills.map((bill) => [bill.name, bill.accountId])
+    // With no payment found yet, the account set when tracking stands.
+    expect(await accounts()).toEqual([
+      ['Gym', tracked.accountId],
+      ['Netflix', tracked.accountId],
+    ])
+    // Paid from the old account, then moved to the new one.
+    await chargeMonthly(tracked.accountId, 'NETFLIX.COM', ['2026-09'])
+    await chargeMonthly(moved.accountId, 'NETFLIX.COM', ['2026-10'])
+    expect(await accounts()).toEqual([
+      ['Gym', moved.accountId],
+      ['Netflix', moved.accountId],
+    ])
+    expect(owners.reads).toBe('bank_text')
+    expect(assistants.reads).toBe('shown_name')
+  })
+})

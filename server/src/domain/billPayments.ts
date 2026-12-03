@@ -17,6 +17,8 @@ export const PAYMENT = 't.amount_cents > 0 AND NOT t.excluded AND NOT a.hidden'
 interface MatchingBill {
   reads: RuleReads
   matchPattern: string | null
+  /** The account it is paid from: its latest payment's, once one is found. */
+  accountId: string | null
   lastPaidDate: IsoDate | null
   lastPaidCents: number | null
 }
@@ -32,12 +34,13 @@ const SHOWN_NAME_LOOKBACK_DAYS = 400
 /** A payment as a shown name is worked out from it. */
 interface Payment extends Movement {
   date: IsoDate
+  accountId: string
 }
 
 /** Payments in the lookback, newest first, for the bills that read shown names. */
 async function recentPayments(db: Db, today: IsoDate): Promise<Payment[]> {
   const { rows } = await db.query<Payment>(
-    `SELECT t.date, t.name, t.merchant_name AS "merchantName", t.amount_cents AS "amountCents",
+    `SELECT t.date, t.account_id AS "accountId", t.name, t.merchant_name AS "merchantName", t.amount_cents AS "amountCents",
        t.provider_category_primary AS "providerCategoryPrimary",
        t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType"
      FROM transactions t JOIN accounts a ON a.id = t.account_id
@@ -52,7 +55,8 @@ async function recentPayments(db: Db, today: IsoDate): Promise<Payment[]> {
  * Bills that read shown names, with the newest payment whose shown name holds
  * the pattern, compared as merchant keys like the bank text is. The bank's
  * text is never read for them, so a pattern an assistant chose finds only
- * what the assistant can already see.
+ * what the assistant can already see. The bill follows the account that
+ * payment came out of.
  */
 export async function paidByShownName<Row extends MatchingBill>(
   db: Db,
@@ -70,6 +74,11 @@ export async function paidByShownName<Row extends MatchingBill>(
     if (row.reads !== 'shown_name' || !row.matchPattern) return row
     const pattern = textKey(row.matchPattern)
     const paid = keyed.find(({ keys }) => keys.some((key) => key.includes(pattern)))?.payment
-    return { ...row, lastPaidDate: paid?.date ?? null, lastPaidCents: paid?.amountCents ?? null }
+    return {
+      ...row,
+      accountId: paid?.accountId ?? row.accountId,
+      lastPaidDate: paid?.date ?? null,
+      lastPaidCents: paid?.amountCents ?? null,
+    }
   })
 }
