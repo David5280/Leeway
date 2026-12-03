@@ -47,7 +47,7 @@ export function leewayDrillFor(
       ...cash,
       title: 'Your leeway',
       subtitle: `Set by your cash. ${cash.subtitle ?? ''}`.trim(),
-      more: { to: paths.payday(), label: 'Open Payday' },
+      more: { to: paths.plan(), label: 'Open Plan' },
     }
   }
   const { daysElapsed, days } = budget.period

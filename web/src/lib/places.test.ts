@@ -117,10 +117,10 @@ describe('placeVariables', () => {
 })
 
 describe('TAB_PLACES', () => {
-  it('gives each of the five tabs its own place', () => {
+  it('gives each of the four tabs its own place, leaving rose for goals', () => {
     const places = Object.values(TAB_PLACES)
-    expect(new Set(places).size).toBe(5)
-    expect([...places].sort()).toEqual([...PLACE_IDS].sort())
+    expect(new Set(places).size).toBe(4)
+    expect([...places, 'goal'].sort()).toEqual([...PLACE_IDS].sort())
   })
 })
 

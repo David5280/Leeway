@@ -2,7 +2,7 @@
 // things to do) against its budget when one was planned, and the
 // transactions that make it up, each opening its sheet. A trip still ahead
 // offers to plan its budget, or to change the one planned. Every state, an
-// error or a trip not found included, leads back to Goals.
+// error or a trip not found included, leads back to Plan.
 
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -23,11 +23,11 @@ import { paths } from '../routes'
 
 const STATUS = { upcoming: 'Coming up', under_way: 'Under way', past: 'Done' } as const
 
-/** Back to Goals, the tab a trip's page belongs to, since its budget is a goal. */
+/** Back to Plan, the tab a trip's page belongs to, since its budget is a goal. */
 function BackLink() {
   return (
-    <Link to={paths.goals()} className="linkbtn row trip-back">
-      <Icon name="back" size={16} /> Goals
+    <Link to={paths.plan()} className="linkbtn row trip-back">
+      <Icon name="back" size={16} /> Plan
     </Link>
   )
 }

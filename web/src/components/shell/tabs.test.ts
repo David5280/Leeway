@@ -1,4 +1,4 @@
-// The five tabs as data (tabs.ts): which tab a page lights, and which key
+// The four tabs as data (tabs.ts): which tab a page lights, and which key
 // presses switch tabs.
 
 import { describe, expect, it } from 'vitest'
@@ -19,12 +19,11 @@ function press(key: string, more: Partial<Parameters<typeof tabKey>[0]> = {}) {
 }
 
 describe('the tabs', () => {
-  it('are the five questions, in order, each at its own address', () => {
+  it('are the four questions, in order, each at its own address', () => {
     expect(TABS.map((tab) => [tab.label, tab.to])).toEqual([
       ['Home', '/'],
       ['Spending', '/spending'],
-      ['Payday', '/payday'],
-      ['Goals', '/goals'],
+      ['Plan', '/plan'],
       ['Wealth', '/wealth'],
     ])
   })
@@ -39,11 +38,11 @@ describe('which tab a page lights', () => {
     ['/spending/activity', 'Spending'],
     ['/spending/activity/import', 'Spending'],
     ['/spending/cat-1', 'Spending'],
-    ['/payday', 'Payday'],
     ['/spending/bills', 'Spending'],
-    ['/payday/pay', 'Payday'],
-    ['/goals', 'Goals'],
-    ['/goals/trips/2026-12-01/2026-12-05', 'Goals'],
+    ['/plan', 'Plan'],
+    ['/plan/pay', 'Plan'],
+    ['/plan/six-weeks', 'Plan'],
+    ['/plan/trips/2026-12-01/2026-12-05', 'Plan'],
     ['/wealth', 'Wealth'],
     ['/wealth/debts', 'Wealth'],
     ['/wealth/retirement', 'Wealth'],
@@ -61,7 +60,7 @@ describe('which tab a page lights', () => {
 
   it('lights no tab for an address that only starts like one', () => {
     expect(tabFor('/spendingmore')).toBeUndefined()
-    expect(tabFor('/goalsetting')).toBeUndefined()
+    expect(tabFor('/planner')).toBeUndefined()
     expect(tabFor('/accountsmore')).toBeUndefined()
   })
 })
@@ -70,14 +69,13 @@ describe('the tab keys', () => {
   it.each([
     ['1', 'Home'],
     ['2', 'Spending'],
-    ['3', 'Payday'],
-    ['4', 'Goals'],
-    ['5', 'Wealth'],
+    ['3', 'Plan'],
+    ['4', 'Wealth'],
   ])('%s switches to %s', (key, label) => {
     expect(tabKey(press(key))?.label).toBe(label)
   })
 
-  it.each(['0', '6', '9', 'a', '/', 'Enter', 'F1'])('leaves %s to the page', (key) => {
+  it.each(['0', '5', '9', 'a', '/', 'Enter', 'F1'])('leaves %s to the page', (key) => {
     expect(tabKey(press(key))).toBeUndefined()
   })
 

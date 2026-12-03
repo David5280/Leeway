@@ -4,28 +4,28 @@
 // colors the active tab, a tab page's card labels, its faint card tints and
 // its charts' marks (styles/places.css).
 //
-// Spending is violet, Payday sky, Goals rose and Wealth aqua. Home holds a
-// bit of everything, so it wears the theme's ink. The bright dark-mode colors
-// fail on white, so light modes get darker partners, picked so the four stay
+// Spending is violet, Plan sky and Wealth aqua. Goals wear rose, on Plan and
+// on Home's top goal card. Home holds a bit of everything, so it wears the
+// theme's ink. The bright dark-mode colors fail on white, so light modes get
+// darker partners, picked so the four stay
 // apart for every kind of color blindness and read at 4.5:1 on a card, its
 // own tint included (lib/places.test.ts checks every theme and mode).
 
 import type { Mode } from './depth'
 import type { ThemeId } from './theme'
 
-/** Where you are: Home and the four tabs with a color of their own. */
+/** Where you are: Home, the three tabs with a color of their own, and goals. */
 export const PLACE_IDS = ['home', 'spend', 'pay', 'goal', 'wealth'] as const
 export type PlaceId = (typeof PLACE_IDS)[number]
 
-/** The four tab colors; Home takes the theme's ink instead (placeVariables). */
+/** The four place colors; Home takes the theme's ink instead (placeVariables). */
 export type PlaceColors = Record<Exclude<PlaceId, 'home'>, string>
 
 /** Each tab's place, by the tab's name in routes.ts paths (components/shell/tabs.ts). */
 export const TAB_PLACES = {
   home: 'home',
   spending: 'spend',
-  payday: 'pay',
-  goals: 'goal',
+  plan: 'pay',
   wealth: 'wealth',
 } as const satisfies Record<string, PlaceId>
 
@@ -45,7 +45,7 @@ const DARK: PlaceColors = {
  * The darker partners for white cards. Lightness keeps them apart where color
  * blindness merges hues: violet and sky differ in lightness for red-green
  * eyes, which see both as blue, and so do rose and aqua; violet and rose do
- * for blue-yellow eyes. So Spending and Wealth sit darker, Payday and Goals
+ * for blue-yellow eyes. So Spending and Wealth sit darker, Plan and goals
  * lighter. Every light theme's card is white, so they share these too.
  */
 const LIGHT: PlaceColors = {

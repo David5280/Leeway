@@ -12,7 +12,7 @@ import { playbookOf, SPLIT } from '../../../test/playbook'
 
 function show(playbook: Playbook, handlers: Parameters<typeof planServer>[0] = {}) {
   const server = planServer({ get_payday_playbook: () => playbook, ...handlers })
-  renderPlanning('/payday')
+  renderPlanning('/plan')
   return { user: userEvent.setup(), server }
 }
 

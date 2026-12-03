@@ -1,4 +1,4 @@
-// The five tabs, each a question the app answers, in the order the tab bar,
+// The four tabs, each a question the app answers, in the order the tab bar,
 // the sidebar and the number keys share. Everything here is plain data and
 // pure functions, so the shell's pieces and their tests read the same list.
 
@@ -18,8 +18,7 @@ export interface Tab {
 export const TABS: readonly Tab[] = [
   { to: paths.home(), label: 'Home', icon: 'overview', place: TAB_PLACES.home },
   { to: paths.spending(), label: 'Spending', icon: 'budgets', place: TAB_PLACES.spending },
-  { to: paths.payday(), label: 'Payday', icon: 'wallet', place: TAB_PLACES.payday },
-  { to: paths.goals(), label: 'Goals', icon: 'target', place: TAB_PLACES.goals },
+  { to: paths.plan(), label: 'Plan', icon: 'wallet', place: TAB_PLACES.plan },
   { to: paths.wealth(), label: 'Wealth', icon: 'growth', place: TAB_PLACES.wealth },
 ]
 
@@ -57,7 +56,7 @@ type KeyPress = Pick<
 >
 
 /**
- * The tab a key press switches to: keys 1 to 5, pressed alone, while focus is
+ * The tab a key press switches to: keys 1 to 4, pressed alone, while focus is
  * not in a field. Undefined for every other press, which is left to the page.
  */
 export function tabKey(press: KeyPress): Tab | undefined {

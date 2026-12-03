@@ -19,7 +19,7 @@ export const APP_PATHS = {
 
 /**
  * The screens Chat may link an answer to, by the name the owner sees, so an
- * answer can say "see [Payday](/payday)". Only fixed addresses: an id the
+ * answer can say "see [Plan](/plan)". Only fixed addresses: an id the
  * model made up would lead nowhere.
  */
 export const LINKABLE_SCREENS = {
@@ -29,11 +29,10 @@ export const LINKABLE_SCREENS = {
   'All activity': APP_PATHS.activity,
   'Spending over time': '/spending/over-time',
   'Top merchants': '/spending/merchants',
-  Payday: '/payday',
   'Bills and subscriptions': APP_PATHS.bills,
-  'Your pay': '/payday/pay',
-  'Six weeks ahead': '/payday/six-weeks',
-  Goals: '/goals',
+  Plan: '/plan',
+  'Your pay': '/plan/pay',
+  'Six weeks ahead': '/plan/six-weeks',
   Wealth: '/wealth',
   'Things you own and owe': '/wealth/owned',
   Debts: '/wealth/debts',

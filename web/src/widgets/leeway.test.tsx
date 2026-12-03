@@ -105,7 +105,7 @@ describe("Your leeway's tap-through", () => {
     )
   })
 
-  it('opens the cash math, and the way to Payday, when the cash sets it', async () => {
+  it('opens the cash math, and the way to Plan, when the cash sets it', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ cashCents: 23_800, safeCents: 17_800 }) })
     renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 17_800)} />)
     await userEvent.click(within(await findRegion()).getByRole('button'))
@@ -114,10 +114,7 @@ describe("Your leeway's tap-through", () => {
     expect(within(sheet).getByRole('region', { name: 'How it adds up' })).toHaveTextContent(
       'Safe to spend $178 = In checking $238 minus bills due before payday $60',
     )
-    expect(within(sheet).getByRole('link', { name: 'Open Payday' })).toHaveAttribute(
-      'href',
-      '/payday',
-    )
+    expect(within(sheet).getByRole('link', { name: 'Open Plan' })).toHaveAttribute('href', '/plan')
   })
 
   it('shows the figure at once while the cash flow is still being read', async () => {

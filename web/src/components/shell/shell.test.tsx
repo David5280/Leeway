@@ -48,11 +48,11 @@ const tabNames = () =>
     .map((link) => link.textContent)
 
 describe('on a phone', () => {
-  it('puts the five tabs in a bar along the bottom, and no sidebar', () => {
+  it('puts the four tabs in a bar along the bottom, and no sidebar', () => {
     windowOf(PHONE)
     renderShell()
     expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('tabbar')
-    expect(tabNames()).toEqual(['Home', 'Spending', 'Payday', 'Goals', 'Wealth'])
+    expect(tabNames()).toEqual(['Home', 'Spending', 'Plan', 'Wealth'])
     expect(document.querySelector('.sidebar')).toBeNull()
     expect(document.querySelector('.row-tabs')).toBeNull()
   })
@@ -104,7 +104,7 @@ describe('on a phone turned sideways', () => {
     renderShell()
     const tabs = screen.getByRole('navigation', { name: 'Main' })
     expect(tabs).toHaveClass('row-tabs')
-    expect(tabNames()).toEqual(['Home', 'Spending', 'Payday', 'Goals', 'Wealth'])
+    expect(tabNames()).toEqual(['Home', 'Spending', 'Plan', 'Wealth'])
     // The tabs sit inside the header, so nothing stands beside or under the page.
     const header = screen.getByRole('banner')
     expect(header).toHaveClass('topbar')
@@ -115,13 +115,13 @@ describe('on a phone turned sideways', () => {
 })
 
 describe('on a computer', () => {
-  it('puts the logo, the five tabs, then Inbox and Settings in a sidebar, with no tab bar', async () => {
+  it('puts the logo, the four tabs, then Inbox and Settings in a sidebar, with no tab bar', async () => {
     windowOf(COMPUTER)
     renderShell()
     const sidebar = screen.getByRole('banner')
     expect(sidebar).toHaveClass('sidebar')
     expect(within(sidebar).getByRole('link', { name: 'Leeway home' })).toBeInTheDocument()
-    expect(tabNames()).toEqual(['Home', 'Spending', 'Payday', 'Goals', 'Wealth'])
+    expect(tabNames()).toEqual(['Home', 'Spending', 'Plan', 'Wealth'])
     const foot = within(within(sidebar).getByRole('navigation', { name: 'More' }))
     expect(await foot.findByRole('link', { name: 'Inbox' })).toHaveAttribute('href', '/inbox')
     expect(foot.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
@@ -175,8 +175,9 @@ describe('the lit tab', () => {
     ['/spending/activity', 'Spending'],
     ['/spending/cat-1', 'Spending'],
     ['/spending/bills', 'Spending'],
-    ['/payday/pay', 'Payday'],
-    ['/goals/trips/2026-12-10/2026-12-14', 'Goals'],
+    ['/plan', 'Plan'],
+    ['/plan/pay', 'Plan'],
+    ['/plan/trips/2026-12-10/2026-12-14', 'Plan'],
     ['/accounts/acct-1', 'Home'],
     ['/wealth/debts', 'Wealth'],
   ])('on %s is %s, marked as the current page', (route, label) => {
@@ -204,15 +205,12 @@ describe('place colors', () => {
     'mark each tab link with its place, so the lit one wears its color (%o)',
     (size) => {
       windowOf(size)
-      renderShell('/goals')
+      renderShell('/plan')
       const places = mainMenu()
         .getAllByRole('link')
         .map((link) => link.getAttribute('data-place'))
-      expect(places).toEqual(['home', 'spend', 'pay', 'goal', 'wealth'])
-      expect(mainMenu().getByRole('link', { current: 'page' })).toHaveAttribute(
-        'data-place',
-        'goal',
-      )
+      expect(places).toEqual(['home', 'spend', 'pay', 'wealth'])
+      expect(mainMenu().getByRole('link', { current: 'page' })).toHaveAttribute('data-place', 'pay')
     },
   )
 
@@ -220,10 +218,10 @@ describe('place colors', () => {
     ['/', 'home'],
     ['/spending', 'spend'],
     ['/spending/activity', 'spend'],
-    ['/payday', 'pay'],
     ['/spending/bills', 'spend'],
-    ['/payday/pay', 'pay'],
-    ['/goals', 'goal'],
+    ['/plan', 'pay'],
+    ['/plan/pay', 'pay'],
+    ['/plan/trips/2026-12-10/2026-12-14', 'pay'],
     ['/wealth', 'wealth'],
     ['/wealth/debts', 'wealth'],
   ])('set the page on %s to the %s place, its deeper pages included', (route, place) => {
@@ -238,11 +236,11 @@ describe('place colors', () => {
 })
 
 describe('the tab keys', () => {
-  it('switch tabs with 1 to 5', () => {
+  it('switch tabs with 1 to 4', () => {
     renderShell('/inbox')
     fireEvent.keyDown(document.body, { key: '3' })
-    expect(address()).toBe('/payday')
-    fireEvent.keyDown(document.body, { key: '5' })
+    expect(address()).toBe('/plan')
+    fireEvent.keyDown(document.body, { key: '4' })
     expect(address()).toBe('/wealth')
     fireEvent.keyDown(document.body, { key: '1' })
     expect(address()).toBe('/')

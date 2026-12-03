@@ -1,10 +1,10 @@
 // The frame around every screen, in one of three shapes (shell/frame.ts):
 //   - a phone: a header (the logo, then the Inbox bell and Settings) over the
-//     page, and the five tabs in a bar along the bottom;
-//   - a phone turned sideways: one slim top row with the logo, the five tabs
+//     page, and the four tabs in a bar along the bottom;
+//   - a phone turned sideways: one slim top row with the logo, the four tabs
 //     and the header's links, so the little height there is goes to the page;
 //   - a computer or a tablet turned sideways: a sidebar on the left with the
-//     logo, the five tabs, and the Inbox and Settings at its foot.
+//     logo, the four tabs, and the Inbox and Settings at its foot.
 // With an AI key, Ask Leeway is on every screen too (ask/AskFab.tsx): a round
 // logo button in the bottom right corner that opens the conversation in a box
 // anchored there. Keys 1 to 5 switch tabs in every
@@ -43,7 +43,7 @@ function Brand() {
   )
 }
 
-/** The computer's sidebar: the logo, the five tabs, then the Inbox and Settings. */
+/** The computer's sidebar: the logo, the four tabs, then the Inbox and Settings. */
 function Sidebar() {
   return (
     <header className="sidebar">
@@ -58,7 +58,7 @@ function Sidebar() {
 
 /**
  * The phone's header: the logo, then the Inbox bell, Settings and the
- * screen's actions. Turned sideways it also holds the five tabs (`tabs`).
+ * screen's actions. Turned sideways it also holds the four tabs (`tabs`).
  */
 function Header({ actions, tabs }: { actions?: ReactNode; tabs?: boolean }) {
   return (

@@ -1,0 +1,51 @@
+// The Plan tab: where does this paycheck go, and am I on track for what I'm
+// saving for? It holds what the Payday and Goals tabs held, in the order a
+// paycheck flows: this paycheck's split leads (or, on payday, how the last
+// period closed), then cash until payday as a line, then the goals that
+// paycheck feeds: what is set aside and the goal next to land, "Can I afford
+// it?", every goal in the order it is funded, and the yearly costs saved
+// toward. Bills live under Spending. A "Save for it" from the afford check
+// opens a purchase goal filled in from what was typed.
+
+import { LinkRows, type LinkRow } from '../components/LinkRows'
+import { Shell } from '../components/Shell'
+import { paths } from '../routes'
+import { CashFlowCard } from './plan/CashFlow'
+import { AffordCheck } from './plan/goals/afford/AffordCheck'
+import { useGoalEditing } from './plan/goals/GoalEditor'
+import { GoalsSection } from './plan/goals/GoalsSection'
+import { GoalsLead } from './plan/goals/lead/GoalsLead'
+import { YearlyCosts } from './plan/goals/yearly/YearlyCosts'
+import { Playbook } from './plan/payday/Playbook'
+
+/** The pages a tap deeper from Plan. */
+const DEEPER: LinkRow[] = [
+  {
+    to: paths.pay(),
+    label: 'Your pay',
+    icon: 'moneyIn',
+    detail: 'The pay Leeway found, confirm or change it, and your paystub',
+  },
+  {
+    to: paths.sixWeeks(),
+    label: 'Six weeks ahead',
+    icon: 'plan',
+    detail: "What's ahead, week by week",
+  },
+]
+
+export function Plan() {
+  const { editing, open, close } = useGoalEditing()
+  return (
+    <Shell columns>
+      <h1>Plan</h1>
+      <Playbook />
+      <CashFlowCard />
+      <GoalsLead />
+      <AffordCheck onSaveFor={(draft) => open({ goal: null, kind: 'purchase', draft })} />
+      <GoalsSection editing={editing} onOpen={open} onClose={close} />
+      <YearlyCosts />
+      <LinkRows label="Your pay and what's ahead" rows={DEEPER} />
+    </Shell>
+  )
+}

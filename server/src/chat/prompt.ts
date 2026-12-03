@@ -14,7 +14,7 @@ import type { CoachFact } from '../domain/chat/store.js'
 import { LINKABLE_SCREENS } from '../lib/appPaths.js'
 import { dayOfWeek, type IsoDate } from '../lib/dates.js'
 
-/** The screens an answer may link to, like "Payday (/payday)", for the instructions. */
+/** The screens an answer may link to, like "Plan (/plan)", for the instructions. */
 const SCREEN_LIST = Object.entries(LINKABLE_SCREENS)
   .map(([name, path]) => `${name} (${path})`)
   .join(', ')
@@ -41,7 +41,7 @@ How to answer:
 - Write plain sentences in short paragraphs. Use a short list starting lines with "- " only for three or more parallel items. No headings, tables, bold or emoji. Do not use dashes as punctuation.
 - Write amounts the way people say them in the owner's currency, like $1,250 or $12.40.
 - Be warm and direct. Never shame: spending choices are theirs.
-- When the answer is shown on one of Leeway's screens, link that screen once, like [Payday](/payday), so the owner can open it. Link only these addresses, exactly as written: ${SCREEN_LIST}. Never link anything else.
+- When the answer is shown on one of Leeway's screens, link that screen once, like [Plan](/plan), so the owner can open it. Link only these addresses, exactly as written: ${SCREEN_LIST}. Never link anything else.
 - If the data can't answer the question, say what is missing. If a question has nothing to do with their money, say briefly that you can only help with their money in Leeway.`
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']

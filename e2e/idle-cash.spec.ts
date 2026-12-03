@@ -1,7 +1,7 @@
 // Cash that could earn more, on its own page under Wealth, from a seeded
 // household in which the server itself finds some: its answer adds up, the
 // card says it with the rate it assumes and agrees with cash until payday on
-// Payday, and the math opens under the same name with the rounding as its own row.
+// Plan, and the math opens under the same name with the rounding as its own row.
 
 import { expect, test } from '@playwright/test'
 import type { IdleCash } from '../server/src/domain/idleCash'
@@ -57,7 +57,7 @@ test.describe('cash that could earn more', () => {
 
   test('the card agrees with cash until payday, and opens its math', async ({ page, request }) => {
     const idle = await action<IdleCash>(request, 'get_idle_cash')
-    await page.goto('/payday')
+    await page.goto('/plan')
     const cash = page.getByRole('region', { name: 'Until payday' })
     await expect(cash).toContainText(`${dollars(idle.checkingCents)} in checking`)
     // The bills behind it are in the card's math.

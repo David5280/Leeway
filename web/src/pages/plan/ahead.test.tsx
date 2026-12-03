@@ -1,4 +1,4 @@
-// The six weeks ahead, a tap deeper from Payday: paydays and bills week by
+// The six weeks ahead, a tap deeper from Plan: paydays and bills week by
 // week, events too with a calendar linked, then trips.
 
 import { screen, within } from '@testing-library/react'
@@ -12,16 +12,16 @@ import { paths } from '../../routes'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Six weeks ahead', () => {
-  it('lists paydays and bills with no calendar linked, under a way back to Payday', async () => {
+  it('lists paydays and bills with no calendar linked, under a way back to Plan', async () => {
     const paydayAndRent = ITEMS.filter((item) => item.type !== 'event')
     planServer({
       get_forecast: () => ({ ...forecastOf(paydayAndRent), connected: false }),
     })
     renderPlanning(paths.sixWeeks())
     expect(screen.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Payday', current: false })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Plan', current: false })).toHaveAttribute(
       'href',
-      '/payday',
+      '/plan',
     )
     expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent(
       'PaydayFri, Nov 20+$2,500',
@@ -72,14 +72,14 @@ describe('Six weeks ahead', () => {
     const trips = within(screen.getByRole('region', { name: 'Trips' }))
     expect(await trips.findByRole('link', { name: /Lisbon trip/ })).toHaveAttribute(
       'href',
-      '/goals/trips/2026-12-10/2026-12-14',
+      '/plan/trips/2026-12-10/2026-12-14',
     )
     expect(trips.getByRole('link', { name: /Lisbon trip/ })).toHaveTextContent(
       'Dec 10 to Dec 14, budget planned',
     )
     expect(trips.getByRole('link', { name: /Travel/ })).toHaveAttribute(
       'href',
-      '/goals/trips/2026-07-01/2026-07-01',
+      '/plan/trips/2026-07-01/2026-07-01',
     )
   })
 
@@ -92,11 +92,11 @@ describe('Six weeks ahead', () => {
     const week = within(screen.getByRole('region', { name: 'Week of Dec 8' }))
     expect(week.getByRole('link', { name: /Lisbon trip/ })).toHaveAttribute(
       'href',
-      '/goals/trips/2026-12-10/2026-12-14',
+      '/plan/trips/2026-12-10/2026-12-14',
     )
     expect(screen.getByRole('link', { name: /Sam's birthday/ })).toHaveAttribute(
       'href',
-      '/goals?new=purchase&name=Birthday+gift&by=2026-12-01&price=6000',
+      '/plan?new=purchase&name=Birthday+gift&by=2026-12-01&price=6000',
     )
     // A payday has nothing to open.
     const thisWeek = within(screen.getByRole('region', { name: 'This week' }))
@@ -208,7 +208,7 @@ describe('Six weeks ahead', () => {
     expect(week).not.toHaveTextContent('set aside')
     expect(within(week).getByRole('link')).toHaveAttribute(
       'href',
-      '/goals/trips/2026-12-10/2026-12-14',
+      '/plan/trips/2026-12-10/2026-12-14',
     )
   })
 

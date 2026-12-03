@@ -4,7 +4,7 @@
 import { screen } from '@testing-library/react'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { OLD_ROUTES } from '../routes'
+import { OLD_ROUTES, SCREEN_ROUTES } from '../routes'
 import { renderPlain } from '../test/fake'
 import { Moved, NEW_HOMES, useSelectedAccount } from './OldAddresses'
 
@@ -21,13 +21,20 @@ function Landed() {
   )
 }
 
-/** Only the old addresses, each sent on as the app sends it, landing anywhere else. */
+/**
+ * The old addresses, each sent on as the app sends it, beside the screens,
+ * which land, so a screen under an old pattern (like /plan/pay under
+ * /plan/:section) wins over it as it does in the app.
+ */
 function renderOld(route: string) {
   const names = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
   return renderPlain(
     <Routes>
       {names.map((name) => (
         <Route key={name} path={OLD_ROUTES[name]} element={<Moved to={NEW_HOMES[name]} />} />
+      ))}
+      {Object.values(SCREEN_ROUTES).map((path) => (
+        <Route key={path} path={path} element={<Landed />} />
       ))}
       <Route path="*" element={<Landed />} />
     </Routes>,
@@ -55,27 +62,32 @@ describe('an old address', () => {
     ['/transactions/import', '/spending/activity/import'],
     ['/budgets', '/spending'],
     ['/budgets/cat-1', '/spending/cat-1'],
-    ['/plan', '/payday'],
-    ['/plan/payday', '/payday'],
+    ['/plan/payday', '/plan'],
     ['/plan/bills', '/spending/bills'],
     ['/plan/bills?bill=bill-1', '/spending/bills?bill=bill-1'],
-    ['/plan/goals', '/goals'],
+    ['/plan/goals', '/plan'],
     [
       '/plan/goals?new=purchase&name=Gala&by=2026-12-10',
-      '/goals?new=purchase&name=Gala&by=2026-12-10',
+      '/plan?new=purchase&name=Gala&by=2026-12-10',
     ],
     ['/plan/debts', '/wealth/debts'],
     ['/plan/net-worth', '/wealth'],
     ['/plan/retirement', '/wealth/retirement'],
-    ['/plan/ahead', '/payday/six-weeks'],
-    ['/plan/somewhere', '/payday'],
-    ['/plan/toString', '/payday'],
-    ['/trips/2026-12-10/2026-12-14', '/goals/trips/2026-12-10/2026-12-14'],
+    ['/plan/ahead', '/plan/six-weeks'],
+    ['/plan/somewhere', '/plan'],
+    ['/plan/toString', '/plan'],
+    ['/trips/2026-12-10/2026-12-14', '/plan/trips/2026-12-10/2026-12-14'],
     ['/customize', '/settings'],
     ['/customize/banks', '/settings/banks'],
     ['/alerts', '/inbox'],
     ['/payday/bills', '/spending/bills'],
     ['/payday/bills?bill=bill-1', '/spending/bills?bill=bill-1'],
+    ['/payday', '/plan'],
+    ['/payday/pay', '/plan/pay'],
+    ['/payday/six-weeks', '/plan/six-weeks'],
+    ['/goals', '/plan'],
+    ['/goals?new=purchase&name=Gift', '/plan?new=purchase&name=Gift'],
+    ['/goals/trips/2026-12-10/2026-12-14', '/plan/trips/2026-12-10/2026-12-14'],
   ])('%s lands on %s', (old, expected) => {
     renderOld(old)
     expect(address()).toBe(expected)

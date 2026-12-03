@@ -32,7 +32,7 @@ describe('cashFlowDrill', () => {
         to: '/spending/bills',
       },
     ])
-    expect(drill.more).toEqual({ to: '/payday', label: 'Open payday' })
+    expect(drill.more).toEqual({ to: '/plan', label: 'Open Plan' })
   })
 
   it('says by how much the cash falls short, in red, and names an overdue bill', () => {

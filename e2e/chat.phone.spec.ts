@@ -64,7 +64,7 @@ for (const [name, viewport] of PHONES) {
 
     test('Ask Leeway sits above the tabs and opens a box inside the screen', async ({ page }) => {
       await pretendChatOn(page)
-      await page.goto('/payday')
+      await page.goto('/plan')
       const askButton = page.getByRole('button', { name: 'Ask Leeway' })
       const button = (await askButton.boundingBox())!
       expect(button.height).toBeGreaterThanOrEqual(44)

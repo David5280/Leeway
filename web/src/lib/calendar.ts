@@ -68,7 +68,7 @@ export function saveForPath({ kind, date, suggestedCents }: Saveable, today: str
   const by = date < today ? today : date
   const params = new URLSearchParams({ new: 'purchase', name: SAVE_FOR_NAMES[kind], by })
   if (suggestedCents) params.set('price', String(suggestedCents))
-  return paths.goals(params)
+  return paths.plan(params)
 }
 
 /**

@@ -52,7 +52,7 @@ async function revealKey(page: Page) {
 }
 
 /**
- * Asks Goals' afford check about a long-named thing at a price no seeded
+ * Asks Plan's afford check about a long-named thing at a price no seeded
  * account covers, so the longest answer shows: the reasons, when saving gets
  * there, and Save for it.
  */
@@ -127,16 +127,16 @@ export const SCREENS: Screen[] = [
     then: open(/New rule/, (page) => page.getByRole('form', { name: 'New rule' })),
   },
   ...CHAT_SCREENS,
-  at('payday', '/payday'),
-  at('pay', '/payday/pay'),
-  at('pay', '/payday/pay', {
-    name: '/payday/pay changing the pay',
+  at('plan', '/plan'),
+  at('pay', '/plan/pay'),
+  at('pay', '/plan/pay', {
+    name: '/plan/pay changing the pay',
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
   }),
-  at('sixWeeks', '/payday/six-weeks'),
-  at('payday', '/payday', {
+  at('sixWeeks', '/plan/six-weeks'),
+  at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
-    name: '/payday what this paycheck covers',
+    name: '/plan what this paycheck covers',
     then: open(/This paycheck/, (page) => page.getByRole('dialog', { name: 'This paycheck' })),
   }),
   at('bills', '/spending/bills'),
@@ -144,17 +144,16 @@ export const SCREENS: Screen[] = [
     name: '/spending/bills adding a bill',
     then: open('Add a bill', (page) => page.getByRole('region', { name: 'New bill' })),
   }),
-  at('goals', '/goals'),
-  at('goals', '/goals', {
-    name: '/goals adding a goal',
+  at('plan', '/plan', {
+    name: '/plan adding a goal',
     then: open('Add a goal', (page) => page.getByRole('region', { name: 'New goal' })),
   }),
-  at('goals', '/goals', {
-    name: '/goals with the answer to can I afford it',
+  at('plan', '/plan', {
+    name: '/plan with the answer to can I afford it',
     then: checkPurchase,
   }),
-  at('goals', '/goals', {
-    name: '/goals adding a yearly cost',
+  at('plan', '/plan', {
+    name: '/plan adding a yearly cost',
     then: open('Add a yearly cost', (page) => page.getByRole('form', { name: 'New yearly cost' })),
   }),
   at('retirement', '/wealth/retirement'),

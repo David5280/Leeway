@@ -1,5 +1,5 @@
 // What Ask Leeway knows about where it is: each screen's name, for the bar
-// ("Ask about Payday") and the question's context, and which addresses in an
+// ("Ask about Plan") and the question's context, and which addresses in an
 // answer are this app's own screens, so only those become links. Pure.
 
 import { matchRoutes } from 'react-router-dom'
@@ -16,11 +16,10 @@ const SCREEN_NAMES: Record<ScreenName, string> = {
   spendingOverTime: 'Spending over time',
   topMerchants: 'Top merchants',
   category: 'Category',
-  payday: 'Payday',
   bills: 'Bills and subscriptions',
+  plan: 'Plan',
   pay: 'Your pay',
   sixWeeks: 'Six weeks ahead',
-  goals: 'Goals',
   trip: 'Trip',
   wealth: 'Wealth',
   account: 'Account',
