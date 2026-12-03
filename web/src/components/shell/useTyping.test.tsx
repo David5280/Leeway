@@ -1,9 +1,9 @@
 // Whether the owner is typing (useTyping.ts): which fields bring up a phone's
 // keyboard, and the answer kept up to date as focus moves and the keyboard closes.
 
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isTextField, useTyping } from './useTyping'
+import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isTextField, LEAVE_DELAY_MS, useTyping } from './useTyping'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -37,34 +37,48 @@ describe('which fields bring up the keyboard', () => {
   })
 })
 
-/** Shows whether the owner is typing, beside a text field and a checkbox. */
+/** Shows whether the owner is typing, beside two text fields and a checkbox. */
 function Typing() {
   return (
     <>
       <output aria-label="Typing">{String(useTyping())}</output>
       <input aria-label="Note" />
+      <input aria-label="Memo" />
       <input aria-label="Done" type="checkbox" />
     </>
   )
 }
 
 const typing = () => screen.getByLabelText('Typing').textContent
+const focus = (label: string) => act(() => screen.getByLabelText(label).focus())
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
 describe('while focus moves', () => {
-  it('answers true on a text field, and false once focus leaves it', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('answers true on a text field at once', () => {
     render(<Typing />)
     expect(typing()).toBe('false')
-    act(() => screen.getByLabelText('Note').focus())
+    focus('Note')
     expect(typing()).toBe('true')
-    act(() => screen.getByLabelText('Done').focus())
+  })
+
+  it('answers false only once the keyboard would have closed, so a tap is never taken', () => {
+    render(<Typing />)
+    focus('Note')
+    focus('Done')
+    wait(LEAVE_DELAY_MS - 1)
+    expect(typing()).toBe('true')
+    wait(1)
     expect(typing()).toBe('false')
   })
 
   it('stays true as focus moves straight from one text field to another', () => {
     render(<Typing />)
-    fireEvent.focusOut(screen.getByLabelText('Note'), {
-      relatedTarget: screen.getByLabelText('Note'),
-    })
+    focus('Note')
+    focus('Memo')
+    wait(LEAVE_DELAY_MS)
     expect(typing()).toBe('true')
   })
 
@@ -92,5 +106,16 @@ describe('while focus moves', () => {
     const stop = vi.spyOn(viewport, 'removeEventListener')
     unmount()
     expect(stop).toHaveBeenCalledWith('resize', expect.any(Function))
+  })
+
+  it('lets go of a pending check when it goes away', () => {
+    const { unmount } = render(<Typing />)
+    focus('Note')
+    const start = vi.spyOn(globalThis, 'setTimeout')
+    focus('Done')
+    const pending = start.mock.results.at(-1)!.value
+    const stop = vi.spyOn(globalThis, 'clearTimeout')
+    unmount()
+    expect(stop).toHaveBeenCalledWith(pending)
   })
 })

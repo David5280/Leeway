@@ -31,21 +31,41 @@ export function isTextField(target: EventTarget | null): boolean {
   return false
 }
 
+/**
+ * How long, in milliseconds, what stepped aside waits to come back once focus
+ * leaves a field: about as long as a phone's keyboard takes to close. Coming
+ * back at once, the tab bar could land under a finger partway through a tap
+ * on a button where it sits, and take the tap.
+ */
+export const LEAVE_DELAY_MS = 300
+
 /** Whether a text field has focus now, kept up to date as focus moves. */
 export function useTyping(): boolean {
   const [typing, setTyping] = useState(() => isTextField(document.activeElement))
   useEffect(() => {
-    const check = () => setTyping(isTextField(document.activeElement))
-    // While focus leaves, the field it moves to (if any) is the related target.
-    const leave = (event: FocusEvent) => setTyping(isTextField(event.relatedTarget))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const check = () => {
+      clearTimeout(timer)
+      setTyping(isTextField(document.activeElement))
+    }
+    // Into a field: typing at once, even when straight from another field.
+    const enter = (event: FocusEvent) => {
+      if (isTextField(event.target)) check()
+    }
+    // Out of anything: checked again once the keyboard would have closed.
+    const leave = () => {
+      clearTimeout(timer)
+      timer = setTimeout(check, LEAVE_DELAY_MS)
+    }
     // A field removed while focused fires no focus event, but its keyboard
     // closing resizes the visible screen, so that is checked too.
     const viewport = window.visualViewport
-    document.addEventListener('focusin', check)
+    document.addEventListener('focusin', enter)
     document.addEventListener('focusout', leave)
     viewport?.addEventListener('resize', check)
     return () => {
-      document.removeEventListener('focusin', check)
+      clearTimeout(timer)
+      document.removeEventListener('focusin', enter)
       document.removeEventListener('focusout', leave)
       viewport?.removeEventListener('resize', check)
     }
