@@ -1,6 +1,6 @@
-// The drill-down for what is set aside each paycheck, the figure Goals leads
-// with: each goal, trip and yearly cost's share, added up. The shares are the
-// payday playbook's own, so Goals and Payday never disagree. Pure, like every
+// The drill-down for what is set aside each paycheck, the figure Plan's goals
+// lead with: each goal, trip and yearly cost's share, added up. The shares are the
+// payday playbook's own, so the goals and the paycheck plan never disagree. Pure, like every
 // drill in lib/drills.
 
 import type { PaycheckPlan } from '../../api/client'

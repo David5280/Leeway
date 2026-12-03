@@ -96,7 +96,7 @@ for (const [name, viewport] of PHONES) {
       await page.mouse.click(outside.x, outside.y)
       await expect(box).toHaveCount(0)
       await expect(askButton).toBeVisible()
-      await expect(page).toHaveURL(/\/payday$/)
+      await expect(page).toHaveURL(/\/plan$/)
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
     })
   })

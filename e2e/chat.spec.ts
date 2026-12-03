@@ -30,7 +30,7 @@ test('with a key, it opens in the corner of any screen and answers a starter', a
     'placeholder',
     'Ask about Plan',
   )
-  await expect(page).toHaveURL(/\/payday$/)
+  await expect(page).toHaveURL(/\/plan$/)
   // About 400px wide, anchored to the bottom right, inside the window, once
   // it has swung open: mid-turn its bounding box is wider than at rest.
   await stillOn(box)

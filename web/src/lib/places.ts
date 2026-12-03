@@ -4,10 +4,10 @@
 // colors the active tab, a tab page's card labels, its faint card tints and
 // its charts' marks (styles/places.css).
 //
-// Spending is violet, Plan sky and Wealth aqua. Goals wear rose, on Plan and
-// on Home's top goal card. Home holds a bit of everything, so it wears the
-// theme's ink. The bright dark-mode colors fail on white, so light modes get
-// darker partners, picked so the four stay
+// Spending is violet, Plan sky and Wealth aqua. Goals wear rose on Home's top
+// goal card; on Plan they share its sky. Home holds a bit of everything, so it
+// wears the theme's ink. The bright dark-mode colors fail on white, so light
+// modes get darker partners, picked so the four stay
 // apart for every kind of color blindness and read at 4.5:1 on a card, its
 // own tint included (lib/places.test.ts checks every theme and mode).
 

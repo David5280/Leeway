@@ -1,4 +1,4 @@
-// Fixtures for the planning screens (Payday, Bills, Goals and Wealth's pages),
+// Fixtures for the planning screens (Plan, Bills and Wealth's pages),
 // built with the server's own math where there is some.
 
 import { belowZero, type SavingsSource } from '../../../server/src/domain/belowZero'
@@ -199,7 +199,7 @@ export function debtPlans(
 }
 
 /**
- * The server for the planning screens (Payday, Goals, Wealth and the pages
+ * The server for the planning screens (Plan, Wealth and the pages
  * under them): cash flow and an everyday payday playbook are always there,
  * with no emergency fund to offer, no goal order, nothing entered by hand, no
  * calendar, no trips and no accounts' extras unless a test says otherwise;

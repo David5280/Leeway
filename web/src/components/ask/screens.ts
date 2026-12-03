@@ -45,7 +45,7 @@ function screenAt(pathname: string): ScreenName | undefined {
   return matchRoutes(ROUTE_LIST, pathname)?.[0]?.route.name
 }
 
-/** The screen's name for a path, like "Payday"; "Leeway" for anything else. */
+/** The screen's name for a path, like "Plan"; "Leeway" for anything else. */
 export function screenName(pathname: string): string {
   const screen = screenAt(pathname)
   return screen ? SCREEN_NAMES[screen] : 'Leeway'
