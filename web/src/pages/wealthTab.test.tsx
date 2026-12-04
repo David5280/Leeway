@@ -95,10 +95,20 @@ describe('Wealth', () => {
     renderWealth()
     const makeup = await screen.findByRole('region', { name: "What it's made of" })
     expect(makeup).toHaveTextContent(
-      'Savings holds 78% of what you own. What you owe comes to 3% of it.',
+      '78% of what you own is in savings. What you owe comes to 3% of it.',
     )
     expect(makeup).toHaveTextContent('What you own$11,500Savings78%$9,000Checking22%$2,500')
     expect(makeup).toHaveTextContent('What you owe$300Credit cards100%$300')
+  })
+
+  it('shows only the side that has something on it', async () => {
+    renderWealth(
+      paths.wealth(),
+      everyAccount.filter((one) => one.type === 'depository'),
+    )
+    const makeup = await screen.findByRole('region', { name: "What it's made of" })
+    expect(makeup).toHaveTextContent('What you own')
+    expect(makeup).not.toHaveTextContent('What you owe$')
   })
 
   it('leaves out what it is made of before any account has a balance', async () => {

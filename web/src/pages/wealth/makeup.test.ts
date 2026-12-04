@@ -63,6 +63,15 @@ describe('wealthMakeup', () => {
     expect(makeup.own.map((one) => one.label)).toEqual(['Pensions', 'Investing'])
   })
 
+  it('names a home and a vehicle entered by hand on their own, and the rest as other', () => {
+    const makeup = wealthMakeup([
+      held('home', 300000, 'property'),
+      held('vehicle', 20000, 'property'),
+      held('other', 500, 'property', { kind: 'other' }),
+    ])
+    expect(parts(makeup.own).map(([label]) => label)).toEqual(['Home', 'Vehicles', 'Other'])
+  })
+
   it('gives each kind one color on either side', () => {
     const makeup = wealthMakeup([held('checking', 10), held('checking', -5)])
     expect(makeup.own[0]!.color).toBe(makeup.owe[0]!.color)
@@ -75,13 +84,28 @@ describe('makeupInsight', () => {
 
   it('names where most is held, and what the debts come to against it', () => {
     expect(insight(held('savings', 750), held('checking', 250), held('card', 100, 'credit'))).toBe(
-      'Savings holds 75% of what you own. What you owe comes to 10% of it.',
+      '75% of what you own is in savings. What you owe comes to 10% of it.',
+    )
+  })
+
+  it('words the biggest part so it reads for any kind', () => {
+    expect(insight(held('home', 900, 'property'), held('checking', 100))).toBe(
+      '90% of what you own is in your home. You owe nothing on cards or loans.',
+    )
+  })
+
+  it('says when debts outweigh what is owned, or barely register', () => {
+    expect(insight(held('checking', 100), held('loan', 250, 'loan'))).toBe(
+      '100% of what you own is in checking. What you owe comes to 250% of it.',
+    )
+    expect(insight(held('savings', 100000), held('card', 1, 'credit'))).toBe(
+      '100% of what you own is in savings. What you owe comes to <1% of it.',
     )
   })
 
   it('says when nothing is owed, or nothing is held', () => {
     expect(insight(held('checking', 100))).toBe(
-      'Checking holds 100% of what you own. You owe nothing on cards or loans.',
+      '100% of what you own is in checking. You owe nothing on cards or loans.',
     )
     expect(insight(held('card', 100, 'credit'))).toBe(
       'You own nothing on record yet. Everything on record is owed.',
