@@ -1552,6 +1552,14 @@ details.more[open] summary {
   max-width: 420px;
 }
 
+/* The large wheel while the app starts, its words centred beneath it. */
+.starting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 /* Touch screens and narrow windows. iOS zooms in when a field under 16px
    gets focus, and an installed app keeps that zoom afterwards, so every card
    ends up wider than the screen. At 16px it never zooms, and pinch zoom stays

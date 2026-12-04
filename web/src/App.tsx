@@ -6,7 +6,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, auth, setSignedOutHandler, UNREACHABLE } from './api/client'
 import { useAction } from './api/hooks'
 import { AskProvider } from './components/ask/AskProvider'
-import { Loading, LoadingOrError } from './components/ui'
+import { Starting } from './components/Starting'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
@@ -46,9 +46,6 @@ import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
-
-/** The loading wheel while the app first starts, alone in the middle of the page. */
-const BOOT_WHEEL = 36
 
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="auth">{children}</div>
@@ -120,28 +117,17 @@ export function App() {
       </Centered>
     )
   }
+  // Each check while starting shows the same screen, so its wheel never restarts.
   if (!status.data) {
-    return (
-      <Centered>
-        <Loading size={BOOT_WHEEL} />
-      </Centered>
-    )
+    return <Starting />
   }
   if (!status.data.hasOwner) return <Setup status={status.data} />
   if (me.isPending) {
-    return (
-      <Centered>
-        <Loading size={BOOT_WHEEL} />
-      </Centered>
-    )
+    return <Starting />
   }
   if (!signedIn) return <Login />
   if (!settings.data) {
-    return (
-      <Centered>
-        <LoadingOrError error={settings.error} />
-      </Centered>
-    )
+    return <Starting error={settings.error} />
   }
 
   return (
