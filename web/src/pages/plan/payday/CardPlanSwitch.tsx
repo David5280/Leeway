@@ -4,11 +4,9 @@
 
 import { useActionMutation } from '../../../api/hooks'
 import { ErrorNote, Segmented } from '../../../components/ui'
-import { useApp } from '../../../lib/app'
 import { CARD_PLANS, cardPlanWords, type CardPlan } from './splitText'
 
 export function CardPlanSwitch({ value }: { value: CardPlan }) {
-  const { money } = useApp()
   const save = useActionMutation('update_settings')
   // Shows the pick at once, while the plan is worked out again and read back.
   const picked = save.isError ? undefined : save.variables?.savingsPlan?.cardPlan
@@ -21,7 +19,7 @@ export function CardPlanSwitch({ value }: { value: CardPlan }) {
         options={CARD_PLANS}
         onChange={(cardPlan) => save.mutate({ savingsPlan: { cardPlan } })}
       />
-      <span className="small muted">{cardPlanWords(shown, money)}</span>
+      <span className="small muted">{cardPlanWords(shown)}</span>
       <ErrorNote error={save.error} />
     </div>
   )

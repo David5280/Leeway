@@ -1,5 +1,6 @@
-// The starter cushion: how much to keep put by before cards get every spare
-// dollar, and while it fills, how what is free is shared between the two.
+// The starter safety fund (savingsPlan.starterCushionCents): how much to keep
+// put by before cards get every spare dollar, and while it fills, how what is
+// free is shared between the two.
 
 import { useId, useState, type FormEvent } from 'react'
 import { AmountNote, useAmountField } from '../../../components/AmountNote'

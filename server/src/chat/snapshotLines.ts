@@ -88,8 +88,8 @@ export function moneyPlanLine({ moneyPlan }: Checkin, { money }: LineFormat): st
   const order = moneyPlan.payoffOrder === 'rate' ? 'highest rate first' : 'smallest balance first'
   const cushion =
     moneyPlan.starterCushionCents === 0
-      ? 'no starter cushion'
-      : `a ${money(moneyPlan.starterCushionCents)} starter cushion getting ${moneyPlan.cushionSharePercent}% of what is free while it fills`
+      ? 'no starter safety fund'
+      : `a ${money(moneyPlan.starterCushionCents)} starter safety fund getting ${moneyPlan.cushionSharePercent}% of what is free while it fills`
   return `Money plan: ${CARD_PLAN_WORDS[moneyPlan.cardPlan]}, ${order}; ${cushion} (get_money_plan compares the plans).`
 }
 

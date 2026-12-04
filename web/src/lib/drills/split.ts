@@ -81,7 +81,7 @@ export function splitDrill(split: TrackedSplit, words: SplitWords): DrillDown {
       result: short
         ? { label: 'Short by', value: { cents: split.shortCents, tone: 'warn' } }
         : { label: 'Left without a job', value: { cents: 0 } },
-      note: `Bills, card minimums and essentials come first, then fun money and what your budget sets aside. ${cardPlanWords(split.cardPlan, words.money)} After that come the rest of the emergency fund and your goals, and whatever is left goes to savings. The amounts are kept as they stood on payday, so they hold still while you follow them.`,
+      note: `Bills, card minimums and essentials come first, then fun money and what your budget sets aside. ${cardPlanWords(split.cardPlan)} After that come the rest of the emergency fund and your goals, and whatever is left goes to savings. The amounts are kept as they stood on payday, so they hold still while you follow them.`,
     },
     items: {
       title: 'Step by step',

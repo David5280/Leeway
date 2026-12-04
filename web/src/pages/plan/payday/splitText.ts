@@ -166,14 +166,14 @@ export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_OR
   (value) => ({ value, label: PLAN_WORDS[value].label }),
 )
 
-/** The starter safety fund Cards and a safety fund fills first (STARTER_CUSHION_CENTS on the server). */
-const STARTER_CUSHION_CENTS = 100_000
-
-/** What each card plan does, in one line under the switch. */
-export function cardPlanWords(plan: CardPlan, money: Money): string {
+/**
+ * What each card plan does, in one line under the switch. The safety fund's
+ * size and share are the owner's to set, so neither is named here.
+ */
+export function cardPlanWords(plan: CardPlan): string {
   switch (plan) {
     case 'fastest':
-      return `Until your ${money(STARTER_CUSHION_CENTS)} safety fund is full, what's left goes half to it and half to your highest rate card. Then it all goes to cards, highest rate first.`
+      return "Until your safety fund is full, what's left is shared between it and your highest rate card. Then it all goes to cards, highest rate first."
     case 'statement':
       return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Cards and a safety fund does.'
     case 'minimums':

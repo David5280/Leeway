@@ -136,7 +136,7 @@ describe('How to pay your cards', () => {
       'aria-pressed',
       'true',
     )
-    expect(await card()).toHaveTextContent('Until your $1,000 safety fund is full')
+    expect(await card()).toHaveTextContent('Until your safety fund is full')
   })
 
   it('saves another card plan and says what it does', async () => {

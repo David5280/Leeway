@@ -20,7 +20,7 @@ export const PLAN_WORDS: Record<CardPlan, { label: string; about: string }> = {
   fastest: {
     label: 'Cards and a safety fund',
     about:
-      'Until your safety fund is full, what is spare goes half to it and half to your cards. Then every spare dollar goes to cards.',
+      'Until your safety fund is full, what is spare is shared between it and your cards. Then every spare dollar goes to cards.',
   },
   statement: {
     label: 'All in on cards',
@@ -102,6 +102,13 @@ export const OUTLOOK_NOTE =
 export const optionOf = (plan: MoneyPlan, cardPlan: CardPlan): PlanOption =>
   plan.options.find((option) => option.cardPlan === cardPlan)!
 
+/** The plan that saves the most interest against Minimums only; Minimums only when none saves any. */
+export const bestSaver = (plan: MoneyPlan): PlanOption =>
+  plan.options.reduce(
+    (top, one) => (one.outlook.interestSavedCents > top.outlook.interestSavedCents ? one : top),
+    optionOf(plan, 'minimums'),
+  )
+
 /**
  * The line under the chosen plan's date: how long and what it costs, then
  * what that saves against Minimums only, or, with Minimums only chosen, what
@@ -111,9 +118,7 @@ export function leadWords(plan: MoneyPlan, option: PlanOption, money: Money): st
   if (option.outlook.months === 0) return 'No card is carrying a balance worth paying down early.'
   const cost = outlookWords(option, money)
   if (option.cardPlan === 'minimums') {
-    const best = plan.options.reduce((top, one) =>
-      one.outlook.interestSavedCents > top.outlook.interestSavedCents ? one : top,
-    )
+    const best = bestSaver(plan)
     const saved = best.outlook.interestSavedCents
     if (saved === 0) return `${cost}.`
     return `${cost}. ${PLAN_WORDS[best.cardPlan].label} would save ${money(saved)} of that interest.`
