@@ -53,7 +53,11 @@ describe('Paying off your cards', () => {
     expect(strip.getByText('$1,455')).toBeInTheDocument()
     expect(strip.getAllByText('$591')).toHaveLength(2)
     expect(card).toHaveTextContent(/Dates assume your pay, bills and budgets stay as they are/)
-    expect(document.querySelector('.back-link')).toHaveAttribute('href', '/plan')
+    // A section of Plan, lit among its others.
+    expect(screen.getByRole('link', { name: 'Cards', current: 'page' })).toHaveAttribute(
+      'href',
+      '/plan/cards',
+    )
   })
 
   it('shows how the interest saved adds up, card by card', async () => {

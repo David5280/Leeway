@@ -1,4 +1,4 @@
-// Paying off your cards, a tap deeper from Plan: the chosen card plan with the
+// Paying off your cards, a section of Plan: the chosen card plan with the
 // month every card is clear and the interest it saves against Minimums only,
 // the three plans side by side as the picker, each card's timeline under the
 // chosen plan, and which card extra goes to first. Settings keeps only the
@@ -6,13 +6,12 @@
 
 import { useAction } from '../api/hooks'
 import { useUpdateSettings } from '../api/settings'
-import { BackLink } from '../components/BackLink'
 import { Card } from '../components/design/Card'
 import { SectionHead } from '../components/design/SectionHead'
 import { Shell } from '../components/Shell'
 import { ErrorNote, LoadingOrError, Segmented, Setting } from '../components/ui'
 import { useApp } from '../lib/app'
-import { paths } from '../routes'
+import { PLAN_SECTIONS } from './plan/sections'
 import { CardTimeline } from './plan/cards/CardTimeline'
 import { PlanLead } from './plan/cards/PlanLead'
 import { PlanTiles } from './plan/cards/PlanTiles'
@@ -26,12 +25,8 @@ import {
 
 export function CardPayoffPage() {
   return (
-    <Shell columns>
-      {/* One block, so on a wide screen it runs across both columns. */}
-      <div className="stack-sm">
-        <BackLink to={paths.plan()} label="Plan" />
-        <h1>Paying off your cards</h1>
-      </div>
+    <Shell columns sections={PLAN_SECTIONS}>
+      <h1>Paying off your cards</h1>
       <PlansOrWhy />
     </Shell>
   )
