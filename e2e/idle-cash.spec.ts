@@ -1,4 +1,4 @@
-// Cash that could earn more, on its own page under Wealth, from a seeded
+// Cash that could earn more, a section of Wealth, from a seeded
 // household in which the server itself finds some: its answer adds up, the
 // card says it with the rate it assumes and agrees with cash until payday on
 // Plan, and the math opens under the same name with the rounding as its own row.
@@ -66,9 +66,12 @@ test.describe('cash that could earn more', () => {
       dollars(idle.billsCents),
     )
 
-    // Wealth leads to it a tap deeper.
+    // It is one of Wealth's sections.
     await page.goto('/wealth')
-    await page.getByRole('link', { name: new RegExp(NAME) }).click()
+    await page
+      .getByRole('navigation', { name: 'Wealth sections' })
+      .getByRole('link', { name: 'Idle cash' })
+      .click()
     await expect(page).toHaveURL(/\/wealth\/idle-cash$/)
     const card = page.getByRole('region', { name: NAME })
     await expect(card).toContainText(`${dollars(idle.idleCents)} in checking isn't needed`)

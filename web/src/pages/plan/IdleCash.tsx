@@ -1,4 +1,4 @@
-// Cash that could earn more, on its own page under Wealth: shown only when
+// Cash that could earn more, a section of Wealth: shown only when
 // checking holds well more than it needs before payday, saying how
 // much could sit in savings and roughly what it would earn there. The
 // assumed savings rate is in the words, since the figure means nothing
