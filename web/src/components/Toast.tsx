@@ -1,5 +1,5 @@
 // A short note at the foot of the screen after a one-tap change, with a way
-// to take it back: "Comcast added to Bills  Undo". It goes by itself after a
+// to take it back: "Comcast tracked as a bill  Undo". It goes by itself after a
 // few seconds, or at once on Undo or its close button. Screen readers hear it
 // as a status, without moving focus.
 

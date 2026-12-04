@@ -258,8 +258,13 @@ describe('Recurring charges found in history', () => {
         cardPayments: [],
       }),
       find_recurring: () => found,
-      track_recurring: () => {
-        const tracked = bill({ name: 'CITY POWER', amountCents: 9000, anchorDate: '2026-12-02' })
+      track_recurring: (input) => {
+        const tracked = bill({
+          name: 'CITY POWER',
+          kind: input.kind as Bill['kind'],
+          amountCents: 9000,
+          anchorDate: '2026-12-02',
+        })
         bills = [tracked]
         found = []
         return tracked
@@ -277,9 +282,9 @@ describe('Recurring charges found in history', () => {
     const server = trackingServer()
     renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('CITY POWER added to Bills')
-    expect(server.actions('track_recurring')).toEqual([{ key: 'city power' }])
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('CITY POWER tracked as a bill')
+    expect(server.actions('track_recurring')).toEqual([{ key: 'city power', kind: 'bill' }])
     // No form to fill in: the bill is listed already, and can be opened to change it.
     expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument()
     expect(within(await billsCard()).getByRole('button', { name: /CITY POWER/ })).toBeVisible()
@@ -288,11 +293,34 @@ describe('Recurring charges found in history', () => {
     )
   })
 
+  it('offers Bill or Subscription on each charge, the suggested kind first', async () => {
+    serve([], { find_recurring: () => [spotify, power] })
+    renderPlanning('/spending/bills')
+    const card = within(await suggestions())
+    const spotifyAs = within(card.getByRole('group', { name: 'Track SPOTIFY P1A2 as' }))
+    expect(spotifyAs.getByRole('button', { name: 'Subscription' })).toHaveClass('primary')
+    expect(spotifyAs.getByRole('button', { name: 'Bill' })).not.toHaveClass('primary')
+    const powerAs = within(card.getByRole('group', { name: 'Track CITY POWER as' }))
+    expect(powerAs.getByRole('button', { name: 'Bill' })).toHaveClass('primary')
+    expect(powerAs.getByRole('button', { name: 'Subscription' })).not.toHaveClass('primary')
+  })
+
+  it('tracks as the other kind when the owner picks it, so nothing needs editing after', async () => {
+    const server = trackingServer()
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Subscription' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'CITY POWER tracked as a subscription',
+    )
+    expect(server.actions('track_recurring')).toEqual([{ key: 'city power', kind: 'subscription' }])
+  })
+
   it('undoes the tracking from the toast', async () => {
     const server = trackingServer()
     renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     await user.click(
       within(await screen.findByRole('status')).getByRole('button', { name: 'Undo' }),
     )
@@ -325,7 +353,7 @@ describe('Recurring charges found in history', () => {
     )
     renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     // Nothing left to suggest, so the card goes; the toast stays.
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Found in your history' })).toBeNull(),
@@ -340,7 +368,7 @@ describe('Recurring charges found in history', () => {
     const server = trackingServer()
     renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     // It also goes by itself after TOAST_MS (Toast.test.tsx).
     await user.click(
       within(await screen.findByRole('status')).getByRole('button', { name: 'Close' }),
@@ -358,17 +386,17 @@ describe('Recurring charges found in history', () => {
     renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Subscription' }))
     expect(await screen.findByText('Could not track it')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('stops suggesting a charge that is not a bill', async () => {
+  it('stops suggesting a charge the owner ignores', async () => {
     const server = serve([], { find_recurring: () => [spotify] })
     renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Not a bill' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Ignore' }))
     await waitFor(() =>
       expect(server.actions('dismiss_recurring')).toEqual([{ key: 'spotify p a' }]),
     )
@@ -383,7 +411,7 @@ describe('Recurring charges found in history', () => {
     renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Not a bill' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Ignore' }))
     expect(await screen.findByText('Try again')).toBeInTheDocument()
   })
 

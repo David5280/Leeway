@@ -33,8 +33,11 @@ test('Comcast, found in history, becomes a bill in one tap, and Undo takes it ba
     const row = found.locator('.list-row', { hasText: 'Comcast' })
     await expect(row).toContainText('$80.00 monthly')
 
-    await row.getByRole('button', { name: 'Track' }).click()
-    const toast = page.getByRole('status').filter({ hasText: 'Comcast added to Bills' })
+    // Comcast reads like a subscription, but it is the owner's call, made on the row.
+    const trackAs = row.getByRole('group', { name: 'Track Comcast as' })
+    await expect(trackAs.getByRole('button', { name: 'Subscription' })).toHaveClass(/primary/)
+    await trackAs.getByRole('button', { name: 'Bill' }).click()
+    const toast = page.getByRole('status').filter({ hasText: 'Comcast tracked as a bill' })
     await expect(toast).toBeVisible()
     // No form to fill in: the bill is listed at once, and the suggestion is gone.
     await expect(page.getByRole('form', { name: 'New bill' })).toHaveCount(0)
@@ -46,14 +49,18 @@ test('Comcast, found in history, becomes a bill in one tap, and Undo takes it ba
     await expect(bills.getByRole('button', { name: /Comcast/ })).toHaveCount(0)
     await expect(found.locator('.list-row', { hasText: 'Comcast' })).toBeVisible()
 
-    // Tracked again, it opens in Bills like any other, with what was found filled in.
+    // Tracked again as a bill, it opens in Bills like any other, with what was
+    // found filled in and the kind chosen already set.
     await found
       .locator('.list-row', { hasText: 'Comcast' })
-      .getByRole('button', { name: 'Track' })
+      .getByRole('button', { name: 'Bill' })
       .click()
     await bills.getByRole('button', { name: /Comcast/ }).click()
     const form = page.getByRole('form', { name: 'Edit Comcast' })
     await expect(form.getByRole('textbox', { name: 'Amount' })).toHaveValue('80')
+    await expect(
+      form.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Bill' }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await form.getByRole('button', { name: 'Delete' }).click()
     await expect(bills.getByRole('button', { name: /Comcast/ })).toHaveCount(0)
   } finally {

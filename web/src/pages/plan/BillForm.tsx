@@ -16,6 +16,11 @@ const KINDS = [
   { value: 'subscription', label: 'Subscription' },
 ] as const
 
+/** What a new one is called, by the kind it starts as. */
+export function newBillName(kind: BillFields['kind']): string {
+  return kind === 'subscription' ? 'New subscription' : 'New bill'
+}
+
 /** A bill's editable fields, or a starting point for a new one. */
 export function billFields(bill: Partial<BillFields> = {}, today: string): BillFields {
   return {
@@ -63,7 +68,11 @@ export function BillForm({
   }
 
   return (
-    <form className="stack" onSubmit={submit} aria-label={bill ? `Edit ${bill.name}` : 'New bill'}>
+    <form
+      className="stack"
+      onSubmit={submit}
+      aria-label={bill ? `Edit ${bill.name}` : newBillName(initial.kind)}
+    >
       <label className="field">
         Name
         <input

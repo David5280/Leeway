@@ -1,7 +1,8 @@
 // Every subscription, biggest first: its color from the strip above, when it
 // next renews, what it costs a month and a year, and a bar against the
 // biggest so the order reads at a glance. One last charged more than tracked
-// says by how much, in amber: a price that went up. Each row opens it in Bills.
+// says by how much, in amber: a price that went up. Each row opens its form
+// right here, and Add a subscription starts a new one.
 
 import { Link } from 'react-router-dom'
 import type { CSSProperties } from 'react'
@@ -16,11 +17,25 @@ import { paths } from '../../routes'
 import { BILL_CADENCES } from '../plan/text'
 import type { Subscription, Subscriptions } from './summary'
 
-export function SubscriptionRows({ subs }: { subs: Subscriptions }) {
+export function SubscriptionRows({ subs, onAdd }: { subs: Subscriptions; onAdd: () => void }) {
   const biggest = subs.list[0]?.monthlyCents ?? 0
   return (
     <Card static="list" label="Each subscription" className="stack-sm">
-      <SectionHead icon="receipt" title="Biggest first" />
+      <SectionHead
+        icon="receipt"
+        title="Biggest first"
+        aside={
+          // Short, so the heading beside it stays on one line on a phone.
+          <button
+            type="button"
+            className="btn primary"
+            aria-label="Add a subscription"
+            onClick={onAdd}
+          >
+            Add
+          </button>
+        }
+      />
       {subs.list.map((one) => (
         <SubscriptionRow key={one.bill.id} one={one} biggest={biggest} />
       ))}
@@ -35,7 +50,7 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
   // A renewal that has come and gone unpaid says so, not "renews" on a past day.
   const overdue = bill.status === 'overdue'
   return (
-    <Link to={paths.bills(bill.id)} className="sub-row clickrow">
+    <Link to={paths.subscriptions(bill.id)} className="sub-row clickrow">
       <span className="row-between sub-row-top">
         <span className="share-dot" style={{ '--c': one.color } as CSSProperties} />
         <span className="grow stack-sm sub-row-words">

@@ -160,7 +160,9 @@ export const paths = {
   plan: (query?: Query) => withQuery(SCREEN_ROUTES.plan, query),
   /** Bills and subscriptions, opened onto one bill's form when given its id. */
   bills: (billId?: string) => withQuery(SCREEN_ROUTES.bills, billId ? { bill: billId } : {}),
-  subscriptions: () => SCREEN_ROUTES.subscriptions,
+  /** Subscriptions, opened onto one subscription's form when given its id. */
+  subscriptions: (billId?: string) =>
+    withQuery(SCREEN_ROUTES.subscriptions, billId ? { bill: billId } : {}),
   forecast: () => SCREEN_ROUTES.forecast,
   pay: () => SCREEN_ROUTES.pay,
   cardPayoff: () => SCREEN_ROUTES.cardPayoff,
