@@ -1,9 +1,10 @@
 // Debt payoff: what the cards cost in interest a month, the terms of each
-// card and loan, and how fast each strategy clears them.
+// card and loan, and how fast each strategy clears them. A loan no bank
+// sends, like one from family, is added here by hand.
 
 import { Card } from '../../components/design/Card'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Account, DebtPlans } from '../../api/client'
 import { useAction } from '../../api/hooks'
@@ -14,6 +15,7 @@ import { useApp } from '../../lib/app'
 import { monthYear, parseMoney } from '../../lib/format'
 import { useDebounced } from '../../lib/useDebounced'
 import { DebtTerms } from './DebtTerms'
+import { AddLoanForm } from './owned/AddLoanForm'
 import { durationText } from './text'
 import { Money } from '../../components/design/Money'
 import { CardsCostSentence } from '../accounts/CardInterest'
@@ -107,7 +109,17 @@ function CardsCost({ accounts }: { accounts: Account[] }) {
   )
 }
 
+/** The button that opens Add a loan. */
+function AddLoanButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button type="button" className="btn" onClick={onOpen}>
+      Add a loan
+    </button>
+  )
+}
+
 export function DebtsSection() {
+  const [adding, setAdding] = useState(false)
   const [extra, setExtra] = useState('')
   const extraField = useAmountField(extra, { min: 0 })
   // One that can't be read, or a negative one, counts as no extra, and its note says so.
@@ -116,11 +128,24 @@ export function DebtsSection() {
   if (!accounts.data) return <LoadingOrError error={accounts.error} />
   // The ones the payoff plan counts: shown, still shared by the bank, and owing.
   const debts = accounts.data.filter((a) => isOwed(a) && isCounted(a) && (a.balanceCents ?? 0) > 0)
-  if (debts.length === 0) return <NoDebts hasAccounts={accounts.data.length > 0} />
+  const form = adding && <AddLoanForm onClose={() => setAdding(false)} />
+  const addButton = <AddLoanButton onOpen={() => setAdding(true)} />
+  if (debts.length === 0) {
+    return (
+      <>
+        {form}
+        <NoDebts hasAccounts={accounts.data.length > 0} addButton={addButton} />
+      </>
+    )
+  }
   return (
     <>
+      {form}
       <Card static="list" label="Your debts" className="stack-sm">
-        <h2>Your debts</h2>
+        <div className="row-between wrap">
+          <h2>Your debts</h2>
+          {addButton}
+        </div>
         <CardsCost accounts={debts} />
         <p className="small muted">
           Banks rarely send interest rates. Find them on each statement and add them here.
@@ -153,10 +178,13 @@ export function DebtsSection() {
   )
 }
 
-/** Nothing owed: said plainly, or, with no accounts yet, the way to bring them in. */
-function NoDebts({ hasAccounts }: { hasAccounts: boolean }) {
+/**
+ * Nothing owed: said plainly, or, with no accounts yet, the way to bring them
+ * in. Either way a loan no bank sends can be added.
+ */
+function NoDebts({ hasAccounts, addButton }: { hasAccounts: boolean; addButton: ReactNode }) {
   return (
-    <Card static="empty" label="Debts">
+    <Card static="empty" label="Debts" className="stack-sm">
       {hasAccounts ? (
         <p className="empty">No credit cards or loans with a balance, so nothing to pay off.</p>
       ) : (
@@ -165,6 +193,10 @@ function NoDebts({ hasAccounts }: { hasAccounts: boolean }) {
           cards and loans cost.
         </p>
       )}
+      <span className="row wrap">
+        <span className="small muted">Owe someone your bank does not show?</span>
+        {addButton}
+      </span>
     </Card>
   )
 }

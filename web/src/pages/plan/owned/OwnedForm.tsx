@@ -122,21 +122,24 @@ function useOwnedActions(onClose: () => void) {
 }
 
 /**
- * The form for `item`, or for a new thing without one. `owned` is every thing
- * owned, so a loan already tied to one of the others is not offered.
+ * The form for `item`, or for a new thing without one, opening on `startKind`.
+ * `owned` is every thing owned, so a loan already tied to one of the others
+ * is not offered.
  */
 export function OwnedForm({
   item,
   owned,
+  startKind = 'home',
   onClose,
 }: {
   item?: OwnedItem
   owned: OwnedItem[]
+  startKind?: NewKind
   onClose: () => void
 }) {
   const actions = useOwnedActions(onClose)
   const accounts = useAction('list_accounts')
-  const [newKind, setNewKind] = useState<NewKind>('home')
+  const [newKind, setNewKind] = useState<NewKind>(startKind)
   const [text, setText] = useState<OwnedText>(() => ownedText(item))
   const [problem, setProblem] = useState<string | null>(null)
   const kind = item ? item.kind : newKind

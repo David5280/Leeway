@@ -2,7 +2,8 @@
 // own and owe, each under its own heading with Wealth's sections beside it,
 // and Compare accounts, a tap deeper from Home's accounts, with a way back
 // to Home. What each card holds is tested beside the card. Also the
-// debts page's empty states, which offer the next step.
+// debts page's empty states, which offer the next step, and adding a loan
+// no bank sends from Debts.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -10,7 +11,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { paths, SCREEN_ROUTES } from '../routes'
 import { card, everyAccount, server as accountsServer } from '../test/accounts'
-import { renderSignedIn } from '../test/fake'
+import { failing, renderSignedIn } from '../test/fake'
 import { month, totalsOf } from '../test/months'
 import { planServer, renderPlanning } from '../test/planning'
 import { CompareAccountsPage } from './CompareAccounts'
@@ -113,5 +114,60 @@ describe('Debts with nothing to pay off', () => {
       'href',
       '/settings/banks',
     )
+  })
+})
+
+describe('Adding a loan from Debts', () => {
+  const debtsServer = (accounts: unknown[]) =>
+    planServer({
+      list_accounts: () => accounts,
+      list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
+      add_owned_or_owed: (input) => ({ id: 'loan-family', ...input }),
+      plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
+    })
+
+  it('opens the form on Loan beside your debts, saves it, and closes', async () => {
+    const server = debtsServer([card])
+    renderPlanning(paths.debts())
+    const user = userEvent.setup()
+    const debts = await screen.findByRole('region', { name: 'Your debts' })
+    await user.click(within(debts).getByRole('button', { name: 'Add a loan' }))
+    const form = within(screen.getByRole('region', { name: 'Add a loan' }))
+    expect(form.getByRole('button', { name: 'Loan' })).toHaveAttribute('aria-pressed', 'true')
+    await user.type(form.getByRole('textbox', { name: 'Name' }), 'Loan from family')
+    await user.type(form.getByRole('textbox', { name: 'Still owed' }), '3000')
+    await user.click(form.getByRole('button', { name: 'Add' }))
+    await waitFor(() =>
+      expect(server.actions('add_owned_or_owed')).toEqual([
+        {
+          kind: 'loan',
+          name: 'Loan from family',
+          amountCents: 300_000,
+          aprPercent: null,
+          monthlyPaymentCents: null,
+        },
+      ]),
+    )
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Add a loan' })).toBeNull())
+  })
+
+  it('offers it with nothing owed yet, and with no accounts at all', async () => {
+    debtsServer([])
+    renderPlanning(paths.debts())
+    const user = userEvent.setup()
+    const empty = await screen.findByRole('region', { name: 'Debts' })
+    expect(empty).toHaveTextContent('Owe someone your bank does not show?')
+    await user.click(within(empty).getByRole('button', { name: 'Add a loan' }))
+    const form = within(await screen.findByRole('region', { name: 'Add a loan' }))
+    await user.click(form.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('region', { name: 'Add a loan' })).toBeNull()
+  })
+
+  it('says why the form could not open', async () => {
+    planServer({ list_accounts: () => [] }, { '/api/actions/list_owned_and_owed': failing('Down') })
+    renderPlanning(paths.debts())
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Add a loan' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Down')
   })
 })
