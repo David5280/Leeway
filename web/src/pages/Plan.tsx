@@ -3,8 +3,8 @@
 // paycheck flows: this paycheck's split leads (or, on payday, how the last
 // period closed), then cash until payday as a line, then the goals that
 // paycheck feeds: what is set aside and the goal next to land, "Can I afford
-// it?", every goal in the order it is funded, and the yearly costs saved
-// toward. Bills live under Spending, and the paychecks after this one on
+// it?", the yearly costs saved toward and the pages a tap deeper, then the
+// emergency fund and every goal in the order it is funded. Bills live under Spending, and the paychecks after this one on
 // Home (Paycheck by paycheck). A "Save for it" from the afford check opens a
 // purchase goal filled in from what was typed.
 
@@ -44,9 +44,10 @@ export function Plan() {
       <CashFlowCard />
       <GoalsLead />
       <AffordCheck onSaveFor={(draft) => open({ goal: null, kind: 'purchase', draft })} />
-      <GoalsSection editing={editing} onOpen={open} onClose={close} />
       <YearlyCosts />
       <LinkRows label="More on your pay and cards" rows={DEEPER} />
+      {/* Last, as every goal runs across the page under the columns on a wide screen. */}
+      <GoalsSection editing={editing} onOpen={open} onClose={close} />
     </Shell>
   )
 }
