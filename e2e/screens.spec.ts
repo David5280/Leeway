@@ -16,6 +16,8 @@ const SCREENS = [
   { path: '/spending/merchants', heading: 'Top merchants' },
   { path: '/plan', heading: 'Plan' },
   { path: '/spending/bills', heading: 'Bills' },
+  { path: '/spending/subscriptions', heading: 'Subscriptions' },
+  { path: '/spending/forecast', heading: 'Forecast' },
   { path: '/plan/pay', heading: 'Your pay' },
   { path: '/plan/six-weeks', heading: 'Six weeks ahead' },
   { path: '/wealth', heading: 'Wealth' },

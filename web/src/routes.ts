@@ -19,6 +19,10 @@ export const SCREEN_ROUTES = {
   budgets: '/spending/budgets',
   /** Bills and subscriptions: static, so it wins over a category's :id below. */
   bills: '/spending/bills',
+  /** What subscriptions cost and when each renews: static, so it wins over :id. */
+  subscriptions: '/spending/subscriptions',
+  /** Where this period lands at this pace: static, so it wins over :id. */
+  forecast: '/spending/forecast',
   /** Every transaction, with filters in the query (see paths.activity). */
   activity: '/spending/activity',
   importTransactions: '/spending/activity/import',
@@ -154,6 +158,8 @@ export const paths = {
   plan: (query?: Query) => withQuery(SCREEN_ROUTES.plan, query),
   /** Bills and subscriptions, opened onto one bill's form when given its id. */
   bills: (billId?: string) => withQuery(SCREEN_ROUTES.bills, billId ? { bill: billId } : {}),
+  subscriptions: () => SCREEN_ROUTES.subscriptions,
+  forecast: () => SCREEN_ROUTES.forecast,
   pay: () => SCREEN_ROUTES.pay,
   sixWeeks: () => SCREEN_ROUTES.sixWeeks,
   trip: (startsOn: string, endsOn: string) =>

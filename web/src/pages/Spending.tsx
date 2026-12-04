@@ -17,6 +17,7 @@ import { BillsCard } from './spending/BillsCard'
 import { LatestTransactions } from './spending/LatestTransactions'
 import { useSpendingPeriod } from './spending/period'
 import { useSpendingSections } from './spending/sections'
+import { WhereItWent } from './spending/WhereItWent'
 import { SpendingHeader } from './spending/SpendingHeader'
 import { SpendingLead } from './spending/SpendingLead'
 import { TrendsRow } from './spending/TrendsRow'
@@ -37,6 +38,7 @@ export function Spending() {
         <>
           <SpendingLead budget={budget.data} onSuggest={() => setSuggesting(true)} />
           {period === 0 && suggesting && <Suggestions onClose={() => setSuggesting(false)} />}
+          <WhereItWent budget={budget.data} />
           <PaceCard budget={budget.data} offset={period} />
           {period === 0 && <BillsCard />}
           <LatestTransactions budget={budget.data} />

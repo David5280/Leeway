@@ -18,6 +18,8 @@ const SCREEN_NAMES: Record<ScreenName, string> = {
   topMerchants: 'Top merchants',
   category: 'Category',
   bills: 'Bills and subscriptions',
+  subscriptions: 'Subscriptions',
+  forecast: 'Forecast',
   plan: 'Plan',
   pay: 'Your pay',
   sixWeeks: 'Six weeks ahead',

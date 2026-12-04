@@ -1,0 +1,65 @@
+// Every subscription, biggest first: its color from the strip above, when it
+// next renews, what it costs a month and a year, and a bar against the
+// biggest so the order reads at a glance. One last charged more than tracked
+// says by how much, in amber: a price that went up. Each row opens it in Bills.
+
+import { Link } from 'react-router-dom'
+import type { CSSProperties } from 'react'
+import { Card } from '../../components/design/Card'
+import { Money } from '../../components/design/Money'
+import { SectionHead } from '../../components/design/SectionHead'
+import { Progress } from '../../components/ui'
+import { useApp } from '../../lib/app'
+import { isoDaysAgo } from '../../lib/dates'
+import { relativeDay } from '../../lib/format'
+import { paths } from '../../routes'
+import { BILL_CADENCES } from '../plan/text'
+import type { Subscription, Subscriptions } from './summary'
+
+export function SubscriptionRows({ subs }: { subs: Subscriptions }) {
+  const biggest = subs.list[0]?.monthlyCents ?? 0
+  return (
+    <Card static="list" label="Each subscription" className="stack-sm">
+      <SectionHead icon="receipt" title="Biggest first" />
+      {subs.list.map((one) => (
+        <SubscriptionRow key={one.bill.id} one={one} biggest={biggest} />
+      ))}
+    </Card>
+  )
+}
+
+function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number }) {
+  const { money, settings } = useApp()
+  const today = isoDaysAgo(0, settings.timeZone)
+  const { bill } = one
+  return (
+    <Link to={paths.bills(bill.id)} className="sub-row clickrow">
+      <span className="row-between sub-row-top">
+        <span className="share-dot" style={{ '--c': one.color } as CSSProperties} />
+        <span className="grow stack-sm sub-row-words">
+          <span className="ellipsis sub-row-name">{bill.name}</span>
+          <span className="small muted">
+            {BILL_CADENCES[bill.cadence]}, renews{' '}
+            {relativeDay(bill.nextDueDate, today, settings.locale)}
+          </span>
+          {one.raisedCents !== null && (
+            <span className="small warn">
+              Last charge was <Money cents={one.raisedCents} precision="cents" /> more
+            </span>
+          )}
+        </span>
+        <span className="stack-sm sub-row-cost">
+          <Money cents={one.monthlyCents} precision="cents" />
+          <span className="small muted">
+            <Money cents={one.yearlyCents} /> a year
+          </span>
+        </span>
+      </span>
+      <Progress
+        percent={biggest > 0 ? (one.monthlyCents / biggest) * 100 : 0}
+        color={one.color}
+        aria-label={`${bill.name}: ${money(one.monthlyCents)} a month`}
+      />
+    </Link>
+  )
+}
