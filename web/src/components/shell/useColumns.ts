@@ -1,30 +1,33 @@
-// Lays a tab's page out in two balanced columns on a wide screen (columns.ts
-// decides where each card goes). The stylesheet says when: it makes the page
-// a grid of 1px rows only in the sidebar frame at 1280px and up
-// (styles/shell.css), and this places each card in that grid by its measured
+// Lays a tab's page out in balanced columns on a wide screen (columns.ts
+// decides how many and where each card goes). The stylesheet says when: it
+// makes the page a grid of 1px rows only in the sidebar frame at 1280px and
+// up (styles/shell.css). This gives the grid as many columns as the page's
+// width holds, two to four, and places each card in it by its measured
 // height. It measures again whenever a card changes size (as data loads, a
 // card opens or the window is resized) or a card comes or goes, so the
 // columns stay level. Once someone uses the page (a tap, a key, a focus), a card
 // that only grows or shrinks keeps its column and the cards below it shift, so
 // nothing jumps across the page under their hand; a new width or a card coming
-// or going shares the cards out afresh. Placing writes the grid position
-// straight onto each card: React never sets those two properties, so nothing
-// re-renders.
+// or going shares the cards out afresh. Placing writes the column count
+// straight onto the page and the grid position onto each card: React never
+// sets those properties, so nothing re-renders.
 
 import { useLayoutEffect, type RefObject } from 'react'
-import { placeBlocks, type Block, type Columns } from './columns'
+import { columnsFor, placeBlocks, type Block, type Columns } from './columns'
 
 /**
  * The page's first child, its heading, runs across, as does a card marked
- * page-across (one long list, which sets itself in two columns of its own);
+ * page-across (one long list, which sets itself in columns of its own);
  * the lead card after the heading starts the left column.
  */
 function runsAcross(card: HTMLElement, index: number): boolean {
   return index === 0 || card.classList.contains('page-across')
 }
 
-/** Clears what place() wrote, back to the single stack. */
-function clear(cards: HTMLElement[]) {
+/** Clears what place() wrote, back to the stylesheet's single stack. */
+function clear(page: HTMLElement, cards: HTMLElement[]) {
+  page.style.gridTemplateColumns = ''
+  delete page.dataset.columns
   for (const card of cards) {
     card.style.gridColumn = ''
     card.style.gridRow = ''
@@ -40,16 +43,26 @@ function place(page: HTMLElement, keep?: Columns): Columns | null {
   const cards = Array.from(page.children).filter((c): c is HTMLElement => c instanceof HTMLElement)
   const style = getComputedStyle(page)
   if (style.display !== 'grid') {
-    clear(cards)
+    clear(page, cards)
     return null
   }
   const gap = parseFloat(style.columnGap) || 0
+  // The width inside the page's gutters, which is what the columns share.
+  const gutters = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+  const columns = columnsFor(page.clientWidth - gutters, gap)
+  // Written only when the count changes: a new template resizes the cards
+  // being watched, which would set the watch off again in the same frame.
+  const template = `repeat(${columns}, minmax(0, 1fr))`
+  if (page.dataset.columns !== String(columns)) {
+    page.style.gridTemplateColumns = template
+    page.dataset.columns = String(columns)
+  }
   const blocks: Block[] = cards.map((card, index) => ({
     // Whole pixels, since each grid row is one pixel tall.
     height: Math.ceil(card.getBoundingClientRect().height),
     across: runsAcross(card, index),
   }))
-  const { placements } = placeBlocks(blocks, gap, keep)
+  const { placements } = placeBlocks(blocks, gap, columns, keep)
   placements.forEach(({ column, top }, index) => {
     const card = cards[index]!
     card.style.gridColumn = column === null ? '1 / -1' : String(column + 1)
@@ -109,7 +122,7 @@ export function useColumns(page: RefObject<HTMLElement | null>, enabled: boolean
       sizes.disconnect()
       cards.disconnect()
       for (const use of uses) element.removeEventListener(use, touch)
-      clear(Array.from(element.children) as HTMLElement[])
+      clear(element, Array.from(element.children) as HTMLElement[])
     }
   }, [page, enabled])
 }

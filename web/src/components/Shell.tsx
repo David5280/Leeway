@@ -11,8 +11,8 @@
 // shape, and "/" jumps to Ask Leeway. The page carries the place of the tab
 // it belongs to (data-place), which colors its card labels, card tints and
 // charts (styles/places.css); pages outside the tabs carry none. A tab's own
-// page can ask for columns: on a wide screen its cards then sit in two
-// balanced columns under the heading, the lead card first on the left
+// page can ask for columns: on a wide screen its cards then sit in two to
+// four balanced columns under the heading, the lead card first on the left
 // (shell/useColumns.ts), and a single stack elsewhere. While a text field has
 // focus the shell is marked as typing (shell/useTyping.ts), so on a touch
 // screen the tab bar and Ask Leeway's button step out of the keyboard's way.
@@ -110,7 +110,7 @@ function sectionTabs(sections: Sections | undefined, side: boolean, place?: stri
   return <SubTabs label={sections.label} sections={sections.list} side={side} place={place} />
 }
 
-/** The page's classes: columns lays its cards out in two columns on a wide screen. */
+/** The page's classes: columns lays its cards out in columns on a wide screen. */
 function pageClass(columns: boolean): string {
   return columns ? 'page page-columns' : 'page'
 }

@@ -38,7 +38,7 @@ export function BudgetsByCategory({ budget, categories, suggesting, onSuggesting
       )}
       {editable && suggesting && <Suggestions onClose={() => onSuggesting(false)} />}
       {/* The longest card on the page: on a wide screen it sets its groups side
-          by side, and across both columns of a page that has them (shell/useColumns.ts). */}
+          by side, and across all the columns of a page that has them (shell/useColumns.ts). */}
       <Card static="list" label="Spending categories" className="stack-sm cat-list page-across">
         <SectionHead icon="budgets" title="Budgets by category" />
         {/* Its own line, not beside the title, so a narrow phone has room for both. */}

@@ -1798,7 +1798,7 @@ details.more[open] summary {
    own width (or its group's) decides, so a row reads well at any size. */
 
 .cat-list {
-  /* Named for its groups' two columns on a desktop page (styles/categoryGroups.css). */
+  /* Named for its groups' columns on a desktop page (styles/categoryGroups.css). */
   container: cat-list / inline-size;
 }
 

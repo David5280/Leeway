@@ -2,7 +2,7 @@
 // group (GroupCard.tsx). With group headings, each group gets its card and
 // ungrouped categories come last under "Other". Without any, budgeted
 // categories get one card and the ones only tracked another. A wide list sets
-// the cards in two columns without splitting one (styles/categoryGroups.css).
+// the cards in two or three columns without splitting one (styles/categoryGroups.css).
 
 import type { Budget, Category, CategoryBudget } from '../../api/client'
 import { groupBy } from '../../lib/groups'
