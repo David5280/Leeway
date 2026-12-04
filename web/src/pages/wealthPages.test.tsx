@@ -118,41 +118,64 @@ describe('Debts with nothing to pay off', () => {
 })
 
 describe('Adding a loan from Debts', () => {
-  const debtsServer = (accounts: unknown[]) =>
-    planServer({
-      list_accounts: () => accounts,
-      list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
-      add_owned_or_owed: (input) => ({ id: 'loan-family', ...input }),
-      plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
-    })
+  /** Debts' answers; a loan saved by the form comes back with the accounts after it. */
+  function debtsServer(accounts: unknown[], routes = {}) {
+    const all = [...accounts]
+    return planServer(
+      {
+        list_accounts: () => all,
+        list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
+        add_owned_or_owed: (input) => {
+          const loan = { ...card, id: 'loan-family', name: 'Loan from family', type: 'loan' }
+          all.push({ ...loan, subtype: null, mask: null, balanceCents: 300_000 })
+          return { id: 'loan-family', ...input }
+        },
+        plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
+      },
+      routes,
+    )
+  }
 
-  it('opens the form on Loan beside your debts, saves it, and closes', async () => {
+  /** Opens the form from the region named `from`, and fills in a loan from family. */
+  async function addLoan(from: string) {
+    const user = userEvent.setup()
+    const place = await screen.findByRole('region', { name: from })
+    await user.click(within(place).getByRole('button', { name: 'Add a loan' }))
+    const form = within(await screen.findByRole('region', { name: 'Add a loan' }))
+    await user.type(form.getByRole('textbox', { name: 'Name' }), 'Loan from family')
+    await user.type(form.getByRole('textbox', { name: 'Still owed' }), '3000')
+    await user.click(form.getByRole('button', { name: 'Add' }))
+  }
+
+  const loanAdded = {
+    kind: 'loan',
+    name: 'Loan from family',
+    amountCents: 300_000,
+    aprPercent: null,
+    monthlyPaymentCents: null,
+  }
+
+  it('opens a loan form beside your debts, saves it, closes, and lists the loan', async () => {
     const server = debtsServer([card])
     renderPlanning(paths.debts())
     const user = userEvent.setup()
     const debts = await screen.findByRole('region', { name: 'Your debts' })
     await user.click(within(debts).getByRole('button', { name: 'Add a loan' }))
-    const form = within(screen.getByRole('region', { name: 'Add a loan' }))
-    expect(form.getByRole('button', { name: 'Loan' })).toHaveAttribute('aria-pressed', 'true')
-    await user.type(form.getByRole('textbox', { name: 'Name' }), 'Loan from family')
-    await user.type(form.getByRole('textbox', { name: 'Still owed' }), '3000')
-    await user.click(form.getByRole('button', { name: 'Add' }))
-    await waitFor(() =>
-      expect(server.actions('add_owned_or_owed')).toEqual([
-        {
-          kind: 'loan',
-          name: 'Loan from family',
-          amountCents: 300_000,
-          aprPercent: null,
-          monthlyPaymentCents: null,
-        },
-      ]),
-    )
+    const form = await screen.findByRole('region', { name: 'Add a loan' })
+    // Only a loan can be added here, and focus moves up to the form that opened.
+    expect(within(form).queryByRole('group', { name: 'What is it?' })).toBeNull()
+    expect(within(form).getByRole('heading', { name: 'Add a loan' })).toHaveFocus()
+    await addLoan('Your debts')
+    await waitFor(() => expect(server.actions('add_owned_or_owed')).toEqual([loanAdded]))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Add a loan' })).toBeNull())
+    expect(await screen.findByText('Loan from family')).toBeInTheDocument()
   })
 
-  it('offers it with nothing owed yet, and with no accounts at all', async () => {
-    debtsServer([])
+  it.each([
+    ['with accounts but nothing owed', [{ ...card, balanceCents: 0 }]],
+    ['with no accounts at all', []],
+  ])('offers it %s, and cancels', async (_, accounts) => {
+    debtsServer(accounts)
     renderPlanning(paths.debts())
     const user = userEvent.setup()
     const empty = await screen.findByRole('region', { name: 'Debts' })
@@ -163,11 +186,18 @@ describe('Adding a loan from Debts', () => {
     expect(screen.queryByRole('region', { name: 'Add a loan' })).toBeNull()
   })
 
-  it('says why the form could not open', async () => {
-    planServer({ list_accounts: () => [] }, { '/api/actions/list_owned_and_owed': failing('Down') })
+  it('keeps the form open and says why when the loan could not be saved', async () => {
+    debtsServer([card], { '/api/actions/add_owned_or_owed': failing('Database is down') })
     renderPlanning(paths.debts())
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Add a loan' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Down')
+    await addLoan('Your debts')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Database is down')
+    expect(screen.getByRole('region', { name: 'Add a loan' })).toBeInTheDocument()
+  })
+
+  it('still adds a loan when what you own could not be read', async () => {
+    const server = debtsServer([card], { '/api/actions/list_owned_and_owed': failing('Down') })
+    renderPlanning(paths.debts())
+    await addLoan('Your debts')
+    await waitFor(() => expect(server.actions('add_owned_or_owed')).toEqual([loanAdded]))
   })
 })

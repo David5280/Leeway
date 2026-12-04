@@ -193,10 +193,10 @@ function NoDebts({ hasAccounts, addButton }: { hasAccounts: boolean; addButton: 
           cards and loans cost.
         </p>
       )}
-      <span className="row wrap">
+      <div className="row wrap">
         <span className="small muted">Owe someone your bank does not show?</span>
         {addButton}
-      </span>
+      </div>
     </Card>
   )
 }
