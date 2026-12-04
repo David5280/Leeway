@@ -1117,19 +1117,10 @@ button.chip {
   color: var(--muted);
 }
 
-.spinner {
-  width: 18px;
-  height: 18px;
-  border-radius: 99px;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent);
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* The loading wheel turns about its own centre. */
+.helm {
+  display: inline-flex;
+  flex: none;
 }
 
 /* A setting name or a command inside a sentence, like SETUP_CODE: padded little
