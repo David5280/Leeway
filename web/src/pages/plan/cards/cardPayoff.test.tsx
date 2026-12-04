@@ -56,6 +56,15 @@ describe('Paying off your cards', () => {
     expect(document.querySelector('.back-link')).toHaveAttribute('href', '/plan')
   })
 
+  it('opens every debt, loans included, under Wealth', async () => {
+    show()
+    const every = await screen.findByRole('region', { name: 'Every debt' })
+    expect(within(every).getByRole('link', { name: /All your debts/ })).toHaveAttribute(
+      'href',
+      '/wealth/debts',
+    )
+  })
+
   it('shows how the interest saved adds up, card by card', async () => {
     const { user } = show()
     await user.click(within(await lead()).getByRole('button'))

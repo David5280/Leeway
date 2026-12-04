@@ -1,12 +1,15 @@
 // The assumptions a projection rests on, each one the owner's to change: when
 // they want to stop working, returns, inflation, how fast savings are drawn,
 // what they add each month and the income they want. Saved to settings. The
-// birth year is asked on its own (BirthYearCard) and changed in Settings.
+// birth year is asked on its own (BirthYearCard); once given, it is named
+// here with a link to change it in Settings, so it is never out of reach.
 
 import { Card } from '../../../components/design/Card'
 import { useId, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useActionMutation } from '../../../api/hooks'
 import { ErrorNote, Setting } from '../../../components/ui'
+import { settingsPath } from '../../settings/paths'
 import { assumptionsText, readAssumptions, type Assumptions, type AssumptionsText } from './fields'
 
 /** Each field: its label and a hint. */
@@ -79,6 +82,15 @@ export function AssumptionsCard({ assumptions }: { assumptions: Assumptions }) {
   return (
     <Card static="form" label="Your assumptions" className="stack">
       <h2>Your assumptions</h2>
+      {assumptions.birthYear !== null && (
+        <p className="small muted">
+          Your age comes from the year you were born, {assumptions.birthYear}.{' '}
+          {/* Wraps to a line of its own on a phone, so it takes a full-size tap there. */}
+          <Link to={settingsPath('planning')} className="linkbtn">
+            Change it in Settings
+          </Link>
+        </p>
+      )}
       <form className="stack" onSubmit={submit} aria-label="Retirement assumptions">
         {FIELDS.map(({ key, label, hint }) => (
           <AssumptionField
