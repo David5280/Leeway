@@ -32,12 +32,13 @@ const PLAN_REGIONS = [
   'Until payday',
   'Set aside',
   'Can I afford it?',
+  'Yearly costs',
+  'More on your pay and cards',
+  // Last, as the goals run across the page under the columns on a wide screen.
   'Emergency fund',
   'Your goals',
   // The empty goals card, inside Your goals.
   'No goals',
-  'Yearly costs',
-  'More on your pay and cards',
 ]
 
 /** The region names on the page, top to bottom. */
@@ -72,7 +73,7 @@ const SOON: ForecastItem[] = [
 ]
 
 describe('Plan', () => {
-  it('reads top to bottom as the map says: paycheck, cash, goals, then a tap deeper', async () => {
+  it('reads top to bottom as the map says: paycheck, cash, a tap deeper, then the goals', async () => {
     planServer({
       ...quietBills,
       list_goals: () => [],
