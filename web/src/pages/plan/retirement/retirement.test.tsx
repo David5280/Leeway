@@ -504,4 +504,21 @@ describe('the birth year', () => {
     await card('Retirement projection')
     expect(screen.queryByRole('region', { name: 'What year were you born?' })).toBeNull()
   })
+
+  it('is named under the assumptions once known, a tap from changing it in Settings', async () => {
+    serve(withPension)
+    renderPlanning('/wealth/retirement')
+    const assumptions = await card('Your assumptions')
+    expect(assumptions).toHaveTextContent('Your age comes from the year you were born, 1986.')
+    expect(
+      within(assumptions).getByRole('link', { name: 'Change it in Settings' }),
+    ).toHaveAttribute('href', '/settings/planning')
+  })
+
+  it('is not named under the assumptions before it is given', async () => {
+    serve(retirementOf(SAVER))
+    renderPlanning('/wealth/retirement')
+    const assumptions = await card('Your assumptions')
+    expect(assumptions).not.toHaveTextContent('year you were born')
+  })
 })

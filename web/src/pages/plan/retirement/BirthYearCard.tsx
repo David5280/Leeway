@@ -1,7 +1,7 @@
 // The one question a retirement projection cannot do without: the year the
 // owner was born. Shown while no age is known: before the year is given, or
 // when the year saved is still to come. After that it lives in Settings,
-// under Planning.
+// under Retirement, linked from Your assumptions.
 
 import { BirthYearForm } from '../../../components/BirthYearForm'
 import { Card } from '../../../components/design/Card'

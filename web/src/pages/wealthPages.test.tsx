@@ -97,6 +97,20 @@ describe('Compare accounts', () => {
   })
 })
 
+describe('Debts', () => {
+  it('opens the card plan each paycheck follows, first under its title', async () => {
+    planServer({ list_accounts: () => [] })
+    renderPlanning(paths.debts())
+    const plan = await screen.findByRole('region', { name: 'Your card plan' })
+    expect(within(plan).getByRole('link', { name: /Paying off your cards/ })).toHaveAttribute(
+      'href',
+      '/plan/cards',
+    )
+    const debts = await screen.findByRole('region', { name: 'Debts' })
+    expect(plan.compareDocumentPosition(debts)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+})
+
 describe('Debts with nothing to pay off', () => {
   it('says so plainly when no card or loan has a balance', async () => {
     planServer({ list_accounts: () => [{ ...card, balanceCents: 0 }] })
