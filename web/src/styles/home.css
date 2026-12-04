@@ -166,6 +166,68 @@
   font-size: clamp(18px, 13cqi, 26px);
 }
 
+/* A tab card's small picture sits at its foot, so a row's pictures line up
+   whatever the lines above them hold. */
+.tab-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.tab-visual .spark {
+  width: 100%;
+  height: 36px;
+}
+
+/* Leeway's lead ------------------------------------------------------------- */
+
+/* The figure, and beside it the two limits it is the lesser of
+   (widgets/LeewaySources.tsx); under it once the card is too narrow for both. */
+.leeway-hero {
+  container: leeway / inline-size;
+}
+
+.leeway-body {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+@container leeway (min-width: 620px) {
+  .leeway-body {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
+  }
+}
+
+.leeway-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.leeway-sources li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+
+/* The limit that sets the figure reads first. */
+.leeway-sources li.sets {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.leeway-sources .sets-tag {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 /* Latest activity ---------------------------------------------------------- */
 
 /* The rows past the first few (components/FitRows.tsx): they take only the

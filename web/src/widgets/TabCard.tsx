@@ -1,6 +1,6 @@
 // The shape every Home summary card shares: the tab's name as its label (in
 // that tab's color, set on the card's slot by Board), one figure, and a line
-// under it with the status. The whole card is one link to the tab or page it
+// under it with the status, then a small picture of it. The whole card is one link to the tab or page it
 // summarizes, so Home repeats a figure but is never a second place to act.
 
 import type { ReactNode } from 'react'
@@ -16,14 +16,17 @@ interface TabCardProps {
   figure: ReactNode
   /** The status and a few words of context, on their own line so a phone never squeezes them. */
   children?: ReactNode
+  /** A small picture of the figure (TabVisuals.tsx), at the card's foot so a row's pictures line up. */
+  visual?: ReactNode
 }
 
-export function TabCard({ name, to, figure, children }: TabCardProps) {
+export function TabCard({ name, to, figure, children, visual }: TabCardProps) {
   return (
     <Card to={to} label={name} className="stack-xs">
       <TabCardLabel name={name} />
       <span className="mid-number">{figure}</span>
       {children && <span className="row wrap small">{children}</span>}
+      {visual && <span className="tab-visual">{visual}</span>}
     </Card>
   )
 }
