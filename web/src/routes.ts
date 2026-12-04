@@ -15,6 +15,8 @@ export const SCREEN_ROUTES = {
   compareAccounts: '/accounts/compare',
   /** Spending: am I on budget, and where did it go? */
   spending: '/spending',
+  /** Every category's budget for a period, changed in place: static, so it wins over :id. */
+  budgets: '/spending/budgets',
   /** Bills and subscriptions: static, so it wins over a category's :id below. */
   bills: '/spending/bills',
   /** Every transaction, with filters in the query (see paths.activity). */
@@ -135,6 +137,8 @@ export const paths = {
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,
   /** Spending, on an earlier budget period when given one (-1 is the last). */
   spending: (period?: number) => withQuery(SCREEN_ROUTES.spending, periodQuery(period)),
+  /** Budgets by category, on an earlier budget period when given one, as Spending is. */
+  budgets: (period?: number) => withQuery(SCREEN_ROUTES.budgets, periodQuery(period)),
   /** All activity, narrowed by any filters (account, category, merchant, range). */
   activity: (filters?: Query) => withQuery(SCREEN_ROUTES.activity, filters),
   importTransactions: () => SCREEN_ROUTES.importTransactions,

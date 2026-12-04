@@ -1,4 +1,4 @@
-// Budgets by category, Spending's middle: every spending category with its
+// Budgets by category, the Budgets section's body: every spending category with its
 // budget, which a tap on the amount changes in place, then income and
 // transfers. A new category and budgets suggested from your spending start
 // here too; each category opens its own page a tap deeper. On a past period
@@ -37,8 +37,8 @@ export function BudgetsByCategory({ budget, categories, suggesting, onSuggesting
         <NewCategory categories={categories} onClose={() => setAdding(false)} />
       )}
       {editable && suggesting && <Suggestions onClose={() => onSuggesting(false)} />}
-      {/* The longest card on the page: on a wide screen it runs across both
-          columns and sets its groups side by side (components/shell/useColumns.ts). */}
+      {/* The longest card on the page: on a wide screen it sets its groups side
+          by side, and across both columns of a page that has them (shell/useColumns.ts). */}
       <Card static="list" label="Spending categories" className="stack-sm cat-list page-across">
         <SectionHead icon="budgets" title="Budgets by category" />
         {/* Its own line, not beside the title, so a narrow phone has room for both. */}

@@ -12,6 +12,7 @@ import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
 import { BillsPage } from './pages/Bills'
+import { BudgetsPage } from './pages/Budgets'
 import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
@@ -60,6 +61,7 @@ function Screens() {
       <Route path={SCREEN_ROUTES.spendingOverTime} element={<SpendingOverTimePage />} />
       <Route path={SCREEN_ROUTES.topMerchants} element={<TopMerchantsPage />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
+      <Route path={SCREEN_ROUTES.budgets} element={<BudgetsPage />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />

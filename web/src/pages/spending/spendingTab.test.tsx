@@ -1,4 +1,4 @@
-// The Spending tab as a whole: its sections in the map's order, the lead that
+// The Spending tab's overview as a whole: its cards in the map's order, the lead that
 // adds up on screen, the period arrows that only Spending has, and the latest
 // transactions and Trends row leading a tap deeper.
 
@@ -32,7 +32,6 @@ function budgetAt(offset: number) {
 const SECTIONS = [
   'Spent this month',
   'Spending pace',
-  'Spending categories',
   'Bills and subscriptions',
   'Latest transactions',
   'Trends',

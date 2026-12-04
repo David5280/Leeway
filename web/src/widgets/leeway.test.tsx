@@ -76,7 +76,10 @@ describe('Your leeway', () => {
     renderSignedIn(<LeewayWidget budget={nothingKnown()} />)
     expect(region()).toHaveTextContent('Not known yet.')
     expect(region()).not.toHaveTextContent('$0')
-    expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute('href', '/spending')
+    expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute(
+      'href',
+      '/spending/budgets',
+    )
     expect(screen.getByRole('link', { name: 'Link a bank' })).toHaveAttribute(
       'href',
       '/settings/banks',

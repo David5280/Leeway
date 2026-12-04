@@ -60,7 +60,7 @@ describe('an old address', () => {
     ],
     ['/transactions?category=uncategorized', '/spending/activity?category=uncategorized'],
     ['/transactions/import', '/spending/activity/import'],
-    ['/budgets', '/spending'],
+    ['/budgets', '/spending/budgets'],
     ['/budgets/cat-1', '/spending/cat-1'],
     ['/plan/payday', '/plan'],
     ['/plan/bills', '/spending/bills'],

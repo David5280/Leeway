@@ -4,6 +4,7 @@
 
 import { Route, Routes, useLocation } from 'react-router-dom'
 import type { Category } from '../api/client'
+import { BudgetsPage } from '../pages/Budgets'
 import { Spending } from '../pages/Spending'
 import { budgetFor, category, fakeServer, renderSignedIn, type Handlers } from './fake'
 
@@ -59,6 +60,17 @@ export function renderSpending(route = '/spending') {
   return renderSignedIn(
     <Routes>
       <Route path="/spending" element={<Spending />} />
+      <Route path="/spending/*" element={<Landed />} />
+    </Routes>,
+    { route },
+  )
+}
+
+/** Spending's Budgets section at `route`, its period in the query, with anything deeper landing on a marker. */
+export function renderBudgets(route = '/spending/budgets') {
+  return renderSignedIn(
+    <Routes>
+      <Route path="/spending/budgets" element={<BudgetsPage />} />
       <Route path="/spending/*" element={<Landed />} />
     </Routes>,
     { route },
