@@ -36,14 +36,15 @@ test.describe('cash that could earn more', () => {
       billsCents: 145_000,
       // $412.30 owed, rounded up as every need is.
       cardsOwedCents: 41_300,
-      // About $40 a day of everyday spending over the 9 days or so to payday and a
-      // 14-day cushion, whatever the months' lengths, keeps $2,800 or so
-      // back, leaving $7,000 and some dollars to round off.
-      idleCents: 700_000,
       apyPercent: 4,
       // From the regular pay, not the install's own budget period.
       nextPayday,
     })
+    // About $40 a day of everyday spending over the 9 days or so to payday and a
+    // 14-day cushion, whatever the months' lengths, keeps $2,800 or so back,
+    // leaving $7,000 and some dollars to round off. A payday that lands on a
+    // weekend is paid a day or two sooner, so on those days $100 more is spare.
+    expect([700_000, 710_000]).toContain(idle.idleCents)
     expect(idle.roundedOffCents).toBeGreaterThan(0)
     const kept =
       idle.billsCents +

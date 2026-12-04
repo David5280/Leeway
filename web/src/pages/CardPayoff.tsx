@@ -3,10 +3,12 @@
 // the three plans side by side as the picker, each card's timeline under the
 // chosen plan, and which card extra goes to first. Settings keeps only the
 // choice of plan; this is where the plans are compared with real figures.
+// Every debt, loans included, is under Wealth's Debts, linked after the plans.
 
 import { useAction } from '../api/hooks'
 import { useUpdateSettings } from '../api/settings'
 import { Card } from '../components/design/Card'
+import { LinkRows } from '../components/LinkRows'
 import { SectionHead } from '../components/design/SectionHead'
 import { Shell } from '../components/Shell'
 import { ErrorNote, LoadingOrError, Segmented, Setting } from '../components/ui'
@@ -28,6 +30,18 @@ export function CardPayoffPage() {
     <Shell columns sections={PLAN_SECTIONS}>
       <h1>Paying off your cards</h1>
       <PlansOrWhy />
+      {/* Last, so on a wide screen it fills the shortest column rather than leaving one bare. */}
+      <LinkRows
+        label="Every debt"
+        rows={[
+          {
+            to: paths.debts(),
+            label: 'All your debts',
+            icon: 'loan',
+            detail: 'Loans too, with what each costs and when it is paid off',
+          },
+        ]}
+      />
     </Shell>
   )
 }
