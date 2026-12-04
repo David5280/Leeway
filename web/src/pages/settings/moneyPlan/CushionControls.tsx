@@ -1,5 +1,6 @@
-// The starter cushion: how much to keep put by before cards get every spare
-// dollar, and while it fills, how what is free is shared between the two.
+// The starter safety fund (savingsPlan.starterCushionCents): how much to keep
+// put by before cards get every spare dollar, and while it fills, how what is
+// free is shared between the two.
 
 import { useId, useState, type FormEvent } from 'react'
 import { AmountNote, useAmountField } from '../../../components/AmountNote'
@@ -7,7 +8,7 @@ import { Setting } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { parseMoney } from '../../../lib/format'
 import { useSave } from '../Section'
-import { shareWords } from './planText'
+import { shareWords } from '../../plan/cards/planText'
 
 /** The most the cushion takes, as the server allows: $100,000. */
 const MAX_CUSHION_CENTS = 10_000_000
@@ -33,7 +34,7 @@ function CushionAmount({ cents }: { cents: number }) {
   return (
     <form className="stack-sm" onSubmit={submit}>
       <label className="small" htmlFor={fieldId}>
-        Starter cushion
+        Starter safety fund
       </label>
       <span className="row wrap">
         <input
@@ -69,7 +70,7 @@ function ShareSlider({ percent }: { percent: number }) {
       <input
         type="range"
         className="plan-share"
-        aria-label="Share of what is free that goes to your cushion"
+        aria-label="Share of what is free that goes to your safety fund"
         aria-valuetext={shareWords(shown)}
         min={0}
         max={100}
@@ -94,7 +95,7 @@ export function CushionControls() {
       {starterCushionCents > 0 ? (
         <ShareSlider key={cushionSharePercent} percent={cushionSharePercent} />
       ) : (
-        <p className="small muted">No starter cushion, so every spare dollar goes to cards.</p>
+        <p className="small muted">No starter safety fund, so every spare dollar goes to cards.</p>
       )}
     </div>
   )

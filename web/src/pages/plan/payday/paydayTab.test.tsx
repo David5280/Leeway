@@ -37,7 +37,7 @@ const PLAN_REGIONS = [
   // The empty goals card, inside Your goals.
   'No goals',
   'Yearly costs',
-  'More on your pay',
+  'More on your pay and cards',
 ]
 
 /** The region names on the page, top to bottom. */
@@ -85,8 +85,12 @@ describe('Plan', () => {
     await screen.findByRole('region', { name: 'Yearly costs' })
     await screen.findByRole('region', { name: 'Your goals' })
     expect(regionNames()).toEqual(PLAN_REGIONS)
-    const more = within(screen.getByRole('region', { name: 'More on your pay' }))
+    const more = within(screen.getByRole('region', { name: 'More on your pay and cards' }))
     expect(more.getByRole('link', { name: /Your pay/ })).toHaveAttribute('href', '/plan/pay')
+    expect(more.getByRole('link', { name: /Paying off your cards/ })).toHaveAttribute(
+      'href',
+      '/plan/cards',
+    )
     // The paychecks after this one are on Home now, so Plan keeps to this one.
     expect(screen.queryByRole('link', { name: /Six weeks ahead/ })).toBeNull()
     // Pay lives a tap deeper, in one place.

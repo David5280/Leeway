@@ -136,6 +136,7 @@ export const SCREENS: Screen[] = [
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
   }),
   at('sixWeeks', '/plan/six-weeks'),
+  at('cardPayoff', '/plan/cards'),
   at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
     name: '/plan what this paycheck covers',

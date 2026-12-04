@@ -35,6 +35,7 @@ export const LINKABLE_SCREENS = {
   Forecast: '/spending/forecast',
   Plan: '/plan',
   'Your pay': '/plan/pay',
+  'Paying off your cards': '/plan/cards',
   'Six weeks ahead': '/plan/six-weeks',
   Wealth: '/wealth',
   'Things you own and owe': '/wealth/owned',

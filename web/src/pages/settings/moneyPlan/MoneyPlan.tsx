@@ -1,72 +1,38 @@
 // The Your money plan group: how each paycheck is shared out, which every
 // number in Leeway follows (safe to spend, card dues, the check-in, the debt
-// planner and Ask Leeway). Each card here is one choice, with what it does
-// to the owner's own money shown beside it.
+// planner and Ask Leeway). Each card here is one choice; the card plans are
+// compared with the owner's own figures on Paying off your cards.
 
+import { Link } from 'react-router-dom'
 import { useAction } from '../../../api/hooks'
 import { Segmented, Setting, LoadingOrError } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
+import { paths } from '../../../routes'
 import { EssentialsLine } from '../../plan/goals/EmergencyFund'
 import { GoalAmount } from '../../plan/goals/GoalAmount'
 import { Section, useSave } from '../Section'
 import { CushionControls } from './CushionControls'
-import { CardList, PlanStrip, PlanTiles } from './PlanTiles'
-import { PAYOFF_ORDERS, PLAN_ORDER, PLAN_WORDS, type CardPlan, type PayoffOrder } from './planText'
+import { PLAN_ORDER, PLAN_WORDS, type CardPlan } from '../../plan/cards/planText'
 
-/** The plans as a plain switch, for when there are no figures yet to set beside them. */
+/** The plans as a switch: the figures that compare them are on Paying off your cards. */
 const PLAN_OPTIONS = PLAN_ORDER.map((value) => ({ value, label: PLAN_WORDS[value].label }))
-
-/** The three card plans, compared with the owner's own cards and pay. */
-function CardPlans({ chosen, onPick }: { chosen: CardPlan; onPick: (plan: CardPlan) => void }) {
-  const plan = useAction('get_money_plan')
-  if (plan.data === undefined) return <LoadingOrError error={plan.error} />
-  if (plan.data === null) {
-    return (
-      <div className="stack-sm">
-        <Segmented
-          label="How to pay your cards"
-          value={chosen}
-          options={PLAN_OPTIONS}
-          onChange={onPick}
-        />
-        <span className="small muted">
-          Once Leeway knows your pay schedule, it compares the plans with your own cards here.
-        </span>
-      </div>
-    )
-  }
-  const option = plan.data.options.find((one) => one.cardPlan === chosen)!
-  return (
-    <>
-      <PlanStrip option={option} />
-      <PlanTiles plan={plan.data} chosen={chosen} onPick={onPick} />
-      <CardList option={option} />
-      <span className="small muted">
-        Dates assume your pay, bills and budgets stay as they are, and that new card charges are
-        paid off each month.
-      </span>
-    </>
-  )
-}
 
 export function CardPaymentsSection() {
   const save = useSave()
-  const { cardPlan, payoffOrder } = useApp().settings.savingsPlan
-  const order = PAYOFF_ORDERS.find((one) => one.value === payoffOrder)!
+  const { cardPlan } = useApp().settings.savingsPlan
   return (
     <Section id="card-payments" title="Card payments">
-      <CardPlans
-        chosen={cardPlan}
-        onPick={(pick) => save.settings({ savingsPlan: { cardPlan: pick } })}
-      />
-      <Setting label="Extra goes first to" hint={order.about}>
+      <Setting label="How to pay your cards" hint={PLAN_WORDS[cardPlan].about}>
         <Segmented
-          label="Extra goes first to"
-          value={payoffOrder}
-          options={PAYOFF_ORDERS}
-          onChange={(pick: PayoffOrder) => save.settings({ savingsPlan: { payoffOrder: pick } })}
+          label="How to pay your cards"
+          value={cardPlan}
+          options={PLAN_OPTIONS}
+          onChange={(pick: CardPlan) => save.settings({ savingsPlan: { cardPlan: pick } })}
         />
       </Setting>
+      <Link to={paths.cardPayoff()} className="btn">
+        Compare the plans
+      </Link>
     </Section>
   )
 }
@@ -75,8 +41,8 @@ export function CushionSection() {
   return (
     <Section
       id="cushion"
-      title="Starter cushion"
-      hint="While it fills, it takes its share of what is free. Once it is full, Fastest sends every spare dollar to cards."
+      title="Starter safety fund"
+      hint="While it fills, it takes its share of what is free. Once it is full, Cards and a safety fund sends every spare dollar to cards."
     >
       <CushionControls />
     </Section>

@@ -160,7 +160,7 @@ function emergencyLine(goalId: string | null, starter: number, rest: number): Sp
   if (starter + rest === 0) return []
   const reason =
     rest === 0
-      ? "A starter cushion, so a surprise bill doesn't land on a card."
+      ? "A starter safety fund, so a surprise bill doesn't land on a card."
       : 'Building your emergency fund toward its target.'
   return [
     line({

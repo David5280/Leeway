@@ -1,7 +1,7 @@
 // The money plan for tests (get_money_plan): two cards, Acme Card at 28% and
 // Beta Card at 22%, with $2,000 of statements, compared under each plan.
 
-import type { CardPlan, MoneyPlan, PlanOption } from '../pages/settings/moneyPlan/planText'
+import type { CardPlan, MoneyPlan, PlanOption } from '../pages/plan/cards/planText'
 
 type Outlook = PlanOption['outlook']
 
@@ -42,7 +42,7 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
   }
 }
 
-/** Fastest in 8 months, Pay in full in 6 but short this paycheck, minimums in 4 years. */
+/** Cards and a safety fund in 8 months, All in on cards in 6 but short this paycheck, Minimums only in 4 years. */
 export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
   const fastest = planOption('fastest')
   return {

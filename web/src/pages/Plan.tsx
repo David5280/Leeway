@@ -27,6 +27,12 @@ const DEEPER: LinkRow[] = [
     icon: 'moneyIn',
     detail: 'The pay Leeway found, confirm or change it, and your paystub',
   },
+  {
+    to: paths.cardPayoff(),
+    label: 'Paying off your cards',
+    icon: 'card',
+    detail: 'When each card is clear and the interest each plan saves',
+  },
 ]
 
 export function Plan() {
@@ -40,7 +46,7 @@ export function Plan() {
       <AffordCheck onSaveFor={(draft) => open({ goal: null, kind: 'purchase', draft })} />
       <GoalsSection editing={editing} onOpen={open} onClose={close} />
       <YearlyCosts />
-      <LinkRows label="More on your pay" rows={DEEPER} />
+      <LinkRows label="More on your pay and cards" rows={DEEPER} />
     </Shell>
   )
 }

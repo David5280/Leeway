@@ -31,6 +31,7 @@ import { RetirementPage } from '../pages/Retirement'
 import { SavingsPage } from '../pages/Savings'
 import { SixWeeksPage } from '../pages/SixWeeks'
 import { Wealth } from '../pages/Wealth'
+import { CardPayoffPage } from '../pages/CardPayoff'
 import { YourPayPage } from '../pages/YourPay'
 import { paths, SCREEN_ROUTES } from '../routes'
 import { account as baseAccount, fakeServer, renderSignedIn, type Handlers } from './fake'
@@ -238,6 +239,7 @@ export function renderPlanning(path: string = paths.plan(), settings?: Settings)
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
+      <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
       <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />

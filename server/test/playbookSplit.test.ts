@@ -136,14 +136,14 @@ describe('splitPaycheck saving', () => {
     expect(shape(facts).map(([kind]) => kind)).toEqual(['bill', 'essentials'])
   })
 
-  it('calls a fund line of only the starter cushion that', () => {
+  it('calls a fund line of only the starter safety fund that', () => {
     const facts = { ...BASE, emergency: FUND }
     const fund = splitPaycheck({ ...facts, paycheckCents: 250_000 }).lines.at(-1)
     expect(fund).toMatchObject({
       kind: 'emergency_fund',
       amountCents: 30_000,
       goalId: 'goal-fund',
-      reason: expect.stringMatching(/starter cushion/),
+      reason: expect.stringMatching(/starter safety fund/),
     })
   })
 
