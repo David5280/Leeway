@@ -146,12 +146,12 @@ describe('bills, debts and the trend', () => {
 
   it('says how the money plan shares out a paycheck', () => {
     expect(moneyPlanLine(checkin(), format)).toBe(
-      'Money plan: Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter cushion getting 50% of what is free while it fills (get_money_plan compares the plans).',
+      'Money plan: Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter safety fund getting 50% of what is free while it fills (get_money_plan compares the plans).',
     )
     const plan = (fields: object) =>
       moneyPlanLine(checkin({ moneyPlan: { ...checkin().moneyPlan, ...fields } }), format)
     expect(plan({ cardPlan: 'statement', payoffOrder: 'balance', starterCushionCents: 0 })).toBe(
-      'Money plan: All in on cards (each card statement paid in full first), smallest balance first; no starter cushion (get_money_plan compares the plans).',
+      'Money plan: All in on cards (each card statement paid in full first), smallest balance first; no starter safety fund (get_money_plan compares the plans).',
     )
     expect(plan({ cardPlan: 'minimums' })).toMatch(
       /^Money plan: Minimums only \(cards get only their minimums\),/,

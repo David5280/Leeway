@@ -52,7 +52,7 @@ describe('a household with a few months of history', () => {
       'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent; budgeted spending heading for $3,412 of $2,900; $2,330 by this day last period.',
       'Bills due by payday: $60.',
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums; debt-free around September 2033 paying minimums ($1,824 interest).',
-      'Money plan: Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter cushion getting 50% of what is free while it fills (get_money_plan compares the plans).',
+      'Money plan: Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter safety fund getting 50% of what is free while it fills (get_money_plan compares the plans).',
       'Net worth: $50,400, unchanged over 30 days.',
       'Needs attention, most urgent first: a bill, soon (list_bills); a budget, soon (get_budget); tidying up, fyi (list_transactions); and 1 more (get_checkin).',
     ])

@@ -31,7 +31,7 @@ export function CardPaymentsSection() {
         />
       </Setting>
       <Link to={paths.cardPayoff()} className="btn">
-        Compare the plans with your own cards
+        Compare the plans
       </Link>
     </Section>
   )

@@ -83,9 +83,25 @@ describe('Paying off your cards', () => {
         '4 years, $1,510 interest. All in on cards would save $1,260 of that interest.',
       ),
     )
-    // Minimums only is what the others are measured against, so no track behind its bars.
+    // Minimums only is what the others are measured against, so nothing reads as sooner.
     expect(timeline()).toHaveTextContent('Under Minimums only, in the order each card is paid off.')
     expect(timeline()).not.toHaveTextContent('sooner')
+    // Its sheet shows what the plan its line names would save, not Minimums only against itself.
+    await user.click(within(await lead()).getByRole('button'))
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'All in on cards against Minimums only',
+    )
+  })
+
+  it('says why a plan could not be saved', async () => {
+    planServer(
+      { ...settingsHandlers(), get_money_plan: () => slowMinimums() },
+      { '/api/actions/update_settings': failing('Settings are locked') },
+    )
+    renderPlanning(paths.cardPayoff())
+    const user = userEvent.setup()
+    await user.click((await tiles()).getByRole('button', { name: /^Minimums only/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Settings are locked')
   })
 
   it('warns in amber when this paycheck cannot pay the statements in full', async () => {
@@ -138,7 +154,9 @@ describe('Paying off your cards', () => {
     const plan = moneyPlan()
     for (const option of plan.options) option.outlook = { ...option.outlook, months: 0, debts: [] }
     show(plan)
-    expect(await lead()).toHaveTextContent('No card is carrying a balance worth paying down early.')
+    const card = await lead()
+    expect(card).toHaveTextContent('No card is carrying a balance worth paying down early.')
+    expect(card).not.toHaveTextContent('Every card clear by')
     expect((await tiles()).getAllByText('No card debt')).toHaveLength(3)
     expect(screen.queryByRole('region', { name: 'When each card is clear' })).toBeNull()
   })

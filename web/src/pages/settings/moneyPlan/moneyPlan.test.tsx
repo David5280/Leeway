@@ -28,10 +28,11 @@ describe('Card payments', () => {
       'aria-pressed',
       'true',
     )
-    expect(screen.getByText(/half to it and half to your cards/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Compare the plans with your own cards' }),
-    ).toHaveAttribute('href', '/plan/cards')
+    expect(screen.getByText(/shared between it and your cards/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Compare the plans' })).toHaveAttribute(
+      'href',
+      '/plan/cards',
+    )
     // The figures and the payoff order live on Paying off your cards.
     expect(screen.queryByRole('group', { name: 'Extra goes first to' })).toBeNull()
   })

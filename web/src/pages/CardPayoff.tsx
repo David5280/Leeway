@@ -10,7 +10,7 @@ import { BackLink } from '../components/BackLink'
 import { Card } from '../components/design/Card'
 import { SectionHead } from '../components/design/SectionHead'
 import { Shell } from '../components/Shell'
-import { LoadingOrError, Segmented, Setting } from '../components/ui'
+import { ErrorNote, LoadingOrError, Segmented, Setting } from '../components/ui'
 import { useApp } from '../lib/app'
 import { paths } from '../routes'
 import { CardTimeline } from './plan/cards/CardTimeline'
@@ -62,6 +62,8 @@ function Plans({ plan }: { plan: MoneyPlan }) {
   return (
     <>
       <PlanLead plan={plan} option={option} />
+      {/* A save that fails is put back, so say why rather than let it look ignored. */}
+      <ErrorNote error={update.error} />
       <Card static="form" label="Compare the plans" className="stack-sm">
         <SectionHead icon="sliders" title="Compare the plans" />
         <PlanTiles plan={plan} chosen={cardPlan} onPick={pick} />
