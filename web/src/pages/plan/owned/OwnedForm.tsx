@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react'
 import { carriesLoan } from '../../../../../server/src/domain/ownedRules'
 import { useAction, useActionMutation } from '../../../api/hooks'
 import { ErrorNote, Segmented, Setting } from '../../../components/ui'
+import { LoanTerms } from './LoanTerms'
 import {
   isOwedKind,
   NEW_KINDS,
@@ -23,40 +24,6 @@ import {
   type OwnedEdit,
   type OwnedFields,
 } from './readOwned'
-
-/** A loan's rate and monthly payment. */
-function TermsFields({
-  text,
-  onChange,
-}: {
-  text: OwnedText
-  onChange: (change: Partial<OwnedText>) => void
-}) {
-  return (
-    <>
-      <Setting label="Rate, %" hint="Optional. For debt payoff plans">
-        <input
-          className="input num"
-          style={{ width: 100 }}
-          inputMode="decimal"
-          aria-label="Rate, %"
-          value={text.rate}
-          onChange={(e) => onChange({ rate: e.target.value })}
-        />
-      </Setting>
-      <Setting label="Monthly payment" hint="Optional">
-        <input
-          className="input num"
-          style={{ width: 130 }}
-          inputMode="decimal"
-          aria-label="Monthly payment"
-          value={text.payment}
-          onChange={(e) => onChange({ payment: e.target.value })}
-        />
-      </Setting>
-    </>
-  )
-}
 
 /** The loan against a home or car, or None to untie it. */
 function LoanField({
@@ -214,7 +181,7 @@ export function OwnedForm({
           onChange={(e) => change({ amount: e.target.value })}
         />
       </Setting>
-      {owed && <TermsFields text={text} onChange={change} />}
+      {owed && <LoanTerms text={text} onChange={change} />}
       {carriesLoan(kind) && (
         <LoanField
           loanId={text.loanId}
