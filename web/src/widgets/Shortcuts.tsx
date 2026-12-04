@@ -1,5 +1,5 @@
 // Optional Home cards that bring a page a tap deeper one tap closer: spending
-// over time and top merchants (Spending's Trends row) and debt payoff (a row
+// over time and top merchants (drawn on Spending's overview) and debt payoff (a row
 // on Wealth). Each is a summary that opens its page, never a second place to
 // act, and none is on Home until the owner adds it.
 
