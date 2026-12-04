@@ -2,7 +2,8 @@
 // month to measure them against, the drill-down behind the year, and the
 // Spending section that shows them with charges found but not tracked.
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Bill, RecurringSeries } from '../../api/client'
@@ -131,15 +132,16 @@ describe('a typical month', () => {
 })
 
 describe('subscriptionsDrill', () => {
-  it('takes a month of them times twelve, each listed and opening in Bills', () => {
+  it('takes a month of them times twelve, each listed and opening on Subscriptions', () => {
     const drill = subscriptionsDrill(summarize([sub('Netflix', 15), sub('Spotify', 12)]))
     expect(drill.figure).toEqual({ cents: 32400 })
     expect(drill.math.terms.map((term) => term.value)).toEqual([{ cents: 2700 }, { text: '12' }])
     expect(drill.items!.rows[0]).toMatchObject({
       label: 'Netflix',
       detail: 'Monthly',
-      to: '/spending/bills?bill=bill-netflix',
+      to: '/spending/subscriptions?bill=bill-netflix',
     })
+    expect(drill.more).toBeUndefined()
   })
 })
 
@@ -153,22 +155,29 @@ describe('namesOf', () => {
   })
 })
 
-/** The Subscriptions section with these bills and found charges. */
-function renderPage(bills: Bill[], series: RecurringSeries[] = []) {
-  fakeServer({
+/** The Subscriptions section with these bills and found charges, at this address. */
+function renderPage(
+  bills: Bill[],
+  series: RecurringSeries[] = [],
+  route = '/spending/subscriptions',
+) {
+  const server = fakeServer({
     list_bills: () => ({ ...NO_BILLS, bills }),
     get_monthly_totals: () => ({
       firstTransactionDate: '2026-01-02',
       months: [month('2026-09-01', 2000), month('2026-10-01', 2500), month('2026-11-01', 3000)],
     }),
     find_recurring: () => series,
+    list_categories: () => [],
+    track_recurring: (input) => sub('Hulu', 8, { kind: input.kind as Bill['kind'] }),
   })
-  return renderSignedIn(
+  renderSignedIn(
     <Routes>
       <Route path="*" element={<SubscriptionsPage />} />
     </Routes>,
-    { route: '/spending/subscriptions' },
+    { route },
   )
+  return server
 }
 
 describe('the Subscriptions section', () => {
@@ -181,8 +190,8 @@ describe('the Subscriptions section', () => {
     const rows = within(screen.getByRole('region', { name: 'Each subscription' }))
     const links = rows.getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/spending/bills?bill=bill-netflix',
-      '/spending/bills?bill=bill-spotify',
+      '/spending/subscriptions?bill=bill-netflix',
+      '/spending/subscriptions?bill=bill-spotify',
     ])
     expect(links[0]).toHaveTextContent('Monthly, renews Sat, Dec 12')
     expect(links[0]).toHaveTextContent('Last charge was $2.00 more')
@@ -195,13 +204,34 @@ describe('the Subscriptions section', () => {
     expect(within(row).getByText(/Monthly, overdue since/)).toHaveClass('over')
   })
 
-  it('says where to track one before any is', async () => {
+  it('opens a subscription right here, from its row or its address', async () => {
+    renderPage([sub('Spotify', 12)], [], '/spending/subscriptions?bill=bill-spotify')
+    expect(await screen.findByRole('form', { name: 'Edit Spotify' })).toBeVisible()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('form', { name: 'Edit Spotify' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: /Spotify/ }))
+    expect(await screen.findByRole('form', { name: 'Edit Spotify' })).toBeVisible()
+  })
+
+  it('adds one here, starting as a subscription, with none tracked or some', async () => {
     renderPage([sub('Rent', 1500, { kind: 'bill' })])
     expect(await screen.findByText('No subscriptions tracked')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open Bills' })).toHaveAttribute(
-      'href',
-      '/spending/bills',
-    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Add a subscription' }))
+    const form = within(await screen.findByRole('form', { name: 'New subscription' }))
+    expect(
+      within(form.getByRole('group', { name: 'Kind' })).getByRole('button', {
+        name: 'Subscription',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers Add a subscription beside the list too', async () => {
+    renderPage([sub('Spotify', 12)])
+    const rows = within(await screen.findByRole('region', { name: 'Each subscription' }))
+    await userEvent.setup().click(rows.getByRole('button', { name: 'Add a subscription' }))
+    expect(await screen.findByRole('form', { name: 'New subscription' })).toBeVisible()
   })
 
   it('names charges that repeat like subscriptions and are not tracked', async () => {
@@ -219,9 +249,20 @@ describe('the Subscriptions section', () => {
     expect(card.getByText(/Hulu, iCloud and Domain repeat like subscriptions/)).toHaveTextContent(
       'about $156 a year',
     )
-    expect(card.getByRole('link', { name: 'Track in Bills' })).toHaveAttribute(
-      'href',
-      '/spending/bills',
+    // Only the ones that read like subscriptions, each tracked right here.
+    expect(card.queryByText('Gym')).toBeNull()
+    const hulu = within(card.getByRole('group', { name: 'Track Hulu as' }))
+    expect(hulu.getByRole('button', { name: 'Subscription' })).toHaveClass('primary')
+    expect(card.queryByRole('link')).toBeNull()
+  })
+
+  it('tracks a found charge here, as the kind picked', async () => {
+    const server = renderPage([sub('Netflix', 15)], [found('Hulu', 8)])
+    const card = within(await screen.findByRole('region', { name: 'Found in your history' }))
+    await userEvent.setup().click(card.getByRole('button', { name: 'Subscription' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Hulu tracked as a subscription')
+    await waitFor(() =>
+      expect(server.actions('track_recurring')).toEqual([{ key: 'hulu', kind: 'subscription' }]),
     )
   })
 

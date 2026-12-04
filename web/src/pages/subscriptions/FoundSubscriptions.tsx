@@ -1,15 +1,11 @@
 // Charges that repeat like a subscription (a steady amount, monthly or
-// yearly) but are not tracked yet: how many, the first few by name, and what
-// they would add a year, with the way to Bills, where each is tracked in one
-// tap. Nothing shows when none are found.
+// yearly) but are not tracked yet: the first few by name and what they would
+// add a year, then each one to track in one tap right here (FoundCharges).
+// Nothing shows when none are found.
 
-import { Link } from 'react-router-dom'
-import { useAction } from '../../api/hooks'
 import type { RecurringSeries } from '../../api/client'
-import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
-import { SectionHead } from '../../components/design/SectionHead'
-import { paths } from '../../routes'
+import { FoundCharges } from '../plan/FoundCharges'
 
 /** How many are named; the rest are counted. */
 const NAMED = 3
@@ -28,24 +24,18 @@ export function namesOf(found: RecurringSeries[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`
 }
 
-export function FoundSubscriptions() {
-  const found = useAction('find_recurring')
-  const like = (found.data ?? []).filter(
-    (series) => series.direction === 'out' && series.suggestedKind === 'subscription',
-  )
-  if (like.length === 0) return null
+/** "Hulu and iCloud repeat like subscriptions, about $132 a year, and aren't tracked yet." */
+function Lead({ like }: { like: RecurringSeries[] }) {
   const year = like.reduce((sum, series) => sum + yearlyCents(series), 0)
+  const one = like.length === 1
   return (
-    <Card static="words" label="Found in your history" className="stack-sm">
-      <SectionHead icon="sparkle" title="Found in your history" />
-      <p>
-        {namesOf(like)} {like.length === 1 ? 'repeats' : 'repeat'} like{' '}
-        {like.length === 1 ? 'a subscription' : 'subscriptions'}, about <Money cents={year} /> a
-        year, and {like.length === 1 ? "isn't" : "aren't"} tracked yet.
-      </p>
-      <Link to={paths.bills()} className="btn tap">
-        Track in Bills
-      </Link>
-    </Card>
+    <p>
+      {namesOf(like)} {one ? 'repeats' : 'repeat'} like {one ? 'a subscription' : 'subscriptions'},
+      about <Money cents={year} /> a year, and {one ? "isn't" : "aren't"} tracked yet.
+    </p>
   )
+}
+
+export function FoundSubscriptions() {
+  return <FoundCharges only="subscription" lead={(like) => <Lead like={like} />} />
 }

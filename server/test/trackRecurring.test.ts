@@ -98,6 +98,23 @@ describe('track_recurring', () => {
     ])
   })
 
+  it('tracks as the kind chosen, over the kind its charges suggest', async () => {
+    await comcastHistory()
+    const [comcast] = (await owner.call('find_recurring')).filter((s) => s.direction === 'out')
+    expect(comcast!.suggestedKind).toBe('subscription')
+    const bill = await owner.call('track_recurring', { key: comcast!.key, kind: 'bill' })
+    expect(bill).toMatchObject({ name: 'Comcast', kind: 'bill' })
+  })
+
+  it('takes the choice from an assistant too, and turns away a kind that is neither', async () => {
+    await comcastHistory()
+    const bill = await assistant.call('track_recurring', { key: 'comcast', kind: 'subscription' })
+    expect(bill.kind).toBe('subscription')
+    await expect(
+      owner.call('track_recurring', { key: 'comcast', kind: 'loan' as 'bill' }),
+    ).rejects.toThrow()
+  })
+
   it('stays editable like any bill', async () => {
     await comcastHistory()
     const bill = await owner.call('track_recurring', { key: 'comcast' })

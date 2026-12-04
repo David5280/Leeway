@@ -109,11 +109,14 @@ export const dismissRecurringAction = defineAction({
 
 export const trackRecurringAction = defineAction({
   name: 'track_recurring',
-  title: 'Track a recurring charge as a bill',
-  description: `Track a recurring charge from find_recurring as a bill in one step, by the key it gave: the bill takes its name, typical amount, cadence, next date as the first due date, category and account. Change it afterwards with update_bill, or undo it with delete_bill. Only money going out can be tracked. ${BILLS_EXPLAINED}`,
-  input: z.object({ key: z.string().trim().min(1).max(200) }),
+  title: 'Track a recurring charge as a bill or subscription',
+  description: `Track a recurring charge from find_recurring as a bill or a subscription in one step, by the key it gave: it takes its name, typical amount, cadence, next date as the first due date, category and account. kind is "bill" or "subscription"; leave it out to use the suggested kind find_recurring gave. Change it afterwards with update_bill, or undo it with delete_bill. Only money going out can be tracked. ${BILLS_EXPLAINED}`,
+  input: z.object({
+    key: z.string().trim().min(1).max(200),
+    kind: z.enum(['bill', 'subscription']).optional(),
+  }),
   scope: 'write',
   surface: 'all',
-  run: async (ctx, { key }) =>
-    trackRecurring(ctx.db, key, await today(ctx), { forAssistant: ctx.agent }),
+  run: async (ctx, { key, kind }) =>
+    trackRecurring(ctx.db, key, await today(ctx), { forAssistant: ctx.agent, kind }),
 })
