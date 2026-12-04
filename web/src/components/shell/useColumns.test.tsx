@@ -1,4 +1,4 @@
-// Placing a tab's cards in two balanced columns (useColumns.ts). jsdom has no
+// Placing a tab's cards in balanced columns (useColumns.ts). jsdom has no
 // layout, so the stylesheet's grid, each card's height and the size watcher
 // are stood in for here; columns.test.ts covers where each card goes.
 
@@ -11,10 +11,13 @@ import { useColumns } from './useColumns'
 let watchers: { notify: () => void; watched: Set<Element> }[] = []
 /** Whether the stylesheet gives the page its grid (a wide screen). */
 let wide = true
+/** The page's gap and gutters, as the stylesheet sets them; blank when it sets none. */
+let spacing = { columnGap: '24px', paddingLeft: '40px', paddingRight: '0px' }
 
 beforeEach(() => {
   watchers = []
   wide = true
+  spacing = { columnGap: '24px', paddingLeft: '40px', paddingRight: '0px' }
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -30,7 +33,8 @@ beforeEach(() => {
       }
     },
   )
-  // Each card is as tall as its data-height; the page is a grid with a 24px gap while wide.
+  // Each card is as tall as its data-height; the page is a grid with a 24px gap
+  // and a 40px left gutter while wide.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
@@ -39,7 +43,7 @@ beforeEach(() => {
   const real = window.getComputedStyle
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
     (element as HTMLElement).classList.contains('page')
-      ? ({ display: wide ? 'grid' : 'flex', columnGap: '24px' } as CSSStyleDeclaration)
+      ? ({ display: wide ? 'grid' : 'flex', ...spacing } as CSSStyleDeclaration)
       : real(element),
   )
 })
@@ -135,9 +139,38 @@ describe('useColumns', () => {
     act(() => watchers.at(-1)!.notify())
     expect(places(container).slice(2)).toEqual(['1 289 / span 900', '2 65 / span 700'])
     // A new window width shares the cards out again.
-    Object.defineProperty(page, 'clientWidth', { configurable: true, value: 1400 })
+    Object.defineProperty(page, 'clientWidth', { configurable: true, value: 900 })
     act(() => watchers.at(-1)!.notify())
     expect(places(container).slice(2)).toEqual(['2 65 / span 900', '1 289 / span 700'])
+  })
+
+  it('gives a wider page as many columns as fit inside its gutters', () => {
+    const { container } = render(<Page heights={[200, 200]} />)
+    const page = container.querySelector<HTMLElement>('.page')!
+    expect(page.style.gridTemplateColumns).toBe('repeat(2, minmax(0px, 1fr))')
+    // Three columns of 380 and two gaps need 1,188 inside the 40px gutter.
+    Object.defineProperty(page, 'clientWidth', { configurable: true, value: 1227 })
+    act(() => watchers.at(-1)!.notify())
+    expect(page.style.gridTemplateColumns).toBe('repeat(2, minmax(0px, 1fr))')
+    Object.defineProperty(page, 'clientWidth', { configurable: true, value: 1228 })
+    act(() => watchers.at(-1)!.notify())
+    expect(page.style.gridTemplateColumns).toBe('repeat(3, minmax(0px, 1fr))')
+    // The lead and the two cards fill one row.
+    expect(places(container).slice(1)).toEqual([
+      '1 65 / span 200',
+      '2 65 / span 200',
+      '3 65 / span 200',
+    ])
+    // With no gutters or gap set, the whole width is the columns'.
+    spacing = { columnGap: '', paddingLeft: '', paddingRight: '' }
+    Object.defineProperty(page, 'clientWidth', { configurable: true, value: 1140 })
+    act(() => watchers.at(-1)!.notify())
+    expect(page.style.gridTemplateColumns).toBe('repeat(3, minmax(0px, 1fr))')
+    expect(places(container).slice(1, 3)).toEqual(['1 41 / span 200', '2 41 / span 200'])
+    // Narrowed to a single stack, the page's own columns go too.
+    wide = false
+    act(() => watchers.at(-1)!.notify())
+    expect(page.style.gridTemplateColumns).toBe('')
   })
 
   it('leaves a single stack where the stylesheet gives no grid, and when not asked', () => {

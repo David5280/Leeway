@@ -1,6 +1,6 @@
 /* Spending's category groups (pages/budgets/SpendingList.tsx), one card each
    (GroupCard.tsx): one stack, or, where the list runs across a desktop
-   page's two columns (components/shell/useColumns.ts), two columns of cards. */
+   page's columns (components/shell/useColumns.ts), two or three columns of cards. */
 
 .cat-groups {
   display: flex;
@@ -93,7 +93,7 @@
   padding: 6px 0;
 }
 
-/* The same width as the page's two columns (styles/shell.css). */
+/* As wide as the page's columns (styles/shell.css): two of its own, or three on a big screen. */
 @media (min-width: 1280px) {
   /* Named, since a card's own rows would otherwise ask the card, not the list. */
   @container cat-list (min-width: 760px) {
@@ -108,6 +108,13 @@
     .shell-sidebar .page-across .group-card {
       break-inside: avoid;
       margin-bottom: 16px;
+    }
+  }
+
+  /* Across three or four of the page's columns, three of its own. */
+  @container cat-list (min-width: 1140px) {
+    .shell-sidebar .page-across .cat-groups {
+      columns: 3;
     }
   }
 }
