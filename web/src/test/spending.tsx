@@ -43,6 +43,8 @@ export function serveSpending(
       get_spending_pace: () => NO_PACE,
       list_transactions: () => ({ transactions: [], total: 0 }),
       list_bills: () => NO_BILLS,
+      get_trends: () => [],
+      top_merchants: () => [],
       ...extra,
     },
     routes,

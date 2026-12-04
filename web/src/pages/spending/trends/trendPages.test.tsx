@@ -1,4 +1,4 @@
-// The two pages Spending's Trends row opens: Spending over time and Top
+// The two pages Spending's trend cards open: Spending over time and Top
 // merchants. Each is reached from Spending, shows its figures, and leads back.
 
 import { screen, within } from '@testing-library/react'
@@ -34,7 +34,7 @@ const october = (() => {
   return { ...budget, period }
 })()
 
-/** Spending and the pages its Trends row opens, as the app routes them. */
+/** Spending and the pages its trend cards open, as the app routes them. */
 function renderPages(route: string) {
   return renderSignedIn(
     <Routes>
@@ -66,8 +66,8 @@ describe('Spending over time', () => {
     serve()
     renderPages('/spending')
     const user = userEvent.setup()
-    const trends = within(await screen.findByRole('region', { name: 'Trends' }))
-    await user.click(trends.getByRole('link', { name: /^Spending over time/ }))
+    const trends = within(await screen.findByRole('region', { name: 'Spending over time' }))
+    await user.click(trends.getByRole('link', { name: /^Each month/ }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Spending over time' }),
     ).toBeInTheDocument()
@@ -97,8 +97,8 @@ describe('Spending over time', () => {
     })
     renderPages('/spending?period=-1')
     const user = userEvent.setup()
-    const trends = within(await screen.findByRole('region', { name: 'Trends' }))
-    await user.click(trends.getByRole('link', { name: /^Spending over time/ }))
+    const trends = within(await screen.findByRole('region', { name: 'Spending over time' }))
+    await user.click(trends.getByRole('link', { name: /^Each month/ }))
     expect(backLink()).toHaveAttribute('href', '/spending?period=-1')
     await user.click(backLink())
     expect(await screen.findByText('October 2026 · Last month')).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('Top merchants', () => {
     })
     renderPages('/spending?period=-1')
     const user = userEvent.setup()
-    const trends = within(await screen.findByRole('region', { name: 'Trends' }))
+    const trends = within(await screen.findByRole('region', { name: 'Top merchants' }))
     await user.click(trends.getByRole('link', { name: /^Top merchants/ }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Top merchants' }),
@@ -133,17 +133,15 @@ describe('Top merchants', () => {
     const server = serve({ get_budget: () => october })
     renderPages('/spending/merchants?period=-1')
     // The card is drawn anew once the merchants arrive, so it is found after them.
-    await screen.findByRole('progressbar', { name: 'Corner market: $120' })
-    const card = within(screen.getByRole('region', { name: 'Top merchants' }))
-    expect(await card.findByText('October 2026')).toBeInTheDocument()
-    expect(card.getByRole('progressbar', { name: 'Corner market: $120' })).toHaveAttribute(
-      'aria-valuenow',
-      '100',
-    )
-    expect(card.getByRole('progressbar', { name: 'Hardware shop: $30' })).toHaveAttribute(
-      'aria-valuenow',
-      '25',
-    )
+    await screen.findByText('Corner market')
+    const region = screen.getByRole('region', { name: 'Top merchants' })
+    expect(await within(region).findByText('October 2026')).toBeInTheDocument()
+    const rows = Array.from(region.querySelectorAll<HTMLElement>('.merchant-row'))
+    // Each amount is in words; its bar, hidden from screen readers, is its size against the biggest.
+    expect(rows.map((row) => row.textContent)).toEqual(['Corner market$120', 'Hardware shop$30'])
+    const fills = rows.map((row) => row.querySelector<HTMLElement>('.fill')!.style.width)
+    expect(fills).toEqual(['100%', '25%'])
+    expect(rows[0]!.querySelector('.track')).toHaveAttribute('aria-hidden', 'true')
     expect(server.actions('top_merchants')).toEqual([{ offset: -1, limit: MERCHANTS_LISTED }])
   })
 

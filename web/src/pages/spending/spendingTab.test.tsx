@@ -1,6 +1,6 @@
 // The Spending tab's overview as a whole: its cards in the map's order, the lead that
 // adds up on screen, the period arrows that only Spending has, and the latest
-// transactions and Trends row leading a tap deeper.
+// transactions, and the trend cards leading a tap deeper.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -34,7 +34,8 @@ const SECTIONS = [
   'Spending pace',
   'Bills and subscriptions',
   'Latest transactions',
-  'Trends',
+  'Spending over time',
+  'Top merchants',
 ]
 
 const region = (name: string) => screen.getByRole('region', { name })
@@ -183,10 +184,9 @@ describe('the period arrows', () => {
         end: '2026-09-30',
       }),
     )
-    expect(within(region('Trends')).getByRole('link', { name: /Top merchants/ })).toHaveAttribute(
-      'href',
-      '/spending/merchants?period=-2',
-    )
+    expect(
+      within(region('Top merchants')).getByRole('link', { name: /Top merchants/ }),
+    ).toHaveAttribute('href', '/spending/merchants?period=-2')
 
     await user.click(screen.getByRole('button', { name: 'Next period' }))
     await user.click(screen.getByRole('button', { name: 'Next period' }))
@@ -205,7 +205,7 @@ describe('the period arrows', () => {
   })
 })
 
-describe('the latest transactions and the Trends row', () => {
+describe('the latest transactions and the trend cards', () => {
   it('lists a few of the latest transactions and leads on to all activity', async () => {
     const coffeeRun = transaction({ id: 'tx-1', date: '2026-11-16', name: 'Corner cafe' })
     const server = serveSpending([groceries], {
@@ -229,13 +229,13 @@ describe('the latest transactions and the Trends row', () => {
   })
 
   it.each([
-    ['Spending over time', '/spending/over-time'],
-    ['Top merchants', '/spending/merchants'],
-  ])('opens %s on its own page', async (name, address) => {
+    ['Spending over time', /^Each month/, '/spending/over-time'],
+    ['Top merchants', /^Top merchants, this month/, '/spending/merchants'],
+  ])('opens %s on its own page', async (name, link, address) => {
     serveSpending()
     renderSpending()
-    const trends = within(await screen.findByRole('region', { name: 'Trends' }))
-    await userEvent.setup().click(trends.getByRole('link', { name: new RegExp(`^${name}`) }))
+    const card = within(await screen.findByRole('region', { name }))
+    await userEvent.setup().click(card.getByRole('link', { name: link }))
     expect(await screen.findByText(`Landed on ${address}`)).toBeInTheDocument()
   })
 })
