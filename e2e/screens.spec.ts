@@ -10,6 +10,7 @@ const SCREENS = [
   { path: '/accounts/compare', heading: 'Compare accounts' },
   { path: '/spending', heading: 'Spending' },
   { path: '/spending/activity', heading: 'Activity' },
+  { path: '/spending/budgets', heading: 'Budgets' },
   { path: '/spending/activity/import', heading: 'Import transactions' },
   { path: '/spending/over-time', heading: 'Spending over time' },
   { path: '/spending/merchants', heading: 'Top merchants' },

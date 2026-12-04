@@ -30,7 +30,7 @@ function NothingKnown() {
         what you can spend.
       </p>
       <span className="row wrap">
-        <Link to={paths.spending()} className="btn primary tap">
+        <Link to={paths.budgets()} className="btn primary tap">
           Set budgets
         </Link>
         <Link to={settingsPath('banks')} className="btn tap">

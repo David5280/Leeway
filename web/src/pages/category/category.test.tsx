@@ -124,7 +124,7 @@ function renderCategory(
   return renderSignedIn(
     <Routes>
       <Route path="/spending/:id" element={<CategoryPage />} />
-      <Route path="/spending" element={<Landed name="budgets" />} />
+      <Route path="/spending/budgets" element={<Landed name="budgets" />} />
       <Route path="/spending/activity" element={<Landed name="transactions" />} />
     </Routes>,
     { route: `/spending/${id}`, ...options },

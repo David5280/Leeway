@@ -112,11 +112,13 @@ export const SCREENS: Screen[] = [
     },
   }),
   at('spending', '/spending'),
-  at('spending', '/spending', {
-    name: '/spending adding a category',
+  at('budgets', '/spending/budgets'),
+  at('budgets', '/spending/budgets', {
+    name: '/spending/budgets adding a category',
     then: open('New category', (page) => page.getByRole('region', { name: 'New category' })),
   }),
   at('spending', '/spending?period=-1', { name: '/spending on the last period' }),
+  at('budgets', '/spending/budgets?period=-1', { name: '/spending/budgets on the last period' }),
   at('spendingOverTime', '/spending/over-time'),
   at('topMerchants', '/spending/merchants'),
   { name: 'a category page', route: 'category', path: categoryPage },

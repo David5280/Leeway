@@ -7,7 +7,7 @@
 //     logo, the four tabs, and the Inbox and Settings at its foot.
 // With an AI key, Ask Leeway is on every screen too (ask/AskFab.tsx): a round
 // logo button in the bottom right corner that opens the conversation in a box
-// anchored there. Keys 1 to 5 switch tabs in every
+// anchored there. Keys 1 to 4 switch tabs in every
 // shape, and "/" jumps to Ask Leeway. The page carries the place of the tab
 // it belongs to (data-place), which colors its card labels, card tints and
 // charts (styles/places.css); pages outside the tabs carry none. A tab's own
@@ -16,6 +16,9 @@
 // (shell/useColumns.ts), and a single stack elsewhere. While a text field has
 // focus the shell is marked as typing (shell/useTyping.ts), so on a touch
 // screen the tab bar and Ask Leeway's button step out of the keyboard's way.
+// A page can hand the shell its tab's sections (shell/sections.ts): a column
+// of links between the sidebar and the page on a computer, a strip across the
+// page's top elsewhere, where a swipe steps between them.
 
 import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -26,9 +29,12 @@ import { useAskControls, type AskControls } from './ask/AskProvider'
 import { useSlashKey } from './ask/keys'
 import { type Frame, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
+import type { Sections } from './shell/sections'
+import { SubTabs } from './shell/SubTabs'
 import { TabLinks } from './shell/TabLinks'
 import { tabFor } from './shell/tabs'
 import { useColumns } from './shell/useColumns'
+import { useSwipeSections } from './shell/useSwipeSections'
 import { useTabKeys } from './shell/useTabKeys'
 import { useTyping } from './shell/useTyping'
 import { Logo } from './ui'
@@ -79,16 +85,29 @@ function Header({ actions, tabs }: { actions?: ReactNode; tabs?: boolean }) {
 
 /**
  * The shell's classes: its frame; whether Ask Leeway is on it, so the page's
- * end leaves room for its button and nothing rests under it; and whether the
- * owner is typing, so what is fixed to the bottom can make way for a keyboard.
+ * end leaves room for its button and nothing rests under it; whether the
+ * owner is typing, so what is fixed to the bottom can make way for a
+ * keyboard; and whether a column of sections sits beside the page.
  */
-function shellClass(frame: Frame, ask: AskControls | null, typing: boolean): string {
+function shellClass(
+  frame: Frame,
+  ask: AskControls | null,
+  typing: boolean,
+  sideSections: boolean,
+): string {
   return [
     'shell',
     `shell-${frame}`,
     ...(ask ? ['shell-ask'] : []),
     ...(typing ? ['shell-typing'] : []),
+    ...(sideSections ? ['shell-sections'] : []),
   ].join(' ')
+}
+
+/** A tab's sections as sub-tabs: a column of their own beside the page on a computer, a strip in it elsewhere. */
+function sectionTabs(sections: Sections | undefined, side: boolean, place?: string): ReactNode {
+  if (!sections) return null
+  return <SubTabs label={sections.label} sections={sections.list} side={side} place={place} />
 }
 
 /** The page's classes: columns lays its cards out in two columns on a wide screen. */
@@ -101,20 +120,28 @@ function pageClass(columns: boolean): string {
  * for the top row (Home's Edit layout); beside a sidebar, which holds the
  * logo and links, that row shows only when there are some. `columns` is for a
  * tab's own page whose first child is its heading and whose next is its lead card.
+ * `sections` are the pages of its tab, shown as sub-tabs.
  */
 export function Shell({
   children,
   actions,
   columns = false,
+  sections,
 }: {
   children: ReactNode
   actions?: ReactNode
   columns?: boolean
+  sections?: Sections
 }) {
   const frame = useFrame()
   const page = useRef<HTMLDivElement>(null)
   useColumns(page, columns)
+  const side = frame === 'sidebar'
+  // A computer has no swipe; its sections sit in their own column.
+  useSwipeSections(page, sections?.list, !side)
   const place = tabFor(useLocation().pathname)?.place
+  // Outside the page, the column carries its tab's color itself.
+  const tabs = sectionTabs(sections, side, side ? place : undefined)
   // Asks the server whether Chat is on, once; Ask Leeway's provider listens for the answer.
   useChatAvailable()
   const controls = useAskControls()
@@ -124,14 +151,16 @@ export function Shell({
   useTabKeys()
   useSlashKey(controls?.available ? controls.open : null)
   return (
-    <div className={shellClass(frame, ask, typing)}>
-      {frame === 'sidebar' && <Sidebar />}
+    <div className={shellClass(frame, ask, typing, side && tabs !== null)}>
+      {side && <Sidebar />}
+      {side && tabs}
       <div ref={page} className={pageClass(columns)} data-place={place}>
-        {frame === 'sidebar' ? (
+        {side ? (
           actions && <div className="topbar topbar-actions">{actions}</div>
         ) : (
           <Header actions={actions} tabs={frame === 'short'} />
         )}
+        {!side && tabs}
         {children}
       </div>
       {frame === 'tabbar' && (

@@ -44,14 +44,14 @@ function serve() {
 /** Shows where the app went, query string included. */
 function Landed() {
   const location = useLocation()
-  return <p>Landed on Spending{location.search}</p>
+  return <p>Landed on Budgets{location.search}</p>
 }
 
 function renderCategory(route: string) {
   return renderSignedIn(
     <Routes>
       <Route path="/spending/:id" element={<CategoryPage />} />
-      <Route path="/spending" element={<Landed />} />
+      <Route path="/spending/budgets" element={<Landed />} />
     </Routes>,
     { route },
   )
@@ -99,7 +99,7 @@ describe('a category on a past period', () => {
     serve()
     renderCategory(`/spending/${groceries.id}?period=-1`)
     await userEvent.click(await screen.findByRole('link', { name: 'All categories' }))
-    expect(await screen.findByText('Landed on Spending?period=-1')).toBeInTheDocument()
+    expect(await screen.findByText('Landed on Budgets?period=-1')).toBeInTheDocument()
   })
 
   it('reads a period it cannot use as the current one', async () => {
@@ -111,7 +111,7 @@ describe('a category on a past period', () => {
 })
 
 describe('a category on the current period', () => {
-  it('keeps the budget editable, with no period note, and leads back to Spending', async () => {
+  it('keeps the budget editable, with no period note, and leads back to Budgets', async () => {
     const server = serve()
     renderCategory(`/spending/${groceries.id}`)
     const figures = within(await screen.findByRole('region', { name: 'This period' }))
@@ -121,6 +121,6 @@ describe('a category on the current period', () => {
     expect(form.getByRole('textbox', { name: 'Budget amount' })).toHaveValue('600')
     expect(screen.queryByText(/Budgets are today's/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'All categories' }))
-    expect(await screen.findByText('Landed on Spending')).toBeInTheDocument()
+    expect(await screen.findByText('Landed on Budgets')).toBeInTheDocument()
   })
 })

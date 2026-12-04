@@ -18,7 +18,7 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   wealthCompare: () => paths.compareAccounts(),
   transactions: () => paths.activity(),
   importTransactions: () => paths.importTransactions(),
-  budgets: () => paths.spending(),
+  budgets: () => paths.budgets(),
   category: ({ id = '' }) => paths.category(id),
   planSection: ({ section }) => planSectionHome(section),
   trip: ({ start = '', end = '' }) => paths.trip(start, end),

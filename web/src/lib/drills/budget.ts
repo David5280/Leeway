@@ -89,7 +89,7 @@ export function leewayDrill(budget: Budget, money: Money): DrillDown {
         .filter((row) => row.kind === 'expense' && row.budgetCents !== null)
         .map((row) => categoryItem(row, budgetDetail(row, money))),
     },
-    more: { to: paths.spending(), label: 'Open budgets' },
+    more: { to: paths.budgets(), label: 'Open budgets' },
   }
 }
 

@@ -1,0 +1,107 @@
+/* A tab's sections (components/shell/SubTabs.tsx). On a computer they stand
+   in a column of their own between the sidebar and the page, staying in view
+   as the page scrolls. Elsewhere they run in a strip across the page's top,
+   which scrolls sideways when they outrun the screen and stays pinned under
+   the top as the page moves. The lit section wears its tab's color. */
+
+/* Computer ---------------------------------------------------------------- */
+
+/* The sidebar, the sections' column, then the page. */
+.shell-sections {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.subtabs-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 196px;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: max(28px, calc(var(--sat) + 8px)) 12px 24px;
+  border-right: 1px solid var(--line);
+}
+
+/* The page beside the column needs less of its own left gutter. */
+.shell-sections .page {
+  padding-left: 32px;
+}
+
+/* Phone and phone turned sideways ------------------------------------------ */
+
+/* The strip's height, so what else sticks on its page (Activity's day
+   headers) can stick just under it instead of sliding beneath it. */
+.page:has(> .subtabs:not(.subtabs-side)) {
+  --strip-h: 56px;
+}
+
+/* Pinned under the status bar, as everything sticky is, above the page's own sticky rows. */
+.subtabs:not(.subtabs-side) {
+  position: sticky;
+  top: var(--sat);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--strip-h);
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+.subtabs:not(.subtabs-side)::-webkit-scrollbar {
+  display: none;
+}
+
+/* One section: its icon beside its name, a pill in the strip and a row in the column. */
+.subtab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.subtabs:not(.subtabs-side) .subtab {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .subtab:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+}
+
+.subtab.active {
+  color: var(--place, var(--ink));
+  background: var(--surface-2);
+  box-shadow: var(--hi);
+}
+
+.subtabs:not(.subtabs-side) .subtab.active {
+  border-color: color-mix(in srgb, var(--place, var(--accent)) 55%, var(--line));
+  background: color-mix(in srgb, var(--place, var(--accent)) 14%, var(--surface));
+}
+
+.subtab.active svg {
+  color: var(--place, var(--accent));
+}

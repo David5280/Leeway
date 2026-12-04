@@ -54,12 +54,15 @@ function serve(extra = {}) {
   })
 }
 
-/** The way back, not the tab bar's Spending link, which marks the page it is on. */
-const backLink = () => screen.getByRole('link', { name: 'Spending', current: false })
+/** The Overview sub-tab, Spending's own first page, which these pages lead back to. */
+const backLink = () =>
+  within(screen.getByRole('navigation', { name: 'Spending sections' })).getByRole('link', {
+    name: 'Overview',
+  })
 const spendingHeading = () => screen.findByRole('heading', { level: 1, name: 'Spending' })
 
 describe('Spending over time', () => {
-  it('opens from Spending and leads back to it', async () => {
+  it('opens from Spending, whose Overview sub-tab leads back', async () => {
     serve()
     renderPages('/spending')
     const user = userEvent.setup()
@@ -87,7 +90,7 @@ describe('Spending over time', () => {
     expect(screen.getByText('All spending, in a budget or not.')).toBeInTheDocument()
   })
 
-  it('leads back to the period Spending was on', async () => {
+  it('keeps the period Spending was on in its Overview sub-tab', async () => {
     serve({
       get_budget: (input: { offset?: number }) =>
         input.offset ? october : budgetFor([groceries], []),
@@ -109,7 +112,7 @@ describe('Spending over time', () => {
 })
 
 describe('Top merchants', () => {
-  it('opens on the period Spending shows, and leads back to that period', async () => {
+  it('opens on the period Spending shows, and its Overview sub-tab keeps it', async () => {
     serve({
       get_budget: (input: { offset?: number }) =>
         input.offset ? october : budgetFor([groceries], []),

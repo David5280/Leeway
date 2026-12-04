@@ -172,6 +172,7 @@ describe("the server's links into the app", () => {
     expect(LINKABLE_SCREENS).toEqual({
       Home: paths.home(),
       Spending: paths.spending(),
+      Budgets: paths.budgets(),
       'All activity': paths.activity(),
       'Spending over time': paths.spendingOverTime(),
       'Top merchants': paths.topMerchants(),

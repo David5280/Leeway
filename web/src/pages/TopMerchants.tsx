@@ -1,13 +1,12 @@
-// Top merchants, a tap deeper from Spending's Trends row: where the most went
-// in the period Spending was showing (?period=), and the way back to it.
+// Top merchants, a section of Spending: where the most went in the period
+// Spending was showing (?period=).
 
 import { useAction } from '../api/hooks'
-import { BackLink } from '../components/BackLink'
 import { Shell } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { periodLabel, periodWord } from '../lib/format'
-import { paths } from '../routes'
 import { periodDistance, useSpendingPeriod } from './spending/period'
+import { useSpendingSections } from './spending/sections'
 import { MerchantsList } from './spending/trends/MerchantsList'
 
 export function TopMerchantsPage() {
@@ -19,8 +18,7 @@ export function TopMerchantsPage() {
     ? periodLabel(budget.data.period.start, budget.data.period.end, settings.locale)
     : periodDistance(period, periodWord(settings.period.kind))
   return (
-    <Shell>
-      <BackLink to={paths.spending(period)} label="Spending" />
+    <Shell sections={useSpendingSections()}>
       <h1>Top merchants</h1>
       <MerchantsList period={period} when={when} />
     </Shell>

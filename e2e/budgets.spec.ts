@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 
 test('a new category gets a budget, which can be changed on its own page', async ({ page }) => {
-  await page.goto('/spending')
+  await page.goto('/spending/budgets')
   await page.getByRole('button', { name: 'New category' }).click()
   const form = page.getByRole('form', { name: 'New category' })
   await form.getByRole('textbox', { name: 'Name' }).fill('Hobbies')

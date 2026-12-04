@@ -1,5 +1,6 @@
-// Spending's title, the period on screen and the period arrows. Looking back
-// happens here and only here: Home is always now. Back steps to the period
+// The title of a Spending section that shows a budget period (Overview,
+// Budgets), the period on screen and the period arrows. Looking back happens
+// on Spending only: Home is always now. Back steps to the period
 // before; forward stops at the current one.
 
 import type { Budget } from '../../api/client'
@@ -10,20 +11,22 @@ import { periodLine } from './leadText'
 import { OLDEST_PERIOD, periodDistance } from './period'
 
 interface HeaderProps {
+  /** The section's name, Spending itself on the overview. */
+  title?: string
   period: number
   /** The period's budget, once loaded, for its dates and how far through it is. */
   budget: Budget | undefined
   onStep: (period: number) => void
 }
 
-export function SpendingHeader({ period, budget, onStep }: HeaderProps) {
+export function SpendingHeader({ title = 'Spending', period, budget, onStep }: HeaderProps) {
   const { settings } = useApp()
   const distance = periodDistance(period, periodWord(settings.period.kind))
   const standing = budget ? periodLine(budget, distance, settings.locale) : distance
   return (
     <div className="row-between">
       <div>
-        <h1>Spending</h1>
+        <h1>{title}</h1>
         {/* Until the period loads, how far back it is stands in for its dates. */}
         <span className="muted">{standing}</span>
       </div>

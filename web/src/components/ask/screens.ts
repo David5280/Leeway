@@ -11,6 +11,7 @@ type ScreenName = keyof typeof SCREEN_ROUTES
 const SCREEN_NAMES: Record<ScreenName, string> = {
   home: 'Home',
   spending: 'Spending',
+  budgets: 'Budgets',
   activity: 'All activity',
   importTransactions: 'Import transactions',
   spendingOverTime: 'Spending over time',

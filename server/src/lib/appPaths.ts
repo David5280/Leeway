@@ -26,6 +26,7 @@ export const LINKABLE_SCREENS = {
   Home: '/',
   'Compare accounts': '/accounts/compare',
   Spending: '/spending',
+  Budgets: '/spending/budgets',
   'All activity': APP_PATHS.activity,
   'Spending over time': '/spending/over-time',
   'Top merchants': '/spending/merchants',

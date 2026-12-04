@@ -1,4 +1,4 @@
-// The Activity screen: every transaction, newest
+// The Activity screen, a section of Spending: every transaction, newest
 // first, grouped by day. Filters narrow the list; a row opens its sheet,
 // where its category, rule, note and the rest are changed. Adding by hand
 // and importing sit behind the "+" menu, and rules are listed below.
@@ -7,7 +7,6 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Category, Output, Transaction } from '../api/client'
 import { useAction } from '../api/hooks'
-import { BackLink } from '../components/BackLink'
 import { Menu } from '../components/design/Menu'
 import { Sheet } from '../components/design/Sheet'
 import { SkeletonRows } from '../components/design/Skeleton'
@@ -29,6 +28,7 @@ import {
   type ActivityFilters,
 } from './transactions/useActivityFilters'
 import { paths } from '../routes'
+import { useSpendingSections } from './spending/sections'
 
 const NEW_RULE: RuleDraft = {
   field: 'merchant',
@@ -46,6 +46,7 @@ export function Transactions() {
   const heading = useRef<HTMLHeadingElement>(null)
   const [adding, setAdding] = useState(false)
   const [rule, setRule] = useState<RuleDraft | null>(null)
+  const sections = useSpendingSections()
 
   const budget = useAction('get_budget', { offset: 0 })
   const categories = useAction('list_categories')
@@ -62,9 +63,8 @@ export function Transactions() {
   })
 
   return (
-    <Shell>
+    <Shell sections={sections}>
       <div className="act-page">
-        <BackLink to={paths.spending()} label="Spending" />
         <div className="act-head">
           {/* Focusable from code only: where focus lands when nothing nearer is left. */}
           <h1 ref={heading} tabIndex={-1} className="page-title">
