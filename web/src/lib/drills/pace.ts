@@ -47,6 +47,6 @@ export function paceDrill(pace: SpendingPace, budget: Budget, isCurrent: boolean
         icon: { category: { name: row.name, color: row.color, icon: row.icon, kind: row.kind } },
       })),
     },
-    more: { to: paths.spending(budget.period.offset), label: 'Open budgets' },
+    more: { to: paths.budgets(budget.period.offset), label: 'Open budgets' },
   }
 }

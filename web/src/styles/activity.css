@@ -89,7 +89,8 @@
    an opaque band so rows pass under it rather than through it. */
 .act-day-head {
   position: sticky;
-  top: var(--sat);
+  /* Under Spending's strip of sections on a phone, where there is one. */
+  top: calc(var(--sat) + var(--strip-h, 0px));
   z-index: var(--layer-sticky);
   display: flex;
   align-items: baseline;
