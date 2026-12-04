@@ -5,7 +5,7 @@
 import { useId } from 'react'
 import { useAction } from '../../api/hooks'
 import { useDebounced } from '../../lib/useDebounced'
-import { matchSuggestions, searchWord } from './billMatch'
+import { isPicked, matchSuggestions, searchWord } from './billMatch'
 
 export function MatchField({
   billName,
@@ -24,14 +24,14 @@ export function MatchField({
     { search: word ?? undefined, minAmountCents: 1, limit: 25 },
     { enabled: word !== null },
   )
-  const suggestions = word && recent.data ? matchSuggestions(recent.data.transactions) : []
+  const suggestions = word && recent.data ? matchSuggestions(recent.data.transactions, word) : []
   return (
     <div className="field">
       <label className="stack-xs">
         Match payments by
         <input
           className="input"
-          maxLength={200}
+          maxLength={100}
           placeholder="Like hyundai motor finance"
           aria-describedby={hintId}
           value={value}
@@ -39,8 +39,8 @@ export function MatchField({
         />
       </label>
       <span id={hintId} className="small muted">
-        Words your bank shows for this payment. A payment with them marks the bill paid, and a new
-        price is spotted. Leave it blank to skip.
+        A payment with these words marks the bill paid, and Leeway tells you if the amount changes.
+        Leave it blank to skip.
       </span>
       {suggestions.length > 0 && (
         <div className="row wrap" role="group" aria-label="From your recent payments">
@@ -49,8 +49,8 @@ export function MatchField({
             <button
               key={name}
               type="button"
-              className="chip"
-              aria-pressed={value.trim().toLowerCase() === name}
+              className={isPicked(value, name) ? 'chip on' : 'chip'}
+              aria-pressed={isPicked(value, name)}
               onClick={() => onChange(name)}
             >
               {name}

@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { transaction } from '../../test/fake'
 import { planServer, renderPlanning } from '../../test/planning'
+import { bankTextKey } from '../../../../server/src/domain/merchantKey'
 import { matchSuggestions, MAX_SUGGESTIONS, searchWord } from './billMatch'
 
 const payments = [
@@ -16,10 +17,11 @@ const payments = [
 ]
 
 describe('searchWord', () => {
-  it('takes the first word of three letters or more', () => {
+  it('takes the first word of three letters or more that is not too common', () => {
     expect(searchWord('Hyundai Motor Finance')).toBe('hyundai')
     expect(searchWord('MSE Loan Payment')).toBe('mse')
-    expect(searchWord('  my gym')).toBe('gym')
+    expect(searchWord('The Home Depot')).toBe('home')
+    expect(searchWord('Car payment to Ally')).toBe('ally')
   })
 
   it('has none for a name without such a word, so nothing is searched', () => {
@@ -29,13 +31,49 @@ describe('searchWord', () => {
 })
 
 describe('matchSuggestions', () => {
-  it('offers each name once, in lower case, newest first', () => {
-    expect(matchSuggestions(payments)).toEqual(['hyundai motor finance', 'hyundai service center'])
+  it('offers each name once, as the matching reads it, newest first', () => {
+    expect(matchSuggestions(payments, 'hyundai')).toEqual([
+      'hyundai motor finance',
+      'hyundai service center',
+    ])
+  })
+
+  it('offers only words the bank text holds, so each matches the payment it came from', () => {
+    // Shown as "Hyundai Motor Fin Autopay", which this bank text does not hold in a row.
+    const ach = transaction({
+      id: 'ach',
+      date: '2026-11-14',
+      name: 'HYUNDAI MOTOR FIN DES:AUTOPAY ID:XXXXX123',
+    })
+    const [offered] = matchSuggestions([ach], 'hyundai')
+    expect(offered).toBeDefined()
+    expect(bankTextKey(ach)).toContain(offered)
+  })
+
+  it('leaves out transfers, payments to people, and payments found only by their note', () => {
+    const others = [
+      transaction({
+        id: 'move',
+        date: '2026-11-01',
+        name: 'Hyundai savings',
+        transfer: { id: 'x', accountId: 'sav', accountName: 'Savings', date: '2026-11-01' },
+      }),
+      transaction({
+        id: 'jo',
+        date: '2026-11-02',
+        name: 'Zelle payment to Hyundai Jo',
+        person: { app: 'Zelle', direction: 'out', counterparty: 'Hyundai Jo' },
+      }),
+      transaction({ id: 'note', date: '2026-11-03', name: 'Corner Garage', note: 'hyundai oil' }),
+    ]
+    expect(matchSuggestions(others, 'hyundai')).toEqual([])
   })
 
   it('offers a few at most', () => {
-    const many = Array.from({ length: 9 }, (_, n) => ({ displayName: `Gym ${n}` }))
-    expect(matchSuggestions(many)).toHaveLength(MAX_SUGGESTIONS)
+    const many = Array.from({ length: 9 }, (_, n) =>
+      transaction({ id: `g${n}`, date: '2026-11-01', name: `Gym ${'abcdefghi'[n]}` }),
+    )
+    expect(matchSuggestions(many, 'gym')).toHaveLength(MAX_SUGGESTIONS)
   })
 })
 
@@ -63,7 +101,7 @@ describe('Match payments by', () => {
   it('says what it is for', async () => {
     const { form } = await openNewBill()
     expect(form.getByLabelText('Match payments by')).toHaveAccessibleDescription(
-      /A payment with them marks the bill paid/,
+      /A payment with these words marks the bill paid/,
     )
   })
 
@@ -80,6 +118,7 @@ describe('Match payments by', () => {
     await user.click(pick)
     expect(form.getByLabelText('Match payments by')).toHaveValue('hyundai motor finance')
     expect(pick).toHaveAttribute('aria-pressed', 'true')
+    expect(pick).toHaveClass('on')
     expect(picks.getByRole('button', { name: 'hyundai service center' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -94,7 +133,7 @@ describe('Match payments by', () => {
 
   it('offers nothing when no recent payment looks like the bill', async () => {
     const { server, user, form } = await openNewBill([])
-    await user.type(form.getByLabelText('Name'), 'Rent')
+    await user.type(form.getByLabelText('Name'), 'Gym')
     await waitFor(() => expect(server.actions('list_transactions')).toHaveLength(1))
     expect(screen.queryByRole('group', { name: 'From your recent payments' })).toBeNull()
   })
