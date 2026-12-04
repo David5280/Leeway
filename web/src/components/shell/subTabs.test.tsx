@@ -1,7 +1,7 @@
 // A tab's sections in the shell: a column beside the page on a computer, a
 // strip across its top on a phone, the lit one marked as the current page,
 // and a swipe on a phone stepping between them, but never on something that
-// scrolls sideways or takes typing, and never on a computer.
+// scrolls sideways, takes typing or reads a chart, and never on a computer.
 
 import { fireEvent, screen, within } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router-dom'
@@ -46,6 +46,9 @@ function renderSections(route: string) {
               <span>bars</span>
             </div>
             <input aria-label="Note" />
+            <svg aria-label="Readable chart">
+              <rect className="chart-hit" data-testid="chart-hit" />
+            </svg>
             <Address />
           </Shell>
         }
@@ -123,6 +126,13 @@ describe('swiping between sections on a phone', () => {
     windowOf(PHONE)
     renderSections('/spending')
     sweep(screen.getByRole('textbox', { name: 'Note' }), 250, 100)
+    expect(address()).toHaveTextContent(/^\/spending$/)
+  })
+
+  it("leaves a finger read along a chart to the chart's readout", () => {
+    windowOf(PHONE)
+    renderSections('/spending')
+    sweep(screen.getByTestId('chart-hit'), 250, 100)
     expect(address()).toHaveTextContent(/^\/spending$/)
   })
 
