@@ -36,6 +36,8 @@ export const SCREEN_ROUTES = {
   plan: '/plan',
   /** Your pay: what Leeway found, confirm or change it, and what the paystub shows. */
   pay: '/plan/pay',
+  /** Paying off your cards: the three card plans side by side, and when each card is clear. */
+  cardPayoff: '/plan/cards',
   /** The six weeks ahead: paydays, bills and calendar events, week by week. */
   sixWeeks: '/plan/six-weeks',
   /** One trip, by its first and last day. */
@@ -161,6 +163,7 @@ export const paths = {
   subscriptions: () => SCREEN_ROUTES.subscriptions,
   forecast: () => SCREEN_ROUTES.forecast,
   pay: () => SCREEN_ROUTES.pay,
+  cardPayoff: () => SCREEN_ROUTES.cardPayoff,
   sixWeeks: () => SCREEN_ROUTES.sixWeeks,
   trip: (startsOn: string, endsOn: string) =>
     `${SCREEN_ROUTES.plan}/trips/${segment(startsOn)}/${segment(endsOn)}`,

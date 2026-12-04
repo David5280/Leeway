@@ -1,5 +1,6 @@
 // The money plan's words: when the cards are clear, what each plan costs,
-// whether paying in full fits this paycheck, and the bars that compare them.
+// whether paying in full fits this paycheck, the bars that compare them, and
+// the lead's line on what a plan saves against Minimums only.
 
 import { describe, expect, it } from 'vitest'
 import { formatWholeCents } from '../../../../../server/src/lib/money'
@@ -8,6 +9,7 @@ import {
   debtFreeWords,
   fullPayNote,
   fullPayShort,
+  leadWords,
   outlookWords,
   shareWords,
   timeShares,
@@ -77,8 +79,33 @@ describe('timeShares', () => {
 })
 
 describe('shareWords', () => {
-  it('says how what is free is shared while the cushion fills', () => {
-    expect(shareWords(50)).toBe('50% to your cushion, 50% to cards')
-    expect(shareWords(0)).toBe('0% to your cushion, 100% to cards')
+  it('says how what is free is shared while the safety fund fills', () => {
+    expect(shareWords(50)).toBe('50% to your safety fund, 50% to cards')
+    expect(shareWords(0)).toBe('0% to your safety fund, 100% to cards')
+  })
+})
+
+describe('leadWords', () => {
+  it('says what the plan saves against Minimums only, or that it saves nothing', () => {
+    const plan = moneyPlan()
+    const fastest = plan.options[2]!
+    expect(leadWords(plan, fastest, money)).toBe(
+      '8 months, $310 interest. That is $1,200 less interest than Minimums only.',
+    )
+    const even = { ...fastest, outlook: { ...fastest.outlook, interestSavedCents: 0 } }
+    expect(leadWords(plan, even, money)).toBe(
+      '8 months, $310 interest, the same interest as Minimums only.',
+    )
+  })
+
+  it('with Minimums only chosen, names the plan that would save the most, if any would', () => {
+    const plan = moneyPlan()
+    expect(leadWords(plan, plan.options[0]!, money)).toBe(
+      '4 years, $1,510 interest. All in on cards would save $1,260 of that interest.',
+    )
+    for (const option of plan.options) {
+      option.outlook = { ...option.outlook, interestSavedCents: 0 }
+    }
+    expect(leadWords(plan, plan.options[0]!, money)).toBe('4 years, $1,510 interest.')
   })
 })

@@ -22,6 +22,7 @@ const SCREEN_NAMES: Record<ScreenName, string> = {
   forecast: 'Forecast',
   plan: 'Plan',
   pay: 'Your pay',
+  cardPayoff: 'Paying off your cards',
   sixWeeks: 'Six weeks ahead',
   trip: 'Trip',
   wealth: 'Wealth',

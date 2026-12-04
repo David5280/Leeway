@@ -1,7 +1,7 @@
-/* Your money plan (pages/settings/moneyPlan): the strip of what the chosen
-   plan does this paycheck, the three plan tiles that are also the picker,
-   and each card's payoff under the chosen plan. The chosen tile carries the
-   action color; amber marks a plan this paycheck cannot keep. */
+/* The card plans (pages/plan/cards), on Paying off your cards: the strip of
+   what the chosen plan does this paycheck, the three plan tiles that are also
+   the picker, and each card's timeline under the chosen plan. The chosen tile
+   carries the action color; amber marks a plan this paycheck cannot keep. */
 
 .plan-strip {
   display: grid;
@@ -94,45 +94,88 @@
   color: var(--tone-warn);
 }
 
-.plan-cards {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A card's name, when it is paid off and its interest, on one line where there is room. */
-.plan-card-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-}
-
-.plan-card-row:nth-child(odd) {
-  background: var(--tone-neutral-soft);
-}
-
-.plan-card-name {
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 420px) {
-  .plan-card-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .plan-card-row > :last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 .plan-share {
   width: 100%;
   /* Tall enough to hit with a thumb; the track itself stays thin. */
   min-height: 44px;
   accent-color: var(--tone-action);
+}
+
+/* A plan tile's bar with its label, so what the bar measures is said. */
+.plan-tile-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+/* Paying off your cards (pages/CardPayoff.tsx): the lead's date, then each
+   card's timeline, its bar over a faint track for Minimums only. */
+.payoff-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.payoff-date {
+  font-size: var(--text-figure);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.payoff-rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The card's name and interest on one line, the bar under them, then when it is clear. */
+.payoff-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.payoff-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.payoff-row > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.payoff-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.payoff-slow,
+.payoff-fast {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: inherit;
+}
+
+/* How long Minimums only takes: a faint stretch behind the plan's own bar. */
+.payoff-slow {
+  background: var(--tone-neutral-soft);
+  box-sizing: border-box;
+  border: 1px dashed var(--line);
+}
+
+.payoff-fast {
+  background: var(--tone-action);
+}
+
+.payoff-sooner {
+  color: var(--tone-in);
 }

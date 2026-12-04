@@ -77,9 +77,10 @@ export function debtsLine({ debts }: Checkin, { money, locale }: LineFormat): st
 
 /** How the plan pays cards beyond their minimums, in a few words. */
 const CARD_PLAN_WORDS: Record<Checkin['moneyPlan']['cardPlan'], string> = {
-  fastest: 'pay cards down as fast as possible',
-  statement: 'pay each card statement in full',
-  minimums: 'pay only card minimums',
+  fastest:
+    'Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards)',
+  statement: 'All in on cards (each card statement paid in full first)',
+  minimums: 'Minimums only (cards get only their minimums)',
 }
 
 /** The owner's money plan, which the paycheck split and safe to spend follow. */

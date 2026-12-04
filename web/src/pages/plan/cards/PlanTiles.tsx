@@ -1,11 +1,10 @@
-// The card plans side by side: a strip of what the chosen plan does with this
-// paycheck, a tile for each plan that is also how it is picked, and when each
-// card is paid off under the chosen one. Every figure is read from
+// The card plans side by side: a tile for each plan that is also how it is
+// picked, with when it clears the cards, what it costs and a bar for how
+// long it takes against the slowest plan. Every figure is read from
 // get_money_plan, so the tiles show the owner's real cards and pay.
 
 import { Money } from '../../../components/design/Money'
 import { useApp } from '../../../lib/app'
-import { monthYear } from '../../../lib/format'
 import {
   debtFreeWords,
   fullPayNote,
@@ -18,36 +17,6 @@ import {
   type MoneyPlan,
   type PlanOption,
 } from './planText'
-
-/** One figure of the strip: a small label over a large amount. */
-function StripFigure({
-  label,
-  cents,
-  good = false,
-}: {
-  label: string
-  cents: number
-  good?: boolean
-}) {
-  return (
-    <div className="plan-strip-figure">
-      <span className="small muted">{label}</span>
-      <Money cents={cents} size="lg" tone={good ? 'in' : undefined} />
-    </div>
-  )
-}
-
-/** What the chosen plan does now: what is safe to spend, and where this paycheck goes. */
-export function PlanStrip({ option }: { option: PlanOption }) {
-  return (
-    <div className="plan-strip" aria-label="Your plan this paycheck" role="group">
-      <StripFigure label="Safe to spend now" cents={option.leadCents} />
-      <StripFigure label="To cards this paycheck" cents={option.toCardsCents} />
-      <StripFigure label="To your cushion" cents={option.toCushionCents} />
-      <StripFigure label="Interest saved" cents={option.outlook.interestSavedCents} good />
-    </div>
-  )
-}
 
 /** One plan's tile: what it does, when it ends the debt and what it costs, as a button that picks it. */
 function PlanTile({
@@ -79,8 +48,11 @@ function PlanTile({
       <span className="small muted">{words.about}</span>
       <span className="plan-tile-date">{debtFreeWords(option, settings.locale)}</span>
       <span className="small">{outlookWords(option, money)}</span>
-      <span className="plan-tile-bar" aria-hidden="true">
-        <span style={{ width: `${Math.round(share * 100)}%` }} />
+      <span className="plan-tile-time">
+        <span className="small muted">Time to clear</span>
+        <span className="plan-tile-bar" aria-hidden="true">
+          <span style={{ width: `${Math.round(share * 100)}%` }} />
+        </span>
       </span>
       <span className="small">
         <Money cents={option.toCardsCents} /> to cards this paycheck
@@ -115,27 +87,5 @@ export function PlanTiles({
         />
       ))}
     </div>
-  )
-}
-
-/** Each card under the chosen plan, in the order it is paid off. */
-export function CardList({ option }: { option: PlanOption }) {
-  const { locale } = useApp().settings
-  const { debts } = option.outlook
-  if (debts.length === 0) return null
-  return (
-    <ul className="plan-cards" aria-label={`Your cards under ${PLAN_WORDS[option.cardPlan].label}`}>
-      {debts.map((debt) => (
-        <li key={debt.id} className="plan-card-row">
-          <span className="plan-card-name">{debt.name}</span>
-          <span className="small muted">
-            {debt.paidOffDate ? `Paid off ${monthYear(debt.paidOffDate, locale)}` : 'Not paid off'}
-          </span>
-          <span className="small num">
-            <Money cents={debt.interestCents} /> interest
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }
