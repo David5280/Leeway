@@ -5,7 +5,17 @@
 // like a bar held over the tab bar.
 
 import { findCoveredText } from './covered'
-import { apart, CONTROLS, clipArea, describe, fills, floatOf, isShown, shownBox } from './elements'
+import {
+  apart,
+  CONTROLS,
+  clipArea,
+  describe,
+  fills,
+  floatOf,
+  isLeaving,
+  isShown,
+  shownBox,
+} from './elements'
 import {
   boxAround,
   cornersOf,
@@ -68,6 +78,26 @@ function controlPieces(): Piece[] {
     .map((control) => piece(control, cornersOf(shownBox(control)), false))
 }
 
+/** Whether `over` is drawn on top of `under` where their boxes meet. */
+function drawnOver(over: Element, under: Element): boolean {
+  const meet = intersect(toBox(over.getBoundingClientRect()), toBox(under.getBoundingClientRect()))
+  if (width(meet) <= 0 || height(meet) <= 0) return false
+  const hit = document.elementFromPoint((meet.left + meet.right) / 2, (meet.top + meet.bottom) / 2)
+  return hit !== null && over.contains(hit)
+}
+
+/**
+ * Whether two floating layers apart from each other both stay on top. A
+ * heading its section's end is pushing out of view (isLeaving) passes under
+ * a bar pinned above it, as the page does, like a day's heading in Activity
+ * under Spending's strip of sections.
+ */
+function bothOnTop(a: Element, b: Element): boolean {
+  const passesUnder = (heading: Element, bar: Element) =>
+    isLeaving(heading) && drawnOver(bar, heading)
+  return apart(a, b) && !passesUnder(a, b) && !passesUnder(b, a)
+}
+
 /** Whether two pieces are drawn one over the other where they should not be. */
 function collide(a: Piece, b: Piece): boolean {
   // Control over control is a layout choice; text must be covered by neither.
@@ -77,7 +107,7 @@ function collide(a: Piece, b: Piece): boolean {
   // A fixed bar or a held sticky header floats over the page as it scrolls;
   // that is what it is for. Two floating layers apart from each other are
   // both on top, so neither may cover the other (layersOverLayers).
-  if (a.layer !== b.layer && !(a.layer && b.layer && apart(a.layer, b.layer))) return false
+  if (a.layer !== b.layer && !(a.layer && b.layer && bothOnTop(a.layer, b.layer))) return false
   return overlaps(a.box, b.box) && shapesOverlap(a.corners, b.corners)
 }
 
@@ -131,7 +161,7 @@ function layersOverLayers(pieces: Piece[]): string[] {
   return layers.flatMap((a, i) =>
     layers
       .slice(i + 1)
-      .filter((b) => apart(a, b))
+      .filter((b) => bothOnTop(a, b))
       .filter((b) =>
         extents.get(a)!.some((box) => extents.get(b)!.some((other) => overlaps(box, other))),
       )
