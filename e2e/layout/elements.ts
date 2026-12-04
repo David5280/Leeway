@@ -139,6 +139,16 @@ function isLifted(node: HTMLElement, style: CSSStyleDeclaration): boolean {
   return Math.abs(held - inFlow) > 1
 }
 
+/**
+ * Whether a held sticky heading is pushed up past the line it sticks at, by
+ * the end of its section: on its way out of view, as the page is.
+ */
+export function isLeaving(el: Element): boolean {
+  const style = getComputedStyle(el)
+  const line = parseFloat(style.top)
+  return style.position === 'sticky' && el.getBoundingClientRect().top < line - 1
+}
+
 /** The fixed bar (like the tab bar) an element is inside, which floats over the page. */
 export function layerOf(el: Element): Element | null {
   for (let node: Element | null = el; node; node = node.parentElement) {
