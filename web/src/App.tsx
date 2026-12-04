@@ -39,6 +39,7 @@ import { TopMerchantsPage } from './pages/TopMerchants'
 import { Transactions } from './pages/Transactions'
 import { TripPage } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
+import { CardPayoffPage } from './pages/CardPayoff'
 import { YourPayPage } from './pages/YourPay'
 import { CONNECT_ROUTES, OLD_ROUTES, paths, SCREEN_ROUTES } from './routes'
 import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
@@ -69,6 +70,7 @@ function Screens() {
       <Route path={SCREEN_ROUTES.forecast} element={<ForecastPage />} />
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
+      <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
       <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />

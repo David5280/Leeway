@@ -5,6 +5,7 @@
 
 import type { Playbook } from '../../../api/client'
 import { daysBetween } from '../../../lib/dates'
+import { PLAN_ORDER, PLAN_WORDS } from '../cards/planText'
 
 export type TrackedSplit = NonNullable<Playbook['split']>
 export type TrackedLine = TrackedSplit['lines'][number]
@@ -160,24 +161,22 @@ export const shortWords = (cents: number, money: Money): string =>
 export const CHECKS_OFF =
   'Steps check off on their own as your banks show the payments and transfers.'
 
-/** The card plans, as the switch names them: short words, so all three fit across the smallest phones. */
-export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = [
-  { value: 'fastest', label: 'Fastest' },
-  { value: 'statement', label: 'Pay in full' },
-  { value: 'minimums', label: 'Minimums' },
-]
+/** The card plans, as the switch names them, in the order the payoff page shows them. */
+export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_ORDER.map(
+  (value) => ({ value, label: PLAN_WORDS[value].label }),
+)
 
-/** The starter cushion pay down fastest fills first (STARTER_CUSHION_CENTS on the server). */
-const STARTER_CUSHION_CENTS = 100_000
-
-/** What each card plan does, in one line under the switch. */
-export function cardPlanWords(plan: CardPlan, money: Money): string {
+/**
+ * What each card plan does, in one line under the switch. The safety fund's
+ * size and share are the owner's to set, so neither is named here.
+ */
+export function cardPlanWords(plan: CardPlan): string {
   switch (plan) {
     case 'fastest':
-      return `Until your ${money(STARTER_CUSHION_CENTS)} cushion is full, what's left goes half to it and half to your highest rate card. Then it all goes to cards, highest rate first.`
+      return "Until your safety fund is full, what's left is shared between it and your highest rate card. Then it all goes to cards, highest rate first."
     case 'statement':
-      return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as pay down fastest does.'
+      return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Cards and a safety fund does.'
     case 'minimums':
-      return 'Cards get only their minimums, and the rest goes to your cushion and saving.'
+      return 'Cards get only their minimums, and the rest goes to your safety fund and saving.'
   }
 }
