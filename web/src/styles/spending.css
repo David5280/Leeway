@@ -86,3 +86,13 @@
   gap: 0;
   text-align: right;
 }
+
+/* Wealth's makeup: each side's name over its total, then its strip and kinds. */
+.makeup-side + .makeup-side {
+  margin-top: 8px;
+}
+
+.makeup-head {
+  margin: 0;
+  font-size: var(--text-lg);
+}

@@ -1,15 +1,13 @@
-// Retirement, a tap deeper from Wealth: the projection, pensions, paystub
+// Retirement, a section of Wealth: the projection, pensions, paystub
 // import and the assumptions behind them (plan/retirement/RetirementSection.tsx).
 
-import { BackLink } from '../components/BackLink'
 import { Shell } from '../components/Shell'
-import { paths } from '../routes'
 import { RetirementSection } from './plan/retirement/RetirementSection'
+import { WEALTH_SECTIONS } from './wealth/sections'
 
 export function RetirementPage() {
   return (
-    <Shell>
-      <BackLink to={paths.wealth()} label="Wealth" />
+    <Shell sections={WEALTH_SECTIONS}>
       <h1>Retirement</h1>
       <RetirementSection />
     </Shell>

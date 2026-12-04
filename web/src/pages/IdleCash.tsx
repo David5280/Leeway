@@ -1,15 +1,14 @@
-// Cash that could earn more, a tap deeper from Wealth: checking money not
+// Cash that could earn more, a section of Wealth: checking money not
 // needed before payday, and what it might earn in savings (plan/IdleCash.tsx).
 // The card says nothing when no cash is spare, so the page says why in words.
 
 import type { Output } from '../api/client'
 import { useAction } from '../api/hooks'
-import { BackLink } from '../components/BackLink'
 import { Shell } from '../components/Shell'
 import { LoadingOrError } from '../components/ui'
 import { IDLE_CASH_TITLE } from '../lib/drills/idleCash'
-import { paths } from '../routes'
 import { IdleCashCard } from './plan/IdleCash'
+import { WEALTH_SECTIONS } from './wealth/sections'
 
 type Reason = NonNullable<Output<'get_idle_cash'>['reason']>
 
@@ -28,8 +27,7 @@ export function IdleCashPage() {
   // The same query the card reads, so the server is asked only once.
   const idle = useAction('get_idle_cash')
   return (
-    <Shell>
-      <BackLink to={paths.wealth()} label="Wealth" />
+    <Shell sections={WEALTH_SECTIONS}>
       <h1>{IDLE_CASH_TITLE}</h1>
       {!idle.data && <LoadingOrError error={idle.error} />}
       {idle.data?.reason && <p className="empty">{NOT_SUGGESTED[idle.data.reason]}</p>}

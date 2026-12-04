@@ -49,7 +49,7 @@ test('a credit card balance shows under debts and in net worth', async ({ page }
   await page.goto('/wealth/debts')
   await expect(page.getByText('Travel card').first()).toBeVisible()
 
-  // Debts leads back to Wealth, which leads with net worth.
+  // The Wealth tab opens on its overview, which leads with net worth.
   await page.getByRole('link', { name: 'Wealth', exact: true }).first().click()
   await expect(page).toHaveURL(/\/wealth$/)
   await expect(page.getByRole('region', { name: 'Net worth', exact: true })).toContainText(

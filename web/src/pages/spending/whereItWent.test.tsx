@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import type { Budget } from '../../api/client'
 import { budgetFor, category } from '../../test/fake'
 import { renderSpending, serveSpending } from '../../test/spending'
-import { percentText, sharesInsight, spendingShares, type Share } from './shares'
+import { shareText } from '../../lib/money'
+import { sharesInsight, spendingShares, type Share } from './shares'
 
 /** A budget where each named category spent the dollars given, and `unsorted` cents need a category. */
 function spentIn(dollars: Record<string, number>, unsorted = 0): Budget {
@@ -47,10 +48,10 @@ describe('spendingShares', () => {
   })
 })
 
-describe('percentText', () => {
+describe('shareText', () => {
   it('rounds to a whole percent, never calling a part that is there 0%', () => {
-    expect(percentText(0.344)).toBe('34%')
-    expect(percentText(0.004)).toBe('<1%')
+    expect(shareText(0.344)).toBe('34%')
+    expect(shareText(0.004)).toBe('<1%')
   })
 })
 

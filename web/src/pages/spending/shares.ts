@@ -5,6 +5,7 @@
 // so it has no share. Pure.
 
 import type { Budget } from '../../api/client'
+import { shareText } from '../../lib/money'
 
 /** How many categories are named before the rest are put together. */
 export const NAMED_SHARES = 5
@@ -55,12 +56,6 @@ export function spendingShares(budget: Budget): Share[] {
   return parts.map((part) => ({ ...part, part: part.cents / whole }))
 }
 
-/** A part as a whole percent, never "0%" for a part that is there: "34%", "<1%". */
-export function percentText(part: number): string {
-  const percent = Math.round(part * 100)
-  return percent === 0 ? '<1%' : `${percent}%`
-}
-
 /**
  * The one thing the shares say, in a sentence: how concentrated the spending
  * is. One category over half is named; otherwise the top three together.
@@ -70,11 +65,11 @@ export function sharesInsight(shares: Share[]): string {
   const top = named[0]
   if (!top) return 'None of it is sorted into a category yet.'
   if (top.part >= 0.5 || named.length === 1) {
-    return `${top.label} took ${percentText(top.part)} of it.`
+    return `${top.label} took ${shareText(top.part)} of it.`
   }
   const three = named.slice(0, 3)
   const together = three.reduce((sum, share) => sum + share.part, 0)
   const names = three.map((share) => share.label)
   const list = names.length === 2 ? names.join(' and ') : `${names[0]}, ${names[1]} and ${names[2]}`
-  return `${list} took ${percentText(together)} of it.`
+  return `${list} took ${shareText(together)} of it.`
 }

@@ -1,7 +1,7 @@
-// The pages a tap deeper from Wealth that this tab added: How much you save
-// and Things you own and owe, each under its own heading with a way back to
-// Wealth, and Compare accounts, a tap deeper from Home's accounts, with a way
-// back to Home. What each card holds is tested beside the card. Also the
+// Wealth's sections that this tab added: How much you save and Things you
+// own and owe, each under its own heading with Wealth's sections beside it,
+// and Compare accounts, a tap deeper from Home's accounts, with a way back
+// to Home. What each card holds is tested beside the card. Also the
 // debts page's empty states, which offer the next step.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -45,7 +45,12 @@ async function goesBack(to: string, path: string) {
   expect(await screen.findByRole('heading', { level: 1, name: to })).toBeInTheDocument()
 }
 
-const goesBackToWealth = () => goesBack('Wealth', '/wealth')
+/** Wealth's sections beside the page, this one lit, and the overview a tap away. */
+function inWealthSections(label: string) {
+  const sections = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
+  expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent(label)
+  expect(sections.getByRole('link', { name: /Overview/ })).toHaveAttribute('href', '/wealth')
+}
 
 describe('How much you save', () => {
   it('leads with the savings rate, then money in and out by month', async () => {
@@ -60,7 +65,7 @@ describe('How much you save', () => {
     expect(rate.compareDocumentPosition(flows)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // Never a verdict on the rate: it leaves out some money taken from pay.
     expect(rate).not.toHaveTextContent(/low|too little|not enough/i)
-    await goesBackToWealth()
+    inWealthSections('Saving')
   })
 })
 
@@ -71,7 +76,7 @@ describe('Things you own and owe', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Things you own and owe' })).toBeVisible()
     const card = await screen.findByRole('region', { name: 'Entered by you' })
     expect(within(card).getByRole('button', { name: 'Add' })).toBeInTheDocument()
-    await goesBackToWealth()
+    inWealthSections('Own and owe')
   })
 })
 

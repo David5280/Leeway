@@ -1,4 +1,4 @@
-// Cash that could earn more, on its own page under Wealth: shown only when
+// Cash that could earn more, a section of Wealth: shown only when
 // checking holds well more than it needs before payday, with the savings rate
 // it assumes in the card's own words, opening math that adds up to the figure.
 // Never red. Otherwise the page says in words why nothing is suggested.
@@ -90,11 +90,12 @@ describe('cash that could earn more, under Wealth', () => {
     expect(screen.queryByRole('region', { name: NAME })).not.toBeInTheDocument()
   })
 
-  it('heads the page with its name and a way back to Wealth', async () => {
+  it("heads the page with its name, lit among Wealth's sections", async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
     renderPlanning('/wealth/idle-cash')
     expect(screen.getByRole('heading', { level: 1, name: NAME })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Wealth', current: false })).toBeInTheDocument()
+    const sections = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
+    expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Idle cash')
     expect(await findCard()).toBeVisible()
     // A suggestion needs no excuse.
     for (const why of Object.values(NOT_SUGGESTED)) {

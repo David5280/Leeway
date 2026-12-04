@@ -3,7 +3,7 @@
 // typical month's spending that is, then one strip of their shares so the
 // biggest stand out at a glance. The card opens the math.
 
-import type { CSSProperties } from 'react'
+import { ShareStrip } from '../../components/charts/ShareStrip'
 import { Card } from '../../components/design/Card'
 import { KeyFigure } from '../../components/design/KeyFigure'
 import { Money } from '../../components/design/Money'
@@ -20,6 +20,13 @@ export function SubscriptionsLead({
   typicalMonthCents: number | null
 }) {
   const count = subs.list.length
+  const parts = subs.list.map((one) => ({
+    key: one.bill.id,
+    label: one.bill.name,
+    cents: one.monthlyCents,
+    color: one.color,
+    part: one.part,
+  }))
   const against =
     typicalMonthCents === null ? null : shareOfSpending(subs.monthlyCents, typicalMonthCents)
   return (
@@ -35,15 +42,7 @@ export function SubscriptionsLead({
           </>
         }
       />
-      <span className="share-strip" aria-hidden="true">
-        {subs.list.map((one) => (
-          <span
-            key={one.bill.id}
-            className="share-part"
-            style={{ '--c': one.color, flexGrow: one.monthlyCents } as CSSProperties}
-          />
-        ))}
-      </span>
+      <ShareStrip parts={parts} />
     </Card>
   )
 }
