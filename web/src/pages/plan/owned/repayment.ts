@@ -1,16 +1,22 @@
 // A loan's repayment plan, worked both ways: the monthly payment that clears
 // it by a chosen month, or the month a chosen payment clears it. Payments
-// start next month and come once a month, with the rate (if any) added
-// monthly, so a loan from family with no rate is simply what is owed split
-// evenly. Pure math; nothing is paid.
+// start next month and come once a month. Counting goes through the same
+// month by month plan as the Debts page (planPayoff, which rounds interest to
+// the cent each month), so the form and Debts always name the same month.
+// Pure math; nothing is paid.
 
 import { addMonths, dateParts, makeDate, type IsoDate } from '../../../../../server/src/lib/dates'
+import { MAX_MONTHS, planPayoff } from '../../../../../server/src/domain/payoff'
 
-/** The longest plan worked out, 50 years, past which a loan reads as never cleared. */
-export const MAX_MONTHS = 600
+export { MAX_MONTHS }
 
-/** The monthly rate as a fraction: 6% a year is 0.005. Zero for no rate. */
-const monthlyRate = (aprPercent: number | null) => (aprPercent ?? 0) / 1200
+/** A rate in percent as the server keeps it, in basis points: 6.5% is 650. No rate is 0. */
+const basisPoints = (aprPercent: number | null) => Math.round((aprPercent ?? 0) * 100)
+
+/** The interest the first month adds, rounded to the cent as the server does. */
+export function firstInterest(balanceCents: number, aprPercent: number | null): number {
+  return Math.round((balanceCents * basisPoints(aprPercent)) / 10_000 / 12)
+}
 
 /**
  * How many monthly payments there are from next month to `endMonth` (the
@@ -30,36 +36,52 @@ export function lastPaymentMonth(today: IsoDate, payments: number): IsoDate {
 }
 
 /**
- * The monthly payment, in whole cents rounded up, that clears `balanceCents`
- * in `payments` payments. With a rate this is the usual loan payment, so
- * every payment is the same and the last one clears what is left.
- */
-export function paymentToClear(
-  balanceCents: number,
-  aprPercent: number | null,
-  payments: number,
-): number {
-  const rate = monthlyRate(aprPercent)
-  if (rate === 0) return Math.ceil(balanceCents / payments)
-  return Math.ceil((balanceCents * rate) / (1 - (1 + rate) ** -payments))
-}
-
-/**
- * How many payments of `paymentCents` clear `balanceCents`, or null when they
- * never do: the payment does not even cover the interest, or it would take
- * longer than 50 years.
+ * How many payments of `paymentCents` clear `balanceCents`, as the Debts page
+ * plans it, or null when they never do within 50 years: a payment that does
+ * not even cover the interest never does.
  */
 export function paymentsToClear(
   balanceCents: number,
   aprPercent: number | null,
   paymentCents: number,
 ): number | null {
-  const rate = monthlyRate(aprPercent)
-  const interest = balanceCents * rate
-  if (paymentCents <= interest) return null
-  const payments =
+  const loan = {
+    id: 'loan',
+    name: 'loan',
+    balanceCents,
+    aprBps: basisPoints(aprPercent),
+    minimumCents: paymentCents,
+  }
+  return planPayoff([loan], 0, 'minimums').months
+}
+
+/** A payment worked out from an end month, and how many of it the plan really takes. */
+export interface Repayment {
+  paymentCents: number
+  payments: number
+}
+
+/**
+ * The monthly payment, in whole cents, that clears `balanceCents` within
+ * `payments` payments, with the count it takes (a rounded payment can finish
+ * a month early). It is the usual loan payment rounded up to the cent; where
+ * the server's monthly rounding would leave a few cents over, it is raised a
+ * cent at a time until the plan clears in time.
+ */
+export function paymentToClear(
+  balanceCents: number,
+  aprPercent: number | null,
+  payments: number,
+): Repayment {
+  const rate = basisPoints(aprPercent) / 10_000 / 12
+  let payment =
     rate === 0
-      ? Math.ceil(balanceCents / paymentCents)
-      : Math.ceil(-Math.log(1 - interest / paymentCents) / Math.log(1 + rate))
-  return payments > MAX_MONTHS ? null : payments
+      ? Math.ceil(balanceCents / payments)
+      : Math.ceil((balanceCents * rate) / (1 - (1 + rate) ** -payments))
+  // Always ends: a payment of the whole balance and its interest clears in one.
+  for (;;) {
+    const count = paymentsToClear(balanceCents, aprPercent, payment)
+    if (count !== null && count <= payments) return { paymentCents: payment, payments: count }
+    payment += 1
+  }
 }

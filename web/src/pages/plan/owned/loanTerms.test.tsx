@@ -38,6 +38,8 @@ describe('A loan paid back by a monthly payment', () => {
     const { user, form } = await openLoanForm('3000')
     await user.type(form.getByRole('textbox', { name: 'Monthly payment' }), '500')
     expect(form.getByRole('status')).toHaveTextContent('Paid off Jun 2027, 6 payments.')
+    await user.type(form.getByRole('textbox', { name: 'Monthly payment' }), '0')
+    expect(form.getByRole('status')).toHaveTextContent('Paid off Jan 2027, 1 payment.')
   })
 
   it('says when the payment never pays it off', async () => {
@@ -45,6 +47,22 @@ describe('A loan paid back by a monthly payment', () => {
     await user.type(form.getByRole('textbox', { name: 'Rate, %' }), '24')
     await user.type(form.getByRole('textbox', { name: 'Monthly payment' }), '150')
     expect(form.getByRole('status')).toHaveTextContent('does not cover the interest')
+  })
+
+  it('says when the payment would take more than 50 years', async () => {
+    const { user, form } = await openLoanForm('3000')
+    await user.type(form.getByRole('textbox', { name: 'Monthly payment' }), '0.01')
+    expect(form.getByRole('status')).toHaveTextContent('more than 50 years')
+  })
+
+  it('works nothing out while the rate cannot be saved', async () => {
+    const { user, form } = await openLoanForm('3000')
+    await user.type(form.getByRole('textbox', { name: 'Monthly payment' }), '500')
+    await user.type(form.getByRole('textbox', { name: 'Rate, %' }), 'six')
+    expect(form.getByRole('status')).toBeEmptyDOMElement()
+    await user.clear(form.getByRole('textbox', { name: 'Rate, %' }))
+    await user.type(form.getByRole('textbox', { name: 'Rate, %' }), '150')
+    expect(form.getByRole('status')).toBeEmptyDOMElement()
   })
 })
 
@@ -72,6 +90,50 @@ describe('A loan paid back by an end date', () => {
         },
       ]),
     )
+  })
+
+  it('keeps the payment right when what is owed changes after the month', async () => {
+    const { server, user, form } = await openLoanForm('3000')
+    await user.click(form.getByRole('button', { name: 'End date' }))
+    fireEvent.change(form.getByLabelText('Paid off by'), { target: { value: '2027-06' } })
+    const owed = form.getByRole('textbox', { name: 'Still owed' })
+    await user.clear(owed)
+    await user.type(owed, '6000')
+    expect(form.getByRole('status')).toHaveTextContent('$1,000.00 a month, 6 payments.')
+    await user.click(form.getByRole('button', { name: 'Add' }))
+    await waitFor(() =>
+      expect(server.actions('add_owned_or_owed')).toEqual([
+        expect.objectContaining({ amountCents: 600_000, monthlyPaymentCents: 100_000 }),
+      ]),
+    )
+  })
+
+  it('fills the payment in once what is owed is typed after the month', async () => {
+    const { user, form } = await openLoanForm()
+    await user.click(form.getByRole('button', { name: 'End date' }))
+    fireEvent.change(form.getByLabelText('Paid off by'), { target: { value: '2027-06' } })
+    await user.type(form.getByRole('textbox', { name: 'Still owed' }), '3000')
+    expect(form.getByRole('status')).toHaveTextContent('$500.00 a month, 6 payments.')
+    // The month stays picked across a look at the payment.
+    await user.click(form.getByRole('button', { name: 'Monthly payment' }))
+    expect(form.getByRole('textbox', { name: 'Monthly payment' })).toHaveValue('500')
+    await user.click(form.getByRole('button', { name: 'End date' }))
+    expect(form.getByLabelText('Paid off by')).toHaveValue('2027-06')
+  })
+
+  it('reads a month typed by hand only once it is whole, and within 50 years', async () => {
+    const { form } = await openLoanForm('3000')
+    await userEvent.click(form.getByRole('button', { name: 'End date' }))
+    const month = form.getByLabelText('Paid off by')
+    expect(month).toHaveAttribute('min', '2027-01')
+    expect(month).toHaveAttribute('max', '2076-12')
+    // A browser with no month picker shows a text box, where a half typed month passes
+    // through; jsdom would drop it from a month box, so the box becomes text as there.
+    month.setAttribute('type', 'text')
+    fireEvent.change(month, { target: { value: '2027-6' } })
+    expect(form.getByRole('status')).toHaveTextContent('Type the month like 2027-06.')
+    fireEvent.change(month, { target: { value: '2077-06' } })
+    expect(form.getByRole('status')).toHaveTextContent('Pick a month within 50 years.')
   })
 
   it('asks for a month after this one, and for what is owed first', async () => {
