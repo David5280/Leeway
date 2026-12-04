@@ -3,12 +3,13 @@
 // from checking once the bills before payday and the money plan are set
 // aside. The one that sets the figure is drawn in the accent and bold, so
 // the owner sees at a glance why their leeway is what it is, and how much
-// room the other one leaves.
+// room the other one leaves. It sits inside the card's button, so it is
+// built of spans, and its bars are hidden from screen readers: the words
+// beside them already say each amount.
 
 import type { Budget } from '../api/client'
 import { Money } from '../components/design/Money'
 import { Progress } from '../components/ui'
-import { useApp } from '../lib/app'
 import { shareOf } from './TabVisuals'
 
 type Spendable = NonNullable<Budget['spendable']>
@@ -36,14 +37,13 @@ export function leewayLimits(spendable: Spendable | null | undefined): Limit[] |
 }
 
 export function LeewaySources({ spendable }: { spendable: Spendable | null | undefined }) {
-  const { money } = useApp()
   const limits = leewayLimits(spendable)
   if (!limits) return null
   const scale = Math.max(...limits.map((limit) => limit.cents))
   return (
-    <ul className="leeway-sources" aria-label="What sets your leeway">
+    <span className="leeway-sources">
       {limits.map((limit) => (
-        <li key={limit.name} className={limit.sets ? 'sets' : undefined}>
+        <span key={limit.name} className={limit.sets ? 'leeway-limit sets' : 'leeway-limit'}>
           <span className="row-between small">
             <span>
               {limit.name}
@@ -54,10 +54,10 @@ export function LeewaySources({ spendable }: { spendable: Spendable | null | und
           <Progress
             percent={shareOf(limit.cents, scale)}
             color={limit.sets ? 'var(--accent)' : 'var(--muted)'}
-            aria-label={`${limit.name}: ${money(limit.cents)}`}
+            decorative
           />
-        </li>
+        </span>
       ))}
-    </ul>
+    </span>
   )
 }

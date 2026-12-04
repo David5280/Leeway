@@ -2,13 +2,14 @@
 // things stand at a glance and not only a figure: how much of the cash in
 // checking the bills before payday take, how far through the budget
 // spending is against how far through the period it is, how close the top
-// goal is, and which way net worth has gone over the year.
+// goal is, and which way net worth has gone over the year. The figures are
+// in the card's words already, so the pictures are hidden from screen
+// readers rather than read out twice inside the card's link.
 
 import type { CashFlow, Goal, NetWorth, SpendingPace } from '../api/client'
 import { Money } from '../components/design/Money'
 import { Sparkline } from '../components/design/Sparkline'
 import { Progress } from '../components/ui'
-import { useApp } from '../lib/app'
 
 /** The share `part` is of `whole`, in percent; 0 when there is no whole. */
 export function shareOf(part: number, whole: number): number {
@@ -16,22 +17,27 @@ export function shareOf(part: number, whole: number): number {
 }
 
 /**
- * The bills before payday against the cash in checking. Red when they run
- * past it; nothing while the cash is unknown, since an empty bar would read
- * as no cash at all.
+ * The bar's color for the bills against the cash: red when they run past it
+ * before a known payday, amber when that payday is only an estimate (the
+ * same as the card's pill), the accent when the cash covers them.
+ */
+export function coverColor(flow: CashFlow): string {
+  if (flow.shortfallCents <= 0) return 'var(--accent)'
+  return flow.paydayEstimate ? 'var(--warn-fill)' : 'var(--over-fill)'
+}
+
+/**
+ * The bills before payday against the cash in checking. A shortfall fills
+ * the bar, as the cash (floored at zero) or an overdraft can leave too
+ * little to measure against. Nothing while the cash is unknown, since an
+ * empty bar would read as no cash at all.
  */
 export function CashCover({ flow }: { flow: CashFlow }) {
-  const { money } = useApp()
   if (!flow.cashKnown) return null
-  const short = flow.shortfallCents > 0
-  const label = `Bills ${money(flow.billsDueCents)} of ${money(flow.cashCents)} in checking`
+  const percent = flow.shortfallCents > 0 ? 100 : shareOf(flow.billsDueCents, flow.cashCents)
   return (
     <>
-      <Progress
-        percent={shareOf(flow.billsDueCents, flow.cashCents)}
-        color={short ? 'var(--over-fill)' : 'var(--accent)'}
-        aria-label={label}
-      />
+      <Progress percent={percent} color={coverColor(flow)} decorative />
       <span className="small muted">
         of <Money cents={flow.cashCents} /> in checking
       </span>
@@ -65,7 +71,7 @@ export function PaceBar({
         percent={used}
         marker={periodElapsed(pace)}
         color={ahead ? 'var(--warn-fill)' : 'var(--accent)'}
-        aria-label={`${used}% of the budget used, day ${day} of ${pace.days}`}
+        decorative
       />
       <span className="small muted">
         Day {day} of {pace.days}
@@ -76,17 +82,10 @@ export function PaceBar({
 
 /** The top goal's progress, in the goal's own color. */
 export function GoalBar({ goal }: { goal: Goal }) {
-  return (
-    <Progress
-      percent={goal.percent}
-      color={goal.color}
-      aria-label={`${goal.name}: ${goal.percent}% saved`}
-    />
-  )
+  return <Progress percent={goal.percent} color={goal.color} decorative />
 }
 
-/** Net worth across the year, for the shape of it; nothing under two days of history. */
+/** Net worth over the history read, for the shape of it; nothing under two days of it. */
 export function WorthSpark({ worth }: { worth: NetWorth }) {
-  const values = worth.history.map((point) => point.netWorthCents)
-  return <Sparkline values={values} area label="Net worth over the last year" />
+  return <Sparkline values={worth.history.map((point) => point.netWorthCents)} area />
 }

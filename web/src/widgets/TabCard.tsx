@@ -16,7 +16,7 @@ interface TabCardProps {
   figure: ReactNode
   /** The status and a few words of context, on their own line so a phone never squeezes them. */
   children?: ReactNode
-  /** A small picture of the figure (TabVisuals.tsx), at the card's foot so a row's pictures line up. */
+  /** A small picture of the figure (TabVisuals.tsx), at the card's foot so a row's line up. */
   visual?: ReactNode
 }
 
