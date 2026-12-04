@@ -137,6 +137,27 @@ test.describe('overlap', () => {
     }
   })
 
+  test('lets a heading on its way out pass under a bar pinned above it, never over it', async ({
+    page,
+  }) => {
+    // A strip pinned at the top, a day's heading sticking under it, and its rows.
+    const strip = (layer: number) =>
+      `<nav style="position: sticky; top: 0; z-index: 2; height: 56px; margin: 0; background: #fff">Overview</nav>
+      <section>
+        <h2 style="position: sticky; top: 56px; z-index: ${layer}; margin: 0; background: #fff; font-size: 16px">Today</h2>
+        ${['Corner market', 'Shell', 'Acme Payroll'].map((name) => `<p style="margin: 0; height: 40px">${name}</p>`).join('')}
+      </section>
+      <div style="height: 2000px"></div>`
+    // Scrolled until the day's end pushes its heading up under the strip.
+    const pushed = async (layer: number) => {
+      await fixture(page, strip(layer))
+      await page.evaluate(() => window.scrollTo(0, 130))
+      return found(page, 'overlap')
+    }
+    expect(await pushed(1)).toEqual([])
+    expect(await pushed(3)).toContain('<nav> "Overview" is drawn over <h2> "Today"')
+  })
+
   test('finds text hidden under a card laid over it, where the card has no text', async ({
     page,
   }) => {
