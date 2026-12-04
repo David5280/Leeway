@@ -27,6 +27,7 @@ function runsAcross(card: HTMLElement, index: number): boolean {
 /** Clears what place() wrote, back to the stylesheet's single stack. */
 function clear(page: HTMLElement, cards: HTMLElement[]) {
   page.style.gridTemplateColumns = ''
+  delete page.dataset.columns
   for (const card of cards) {
     card.style.gridColumn = ''
     card.style.gridRow = ''
@@ -49,7 +50,13 @@ function place(page: HTMLElement, keep?: Columns): Columns | null {
   // The width inside the page's gutters, which is what the columns share.
   const gutters = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
   const columns = columnsFor(page.clientWidth - gutters, gap)
-  page.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`
+  // Written only when the count changes: a new template resizes the cards
+  // being watched, which would set the watch off again in the same frame.
+  const template = `repeat(${columns}, minmax(0, 1fr))`
+  if (page.dataset.columns !== String(columns)) {
+    page.style.gridTemplateColumns = template
+    page.dataset.columns = String(columns)
+  }
   const blocks: Block[] = cards.map((card, index) => ({
     // Whole pixels, since each grid row is one pixel tall.
     height: Math.ceil(card.getBoundingClientRect().height),

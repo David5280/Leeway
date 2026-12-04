@@ -25,7 +25,7 @@ export const MAX_COLUMNS = 4
 /**
  * How many columns a page `width` pixels wide holds with `gap` between them:
  * as many as fit at MIN_COLUMN or wider, from two to MAX_COLUMNS. Two is the
- * least, since the stylesheet gives a page columns only once two fit.
+ * floor: where the stylesheet gives a page columns at all, it gives two.
  */
 export function columnsFor(width: number, gap: number): number {
   const fit = Math.floor((width + gap) / (MIN_COLUMN + gap))
@@ -117,17 +117,22 @@ function splitRun(run: Block[], gap: number, top: number, columns: number): Stac
   const ways = columns ** (run.length - 1)
   if (ways > MAX_SPLITS) return stack(run, gap, top, columns, shortestFirst)
 
-  let best = stack(run, gap, top, columns, () => 0)
-  let bestOrder = orderCost(best.placements, columns)
   // Way w puts card i (from 1) in the column of w's digit i - 1, counted in base `columns`.
-  for (let way = 1; way < ways; way++) {
-    const tried = stack(run, gap, top, columns, (_, i) =>
+  const tried = Array.from({ length: ways }, (_, way) =>
+    stack(run, gap, top, columns, (_, i) =>
       i === 0 ? 0 : Math.floor(way / columns ** (i - 1)) % columns,
-    )
-    const order = orderCost(tried.placements, columns)
-    const level = Math.abs(tried.bottom - best.bottom) <= LEVEL
-    if ((!level && tried.bottom < best.bottom) || (level && order < bestOrder)) {
-      best = tried
+    ),
+  )
+  // Two passes, so "level" is measured from the lowest end of all, not from
+  // whichever split was best so far, which could creep a pixel at a time.
+  const lowest = Math.min(...tried.map((split) => split.bottom))
+  let best = tried[0]!
+  let bestOrder = Infinity
+  for (const split of tried) {
+    if (split.bottom > lowest + LEVEL) continue
+    const order = orderCost(split.placements, columns)
+    if (order < bestOrder) {
+      best = split
       bestOrder = order
     }
   }

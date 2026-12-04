@@ -119,6 +119,61 @@ describe('placeBlocks in more columns', () => {
     expect(placements.map((p) => p.column)).toEqual([0, 1, 2, 3, 1, 2, 3])
   })
 
+  it('ends within a pixel of the most level split, however many near ties there are', () => {
+    // The tallest column of the best split, found the slow way: every column for every card.
+    const lowestEnd = (heights: number[], columns: number): number => {
+      let lowest = Infinity
+      const place = (i: number, ends: number[]) => {
+        if (i === heights.length) {
+          lowest = Math.min(lowest, Math.max(...ends))
+          return
+        }
+        for (let c = 0; c < columns; c++) {
+          const next = [...ends]
+          next[c]! += heights[i]!
+          place(i + 1, next)
+        }
+      }
+      place(
+        0,
+        Array.from({ length: columns }, () => 0),
+      )
+      return lowest
+    }
+    // Cards within a few pixels of each other, from a fixed seed.
+    let seed = 7
+    const random = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647
+    for (let trial = 0; trial < 40; trial++) {
+      const columns = 2 + (trial % 2)
+      // As many as the search tries in full: twelve in two columns, seven in three.
+      const heights = Array.from(
+        { length: columns === 2 ? 12 : 7 },
+        () => 50 + Math.floor(random() * 6),
+      )
+      const { height } = placeBlocks(heights.map(card), 0, columns)
+      expect(height).toBeLessThanOrEqual(lowestEnd(heights, columns) + 1)
+    }
+  })
+
+  it('tries every split of seven cards in three columns, and falls back at eight', () => {
+    // Seven: one tall card and six short ones, levelled by the search.
+    const seven = [card(300), card(100), card(100), card(100), card(100), card(100), card(100)]
+    expect(placeBlocks(seven, 0, 3).height).toBe(300)
+    // Eight would be 2,187 ways: each card simply goes in the shortest column.
+    const eight = [
+      card(100),
+      card(100),
+      card(100),
+      card(300),
+      card(100),
+      card(100),
+      card(100),
+      card(100),
+    ]
+    const { placements } = placeBlocks(eight, 0, 3)
+    expect(placements.map((p) => p.column)).toEqual([0, 1, 2, 0, 1, 2, 1, 2])
+  })
+
   it('puts a kept card from a column that is gone back on the left', () => {
     const { placements } = placeBlocks([card(100), card(100)], GAP, 2, [0, 2])
     expect(placements.map((p) => p.column)).toEqual([0, 0])
