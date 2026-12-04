@@ -3,7 +3,7 @@
 // what is due before the next one, what is left, and the bills by name. A
 // line on top names the tightest paycheck. The whole card opens Six weeks
 // ahead, where each week's bills and events are listed. Before pay is set up
-// there is no paycheck to split, so one calm line opens Your pay instead.
+// there is no payday to split at, so one calm line opens Your pay instead.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
@@ -15,7 +15,14 @@ import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
 import { paths } from '../routes'
 import { PaycheckBar } from './PaycheckBar'
-import { barScale, dueCents, paycheckStretches, stretchesInsight, type Stretch } from './paychecks'
+import {
+  barScale,
+  dueCents,
+  nextPayday,
+  paycheckStretches,
+  stretchesInsight,
+  type Stretch,
+} from './paychecks'
 
 const NAME = 'Paycheck by paycheck'
 
@@ -33,20 +40,21 @@ export function ComingUpWidget() {
       </Card>
     )
   }
-  const stretches = paycheckStretches(forecast.data)
-  if (stretches.length === 0) {
+  const payday = nextPayday(forecast.data)
+  if (payday === null) {
     return (
       <Link to={paths.pay()} className="home-calm-line small muted">
         Set up your pay to see each paycheck ahead
       </Link>
     )
   }
+  const stretches = paycheckStretches(forecast.data)
   const scale = barScale(stretches)
   const day = (iso: string) => shortDate(iso, settings.locale)
   return (
     <Card to={paths.sixWeeks()} label={NAME} className="stack-sm">
       <SectionHead icon="plan" title={NAME} />
-      <p className="small muted">{stretchesInsight(stretches, money, day)}</p>
+      <p className="small muted">{stretchesInsight(stretches, payday, money, day)}</p>
       <span className="paycheck-rows">
         {stretches.map((one) => (
           <StretchRow key={one.payday ?? 'before'} stretch={one} scale={scale} />
@@ -58,7 +66,7 @@ export function ComingUpWidget() {
 
 /** One stretch: when, its bar, what is left (or due), then what is due by name. */
 function StretchRow({ stretch, scale }: { stretch: Stretch; scale: number }) {
-  const { settings } = useApp()
+  const { settings, money } = useApp()
   const when = stretch.payday ? shortDate(stretch.payday, settings.locale) : 'Now'
   const overdue = stretch.bills.filter((bill) => bill.overdue)
   return (
@@ -66,7 +74,7 @@ function StretchRow({ stretch, scale }: { stretch: Stretch; scale: number }) {
       <span className="num small paycheck-when">{when}</span>
       <PaycheckBar stretch={stretch} scale={scale} />
       <Figure stretch={stretch} />
-      <span className="small muted paycheck-detail ellipsis">{detailText(stretch)}</span>
+      <span className="small muted paycheck-detail ellipsis">{detailText(stretch, money)}</span>
       {/* A bill past its date with no payment found is the one problem here, so the one red. */}
       {overdue.length > 0 && (
         <span className="small over paycheck-detail">
@@ -96,13 +104,20 @@ function Figure({ stretch }: { stretch: Stretch }) {
   )
 }
 
-/** "Rent, Phone and 2 more due", or "No bills due" when the stretch has none. */
-function detailText(stretch: Stretch): string {
-  const { bills } = stretch
-  const named = bills.slice(0, NAMED).map((bill) => bill.name)
-  const more = bills.length - named.length
-  const list = more > 0 ? `${named.join(', ')} and ${more} more` : named.join(' and ')
-  const due = bills.length > 0 ? `${list} due` : 'No bills due'
-  const setAside = stretch.setAsideCents > 0 ? ', plus events to set aside for' : ''
-  return `${due}${setAside}`
+/**
+ * What the bar shows, in words: "$2,000 in, $1,620 due: Rent, Phone and
+ * events ahead", or "$40 due: Gym" before payday.
+ */
+function detailText(stretch: Stretch, money: (cents: number) => string): string {
+  const named = stretch.bills.slice(0, NAMED).map((bill) => bill.name)
+  const more = stretch.bills.length - named.length
+  const what = [...named, ...(more > 0 ? [`${more} more`] : [])]
+  if (stretch.setAsideCents > 0) what.push('events ahead')
+  const due = what.length > 0 ? `${money(dueCents(stretch))} due: ${listText(what)}` : 'nothing due'
+  return stretch.payCents === null ? due : `${money(stretch.payCents)} in, ${due}`
+}
+
+/** "A", "A and B", or "A, B and C". */
+function listText(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }

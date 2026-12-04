@@ -1,8 +1,9 @@
 // One stretch's bar on Paycheck by paycheck, drawn against the same scale as
 // the others so paychecks compare at a glance: what is due (bills, then
 // what to set aside) and what is left, green. A paycheck that falls short
-// fills to its own size and the part due beyond it shows red. Before payday
-// it is what is due alone. Decorative: the row's words say the same.
+// fills to its own size with what it covers, and the part due beyond it
+// shows red. Before payday it is what is due alone. Decorative: the row's
+// words give the same figures.
 
 import type { CSSProperties } from 'react'
 import type { Stretch } from './paychecks'
@@ -19,8 +20,11 @@ export function barParts(stretch: Stretch): [Part, number][] {
     ]
   }
   if (leftCents < 0) {
+    // Bills come first out of the paycheck, then what to set aside, then the shortfall.
+    const bills = Math.min(billsCents, payCents)
     return [
-      ['bills', payCents],
+      ['bills', bills],
+      ['aside', Math.min(setAsideCents, payCents - bills)],
       ['short', -leftCents],
     ]
   }

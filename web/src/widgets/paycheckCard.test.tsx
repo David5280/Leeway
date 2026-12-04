@@ -73,9 +73,9 @@ describe('Paycheck by paycheck', () => {
     )
     // The last paycheck runs past the six weeks, so its bills are not all known: it is left out.
     expect(rows(card)).toEqual([
-      'Now$40dueGym dueNo payment found for Gym',
-      'Nov 20$380leftRent and Phone due, plus events to set aside for',
-      'Dec 4$1,575leftCar due',
+      'Now$40due$40 due: GymNo payment found for Gym',
+      'Nov 20$380left$2,000 in, $1,620 due: Rent, Phone and events ahead',
+      'Dec 4$1,575left$2,000 in, $425 due: Car',
     ])
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/plan/six-weeks')
   })
@@ -109,7 +109,7 @@ describe('Paycheck by paycheck', () => {
     expect(card).toHaveTextContent(
       'The Nov 20 paycheck falls $500 short of what is due before the next.',
     )
-    expect(rows(card)).toEqual(['Nov 20$500shortRent due'])
+    expect(rows(card)).toEqual(['Nov 20$500short$2,000 in, $2,500 due: Rent'])
     expect(card.querySelector('.money-problem')).toHaveTextContent('$500')
     expect(card.querySelector('.paycheck-short')).not.toBeNull()
   })
@@ -126,8 +126,8 @@ describe('Paycheck by paycheck', () => {
     ])
     const card = await loaded()
     expect(rows(card)).toEqual([
-      'Nov 20$1,960leftA, B and 2 more due',
-      'Dec 4$2,000leftNo bills due',
+      'Nov 20$1,960left$2,000 in, $40 due: A, B and 2 more',
+      'Dec 4$2,000left$2,000 in, nothing due',
     ])
   })
 
@@ -141,7 +141,16 @@ describe('Paycheck by paycheck', () => {
     expect(card).toHaveTextContent(
       '$1,500 is due across the paychecks ahead. Confirm your pay to see what each one leaves.',
     )
-    expect(rows(card)).toEqual(['Nov 20$1,500dueRent due'])
+    expect(rows(card)).toEqual(['Nov 20$1,500due$1,500 due: Rent'])
+  })
+
+  it('says when the next paycheck comes while the one after is past six weeks', async () => {
+    show([bill('Rent', '2026-11-25', 150000), payday('2026-12-20')])
+    const card = await loaded()
+    expect(card).toHaveTextContent(
+      'Your next paycheck is Dec 20. The one after it falls past six weeks, so what it leaves shows closer to then.',
+    )
+    expect(rows(card)).toEqual(['Now$1,500due$1,500 due: Rent'])
   })
 
   it('offers to set up pay, in one calm line, before any payday is known', async () => {

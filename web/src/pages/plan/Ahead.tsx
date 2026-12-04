@@ -5,7 +5,7 @@
 // goal to save for it, unless nothing is left to set aside.
 // Weeks with nothing in them fold into one quiet line. Recent and coming
 // trips follow, each opening its own page. Its own page a tap deeper from
-// Home (SixWeeks.tsx); Plan's next two weeks share its rows.
+// Home's Paycheck by paycheck (SixWeeks.tsx).
 
 import { Link } from 'react-router-dom'
 import type { Forecast, ForecastItem } from '../../api/client'

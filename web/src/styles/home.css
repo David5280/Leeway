@@ -89,7 +89,8 @@
 }
 
 .paycheck-part {
-  flex: none;
+  /* Parts may give a little, so the gaps between them never clip the last. */
+  flex: 0 1 auto;
   width: var(--w);
   min-width: 3px;
 }

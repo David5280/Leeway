@@ -42,6 +42,14 @@ function stretch(
   return { payday, end, payCents, bills, billsCents, setAsideCents, leftCents }
 }
 
+/** The paydays in the six weeks, soonest first. */
+const paydaysOf = (forecast: Forecast) =>
+  forecast.weeks.flatMap((week) => week.items).filter((item) => item.type === 'payday')
+
+/** The next payday in the six weeks, or null while pay is not set up. */
+export const nextPayday = (forecast: Forecast): string | null =>
+  paydaysOf(forecast)[0]?.date ?? null
+
 /**
  * The forecast as stretches between paydays, soonest first. Nothing without
  * a payday ahead (pay not set up). The days before the first payday show
@@ -49,7 +57,7 @@ function stretch(
  */
 export function paycheckStretches(forecast: Forecast): Stretch[] {
   const items = forecast.weeks.flatMap((week) => week.items)
-  const paydays = items.filter((item) => item.type === 'payday')
+  const paydays = paydaysOf(forecast)
   const [first] = paydays
   if (!first) return []
   const within = (from: string | null, to: string) =>
@@ -83,13 +91,18 @@ export function barScale(stretches: readonly Stretch[]): number {
 
 /**
  * The line over the stretches: which paycheck is tightest and what it
- * leaves, or, with no paycheck amount known, what is due across them.
+ * leaves; with no paycheck amount known, what is due across them; and with
+ * only one payday in the six weeks (monthly pay), when it comes.
  */
 export function stretchesInsight(
   stretches: readonly Stretch[],
+  payday: string,
   money: (cents: number) => string,
   day: (iso: string) => string,
 ): string {
+  if (!stretches.some((one) => one.payday)) {
+    return `Your next paycheck is ${day(payday)}. The one after it falls past six weeks, so what it leaves shows closer to then.`
+  }
   const low = tightest(stretches)
   if (!low) {
     const due = stretches.reduce((sum, one) => sum + dueCents(one), 0)
