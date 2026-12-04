@@ -190,10 +190,15 @@
   }
 }
 
-/* A big screen: a tab's page takes the room for a third or fourth column. */
+/* A big screen: a tab's page takes the room for a third or fourth column,
+   and Home's board spreads wider rather than leaving bare margins. */
 @media (min-width: 1680px) {
   .shell-sidebar .page-columns {
     max-width: 2000px;
+  }
+
+  .shell-sidebar .page:has(> .board) {
+    max-width: 1800px;
   }
 }
 

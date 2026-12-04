@@ -3,8 +3,9 @@
 // spendable, the lesser of the budget's room and what is safe to spend from
 // checking, and one line says which of the two sets it. Tapping it opens that
 // one's math (lib/drills/leeway.ts); the figure never waits on that math,
-// only the sheet does. When neither a budget nor a checking balance is
-// known, it says so in words: nothing known is never $0.
+// only the sheet does. Beside it, two bars show the two limits it is the
+// lesser of (LeewaySources.tsx). When neither a budget nor a checking
+// balance is known, it says so in words: nothing known is never $0.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
@@ -18,6 +19,7 @@ import { dayLabel } from '../lib/format'
 import { leewayLead, type LeewayLead } from '../lib/leewayLead'
 import { settingsPath } from '../pages/settings/paths'
 import { paths } from '../routes'
+import { LeewaySources } from './LeewaySources'
 import type { WidgetProps } from './types'
 
 /** With neither a budget nor a checking balance, there is nothing to go on yet: say so. */
@@ -89,22 +91,27 @@ export function LeewayWidget({ budget }: WidgetProps) {
   // Past the budget, the room is negative: shown as how far over, in red.
   const over = lead.cents < 0
   return (
-    <Card drill={drill} label="Your leeway" className="hero stack">
-      <HeroFigure
-        label={over ? 'Over budget' : 'Your leeway today'}
-        cents={Math.abs(lead.cents)}
-        tone={over || lead.problem ? 'problem' : undefined}
-        caption={
-          over ? (
-            <>
-              Past your <Money cents={budget.totals.budgetedCents} /> budget
-            </>
-          ) : (
-            <PerDay lead={lead} />
-          )
-        }
-      />
-      <SetByLine lead={lead} />
+    <Card drill={drill} label="Your leeway" className="hero leeway-hero">
+      <div className="leeway-body">
+        <div className="stack">
+          <HeroFigure
+            label={over ? 'Over budget' : 'Your leeway today'}
+            cents={Math.abs(lead.cents)}
+            tone={over || lead.problem ? 'problem' : undefined}
+            caption={
+              over ? (
+                <>
+                  Past your <Money cents={budget.totals.budgetedCents} /> budget
+                </>
+              ) : (
+                <PerDay lead={lead} />
+              )
+            }
+          />
+          <SetByLine lead={lead} />
+        </div>
+        <LeewaySources spendable={budget.spendable} />
+      </div>
     </Card>
   )
 }
