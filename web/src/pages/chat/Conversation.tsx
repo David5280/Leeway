@@ -5,6 +5,7 @@
 // live region, not word by word from here.
 
 import type { Output } from '../../api/client'
+import { Helm } from '../../components/design/Helm'
 import { AnswerText } from './AnswerText'
 import type { Pending } from './useAsk'
 
@@ -33,11 +34,7 @@ function Working({ tool }: { tool: string | null }) {
   return (
     <li className="chat-line from-leeway">
       <p className="chat-working" role="status">
-        <span className="chat-dots" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
+        <Helm size={16} />
         {tool ? `${tool}…` : 'Thinking…'}
       </p>
     </li>

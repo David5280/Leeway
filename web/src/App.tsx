@@ -47,6 +47,9 @@ import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
 
+/** The loading wheel while the app first starts, alone in the middle of the page. */
+const BOOT_WHEEL = 36
+
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="auth">{children}</div>
 }
@@ -120,7 +123,7 @@ export function App() {
   if (!status.data) {
     return (
       <Centered>
-        <Loading />
+        <Loading size={BOOT_WHEEL} />
       </Centered>
     )
   }
@@ -128,7 +131,7 @@ export function App() {
   if (me.isPending) {
     return (
       <Centered>
-        <Loading />
+        <Loading size={BOOT_WHEEL} />
       </Centered>
     )
   }

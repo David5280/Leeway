@@ -5,7 +5,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
+/** The media query for a device that asks for less motion. */
+export const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
 
 /** True when motion should be left out: asked for, or the device cannot tell us. */
 function reducedNow(): boolean {
