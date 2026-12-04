@@ -75,7 +75,11 @@ describe('editing Home', () => {
       'tab-row',
     ])
     await waitFor(() =>
-      expect(shownCards().slice(1, 4)).toEqual(['Accounts', 'Latest activity', 'Due by payday']),
+      expect(shownCards().slice(1, 4)).toEqual([
+        'Accounts',
+        'Latest activity',
+        'Paycheck by paycheck',
+      ]),
     )
   })
 
@@ -93,7 +97,7 @@ describe('editing Home', () => {
     const server = serveHome()
     renderHome()
     const user = await startEditing()
-    const name = 'Due by payday'
+    const name = 'Paycheck by paycheck'
     const size = toolsFor(name).getByRole('group', { name: `${name} size` })
     await user.click(within(size).getByRole('button', { name: 'Full' }))
     await waitFor(() => expect(sentLayouts(server)).toHaveLength(1))

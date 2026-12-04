@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals())
 /** The tab cards, in the map's order. */
 const TAB_CARDS = ['Cash to payday', 'Spending pace', 'Your top goal', 'Net worth']
 /** Home's cards by default, under Leeway and Heads up. */
-const DEFAULT_CARDS = ['Accounts', 'Due by payday', 'Latest activity', ...TAB_CARDS]
+const DEFAULT_CARDS = ['Accounts', 'Paycheck by paycheck', 'Latest activity', ...TAB_CARDS]
 
 const alerts = alertsFor([account({ id: 'a', name: 'Everyday', balanceCents: -4210 })])
 /** An overdrawn account, so Heads up has something to say. */

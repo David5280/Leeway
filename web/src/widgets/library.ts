@@ -45,7 +45,7 @@ export interface WidgetEntry {
  */
 export const WIDGET_LIBRARY: Partial<Record<WidgetType, WidgetEntry>> = {
   'account-list': { name: 'Accounts', component: AccountListWidget },
-  'coming-up': { name: 'Due by payday', component: ComingUpWidget, place: 'pay' },
+  'coming-up': { name: 'Paycheck by paycheck', component: ComingUpWidget, place: 'pay' },
   'latest-activity': { name: 'Latest activity', component: LatestActivityWidget, place: 'spend' },
   // The four tab cards below, as one row; each card in it wears its own tab's color.
   'tab-row': { name: 'Tab summaries', component: TabRowWidget },

@@ -4,8 +4,9 @@
 // period closed), then cash until payday as a line, then the goals that
 // paycheck feeds: what is set aside and the goal next to land, "Can I afford
 // it?", every goal in the order it is funded, and the yearly costs saved
-// toward. Bills live under Spending. A "Save for it" from the afford check
-// opens a purchase goal filled in from what was typed.
+// toward. Bills live under Spending, and the paychecks after this one on
+// Home (Paycheck by paycheck). A "Save for it" from the afford check opens a
+// purchase goal filled in from what was typed.
 
 import { LinkRows, type LinkRow } from '../components/LinkRows'
 import { Shell } from '../components/Shell'
@@ -26,12 +27,6 @@ const DEEPER: LinkRow[] = [
     icon: 'moneyIn',
     detail: 'The pay Leeway found, confirm or change it, and your paystub',
   },
-  {
-    to: paths.sixWeeks(),
-    label: 'Six weeks ahead',
-    icon: 'plan',
-    detail: "What's ahead, week by week",
-  },
 ]
 
 export function Plan() {
@@ -45,7 +40,7 @@ export function Plan() {
       <AffordCheck onSaveFor={(draft) => open({ goal: null, kind: 'purchase', draft })} />
       <GoalsSection editing={editing} onOpen={open} onClose={close} />
       <YearlyCosts />
-      <LinkRows label="Your pay and what's ahead" rows={DEEPER} />
+      <LinkRows label="More on your pay" rows={DEEPER} />
     </Shell>
   )
 }
