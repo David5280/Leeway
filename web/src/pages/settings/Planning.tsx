@@ -8,7 +8,7 @@ export function PlanningSection() {
   return (
     <Section
       id="planning"
-      title="Planning"
+      title="Retirement"
       hint="Your birth year, only the year. Retirement projections start from your age."
     >
       {/* Settings shows every save's error at its top, so the form shows none of its own. */}

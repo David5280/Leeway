@@ -19,7 +19,11 @@ import { SettingsPage } from './Settings'
 import { SETTINGS_GROUPS } from './settings/groups'
 import { OLD_ROUTES, SCREEN_ROUTES } from '../routes'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  // Spies, like the phone row's width, go with the test that set them.
+  vi.restoreAllMocks()
+})
 
 /** Every group's sections, here with nothing to list. */
 const quiet = {
@@ -141,16 +145,27 @@ describe('Settings menu', () => {
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
   })
 
-  it('brings the open group and its menu item into view when the group changes', async () => {
+  it('brings the open group and its pill into view when the group changes on a phone', async () => {
     fakeServer(quiet)
+    // The phone's row is wider than the screen; the side menu never is.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900)
     renderSettings('/settings/appearance')
     const scrolled = watchScrolling()
     await userEvent.setup().click(menu().getByRole('link', { name: 'Sign-in' }))
     // The heading, so a switch from far down opens at the top; the pill, for a phone's row.
     expect([...new Set(scrolled)].sort()).toEqual([
+      'App and sign-inSign-inChange your password, or sign out.',
       'Sign-in',
-      'Sign-inChange your password, or sign out.',
     ])
+  })
+
+  it('leaves the page where it is for the side menu, which has nothing to scroll sideways', async () => {
+    fakeServer(quiet)
+    renderSettings('/settings/appearance')
+    const scrolls = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    await userEvent.setup().click(menu().getByRole('link', { name: 'Sign-in' }))
+    // Only the focused link keeps itself in view (nearest); nothing centers it in a row.
+    expect(scrolls).not.toHaveBeenCalledWith({ block: 'nearest', inline: 'center' })
   })
 
   it('keeps a pill in view as the keyboard moves along the row', async () => {
