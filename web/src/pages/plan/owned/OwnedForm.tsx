@@ -123,20 +123,23 @@ function useOwnedActions(onClose: () => void) {
 
 /**
  * The form for `item`, or for a new thing without one. `owned` is every thing
- * owned, so a loan already tied to one of the others is not offered.
+ * owned, so a loan already tied to one of the others is not offered. With
+ * `onlyKind`, a new thing is that kind, with no picker: Debts adds only loans.
  */
 export function OwnedForm({
   item,
   owned,
+  onlyKind,
   onClose,
 }: {
   item?: OwnedItem
   owned: OwnedItem[]
+  onlyKind?: NewKind
   onClose: () => void
 }) {
   const actions = useOwnedActions(onClose)
   const accounts = useAction('list_accounts')
-  const [newKind, setNewKind] = useState<NewKind>('home')
+  const [newKind, setNewKind] = useState<NewKind>(onlyKind ?? 'home')
   const [text, setText] = useState<OwnedText>(() => ownedText(item))
   const [problem, setProblem] = useState<string | null>(null)
   const kind = item ? item.kind : newKind
@@ -178,7 +181,7 @@ export function OwnedForm({
       aria-label={item ? `Edit ${item.name}` : 'Add something'}
       noValidate
     >
-      {!item && (
+      {!item && !onlyKind && (
         <Segmented
           label="What is it?"
           value={newKind}
