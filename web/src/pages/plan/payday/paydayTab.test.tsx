@@ -37,7 +37,7 @@ const PLAN_REGIONS = [
   // The empty goals card, inside Your goals.
   'No goals',
   'Yearly costs',
-  "Your pay and what's ahead",
+  'More on your pay',
 ]
 
 /** The region names on the page, top to bottom. */
@@ -85,11 +85,11 @@ describe('Plan', () => {
     await screen.findByRole('region', { name: 'Yearly costs' })
     await screen.findByRole('region', { name: 'Your goals' })
     expect(regionNames()).toEqual(PLAN_REGIONS)
-    const more = within(screen.getByRole('region', { name: "Your pay and what's ahead" }))
-    const href = (name: RegExp) => more.getByRole('link', { name }).getAttribute('href')
-    expect(href(/Your pay/)).toBe('/plan/pay')
-    expect(href(/Six weeks ahead/)).toBe('/plan/six-weeks')
-    // Pay and the weeks live a tap deeper now, each in one place.
+    const more = within(screen.getByRole('region', { name: 'More on your pay' }))
+    expect(more.getByRole('link', { name: /Your pay/ })).toHaveAttribute('href', '/plan/pay')
+    // The paychecks after this one are on Home now, so Plan keeps to this one.
+    expect(screen.queryByRole('link', { name: /Six weeks ahead/ })).toBeNull()
+    // Pay lives a tap deeper, in one place.
     expect(screen.queryByRole('region', { name: 'Your pay' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'This week' })).toBeNull()
   })
@@ -133,16 +133,13 @@ describe('Your pay', () => {
 })
 
 describe('Six weeks ahead', () => {
-  it('opens from Plan, week by week, and leads back', async () => {
+  it('lists the weeks and leads back to Home, where its card is', async () => {
     planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
-    renderPlanning(paths.plan())
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('link', { name: /Six weeks ahead/ }))
+    renderPlanning(paths.sixWeeks())
     expect(screen.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
     expect(await screen.findByRole('region', { name: 'Week of Dec 1' })).toHaveTextContent(
       'Comedy show',
     )
-    await user.click(screen.getByRole('link', { name: 'Plan', current: false }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeVisible()
+    expect(document.querySelector('.back-link')).toHaveAttribute('href', '/')
   })
 })

@@ -12,17 +12,14 @@ import { paths } from '../../routes'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Six weeks ahead', () => {
-  it('lists paydays and bills with no calendar linked, under a way back to Plan', async () => {
+  it('lists paydays and bills with no calendar linked, under a way back to Home', async () => {
     const paydayAndRent = ITEMS.filter((item) => item.type !== 'event')
     planServer({
       get_forecast: () => ({ ...forecastOf(paydayAndRent), connected: false }),
     })
     renderPlanning(paths.sixWeeks())
     expect(screen.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Plan', current: false })).toHaveAttribute(
-      'href',
-      '/plan',
-    )
+    expect(document.querySelector('.back-link')).toHaveAttribute('href', '/')
     expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent(
       'PaydayFri, Nov 20+$2,500',
     )

@@ -24,7 +24,7 @@ test('with no calendar linked, it is one quiet entry in Settings and nowhere els
   await expect(page.getByRole('region', { name: 'Your leeway' })).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
   await expect(page.getByText(/calendar/i)).toHaveCount(0)
-  // Home's bills are Due by payday; nothing on Home says something is coming up.
+  // Home's bills are under Paycheck by paycheck; nothing on Home says something is coming up.
   await expect(page.getByText(/coming up/i)).toHaveCount(0)
   await expect(page.getByRole('link', { name: /calendar/i })).toHaveCount(0)
   // The six weeks ahead list paydays and bills, and say nothing of a calendar.

@@ -13,6 +13,7 @@ import { settingsSchema } from '../../../../server/src/domain/settings'
 import type { Settings } from '../../api/client'
 import { AccountDetail } from '../../pages/AccountDetail'
 import { Overview } from '../../pages/Overview'
+import { forecastOf, ITEMS } from '../../test/calendar'
 import { IdleCashPage } from '../../pages/IdleCash'
 import { CashFlowCard } from '../../pages/plan/CashFlow'
 import { Transactions } from '../../pages/Transactions'
@@ -198,6 +199,7 @@ function serve() {
     ],
     plan_debt_payoff: () => debtPlans([debt]),
     find_recurring: () => [series({ name: 'Netflix', key: 'netflix com' })],
+    get_forecast: () => forecastOf(ITEMS),
     summarize_accounts: () =>
       accountsViewFor(everyAccount, {
         spending: [{ categoryId: groceries.id, name: 'Groceries', color: null, spentCents: 8450 }],

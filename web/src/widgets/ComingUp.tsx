@@ -1,78 +1,123 @@
-// Home's Due by payday card: the next few bills due by payday (those due on
-// payday itself included), soonest
-// first, each with its date and amount, and the whole card opens Bills and
-// subscriptions, under Spending. The bills are the server's own list behind cash to payday
-// (get_cash_flow's billsDue), so a bill already paid is never here and the
-// two can never disagree. With nothing due, one calm line says so instead of
-// an empty card.
+// Home's Paycheck by paycheck card: the six weeks ahead as the days before
+// the next payday, then each paycheck, with a bar for what it brings against
+// what is due before the next one, what is left, and the bills by name. A
+// line on top names the tightest paycheck. The whole card opens Six weeks
+// ahead, where each week's bills and events are listed. Before pay is set up
+// there is no payday to split at, so one calm line opens Your pay instead.
 
 import { Link } from 'react-router-dom'
-import type { CashFlow } from '../api/client'
 import { useAction } from '../api/hooks'
 import { Card } from '../components/design/Card'
 import { Money } from '../components/design/Money'
 import { SectionHead } from '../components/design/SectionHead'
 import { LoadingOrError } from '../components/ui'
 import { useApp } from '../lib/app'
-import { dueKey } from '../lib/billsDue'
-import { dayLabel, shortDate } from '../lib/format'
+import { shortDate } from '../lib/format'
 import { paths } from '../routes'
+import { PaycheckBar } from './PaycheckBar'
+import {
+  barScale,
+  dueCents,
+  nextPayday,
+  paycheckStretches,
+  stretchesInsight,
+  type Stretch,
+} from './paychecks'
 
-const NAME = 'Due by payday'
+const NAME = 'Paycheck by paycheck'
 
-/** Bills shown at most: the rest are a tap away in Bills and subscriptions. */
-export const COMING_UP_LIMIT = 3
-
-type BillDue = CashFlow['billsDue'][number]
+/** Bills named on a row at most: the rest are counted. */
+const NAMED = 2
 
 export function ComingUpWidget() {
-  const cash = useAction('get_cash_flow')
-  const { settings } = useApp()
-  if (!cash.data) {
+  const forecast = useAction('get_forecast')
+  const { money, settings } = useApp()
+  if (!forecast.data) {
     return (
       <Card static="empty" label={NAME} className="stack-sm">
-        <SectionHead icon="receipt" title={NAME} />
-        <LoadingOrError error={cash.error} />
+        <SectionHead icon="plan" title={NAME} />
+        <LoadingOrError error={forecast.error} />
       </Card>
     )
   }
-  const payday = dayLabel(cash.data.nextPayday, settings.locale)
-  const bills = cash.data.billsDue.slice(0, COMING_UP_LIMIT)
-  if (bills.length === 0) {
+  const payday = nextPayday(forecast.data)
+  if (payday === null) {
     return (
-      <Link to={paths.bills()} className="home-calm-line small muted">
-        No bills due by payday, {payday}
+      <Link to={paths.pay()} className="home-calm-line small muted">
+        Set up your pay to see each paycheck ahead
       </Link>
     )
   }
-  const more = cash.data.billsDue.length - bills.length
+  const stretches = paycheckStretches(forecast.data)
+  const scale = barScale(stretches)
+  const day = (iso: string) => shortDate(iso, settings.locale)
   return (
-    <Card to={paths.bills()} label={NAME} className="stack-sm">
-      <SectionHead icon="receipt" title={NAME} />
-      {bills.map((bill) => (
-        <BillLine key={dueKey(bill)} bill={bill} />
-      ))}
-      <span className="small muted">
-        {more > 0 ? `${more} more by payday, ${payday}` : `Payday ${payday}`}
+    <Card to={paths.sixWeeks()} label={NAME} className="stack-sm">
+      <SectionHead icon="plan" title={NAME} />
+      <p className="small muted">{stretchesInsight(stretches, payday, money, day)}</p>
+      <span className="paycheck-rows">
+        {stretches.map((one) => (
+          <StretchRow key={one.payday ?? 'before'} stretch={one} scale={scale} />
+        ))}
       </span>
     </Card>
   )
 }
 
-/** One bill: its date, its name (and, when its date passed, that no payment was found) and amount. */
-function BillLine({ bill }: { bill: BillDue }) {
-  const { settings } = useApp()
+/** One stretch: when, its bar, what is left (or due), then what is due by name. */
+function StretchRow({ stretch, scale }: { stretch: Stretch; scale: number }) {
+  const { settings, money } = useApp()
+  const when = stretch.payday ? shortDate(stretch.payday, settings.locale) : 'Now'
+  const overdue = stretch.bills.filter((bill) => bill.overdue)
   return (
-    <span className="list-row coming-up-row">
-      <span className="num small muted coming-up-date">
-        {shortDate(bill.dueDate, settings.locale)}
-      </span>
-      <span className="grow coming-up-name">
-        <span className="ellipsis">{bill.name}</span>
-        {/* A bill past its date with no payment found is the one problem here, so the one red. */}
-        {bill.overdue && <span className="small over">No payment found</span>}
-      </span>
-      <Money cents={bill.amountCents} precision="cents" className="strong" />
+    <span className="paycheck-row">
+      <span className="num small paycheck-when">{when}</span>
+      <PaycheckBar stretch={stretch} scale={scale} />
+      <Figure stretch={stretch} />
+      <span className="small muted paycheck-detail ellipsis">{detailText(stretch, money)}</span>
+      {/* A bill past its date with no payment found is the one problem here, so the one red. */}
+      {overdue.length > 0 && (
+        <span className="small over paycheck-detail">
+          No payment found for {overdue.map((bill) => bill.name).join(', ')}
+        </span>
+      )}
     </span>
   )
+}
+
+/** What is left of a paycheck, red when it falls short; or, before payday, what is due. */
+function Figure({ stretch }: { stretch: Stretch }) {
+  const left = stretch.leftCents
+  if (left === null) {
+    return (
+      <span className="paycheck-figure">
+        <Money cents={dueCents(stretch)} className="strong" />
+        <span className="small muted">due</span>
+      </span>
+    )
+  }
+  return (
+    <span className="paycheck-figure">
+      <Money cents={Math.abs(left)} tone={left < 0 ? 'problem' : 'in'} className="strong" />
+      <span className="small muted">{left < 0 ? 'short' : 'left'}</span>
+    </span>
+  )
+}
+
+/**
+ * What the bar shows, in words: "$2,000 in, $1,620 due: Rent, Phone and
+ * events ahead", or "$40 due: Gym" before payday.
+ */
+function detailText(stretch: Stretch, money: (cents: number) => string): string {
+  const named = stretch.bills.slice(0, NAMED).map((bill) => bill.name)
+  const more = stretch.bills.length - named.length
+  const what = [...named, ...(more > 0 ? [`${more} more`] : [])]
+  if (stretch.setAsideCents > 0) what.push('events ahead')
+  const due = what.length > 0 ? `${money(dueCents(stretch))} due: ${listText(what)}` : 'nothing due'
+  return stretch.payCents === null ? due : `${money(stretch.payCents)} in, ${due}`
+}
+
+/** "A", "A and B", or "A, B and C". */
+function listText(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }

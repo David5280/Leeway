@@ -1,4 +1,4 @@
-// The six weeks ahead, a tap deeper from Payday: paydays, bills due and, with
+// The six weeks ahead, a tap deeper from Home's Paycheck by paycheck: paydays, bills due and, with
 // a calendar linked, the events likely to cost money, week by week, then
 // recent and coming trips (plan/Ahead.tsx).
 
@@ -10,7 +10,7 @@ import { AheadSection } from './plan/Ahead'
 export function SixWeeksPage() {
   return (
     <Shell>
-      <BackLink to={paths.plan()} label="Plan" />
+      <BackLink to={paths.home()} label="Home" />
       <h1>Six weeks ahead</h1>
       <AheadSection />
     </Shell>
