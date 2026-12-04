@@ -85,7 +85,10 @@ export function AssumptionsCard({ assumptions }: { assumptions: Assumptions }) {
       {assumptions.birthYear !== null && (
         <p className="small muted">
           Your age comes from the year you were born, {assumptions.birthYear}.{' '}
-          <Link to={settingsPath('planning')}>Change it in Settings</Link>
+          {/* Wraps to a line of its own on a phone, so it takes a full-size tap there. */}
+          <Link to={settingsPath('planning')} className="linkbtn">
+            Change it in Settings
+          </Link>
         </p>
       )}
       <form className="stack" onSubmit={submit} aria-label="Retirement assumptions">
