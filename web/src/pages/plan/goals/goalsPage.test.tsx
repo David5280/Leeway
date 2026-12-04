@@ -19,7 +19,7 @@ import { NOTHING_SET_ASIDE } from './lead/leadText'
 afterEach(() => vi.unstubAllGlobals())
 
 /** The regions that make up the page, by name, in the order the map gives them. */
-const SECTIONS = ['Set aside', 'Can I afford it?', 'Emergency fund', 'Your goals', 'Yearly costs']
+const SECTIONS = ['Set aside', 'Can I afford it?', 'Yearly costs', 'Emergency fund', 'Your goals']
 
 /** Plan with these goals and anything else a test sets. */
 function show(goals: Goal[], extra: Handlers = {}) {
