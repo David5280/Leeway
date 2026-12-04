@@ -1,7 +1,9 @@
-// One Settings group: its heading, its one-line description, and its sections.
+// One Settings group: its heading under the area it sits in, its one-line
+// description, and its sections.
 
 import { useEffect, useRef } from 'react'
-import type { SettingsGroup } from './groups'
+import { Icon } from '../../components/ui'
+import { areaOf, type SettingsGroup } from './groups'
 import { SectionTitlesShown } from './Section'
 
 export function GroupPanel({ group }: { group: SettingsGroup }) {
@@ -17,7 +19,13 @@ export function GroupPanel({ group }: { group: SettingsGroup }) {
     <div className="stack settings-panel">
       {/* A div, not a header: outside a landmark, a header is the page's banner. */}
       <div ref={heading} className="settings-head">
-        <h2>{group.title}</h2>
+        <span className="settings-eyebrow">{areaOf(group).title}</span>
+        <div className="settings-title">
+          <span className="section-icon" aria-hidden="true">
+            <Icon name={group.icon} size={18} />
+          </span>
+          <h2>{group.title}</h2>
+        </div>
         <p className="muted">{group.description}</p>
       </div>
       <SectionTitlesShown.Provider value={group.sections.length > 1}>
