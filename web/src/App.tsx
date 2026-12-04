@@ -13,6 +13,8 @@ import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
 import { BillsPage } from './pages/Bills'
 import { BudgetsPage } from './pages/Budgets'
+import { SubscriptionsPage } from './pages/Subscriptions'
+import { ForecastPage } from './pages/Forecast'
 import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
@@ -63,6 +65,8 @@ function Screens() {
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
       <Route path={SCREEN_ROUTES.budgets} element={<BudgetsPage />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
+      <Route path={SCREEN_ROUTES.subscriptions} element={<SubscriptionsPage />} />
+      <Route path={SCREEN_ROUTES.forecast} element={<ForecastPage />} />
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />

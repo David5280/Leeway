@@ -1,0 +1,88 @@
+/* Spending's own charts (pages/spending/). */
+
+/* Where it went: one strip of category colors, each part as wide as its
+   share, with a hairline gap between parts so neighbours of a like color
+   still read apart. */
+.share-strip {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin: 4px 0 2px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.share-part {
+  flex-basis: 0;
+  min-width: 3px;
+  background: var(--c);
+}
+
+/* The parts by name: a dot in the strip's color, the name, its share, its amount. */
+.share-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.share-row + .share-row {
+  border-top: 1px solid var(--line);
+}
+
+.share-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.share-percent {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subscriptions, biggest first: the strip's dot, the name and when it renews,
+   the cost a month over the cost a year, then a bar against the biggest. */
+.sub-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Shorter than a plain clickable row; its sides keep that row's inset. */
+  padding-block: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sub-row + .sub-row {
+  border-top: 1px solid var(--line);
+}
+
+.sub-row-top {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sub-row-top > .share-dot {
+  margin-top: 6px;
+}
+
+.sub-row-words {
+  gap: 0;
+  min-width: 0;
+}
+
+.sub-row-name {
+  font-weight: 500;
+}
+
+.sub-row-cost {
+  gap: 0;
+  text-align: right;
+}

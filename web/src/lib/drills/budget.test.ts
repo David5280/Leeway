@@ -96,6 +96,11 @@ describe('spentDrill and spendingTrend', () => {
     expect(spentDrill(sorted, 'week').math.terms).toHaveLength(2)
   })
 
+  it('opens each category in the period it was spent in', () => {
+    const past = { ...budget, period: { ...budget.period, offset: -2 } }
+    expect(spentDrill(past, 'month').items!.rows[0]!.to).toMatch(/period=-2/)
+  })
+
   it('draws spending each period once there are two', () => {
     const periods = [
       { start: '2026-10-01', spentCents: 90000 },

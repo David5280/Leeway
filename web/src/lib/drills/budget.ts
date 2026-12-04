@@ -134,7 +134,8 @@ export function spentDrill(budget: Budget, word: string, trends?: Trends): Drill
       title: 'Where it went',
       rows: spendingRows(budget)
         .slice(0, LISTED)
-        .map((row) => categoryItem(row)),
+        // Each opens its category in the same period, a past one included.
+        .map((row) => categoryItem(row, undefined, budget.period.offset)),
     },
     more: { to: paths.activity(), label: `See this ${word}'s transactions` },
   }
