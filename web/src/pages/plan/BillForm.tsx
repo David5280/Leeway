@@ -6,6 +6,7 @@ import { CategorySelect } from '../../components/CategorySelect'
 import { ErrorNote, Segmented, Setting, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { MatchField } from './MatchField'
 import { BILL_CADENCES, type BillCadence } from './text'
 
 export type BillFields = Required<Input<'create_bill'>>
@@ -120,16 +121,11 @@ export function BillForm({
           onChange={(e) => set({ anchorDate: e.target.value })}
         />
       </Setting>
-      <label className="field">
-        Shows on your statement as
-        <input
-          className="input"
-          maxLength={200}
-          placeholder="Like netflix. Blank skips checking for payments."
-          value={fields.matchPattern ?? ''}
-          onChange={(e) => set({ matchPattern: e.target.value })}
-        />
-      </label>
+      <MatchField
+        billName={fields.name}
+        value={fields.matchPattern ?? ''}
+        onChange={(matchPattern) => set({ matchPattern })}
+      />
       <Setting label="Category" hint="Optional">
         <CategorySelect
           label="Category"
