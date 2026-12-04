@@ -42,8 +42,14 @@ describe('Settings areas', () => {
     ])
   })
 
+  it('gives every group a drawing of its own', () => {
+    const icons = SETTINGS_GROUPS.map((group) => group.icon)
+    expect(new Set(icons).size).toBe(icons.length)
+  })
+
   it('names the area a group sits under', () => {
-    expect(areaOf(findGroup('banks')!).title).toBe('Accounts and data')
+    expect(areaOf(findGroup('calendar')!).title).toBe('Accounts and data')
+    expect(areaOf(findGroup('sign-in')!).title).toBe('App and sign-in')
     expect(areaOf(findGroup('ai')!).title).toBe('AI')
   })
 
@@ -59,15 +65,15 @@ describe('Settings areas', () => {
       within(alerts)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Notifications', 'Email', 'Calendar'])
+    ).toEqual(['Notifications', 'Email'])
     // Each link carries its group's drawing beside the name.
-    expect(alerts.querySelectorAll('.settings-link svg')).toHaveLength(3)
+    expect(alerts.querySelectorAll('.settings-link svg')).toHaveLength(2)
   })
 
   it('heads the open group with its area and its drawing', () => {
     renderSettings('/settings/widget')
     const head = screen.getByRole('heading', { level: 2, name: 'Widget' }).closest('.settings-head')
-    expect(head).toHaveTextContent('Look and layoutWidget')
+    expect(head).toHaveTextContent('App and sign-inWidget')
     expect(head!.querySelector('.section-icon svg')).not.toBeNull()
   })
 })

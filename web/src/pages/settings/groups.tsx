@@ -34,7 +34,7 @@ import { WidgetSection } from './Widget'
 export const SETTINGS_AREAS = [
   { id: 'money', title: 'Your money' },
   { id: 'accounts', title: 'Accounts and data' },
-  { id: 'look', title: 'Look and layout' },
+  { id: 'app', title: 'App and sign-in' },
   { id: 'alerts', title: 'Alerts' },
   { id: 'ai', title: 'AI' },
 ] as const
@@ -107,6 +107,14 @@ export const SETTINGS_GROUPS = [
     sections: [BanksSection],
   },
   {
+    id: 'calendar',
+    title: 'Calendar',
+    description: 'Connect a calendar to see trips and events coming up next to your bills.',
+    area: 'accounts',
+    icon: 'calendar',
+    sections: [CalendarSection],
+  },
+  {
     id: 'data',
     title: 'Data',
     description: 'Bring in transaction history, back up your setup, and export a year for taxes.',
@@ -115,28 +123,28 @@ export const SETTINGS_GROUPS = [
     sections: [DataSection, TaxSection],
   },
   {
-    id: 'sign-in',
-    title: 'Sign-in',
-    description: 'Change your password, or sign out.',
-    area: 'accounts',
-    icon: 'lock',
-    sections: [SignInSection],
-  },
-  {
     id: 'appearance',
     title: 'Appearance',
     description: 'Theme, colors and type, and what the overview shows.',
-    area: 'look',
-    icon: 'overview',
+    area: 'app',
+    icon: 'palette',
     sections: [LookSection, LayoutSection],
   },
   {
     id: 'widget',
     title: 'Widget',
     description: 'Your leeway on your iPhone home screen or Mac desktop, through Scriptable.',
-    area: 'look',
+    area: 'app',
     icon: 'phone',
     sections: [WidgetSection],
+  },
+  {
+    id: 'sign-in',
+    title: 'Sign-in',
+    description: 'Change your password, or sign out.',
+    area: 'app',
+    icon: 'lock',
+    sections: [SignInSection],
   },
   {
     id: 'notifications',
@@ -153,14 +161,6 @@ export const SETTINGS_GROUPS = [
     area: 'alerts',
     icon: 'mail',
     sections: [EmailSection],
-  },
-  {
-    id: 'calendar',
-    title: 'Calendar',
-    description: 'Connect a calendar to see trips and events coming up next to your bills.',
-    area: 'alerts',
-    icon: 'calendar',
-    sections: [CalendarSection],
   },
   {
     id: 'assistant',

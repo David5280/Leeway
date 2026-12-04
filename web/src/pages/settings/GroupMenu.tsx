@@ -11,16 +11,22 @@ import { groupsIn, SETTINGS_AREAS } from './groups'
 import { settingsPath } from './paths'
 
 export function GroupMenu({ current }: { current: string }) {
+  const menu = useRef<HTMLElement>(null)
   const currentLink = useRef<HTMLAnchorElement>(null)
 
   // On a phone the open group's pill may sit off the side of the row, say
-  // after following a link to the last group; bring it into view.
+  // after following a link to the last group; bring it into view. Only then:
+  // the side menu has nothing to scroll sideways, and scrolling to its link
+  // would move the page too.
   useEffect(() => {
-    currentLink.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const row = menu.current
+    if (row && row.scrollWidth > row.clientWidth) {
+      currentLink.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    }
   }, [current])
 
   return (
-    <nav aria-label="Settings groups" className="settings-menu">
+    <nav ref={menu} aria-label="Settings groups" className="settings-menu">
       {SETTINGS_AREAS.map((area) => (
         <div
           key={area.id}
