@@ -189,6 +189,12 @@ describe('the Subscriptions section', () => {
     expect(links[0]).toHaveTextContent('$216 a year')
   })
 
+  it('says when a renewal has gone by unpaid', async () => {
+    renderPage([sub('Spotify', 12, { status: 'overdue' })])
+    const row = await screen.findByRole('link', { name: /Spotify/ })
+    expect(within(row).getByText(/Monthly, overdue since/)).toHaveClass('over')
+  })
+
   it('says where to track one before any is', async () => {
     renderPage([sub('Rent', 1500, { kind: 'bill' })])
     expect(await screen.findByText('No subscriptions tracked')).toBeInTheDocument()

@@ -32,14 +32,16 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
   const { money, settings } = useApp()
   const today = isoDaysAgo(0, settings.timeZone)
   const { bill } = one
+  // A renewal that has come and gone unpaid says so, not "renews" on a past day.
+  const overdue = bill.status === 'overdue'
   return (
     <Link to={paths.bills(bill.id)} className="sub-row clickrow">
       <span className="row-between sub-row-top">
         <span className="share-dot" style={{ '--c': one.color } as CSSProperties} />
         <span className="grow stack-sm sub-row-words">
           <span className="ellipsis sub-row-name">{bill.name}</span>
-          <span className="small muted">
-            {BILL_CADENCES[bill.cadence]}, renews{' '}
+          <span className={`small ${overdue ? 'over' : 'muted'}`}>
+            {BILL_CADENCES[bill.cadence]}, {overdue ? 'overdue since' : 'renews'}{' '}
             {relativeDay(bill.nextDueDate, today, settings.locale)}
           </span>
           {one.raisedCents !== null && (

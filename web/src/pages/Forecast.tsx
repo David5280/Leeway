@@ -12,7 +12,7 @@ import { LoadingOrError } from '../components/ui'
 import { paths } from '../routes'
 import { BillsAhead } from './forecast/BillsAhead'
 import { CategoryForecasts } from './forecast/CategoryForecasts'
-import { billsBefore, categoryForecasts } from './forecast/forecast'
+import { billsDue, categoryForecasts } from './forecast/forecast'
 import { ForecastLead } from './forecast/ForecastLead'
 import { useSpendingSections } from './spending/sections'
 
@@ -33,7 +33,7 @@ export function ForecastPage() {
       )}
       {budget.data && bills.data && (
         <BillsAhead
-          bills={billsBefore(bills.data.bills, budget.data.period.end)}
+          dues={billsDue(bills.data.bills, budget.data.period.end)}
           end={budget.data.period.end}
         />
       )}

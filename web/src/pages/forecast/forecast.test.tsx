@@ -6,12 +6,13 @@ import { screen, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Bill, Budget, CategoryBudget } from '../../api/client'
+import { addDays } from '../../lib/dates'
 import { forecastDrill } from '../../lib/drills/forecast'
 import { budgetFor, category, fakeServer, renderSignedIn } from '../../test/fake'
 import { NO_BILLS } from '../../test/spending'
 import { ForecastPage } from '../Forecast'
 import {
-  billsBefore,
+  billsDue,
   categoryForecasts,
   forecastBar,
   forecastInsight,
@@ -74,6 +75,16 @@ describe('categoryForecasts', () => {
     ])
   })
 
+  it('keeps a $0 budget and one carried below zero, as the budget totals count them', () => {
+    const list = categoryForecasts(budgetOf([row('Fun', 10, 40, 100), row('Gifts', 30, 30, 0)]))
+    expect(list.map((one) => [one.row.name, one.overCents])).toEqual([
+      ['Gifts', 3000],
+      ['Fun', 0],
+    ])
+    const [carried] = categoryForecasts(budgetOf([row('Dining', 20, 20, -50)]))
+    expect(carried!.overCents).toBe(7000)
+  })
+
   it('never lands below what is spent, and puts equal shares in name order', () => {
     const list = categoryForecasts(budgetOf([row('B', 50, 20, 100), row('A', 50, 50, 100)]))
     expect(list.map((one) => [one.row.name, one.landsCents])).toEqual([
@@ -109,14 +120,19 @@ describe('forecastInsight', () => {
   })
 })
 
-/** A bill due on `due`, `status` as given. */
-function bill(name: string, due: string, status: Bill['status'] = 'upcoming'): Bill {
+/** A bill due on `due`, `status` and cadence as given. */
+function bill(
+  name: string,
+  due: string,
+  status: Bill['status'] = 'upcoming',
+  cadence: Bill['cadence'] = 'month',
+): Bill {
   return {
     id: `bill-${name.toLowerCase()}`,
     name,
     kind: 'bill',
     amountCents: 5000,
-    cadence: 'month',
+    cadence,
     anchorDate: due,
     matchPattern: null,
     categoryId: null,
@@ -132,9 +148,9 @@ function bill(name: string, due: string, status: Bill['status'] = 'upcoming'): B
   } as Bill
 }
 
-describe('billsBefore', () => {
-  it('keeps unpaid bills due by the end, soonest first', () => {
-    const due = billsBefore(
+describe('billsDue', () => {
+  it('keeps bills next due by the end, overdue or last paid, soonest first', () => {
+    const due = billsDue(
       [
         bill('Water', '2026-11-28'),
         bill('Power', '2026-11-20', 'overdue'),
@@ -144,7 +160,13 @@ describe('billsBefore', () => {
       ],
       '2026-11-30',
     )
-    expect(due.map((one) => one.name)).toEqual(['Power', 'Phone', 'Water'])
+    expect(due.map((one) => one.bill.name)).toEqual(['Power', 'Gym', 'Phone', 'Water'])
+  })
+
+  it('counts a weekly bill each time it falls due before the end', () => {
+    const [weekly] = billsDue([bill('Lessons', '2026-11-10', 'upcoming', 'week')], '2026-11-30')
+    expect(weekly!.dates).toEqual(['2026-11-10', '2026-11-17', '2026-11-24'])
+    expect(weekly!.cents).toBe(15000)
   })
 })
 
@@ -193,7 +215,7 @@ describe('the Forecast section', () => {
       expect.stringMatching(/Fun\$60 to spare\$40of \$100/),
     ])
     const ahead = within(screen.getByRole('region', { name: 'Bills before the period ends' }))
-    expect(ahead.getByText(/still to pay across 1 bill\./)).toBeInTheDocument()
+    expect(ahead.getByText(/still to pay across 1 payment\./)).toBeInTheDocument()
     expect(ahead.getByRole('link', { name: /Phone/ })).toHaveAttribute(
       'href',
       '/spending/bills?bill=bill-phone',
@@ -214,13 +236,26 @@ describe('the Forecast section', () => {
     expect(screen.getByText(/Overdue since/)).toHaveClass('over')
   })
 
-  it('says every bill is paid, and where to set a budget before there is one', async () => {
+  it('counts each payment of a bill due again before the end', async () => {
+    const budget = budgetOf([row('Fun', 10, 40, 100)])
+    const start = addDays(budget.period.end, -14)
+    renderPage(budget, [bill('Lessons', start, 'upcoming', 'week')])
+    const region = await screen.findByRole('region', { name: 'Bills before the period ends' })
+    expect(region).toHaveTextContent('$150 still to pay across 3 payments.')
+    expect(within(region).getByRole('link', { name: /Lessons/ })).toHaveTextContent(
+      /then 2 more\$150\.00/,
+    )
+  })
+
+  it('says no bill is left, and where to set a budget before there is one', async () => {
     renderPage(budgetOf([row('Gifts', 50, 50, null)]))
     expect(await screen.findByText('Nothing to forecast yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute(
       'href',
       '/spending/budgets',
     )
-    expect(await screen.findByText('Every bill due this period is paid.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No bill is left to pay before the period ends.'),
+    ).toBeInTheDocument()
   })
 })

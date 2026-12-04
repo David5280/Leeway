@@ -54,7 +54,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0;
+  /* Shorter than a plain clickable row; its sides keep that row's inset. */
+  padding-block: 10px;
   color: inherit;
   text-decoration: none;
 }

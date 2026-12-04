@@ -4,7 +4,9 @@
 // does not track pace, like rent) lands on its budget, or on what it already
 // spent if more, as the budget's own total counts it. Pure.
 
+import { occurrences } from '../../../../server/src/lib/schedule'
 import type { Bill, Budget, CategoryBudget } from '../../api/client'
+import { addDays } from '../../lib/dates'
 
 /** One budgeted category, so far and at the period's end. */
 export interface CategoryForecast {
@@ -22,10 +24,17 @@ function landing(row: CategoryBudget, budgetCents: number): number {
   return Math.max(row.spentCents, row.projectedCents)
 }
 
-/** Each budgeted spending category, those landing furthest past their budget first. */
+/** How far past its budget a category lands, as a share of it; a budget of $0 or less counts as a cent. */
+const share = (one: CategoryForecast) => one.landsCents / Math.max(one.budgetCents, 1)
+
+/**
+ * Each budgeted spending category, those landing furthest past their budget
+ * first: every one the budget's own totals count, a $0 budget and one an
+ * earlier overspend carried below zero included, so the list adds up to them.
+ */
 export function categoryForecasts(budget: Budget): CategoryForecast[] {
   return budget.categories
-    .filter((row) => row.kind === 'expense' && row.budgetCents !== null && row.budgetCents > 0)
+    .filter((row) => row.kind === 'expense' && row.budgetCents !== null)
     .map((row) => {
       const budgetCents = row.budgetCents!
       const landsCents = landing(row, budgetCents)
@@ -37,11 +46,7 @@ export function categoryForecasts(budget: Budget): CategoryForecast[] {
         overCents: Math.max(0, landsCents - budgetCents),
       }
     })
-    .sort(
-      (a, b) =>
-        b.landsCents / b.budgetCents - a.landsCents / a.budgetCents ||
-        a.row.name.localeCompare(b.row.name),
-    )
+    .sort((a, b) => share(b) - share(a) || a.row.name.localeCompare(b.row.name))
 }
 
 /**
@@ -62,11 +67,31 @@ export function forecastBar(one: CategoryForecast): {
   }
 }
 
-/** Bills not yet paid that fall due by `end`, soonest first. */
-export function billsBefore(bills: Bill[], end: string): Bill[] {
+/** A bill still to pay before the period ends: each date it falls due, and what they come to. */
+export interface BillDue {
+  bill: Bill
+  dates: string[]
+  cents: number
+}
+
+/**
+ * The bills still to pay by `end`, soonest first. A bill's next due date is
+ * the first one not yet paid, overdue or not; one due weekly comes due again
+ * on each date of its series before the end, as the server counts it.
+ */
+export function billsDue(bills: Bill[], end: string): BillDue[] {
   return bills
-    .filter((bill) => bill.status !== 'paid' && bill.nextDueDate <= end)
-    .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate) || a.name.localeCompare(b.name))
+    .filter((bill) => bill.nextDueDate <= end)
+    .map((bill) => {
+      const later = occurrences(bill.anchorDate, bill.cadence, addDays(bill.nextDueDate, 1), end)
+      const dates = [bill.nextDueDate, ...later]
+      return { bill, dates, cents: bill.amountCents * dates.length }
+    })
+    .sort(
+      (a, b) =>
+        a.bill.nextDueDate.localeCompare(b.bill.nextDueDate) ||
+        a.bill.name.localeCompare(b.bill.name),
+    )
 }
 
 /**
