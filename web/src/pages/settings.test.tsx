@@ -148,8 +148,8 @@ describe('Settings menu', () => {
     await userEvent.setup().click(menu().getByRole('link', { name: 'Sign-in' }))
     // The heading, so a switch from far down opens at the top; the pill, for a phone's row.
     expect([...new Set(scrolled)].sort()).toEqual([
+      'Accounts and dataSign-inChange your password, or sign out.',
       'Sign-in',
-      'Sign-inChange your password, or sign out.',
     ])
   })
 

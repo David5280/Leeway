@@ -2217,13 +2217,34 @@ details.more[open] summary {
   top: 24px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+
+/* One area of the menu: its small heading over its groups. */
+.settings-area {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+}
+
+.settings-area-title,
+.settings-eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-area-title {
+  padding: 0 14px 4px;
 }
 
 .settings-link {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
@@ -2263,6 +2284,12 @@ details.more[open] summary {
   flex-direction: column;
   gap: 4px;
   scroll-margin-top: 24px;
+}
+
+.settings-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .settings-head h2 {
@@ -2308,6 +2335,23 @@ details.more[open] summary {
     display: none;
   }
 
+  /* On the row, each area's pills sit together, set apart from the next area
+     by a thin rule rather than a heading, which would crowd the row. */
+  .settings-area {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .settings-area + .settings-area {
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
+  }
+
+  .settings-area-title {
+    display: none;
+  }
+
   .settings-link {
     flex: none;
     min-height: 36px;
@@ -2337,11 +2381,11 @@ details.more[open] summary {
   }
 }
 
-/* On a short screen, like a phone turned sideways, the side menu's links
-   stand taller than the screen. Held in place, its last links would stay
-   below the screen however far the page scrolls, so it scrolls with the
-   page instead. */
-@media (min-width: 821px) and (max-height: 520px) {
+/* On a screen shorter than the side menu, about 800px with its area headings,
+   like a laptop or a phone turned sideways, its last links would stay below
+   the screen however far the page scrolls if it were held in place, so it
+   scrolls with the page instead. */
+@media (min-width: 821px) and (max-height: 860px) {
   .settings-menu {
     position: static;
   }
