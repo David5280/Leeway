@@ -16,6 +16,7 @@ import {
   dismissRecurringAction,
   findRecurringAction,
   listBillsAction,
+  markBillPaidAction,
   trackRecurringAction,
   updateBillAction,
 } from './bills.js'
@@ -223,6 +224,7 @@ export const actionList = [
   listBillsAction,
   createBillAction,
   updateBillAction,
+  markBillPaidAction,
   deleteBillAction,
   findRecurringAction,
   trackRecurringAction,

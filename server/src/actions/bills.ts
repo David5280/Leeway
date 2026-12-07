@@ -6,18 +6,21 @@ import {
   billPatchSchema,
   createBill,
   deleteBill,
+  getBill,
   listBills,
   updateBill,
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
+import { markBillPaid } from '../domain/billMarks.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
 import { trackRecurring } from '../domain/trackRecurring.js'
 import { defineAction } from './action.js'
+import { isoDateSchema } from '../lib/schemas.js'
 import { today } from './today.js'
 
 const BILLS_EXPLAINED =
-  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. status is paid, overdue (only the latest due date, and never for autopay), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
+  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. status is paid, overdue (only the latest due date, and never for autopay; one with no matchPattern stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
 
 export const listBillsAction = defineAction({
   name: 'list_bills',
@@ -67,6 +70,20 @@ export const updateBillAction = defineAction({
       { today: await today(ctx), now: ctx.now() },
       { byAssistant: ctx.agent },
     ),
+})
+
+export const markBillPaidAction = defineAction({
+  name: 'mark_bill_paid',
+  title: 'Mark a bill paid',
+  description: `Record that the owner paid a bill Leeway found no payment for, such as one with no matchPattern or one paid another way. paidOn is the day it was paid, today when left out, and cannot be in the future; it counts as the latest payment, at the bill's usual amount, unless a matched payment is newer. Only mark a bill paid when the owner says they paid it. ${BILLS_EXPLAINED}`,
+  input: z.object({ id: z.uuid(), paidOn: isoDateSchema.optional() }),
+  scope: 'write',
+  surface: 'all',
+  run: async (ctx, { id, paidOn }) => {
+    const day = await today(ctx)
+    await markBillPaid(ctx.db, id, paidOn ?? day, day)
+    return getBill(ctx.db, id, day)
+  },
 })
 
 export const deleteBillAction = defineAction({
