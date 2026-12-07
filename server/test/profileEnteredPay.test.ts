@@ -76,3 +76,33 @@ describe('pay the owner entered, in the financial profile', () => {
     expect(await payLine()).toMatch(/^Pay: every 2 weeks from Acme Corp Payroll/)
   })
 })
+
+/** The digest's line about months bringing a paycheck more, or undefined for none. */
+async function fullerLine(): Promise<string | undefined> {
+  const { digest } = await call('get_financial_profile')
+  return digest.split('\n').find((line) => line.startsWith('Paychecks a month:'))
+}
+
+describe('months with a paycheck more, in the financial profile', () => {
+  it('names the three-paycheck months of pay every two weeks, at the pay entered', async () => {
+    await call('set_pay', { pay: OWN })
+    expect(await fullerLine()).toBe(
+      'Paychecks a month: most months bring 2, but Apr 2027, Oct 2027 each bring 3, about $3,200 beyond what monthly bills need, worth planning for cards, saving or a yearly cost.',
+    )
+  })
+
+  it('names them for the paychecks found too', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)
+    expect(await fullerLine()).toMatch(/each bring 3, about \$2,100 beyond/)
+  })
+
+  it('says nothing for pay that lands the same number of times every month', async () => {
+    await call('set_pay', { pay: { ...OWN, cadence: 'semimonth', nextPayday: '2026-11-30' } })
+    expect(await fullerLine()).toBeUndefined()
+  })
+
+  it('says nothing with no pay known', async () => {
+    expect(await fullerLine()).toBeUndefined()
+  })
+})
