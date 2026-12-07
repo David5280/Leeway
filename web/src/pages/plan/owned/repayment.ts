@@ -48,6 +48,7 @@ export function paymentsToClear(
   const loan = {
     id: 'loan',
     name: 'loan',
+    type: 'loan' as const,
     balanceCents,
     aprBps: basisPoints(aprPercent),
     minimumCents: paymentCents,

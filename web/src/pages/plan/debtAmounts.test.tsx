@@ -23,6 +23,7 @@ const rewards = account({
 const rewardsDebt = {
   id: rewards.id,
   name: rewards.name,
+  type: 'credit' as const,
   balanceCents: 200000,
   aprBps: 2499,
   minimumCents: 6000,

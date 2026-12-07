@@ -179,6 +179,7 @@ describe('the optional shortcut cards', () => {
     const debt = {
       id: 'card',
       name: 'Card',
+      type: 'credit' as const,
       balanceCents: 200000,
       aprBps: 2499,
       minimumCents: 6000,
