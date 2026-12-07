@@ -38,7 +38,7 @@ export function CategoryPage() {
     return (
       <Shell>
         <p className="empty">
-          That category is gone. <Link to={paths.spending(offset)}>All categories</Link>
+          That category is gone. <Link to={paths.budgets(offset)}>All categories</Link>
         </p>
       </Shell>
     )
@@ -87,7 +87,7 @@ function CategoryDetail({
   const when = past ? `in ${dates}` : `this ${periodWord(settings.period.kind)}`
   return (
     <Shell>
-      <Link to={paths.spending(period.offset)} className="linkbtn row" style={{ gap: 4 }}>
+      <Link to={paths.budgets(period.offset)} className="linkbtn row" style={{ gap: 4 }}>
         <Icon name="back" size={16} /> All categories
       </Link>
       <div>

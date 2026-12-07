@@ -241,7 +241,7 @@ describe('AlertsWidget', () => {
     const higher = (await screen.findByText('Comcast was $95, usually $80.')).closest('a')!
     const lower = screen.getByText('Phone was $65, usually $80.').closest('a')!
     // Each opens Bills, where its bill can be changed.
-    expect(higher).toHaveAttribute('href', '/payday/bills')
+    expect(higher).toHaveAttribute('href', '/spending/bills')
     // Worth a look, not urgent: amber like an overdraft fee, never red.
     expect(higher.querySelector('.alert-icon')).not.toHaveClass('over')
     expect(higher.querySelector('.alert-icon')).not.toHaveClass('info')

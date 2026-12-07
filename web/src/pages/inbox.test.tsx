@@ -5,7 +5,16 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { account, alertsFor, budgetFor, failing, fakeServer, renderSignedIn } from '../test/fake'
+import { withoutItem } from '../api/dismissNotification'
+import {
+  account,
+  alertsFor,
+  budgetFor,
+  failing,
+  fakeServer,
+  holdRequest,
+  renderSignedIn,
+} from '../test/fake'
 import { homeAlertHandlers } from '../test/homeAlerts'
 import { inboxHandlers, inboxItem } from '../test/notifications'
 import { Inbox, type InboxItem } from './Inbox'
@@ -19,7 +28,7 @@ const bill = inboxItem({
   kind: 'bill_due',
   title: 'Bill due soon',
   message: 'Rent is due tomorrow.',
-  link: '/payday/bills',
+  link: '/spending/bills',
   readAt: new Date(),
   createdAt: new Date(Date.now() - 3 * 3_600_000),
 })
@@ -175,7 +184,40 @@ describe('Inbox', () => {
     expect(server.actions('list_home_alerts')).toHaveLength(2)
   })
 
-  it('says why a dismissal failed', async () => {
+  it('takes the row and its unread count away before the server answers', async () => {
+    const server = renderInbox([overdrawn, bill])
+    expect(await screen.findByRole('link', { name: 'Inbox, 1 unread' })).toBeVisible()
+    const release = holdRequest('/api/actions/dismiss_notification')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Dismiss Overdrawn: Test Everyday is at -$40.' }),
+    )
+    // Still unanswered, yet the row and the count are gone.
+    const rows = within(list()).getAllByRole('listitem')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Bill due soon')
+    expect(screen.getByRole('link', { name: 'Inbox' })).toBeVisible()
+    release()
+    await waitFor(() => expect(server.actions('dismiss_notification')).toEqual([{ id: 'n1' }]))
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('puts a row back and says why when the server refuses', async () => {
+    renderInbox([overdrawn, bill], {
+      '/api/actions/dismiss_notification': failing('Notification not found', 404),
+    })
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Dismiss Overdrawn: Test Everyday is at -$40.' }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not dismiss Overdrawn. Notification not found',
+    )
+    const rows = within(list()).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('Unread: Overdrawn')
+    expect(screen.getByRole('link', { name: 'Inbox, 1 unread' })).toBeVisible()
+  })
+
+  it('still says why when the refused row was the only one', async () => {
     renderInbox([overdrawn], {
       '/api/actions/dismiss_notification': failing('Notification not found', 404),
     })
@@ -183,6 +225,7 @@ describe('Inbox', () => {
       await screen.findByRole('button', { name: 'Dismiss Overdrawn: Test Everyday is at -$40.' }),
     )
     expect(await screen.findByRole('alert')).toHaveTextContent('Notification not found')
+    expect(await within(list()).findAllByRole('listitem')).toHaveLength(1)
   })
 
   it('names what each row is about on its buttons, so two alike read apart', async () => {
@@ -211,5 +254,18 @@ describe('Inbox', () => {
   it('says why the inbox could not load', async () => {
     renderInbox([], { '/api/actions/list_notifications': failing('The server is down', 500) })
     expect(await screen.findByText(/The server is down/)).toBeVisible()
+  })
+})
+
+describe('withoutItem', () => {
+  const inbox = { items: [overdrawn, bill], unread: 1 }
+
+  it('counts one fewer unread only when the one taken was unread', () => {
+    expect(withoutItem(inbox, 'n1')).toEqual({ items: [bill], unread: 0 })
+    expect(withoutItem(inbox, 'n2')).toEqual({ items: [overdrawn], unread: 1 })
+  })
+
+  it('leaves the inbox as it was for a notification it does not hold', () => {
+    expect(withoutItem(inbox, 'gone')).toEqual(inbox)
   })
 })

@@ -39,6 +39,26 @@
   padding-bottom: calc(96px + var(--sab));
 }
 
+/* While typing on a touch screen (shell/useTyping.ts) the keyboard lifts
+   anything fixed to the bottom into the middle of the screen, over the field.
+   So the tab bar and Ask Leeway's button step aside until it closes, and an
+   open Ask Leeway box reaches down into the room the tab bar leaves. The
+   button only fades out, so it can still take focus back from a closing box. */
+@media (pointer: coarse) {
+  .shell-typing .tabbar {
+    display: none;
+  }
+
+  .shell-typing .ask-fab-button {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .shell-typing .ask-fab[data-frame='tabbar'] {
+    --ask-fab-bottom: calc(12px + var(--sab));
+  }
+}
+
 /* One tab: its icon over its name, the bar's height a finger's tap or more. */
 .tab {
   flex: 1;
@@ -71,7 +91,7 @@
 
 /* Top row (phone turned sideways) ------------------------------------------ */
 
-/* The five tabs between the logo and the header's links, each its icon beside
+/* The four tabs between the logo and the header's links, each its icon beside
    its name. A wide font scrolls them sideways rather than wrapping the row. */
 .row-tabs {
   display: flex;
@@ -142,13 +162,15 @@
 
 /* A wide screen ---------------------------------------------------------- */
 
-/* The page grows a little wider, short of a line too long to read. A tab's
-   own page (Shell's columns) puts its heading across the top, then its cards
-   in two columns that each stack on their own, the lead card first on the
-   left, so a short card leaves no hole beside a tall one and no card is
-   stretched thin across the whole width. The rows are 1px, and useColumns.ts
-   places each card by its height so the columns end level; the gap under
-   each card is in its span, so rows have none. */
+/* The page grows wider, short of a line too long to read. A tab's own page
+   (Shell's columns) puts its heading across the top, then its cards in
+   columns that each stack on their own, the lead card first on the left, so
+   a short card leaves no hole beside a tall one and no card is stretched thin
+   across the whole width. There are two here; useColumns.ts gives a wider
+   page as many as fit, up to four, so a big screen fills with cards rather
+   than space. The rows are 1px, and useColumns.ts places each card by its
+   height so the columns end level; the gap under each card is in its span,
+   so rows have none. */
 @media (min-width: 1280px) {
   .shell-sidebar .page {
     max-width: 1400px;
@@ -165,6 +187,18 @@
   /* The heading runs across. */
   .shell-sidebar .page-columns > :first-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* A big screen: a tab's page takes the room for a third or fourth column,
+   and Home's board spreads wider rather than leaving bare margins. */
+@media (min-width: 1680px) {
+  .shell-sidebar .page-columns {
+    max-width: 2000px;
+  }
+
+  .shell-sidebar .page:has(> .board) {
+    max-width: 1800px;
   }
 }
 

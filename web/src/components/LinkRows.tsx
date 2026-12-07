@@ -1,5 +1,5 @@
 // A short list of rows, each a link to a page a tap deeper: how a tab leads
-// on to its detail pages (Wealth to Debts, Payday to Bills).
+// on to its detail pages (Wealth to Debts, Plan to Your pay).
 
 import { Link } from 'react-router-dom'
 import { Card } from './design/Card'

@@ -179,8 +179,27 @@ describe('Plaid provider', () => {
     expect(error).toBeInstanceOf(BankError)
     expect(error).toMatchObject({
       needsReauth: true,
-      message: 'Your bank needs you to log in (ITEM_LOGIN_REQUIRED)',
+      message: 'Your bank needs you to log in',
+      code: 'ITEM_LOGIN_REQUIRED',
     })
+  })
+
+  it("reads whether a bank shares cards' details from the products Plaid lists for it", async () => {
+    const answers = [
+      { institution: { products: ['transactions', 'liabilities'] } },
+      { institution: { products: ['transactions'] } },
+      {},
+    ]
+    const asked: unknown[] = []
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      asked.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify(answers[asked.length - 1]))
+    }) as typeof fetch
+    const plaid = new PlaidProvider(config, fetchImpl)
+    expect(await plaid.sharesCardDetails('ins_1')).toBe(true)
+    expect(await plaid.sharesCardDetails('ins_1')).toBe(false)
+    expect(await plaid.sharesCardDetails('ins_1')).toBeNull()
+    expect(asked[0]).toMatchObject({ institution_id: 'ins_1', country_codes: config.countryCodes })
   })
 
   describe('errors', () => {
@@ -197,25 +216,45 @@ describe('Plaid provider', () => {
       expect(error).toBeInstanceOf(BankError)
       expect(error).toMatchObject({
         needsReauth: false,
-        message: 'Could not reach Plaid: getaddrinfo ENOTFOUND sandbox.plaid.com',
+        message: "Leeway couldn't reach Plaid just now. Try again in a few minutes.",
+        detail: 'Could not reach Plaid: getaddrinfo ENOTFOUND sandbox.plaid.com',
       })
     })
 
-    it('falls back to the developer message when there is no message for people', async () => {
+    it("shows plain words when Plaid has no message for people, keeping Plaid's as the detail", async () => {
       const error = await accountsFailingWith(400, {
         error_code: 'INVALID_FIELD',
         error_message: 'count must be at most 500',
       })
       expect(error).toMatchObject({
         needsReauth: false,
-        message: 'count must be at most 500 (INVALID_FIELD)',
+        message: "Plaid couldn't finish that with your bank just now. Try again in a few minutes.",
+        detail: 'count must be at most 500 (INVALID_FIELD)',
+      })
+    })
+
+    it('ignores a message for people that says nothing', async () => {
+      for (const display_message of ['  ', 42, null]) {
+        const error = await accountsFailingWith(400, {
+          error_code: 'INTERNAL_SERVER_ERROR',
+          display_message,
+        })
+        expect(error).toMatchObject({ message: expect.stringMatching(/^Plaid couldn't finish/) })
+      }
+    })
+
+    it('asks to log in again in plain words when Plaid gives none', async () => {
+      const error = await accountsFailingWith(400, { error_code: 'ITEM_LOGIN_REQUIRED' })
+      expect(error).toMatchObject({
+        needsReauth: true,
+        message: 'The bank needs you to log in again',
       })
     })
 
     it('uses the HTTP status when the error body is not JSON', async () => {
       const plaid = new PlaidProvider(config, rawFetch(502, '<html>Bad gateway</html>'))
       const error = await plaid.getAccounts('x').catch((e) => e)
-      expect(error).toMatchObject({ needsReauth: false, message: 'Plaid request failed (502)' })
+      expect(error).toMatchObject({ needsReauth: false, detail: 'Plaid request failed (502)' })
     })
 
     it.each(['PENDING_EXPIRATION', 'ACCESS_NOT_GRANTED', 'INVALID_CREDENTIALS'])(
@@ -285,6 +324,30 @@ describe('Plaid provider', () => {
         hostedUrl: null,
       })
       expect(asked.at(-1)).toEqual(['investments'])
+    })
+
+    it("reconnects without cards' details at a bank that does not offer them", async () => {
+      const bodies: Record<string, unknown>[] = []
+      const fetchImpl = (async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>
+        bodies.push(body)
+        // Plaid's words when a bank in update mode does not offer Liabilities.
+        const refusal = {
+          error_code: 'INVALID_FIELD',
+          error_message: 'Update mode: liabilities not supported by Example Bank - Online Banking',
+        }
+        const consented = (body.additional_consented_products ?? []) as string[]
+        return consented.includes('liabilities')
+          ? new Response(JSON.stringify(refusal), { status: 400 })
+          : new Response(JSON.stringify({ link_token: 'lt-1' }))
+      }) as typeof fetch
+      const plaid = new PlaidProvider(config, fetchImpl)
+      const token = await plaid.createLinkToken({ accessToken: 'access-1', hosted: true })
+      expect(token.token).toBe('lt-1')
+      // Only Liabilities was dropped: holdings are still shared and the hosted page still asked for.
+      expect(bodies).toHaveLength(2)
+      expect(bodies[1]).toMatchObject({ additional_consented_products: ['investments'] })
+      expect(bodies[1]).toHaveProperty('hosted_link')
     })
 
     describe('the redirect URI', () => {

@@ -37,7 +37,7 @@ describe('the route list', () => {
   })
 
   it('puts every deeper page under its tab', () => {
-    const tabs = ['/spending', '/payday', '/goals', '/wealth']
+    const tabs = ['/spending', '/plan', '/wealth']
     const deeper = [
       'activity',
       'importTransactions',
@@ -45,6 +45,11 @@ describe('the route list', () => {
       'topMerchants',
       'category',
       'bills',
+      'subscriptions',
+      'forecast',
+      'budgets',
+      'pay',
+      'sixWeeks',
       'trip',
       'owned',
       'debts',
@@ -74,9 +79,14 @@ describe('the link builders', () => {
     [paths.topMerchants(-2), 'topMerchants'],
     [paths.spending(-1), 'spending'],
     [paths.category('cat-1'), 'category'],
-    [paths.payday(), 'payday'],
     [paths.bills(), 'bills'],
-    [paths.goals(), 'goals'],
+    [paths.subscriptions(), 'subscriptions'],
+    [paths.forecast(), 'forecast'],
+    [paths.budgets(-1), 'budgets'],
+    [paths.plan(), 'plan'],
+    [paths.pay(), 'pay'],
+    [paths.cardPayoff(), 'cardPayoff'],
+    [paths.sixWeeks(), 'sixWeeks'],
     [paths.trip('2026-12-10', '2026-12-14'), 'trip'],
     [paths.wealth(), 'wealth'],
     [paths.account('acct-1'), 'account'],
@@ -96,7 +106,7 @@ describe('the link builders', () => {
   it('builds the addresses as they read', () => {
     expect(paths.category('cat-1')).toBe('/spending/cat-1')
     expect(paths.account('acct-1')).toBe('/accounts/acct-1')
-    expect(paths.trip('2026-12-10', '2026-12-14')).toBe('/goals/trips/2026-12-10/2026-12-14')
+    expect(paths.trip('2026-12-10', '2026-12-14')).toBe('/plan/trips/2026-12-10/2026-12-14')
   })
 
   it('adds a query only when there is something to ask', () => {
@@ -108,9 +118,9 @@ describe('the link builders', () => {
     expect(paths.activity(new URLSearchParams({ merchant: 'tx 9' }))).toBe(
       '/spending/activity?merchant=tx+9',
     )
-    expect(paths.bills()).toBe('/payday/bills')
-    expect(paths.bills('bill-1')).toBe('/payday/bills?bill=bill-1')
-    expect(paths.goals({ new: 'purchase', name: 'Gift' })).toBe('/goals?new=purchase&name=Gift')
+    expect(paths.bills()).toBe('/spending/bills')
+    expect(paths.bills('bill-1')).toBe('/spending/bills?bill=bill-1')
+    expect(paths.plan({ new: 'purchase', name: 'Gift' })).toBe('/plan?new=purchase&name=Gift')
   })
 
   it('puts an earlier period in the query, and leaves the current one out', () => {
@@ -136,21 +146,21 @@ describe('the link builders', () => {
 
 describe('the old Plan sections', () => {
   it.each([
-    ['payday', '/payday'],
-    ['bills', '/payday/bills'],
-    ['goals', '/goals'],
+    ['payday', '/plan'],
+    ['bills', '/spending/bills'],
+    ['goals', '/plan'],
     ['debts', '/wealth/debts'],
     ['net-worth', '/wealth'],
     ['retirement', '/wealth/retirement'],
-    ['ahead', '/payday/six-weeks'],
+    ['ahead', '/plan/six-weeks'],
   ])('send %s to %s', (section, home) => {
     expect(planSectionHome(section)).toBe(home)
   })
 
   it.each([undefined, '', 'somewhere', 'toString', '__proto__'])(
-    'send a section Plan never had (%s) to Payday',
+    'send a section the old Plan never had (%s) to Plan',
     (section) => {
-      expect(planSectionHome(section)).toBe('/payday')
+      expect(planSectionHome(section)).toBe('/plan')
     },
   )
 })
@@ -169,14 +179,17 @@ describe("the server's links into the app", () => {
     expect(LINKABLE_SCREENS).toEqual({
       Home: paths.home(),
       Spending: paths.spending(),
+      Budgets: paths.budgets(),
       'All activity': paths.activity(),
       'Spending over time': paths.spendingOverTime(),
       'Top merchants': paths.topMerchants(),
-      Payday: paths.payday(),
       'Bills and subscriptions': paths.bills(),
+      Subscriptions: paths.subscriptions(),
+      Forecast: paths.forecast(),
+      Plan: paths.plan(),
       'Your pay': paths.pay(),
+      'Paying off your cards': paths.cardPayoff(),
       'Six weeks ahead': paths.sixWeeks(),
-      Goals: paths.goals(),
       Wealth: paths.wealth(),
       'Compare accounts': paths.compareAccounts(),
       'Things you own and owe': paths.owned(),

@@ -4,7 +4,8 @@
 // These details add to a sync and never break one: a bank that is down for
 // them is asked again next sync. A login linked before Leeway read them has to
 // be reconnected once to share them (connections.liabilities); if the bank
-// still says no after that, it is not asked about again.
+// still says no after that, or never shares them at all, it is not asked
+// about again.
 
 import type { BankLiability, BankProvider, LiabilitiesResult } from '../../bank/provider.js'
 import { BankError } from '../../bank/provider.js'
@@ -25,8 +26,12 @@ export async function refreshLiabilities(
   token: string,
   connectionId: string,
 ): Promise<void> {
-  const { rows } = await db.query<{ current: LiabilitiesStatus | null; owes: boolean }>(
-    `SELECT c.liabilities AS current,
+  const { rows } = await db.query<{
+    current: LiabilitiesStatus | null
+    owes: boolean
+    institutionId: string | null
+  }>(
+    `SELECT c.liabilities AS current, c.institution_id AS "institutionId",
        EXISTS (SELECT 1 FROM accounts a WHERE a.connection_id = c.id
          AND a.type IN ('credit', 'loan') AND a.unshared_at IS NULL) AS owes
      FROM connections c WHERE c.id = $1`,
@@ -43,10 +48,23 @@ export async function refreshLiabilities(
     throw error
   }
   await saveLiabilities(db, connectionId, result.status === 'shared' ? result.liabilities : [])
-  await db.query('UPDATE connections SET liabilities = $2 WHERE id = $1', [
-    connectionId,
-    statusAfter(result, login.current),
-  ])
+  let status = statusAfter(result, login.current)
+  // A bank that never shares them would only fail the reconnect asked for.
+  if (status === 'needs_consent' && (await neverShares(bank, login.institutionId))) {
+    status = 'unavailable'
+  }
+  await db.query('UPDATE connections SET liabilities = $2 WHERE id = $1', [connectionId, status])
+}
+
+/** Whether the bank says it never shares cards' details; false when it cannot say. */
+async function neverShares(bank: BankProvider, institutionId: string | null): Promise<boolean> {
+  if (!institutionId) return false
+  try {
+    return (await bank.sharesCardDetails(institutionId)) === false
+  } catch (error) {
+    if (error instanceof BankError) return false
+    throw error
+  }
 }
 
 /**

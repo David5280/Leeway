@@ -84,7 +84,8 @@ function YourGoals({
   onOpen: (editing: Editing) => void
 }) {
   return (
-    <section className="stack" aria-label="Your goals">
+    // Across the page on a wide screen, its cards side by side (styles/plan.css).
+    <section className="stack page-across your-goals" aria-label="Your goals">
       <div className="row-between wrap">
         <h2>Your goals</h2>
         <div className="row wrap">
@@ -104,22 +105,22 @@ function YourGoals({
           </button>
         </div>
       </div>
-      {/* The fund is funded in the same order, so the order counts it too. */}
-      {competing(all) && <GoalOrderCard today={today} />}
-      {goals.length === 0 ? (
-        <NoGoals hasFund={hasFund} />
-      ) : (
-        <div className="grid">
-          {goals.map((goal) => (
+      <div className="goal-grid">
+        {/* The fund is funded in the same order, so the order counts it too. */}
+        {competing(all) && <GoalOrderCard today={today} />}
+        {goals.length === 0 ? (
+          <NoGoals hasFund={hasFund} />
+        ) : (
+          goals.map((goal) => (
             <GoalCard
               key={goal.id}
               goal={goal}
               today={today}
               onEdit={() => onOpen({ goal, kind: goal.kind })}
             />
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
     </section>
   )
 }

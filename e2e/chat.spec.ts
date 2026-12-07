@@ -22,15 +22,15 @@ test('is hidden entirely without an AI key', async ({ page }) => {
 
 test('with a key, it opens in the corner of any screen and answers a starter', async ({ page }) => {
   await pretendChatOn(page)
-  await page.goto('/payday')
+  await page.goto('/plan')
   await page.getByRole('button', { name: 'Ask Leeway' }).click()
   const box = page.getByRole('dialog', { name: 'Ask Leeway' })
   await expect(box.getByRole('heading', { name: 'Ask anything about your money' })).toBeVisible()
   await expect(box.getByRole('textbox', { name: 'Your question' })).toHaveAttribute(
     'placeholder',
-    'Ask about Payday',
+    'Ask about Plan',
   )
-  await expect(page).toHaveURL(/\/payday$/)
+  await expect(page).toHaveURL(/\/plan$/)
   // About 400px wide, anchored to the bottom right, inside the window, once
   // it has swung open: mid-turn its bounding box is wider than at rest.
   await stillOn(box)
@@ -69,24 +69,24 @@ test('a typed question goes with Enter', async ({ page }) => {
 
 test('it closes on Escape and carries the screen it was opened on', async ({ page }) => {
   await pretendChatOn(page)
-  await page.goto('/payday')
+  await page.goto('/plan')
   const button = page.getByRole('button', { name: 'Ask Leeway' })
   await button.click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Ask Leeway' })).toHaveCount(0)
   await expect(button).toBeFocused()
 
-  await page.getByRole('link', { name: 'Goals', exact: true }).click()
+  await page.getByRole('link', { name: 'Wealth', exact: true }).click()
   await page.getByRole('button', { name: 'Ask Leeway' }).click()
   const box = page
     .getByRole('dialog', { name: 'Ask Leeway' })
     .getByRole('textbox', { name: 'Your question' })
-  await expect(box).toHaveAttribute('placeholder', 'Ask about Goals')
+  await expect(box).toHaveAttribute('placeholder', 'Ask about Wealth')
   const asked = page.waitForRequest('**/api/chat')
   await box.fill('Am I on track?')
   await page.keyboard.press('Enter')
   expect((await asked).postDataJSON()).toEqual({
     message: 'Am I on track?',
-    context: { screen: 'Goals' },
+    context: { screen: 'Wealth' },
   })
 })

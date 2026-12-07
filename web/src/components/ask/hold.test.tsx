@@ -33,7 +33,7 @@ const CARDS = (
       <span className="key-figure-label">Until payday</span>
       <Money cents={118000} />
     </Card>
-    <Card to="/goals">
+    <Card to="/plan">
       <h2>Top goal</h2>
       <Money cents={50000} />
     </Card>
@@ -68,7 +68,7 @@ function holdDown(element: Element) {
 
 /** Ask Leeway's screen, ready: the button shows once the server says Chat is on. */
 async function ready(options: Parameters<typeof renderAsk>[1] = {}) {
-  const rendered = renderAsk('/payday', { children: CARDS, ...options })
+  const rendered = renderAsk('/plan', { children: CARDS, ...options })
   await screen.findByRole('button', { name: 'Ask Leeway' })
   return rendered
 }
@@ -87,7 +87,7 @@ describe('pressing and holding a card', () => {
     await user.type(await within(askBox).findByRole('textbox'), 'Why so low?{Enter}')
     await waitFor(() => expect(asked).toHaveLength(1))
     expect(asked[0]!.context).toEqual({
-      screen: 'Payday',
+      screen: 'Plan',
       card: { label: 'Until payday', figure: '$1,180' },
     })
   })
@@ -106,7 +106,7 @@ describe('pressing and holding a card', () => {
     const askBox = await screen.findByRole('dialog', { name: 'Ask Leeway' })
     await user.click(await within(askBox).findByRole('button', { name: 'Not about Until payday' }))
     await user.type(await within(askBox).findByRole('textbox'), 'Hi{Enter}')
-    await waitFor(() => expect(asked[0]?.context).toEqual({ screen: 'Payday' }))
+    await waitFor(() => expect(asked[0]?.context).toEqual({ screen: 'Plan' }))
   })
 })
 
@@ -123,7 +123,7 @@ describe('what a hold leaves alone', () => {
     const user = userEvent.setup()
     await ready()
     await user.click(screen.getByRole('link', { name: /Top goal/ }))
-    expect(screen.getByLabelText('Address')).toHaveTextContent('/goals')
+    expect(screen.getByLabelText('Address')).toHaveTextContent('/plan')
   })
 
   it('a press that moves is a scroll or a selection, not a hold', async () => {
@@ -219,7 +219,7 @@ describe('on a computer and from the keyboard', () => {
 
 describe('without an AI key', () => {
   it('cards keep the browser menu and a hold does nothing', async () => {
-    const { server } = renderAsk('/payday', { chat: false, children: CARDS })
+    const { server } = renderAsk('/plan', { chat: false, children: CARDS })
     await waitFor(() => expect(server.actions('get_chat_status')).toHaveLength(1))
     expect(document.querySelector('[data-ask-hold]')).toBeNull()
     expect(fireEvent.contextMenu(drillButton())).toBe(true)

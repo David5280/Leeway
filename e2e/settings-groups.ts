@@ -3,18 +3,19 @@
 
 /** The Settings menu's groups, in order (web/src/pages/settings/groups.tsx). */
 export const SETTINGS_GROUPS = [
-  'appearance',
+  'money-plan',
   'budgeting',
-  'planning',
   'paystub',
+  'planning',
   'accounts',
   'banks',
-  'email',
+  'calendar',
+  'data',
+  'appearance',
+  'widget',
+  'sign-in',
   'notifications',
+  'email',
   'assistant',
   'ai',
-  'calendar',
-  'widget',
-  'data',
-  'sign-in',
 ]

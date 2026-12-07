@@ -1,5 +1,5 @@
-// Home's blocks under the accounts: the bills due by payday, the
-// latest activity and the row of tab cards. Each opens the page a tap deeper
+// Home's blocks under the accounts: the latest activity and the row of tab
+// cards (Paycheck by paycheck has its own file, paycheckCard.test.tsx). Each opens the page a tap deeper
 // where its figures are explained and acted on, never acting on Home itself.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -14,7 +14,6 @@ import {
   transaction,
 } from '../test/fake'
 import { cashFlow } from '../test/planning'
-import { ComingUpWidget } from './ComingUp'
 import { LatestActivityWidget } from './LatestActivity'
 import { TabRowWidget } from './TabRow'
 
@@ -28,71 +27,6 @@ function loaded(name: string) {
     return region
   })
 }
-
-/** A bill due by payday, as get_cash_flow lists it. */
-const due = (name: string, dueDate: string, amountCents: number, overdue = false) => ({
-  billId: `bill-${name.toLowerCase()}`,
-  name,
-  dueDate,
-  amountCents,
-  overdue,
-})
-
-describe('Due by payday', () => {
-  const NAME = 'Due by payday'
-
-  it('lists the bills due by payday, soonest first, and opens the bills', async () => {
-    const billsDue = [due('Phone', '2026-11-20', 6000), due('Rent', '2026-11-25', 180000)]
-    fakeServer({ get_cash_flow: () => cashFlow({ billsDue }) })
-    renderSignedIn(<ComingUpWidget />)
-    const card = await loaded(NAME)
-    const rows = card.querySelectorAll('.coming-up-row')
-    expect([...rows].map((row) => row.textContent)).toEqual([
-      'Nov 20Phone$60.00',
-      'Nov 25Rent$1,800.00',
-    ])
-    expect(card).toHaveTextContent('Payday Fri, Nov 27')
-    expect(within(card).getByRole('link')).toHaveAttribute('href', '/payday/bills')
-  })
-
-  it('shows three at most, and says how many more are due by payday', async () => {
-    const billsDue = ['A', 'B', 'C', 'D', 'E'].map((name, i) => due(name, `2026-11-2${i}`, 1000))
-    fakeServer({ get_cash_flow: () => cashFlow({ billsDue }) })
-    renderSignedIn(<ComingUpWidget />)
-    const card = await loaded(NAME)
-    expect(card.querySelectorAll('.coming-up-row')).toHaveLength(3)
-    expect(card).toHaveTextContent('2 more by payday, Fri, Nov 27')
-  })
-
-  it('marks a bill past its date with no payment found, the one red', async () => {
-    fakeServer({
-      get_cash_flow: () => cashFlow({ billsDue: [due('Gym', '2026-11-12', 4000, true)] }),
-    })
-    renderSignedIn(<ComingUpWidget />)
-    const card = await loaded(NAME)
-    expect(within(card).getByText('No payment found')).toHaveClass('over')
-    expect(card.querySelector('.money-problem')).toBeNull()
-  })
-
-  it('says so in one calm line, opening the bills, when nothing is due', async () => {
-    fakeServer({ get_cash_flow: () => cashFlow({ billsDue: [], billsDueCents: 0 }) })
-    renderSignedIn(<ComingUpWidget />)
-    const line = await screen.findByRole('link', { name: /No bills due/ })
-    expect(line).toHaveTextContent('No bills due by payday, Fri, Nov 27')
-    expect(line).toHaveAttribute('href', '/payday/bills')
-    expect(screen.queryByRole('region', { name: NAME })).not.toBeInTheDocument()
-  })
-
-  it('says why the bills could not be read', async () => {
-    fakeServer(
-      { ...settingsHandlers() },
-      { '/api/actions/get_cash_flow': failing('Database is down') },
-    )
-    renderSignedIn(<ComingUpWidget />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Database is down')
-    expect(within(screen.getByRole('region', { name: NAME })).queryByRole('link')).toBeNull()
-  })
-})
 
 describe('Latest activity', () => {
   const NAME = 'Latest activity'
@@ -210,9 +144,9 @@ describe('the tab row', () => {
         within(slot).getByRole('link').getAttribute('href'),
       ]),
     ).toEqual([
-      ['Cash to payday', '/payday'],
+      ['Cash to payday', '/plan'],
       ['Spending pace', '/spending'],
-      ['Your top goal', '/goals'],
+      ['Your top goal', '/plan'],
       ['Net worth', '/wealth'],
     ])
   })

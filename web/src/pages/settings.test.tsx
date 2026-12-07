@@ -19,7 +19,11 @@ import { SettingsPage } from './Settings'
 import { SETTINGS_GROUPS } from './settings/groups'
 import { OLD_ROUTES, SCREEN_ROUTES } from '../routes'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  // Spies, like the phone row's width, go with the test that set them.
+  vi.restoreAllMocks()
+})
 
 /** Every group's sections, here with nothing to list. */
 const quiet = {
@@ -132,7 +136,7 @@ describe('Settings menu', () => {
   it('titles each card in a group of several, and leaves a lone card to the group heading', async () => {
     fakeServer(quiet)
     renderSettings('/settings/budgeting')
-    expect(screen.getByRole('heading', { level: 3, name: 'Period and warnings' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 3, name: 'Budget period' })).toBeVisible()
     expect(screen.getByRole('heading', { level: 3, name: 'Region' })).toBeVisible()
 
     await userEvent.setup().click(menu().getByRole('link', { name: 'Banks' }))
@@ -141,16 +145,27 @@ describe('Settings menu', () => {
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
   })
 
-  it('brings the open group and its menu item into view when the group changes', async () => {
+  it('brings the open group and its pill into view when the group changes on a phone', async () => {
     fakeServer(quiet)
+    // The phone's row is wider than the screen; the side menu never is.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900)
     renderSettings('/settings/appearance')
     const scrolled = watchScrolling()
     await userEvent.setup().click(menu().getByRole('link', { name: 'Sign-in' }))
     // The heading, so a switch from far down opens at the top; the pill, for a phone's row.
     expect([...new Set(scrolled)].sort()).toEqual([
+      'App and sign-inSign-inChange your password, or sign out.',
       'Sign-in',
-      'Sign-inChange your password, or sign out.',
     ])
+  })
+
+  it('leaves the page where it is for the side menu, which has nothing to scroll sideways', async () => {
+    fakeServer(quiet)
+    renderSettings('/settings/appearance')
+    const scrolls = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    await userEvent.setup().click(menu().getByRole('link', { name: 'Sign-in' }))
+    // Only the focused link keeps itself in view (nearest); nothing centers it in a row.
+    expect(scrolls).not.toHaveBeenCalledWith({ block: 'nearest', inline: 'center' })
   })
 
   it('keeps a pill in view as the keyboard moves along the row', async () => {
@@ -170,14 +185,14 @@ describe('Settings addresses', () => {
   it('opens the first group when the address names none, and says so in the address', () => {
     fakeServer(quiet)
     renderSettings('/settings')
-    expect(address()).toBe('/settings/appearance')
-    expect(groupHeading()).toHaveTextContent('Appearance')
+    expect(address()).toBe('/settings/money-plan')
+    expect(groupHeading()).toHaveTextContent('Your money plan')
   })
 
   it('opens the first group for a group it does not know', () => {
     fakeServer(quiet)
     renderSettings('/settings/nowhere')
-    expect(address()).toBe('/settings/appearance')
+    expect(address()).toBe('/settings/money-plan')
   })
 
   it('opens the group this device opened last', async () => {
@@ -192,7 +207,7 @@ describe('Settings addresses', () => {
     localStorage.setItem('leeway.settings.group', 'retired-group')
     fakeServer(quiet)
     renderSettings('/settings')
-    expect(address()).toBe('/settings/appearance')
+    expect(address()).toBe('/settings/money-plan')
   })
 
   it('scrolls to the section an address names within its group', () => {
@@ -220,16 +235,16 @@ describe('Settings addresses', () => {
   })
 
   it.each([
-    ['/customize', '/settings/appearance'],
+    ['/customize', '/settings/money-plan'],
     ['/customize/banks', '/settings/banks'],
     ['/customize#agent', '/settings/assistant'],
     ['/customize#region', '/settings/budgeting#region'],
-    ['/customize/nowhere', '/settings/appearance'],
+    ['/customize/nowhere', '/settings/money-plan'],
     // A query, like a link's tracking, goes along through both redirects.
-    ['/customize?from=email', '/settings/appearance?from=email'],
+    ['/customize?from=email', '/settings/money-plan?from=email'],
     ['/customize/banks?from=email', '/settings/banks?from=email'],
     ['/customize?from=email#region', '/settings/budgeting?from=email#region'],
-    ['/settings/nowhere?from=email', '/settings/appearance?from=email'],
+    ['/settings/nowhere?from=email', '/settings/money-plan?from=email'],
   ])('sends %s, from when Settings was called Customize, to %s', (old, expected) => {
     fakeServer(quiet)
     renderSettings(old)

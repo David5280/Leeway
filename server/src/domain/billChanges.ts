@@ -10,7 +10,9 @@
 // (one tap, the form or an assistant); see amountsVary. Its usual amount
 // still follows its recent cycles (varyingUsualCents), so the cash flow and
 // idle cash hold back what it costs now rather than what it cost when tracked
-// (varyingBills.ts).
+// (varyingBills.ts). A bill flagged as varying when it was tracked, often for
+// one old price change, counts as steady once it holds at its usual amount
+// (heldSteady), so its next price change is news.
 //
 // An amount the owner sets stands: no cycle with a charge on or before the day
 // they set it says anything about it (postedAfter), so following resumes
@@ -138,6 +140,20 @@ export function amountsVary(earlier: number[]): boolean {
   return moves >= VARIES_AFTER_MOVES && moves * 2 > steps.length
 }
 
+/** Cycles in a row at the usual amount that show a bill is steady now, whatever it was flagged. */
+export const STEADY_RUN = 3
+
+/**
+ * Whether the cycles before the latest (their totals, newest first) held at
+ * the bill's usual amount STEADY_RUN times in a row, as only a steady bill's
+ * do (sameLevel). A bill flagged as varying when tracked, because of one old
+ * price change, is then judged as the steady bill it is.
+ */
+export function heldSteady(usualCents: number, earlier: number[]): boolean {
+  const recent = earlier.slice(0, STEADY_RUN)
+  return recent.length === STEADY_RUN && recent.every((cents) => sameLevel(cents, usualCents))
+}
+
 /**
  * Whether every charge in the bill's cycle from `first` posted after `day`
  * (the owner last setting its amount, or following beginning); true when
@@ -152,6 +168,15 @@ function postedAfter(
 ): boolean {
   if (day === null) return true
   return cycleCharges(bill.charges, first, cycle).every((charge) => charge.date > day)
+}
+
+/**
+ * Whether a cycle (by its newest charge) is news since the bill was tracked:
+ * dated after that day, or synced after it though dated before, as a card
+ * charge posting a few days late is.
+ */
+function newSinceTracking(charge: BillCharge, bill: WatchedBill): boolean {
+  return charge.date > bill.trackedOn || charge.syncedAfterTracking === true
 }
 
 /**
@@ -179,30 +204,38 @@ function steadyBillChange(
     if (!postedAfter(bill.amountSetOn, bill, previous, cycle)) return changed
     return { kind: 'settled', bill, amountCents: latest.amountCents }
   }
-  // The first charge since tracking: the usual amount was only an estimate from history.
-  if (previous.date <= bill.trackedOn) return null
+  // The first charge since tracking, after one the usual amount did not fit
+  // either: that amount was only a rough estimate, so this is no news yet.
+  if (previous.date <= bill.trackedOn && isAmountChange(bill.amountCents, previous.amountCents)) {
+    return null
+  }
   return changed
 }
 
 /**
  * What a bill's latest cycle says about its amount, or null when nothing:
- * no charge since the bill was tracked or within the last cycle and a half,
+ * no charge since the bill was tracked (newSinceTracking) or within the last cycle and a half,
  * or, for a steady bill, a total near the usual amount, a missed cycle or no
- * cycle before it, or a change on the first charge since tracking, when the
- * usual amount was only an estimate from history. A bill whose amount varies
- * (flagged when tracked, or by its own history) is never changed, only
+ * cycle before it, or a change on the first charge since tracking when the
+ * charge before it was off the usual amount too, so that amount was only a
+ * rough estimate. One the charge before it fits, as a bill tracked at the
+ * price it held for months does, is news. A bill whose amount varies
+ * (flagged when tracked, unless it has held steady since, or by its own
+ * history) is never changed, only
  * settled at what its recent cycles say it costs now. A latest cycle with a
  * charge on or before the day the owner last set the amount says nothing.
  */
 export function billChangeOf(bill: WatchedBill, today: IsoDate): BillChange | null {
   const cycle = CYCLE_DAYS[bill.cadence]
   const [latest, ...earlier] = cyclesOf(bill.charges, cycle)
-  if (!latest || latest.date <= bill.trackedOn) return null
+  if (!latest || !newSinceTracking(latest, bill)) return null
   if (missedBetween(latest.date, today, cycle)) return null
   // The owner set the amount after this cycle came: their figure is newer than it.
   if (!postedAfter(bill.amountSetOn, bill, latest, cycle)) return null
   // Judged by the cycles before the latest, so the latest's own change cannot hide itself.
-  const varies = bill.amountVaries || amountsVary(earlier.map((one) => one.amountCents))
+  const amounts = earlier.map((one) => one.amountCents)
+  const flagged = bill.amountVaries && !heldSteady(bill.amountCents, amounts)
+  const varies = flagged || amountsVary(amounts)
   if (varies) {
     // The amount it had when following began stands until a cycle posts after then.
     if (!postedAfter(bill.followAfterOn, bill, latest, cycle)) return null

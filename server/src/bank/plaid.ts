@@ -12,11 +12,12 @@ import type { IsoDate } from '../lib/dates.js'
 import { toCents, toCentsOrNull } from '../lib/money.js'
 import { SECOND_MS } from '../lib/time.js'
 import { toHostedLinkResult, type LinkTokenGet } from './plaidHostedLink.js'
+import { plaidFailure, plaidUnreachable } from './plaidErrors.js'
 import { readInvestments } from './plaidInvestments.js'
-import { REAUTH_CODES, webhookEvent } from './plaidLoginEvents.js'
+import { webhookEvent } from './plaidLoginEvents.js'
 import {
-  CONSENT_LADDER,
-  isConsentRefusal,
+  consentAfter,
+  CONSENTED_PRODUCTS,
   isHostedRefusal,
   isRedirectRefusal,
 } from './plaidRefusals.js'
@@ -113,14 +114,10 @@ export class PlaidProvider implements BankProvider {
         signal: AbortSignal.timeout(30 * SECOND_MS),
       })
     } catch (error) {
-      throw new BankError(`Could not reach Plaid: ${messageOf(error)}`)
+      throw plaidUnreachable(messageOf(error))
     }
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
-    if (!response.ok) {
-      const code = String(data.error_code ?? response.status)
-      const message = String(data.display_message ?? data.error_message ?? 'Plaid request failed')
-      throw new BankError(`${message} (${code})`, REAUTH_CODES.has(code), code)
-    }
+    if (!response.ok) throw plaidFailure(data, response.status)
     return data as T
   }
 
@@ -132,15 +129,16 @@ export class PlaidProvider implements BankProvider {
    * (hostedUrl null) rather than leaving the owner unable to link at all.
    */
   async createLinkToken(options: LinkTokenOptions) {
-    let step = 0
+    let consent: string[] = CONSENTED_PRODUCTS
     let redirect = this.config.redirectUri !== null
     let hosted = options.hosted ?? false
     for (;;) {
       try {
-        return await this.linkToken({ ...options, hosted }, CONSENT_LADDER[step] ?? [], redirect)
+        return await this.linkToken({ ...options, hosted }, consent, redirect)
       } catch (error) {
         if (!(error instanceof BankError)) throw error
-        if (step < CONSENT_LADDER.length - 1 && isConsentRefusal(error)) step++
+        const fewer = consentAfter(consent, error)
+        if (fewer) consent = fewer
         else if (redirect && isRedirectRefusal(error)) redirect = false
         else if (hosted && isHostedRefusal(error)) hosted = false
         else throw error
@@ -175,6 +173,14 @@ export class PlaidProvider implements BankProvider {
       },
     )
     return { token: response.link_token, hostedUrl: response.hosted_link_url ?? null }
+  }
+
+  async sharesCardDetails(institutionId: string): Promise<boolean | null> {
+    const { institution } = await this.call<{ institution?: { products?: string[] } }>(
+      '/institutions/get_by_id',
+      { institution_id: institutionId, country_codes: this.config.countryCodes },
+    )
+    return institution?.products ? institution.products.includes('liabilities') : null
   }
 
   async getHostedLinkResult(linkToken: string): Promise<HostedLinkResult> {

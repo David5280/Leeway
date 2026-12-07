@@ -6,18 +6,21 @@ import {
   billPatchSchema,
   createBill,
   deleteBill,
+  getBill,
   listBills,
   updateBill,
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
+import { markBillPaid } from '../domain/billMarks.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
 import { trackRecurring } from '../domain/trackRecurring.js'
 import { defineAction } from './action.js'
+import { isoDateSchema } from '../lib/schemas.js'
 import { today } from './today.js'
 
 const BILLS_EXPLAINED =
-  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. status is paid, overdue (only the latest due date, and never for autopay), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
+  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. status is paid, overdue (only the latest due date, and never for autopay; one with no matchPattern stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
 
 export const listBillsAction = defineAction({
   name: 'list_bills',
@@ -69,6 +72,20 @@ export const updateBillAction = defineAction({
     ),
 })
 
+export const markBillPaidAction = defineAction({
+  name: 'mark_bill_paid',
+  title: 'Mark a bill paid',
+  description: `Record that the owner paid a bill Leeway found no payment for, such as one with no matchPattern or one paid another way. paidOn is the day it was paid, today when left out, and cannot be in the future; it counts as the latest payment, at the bill's usual amount, unless a matched payment is newer. Only mark a bill paid when the owner says they paid it. ${BILLS_EXPLAINED}`,
+  input: z.object({ id: z.uuid(), paidOn: isoDateSchema.optional() }),
+  scope: 'write',
+  surface: 'all',
+  run: async (ctx, { id, paidOn }) => {
+    const day = await today(ctx)
+    await markBillPaid(ctx.db, id, paidOn ?? day, day)
+    return getBill(ctx.db, id, day)
+  },
+})
+
 export const deleteBillAction = defineAction({
   name: 'delete_bill',
   title: 'Delete a bill',
@@ -109,11 +126,14 @@ export const dismissRecurringAction = defineAction({
 
 export const trackRecurringAction = defineAction({
   name: 'track_recurring',
-  title: 'Track a recurring charge as a bill',
-  description: `Track a recurring charge from find_recurring as a bill in one step, by the key it gave: the bill takes its name, typical amount, cadence, next date as the first due date, category and account. Change it afterwards with update_bill, or undo it with delete_bill. Only money going out can be tracked. ${BILLS_EXPLAINED}`,
-  input: z.object({ key: z.string().trim().min(1).max(200) }),
+  title: 'Track a recurring charge as a bill or subscription',
+  description: `Track a recurring charge from find_recurring as a bill or a subscription in one step, by the key it gave: it takes its name, typical amount, cadence, next date as the first due date, category and account. kind is "bill" or "subscription"; leave it out to use the suggested kind find_recurring gave. Change it afterwards with update_bill, or undo it with delete_bill. Only money going out can be tracked. ${BILLS_EXPLAINED}`,
+  input: z.object({
+    key: z.string().trim().min(1).max(200),
+    kind: z.enum(['bill', 'subscription']).optional(),
+  }),
   scope: 'write',
   surface: 'all',
-  run: async (ctx, { key }) =>
-    trackRecurring(ctx.db, key, await today(ctx), { forAssistant: ctx.agent }),
+  run: async (ctx, { key, kind }) =>
+    trackRecurring(ctx.db, key, await today(ctx), { forAssistant: ctx.agent, kind }),
 })

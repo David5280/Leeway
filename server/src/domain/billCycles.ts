@@ -13,6 +13,12 @@ export interface BillCharge {
   date: IsoDate
   /** Positive: what the charge cost. */
   amountCents: number
+  /**
+   * Whether it reached Leeway after the bill was tracked, whatever its date:
+   * a card charge that syncs days late was not in the history the bill's
+   * amount came from, so it is still news (billChanges.ts).
+   */
+  syncedAfterTracking?: boolean
 }
 
 /** About how many days apart each cadence's charges come. */

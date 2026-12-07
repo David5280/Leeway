@@ -1,6 +1,6 @@
 // The snapshot's lines read from the money check-in, each from a check-in
 // built by hand: what can be spent now, the budget period, bills by payday,
-// debts, the trend and what needs attention. No database.
+// debts, the money plan, the trend and what needs attention. No database.
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -8,6 +8,7 @@ import {
   billsDueLine,
   checkinLines,
   debtsLine,
+  moneyPlanLine,
   periodLine,
   spendNowLine,
   trendLine,
@@ -27,6 +28,7 @@ function spendable(fields: Partial<Spendable> = {}): Spendable {
     safeCents: 90_000,
     shortfallCents: 0,
     overdraftCents: 0,
+    planHeldCents: 0,
     budgetLeftCents: 57_000,
     leadCents: 57_000,
     limitedBy: 'budget',
@@ -140,6 +142,20 @@ describe('bills, debts and the trend', () => {
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums, $32 interest on the latest statements.',
     )
     expect(debtsLine(checkin(), format)).toBe('Debts: no card or loan has a balance.')
+  })
+
+  it('says how the money plan shares out a paycheck', () => {
+    expect(moneyPlanLine(checkin(), format)).toBe(
+      'Money plan: Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter safety fund getting 50% of what is free while it fills (get_money_plan compares the plans).',
+    )
+    const plan = (fields: object) =>
+      moneyPlanLine(checkin({ moneyPlan: { ...checkin().moneyPlan, ...fields } }), format)
+    expect(plan({ cardPlan: 'statement', payoffOrder: 'balance', starterCushionCents: 0 })).toBe(
+      'Money plan: All in on cards (each card statement paid in full first), smallest balance first; no starter safety fund (get_money_plan compares the plans).',
+    )
+    expect(plan({ cardPlan: 'minimums' })).toMatch(
+      /^Money plan: Minimums only \(cards get only their minimums\),/,
+    )
   })
 
   it('says which way net worth moved', () => {

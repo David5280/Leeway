@@ -53,7 +53,7 @@ const billsCard = () => screen.findByRole('region', { name: 'Bills and subscript
 describe('Bills', () => {
   it('lists bills with how often, when due and the monthly totals', async () => {
     serve()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const card = within(await billsCard())
     expect(card.getByText(/a month, with/)).toHaveTextContent(
       'About $75 a month, with $15 in subscriptions',
@@ -67,14 +67,14 @@ describe('Bills', () => {
 
   it('says so when there are no bills', async () => {
     serve([])
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     expect(await screen.findByText(/No bills yet/)).toBeInTheDocument()
     expect(screen.queryByText(/a month, with/)).not.toBeInTheDocument()
   })
 
   it('adds a bill', async () => {
     const server = serve([])
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Add a bill' }))
     const form = within(screen.getByRole('form', { name: 'New bill' }))
@@ -84,7 +84,7 @@ describe('Bills', () => {
     await user.type(form.getByLabelText('Name'), 'Gym')
     await user.type(form.getByRole('textbox', { name: 'Amount' }), '45')
     await user.selectOptions(form.getByRole('combobox', { name: 'How often' }), 'Every 2 weeks')
-    await user.type(form.getByLabelText('Shows on your statement as'), '  gold gym ')
+    await user.type(form.getByLabelText('Match payments by'), '  gold gym ')
     await user.selectOptions(form.getByRole('combobox', { name: 'Category' }), 'Streaming')
     await user.click(form.getByRole('button', { name: 'Subscription' }))
     await user.click(form.getByRole('switch', { name: 'Autopay' }))
@@ -113,13 +113,13 @@ describe('Bills', () => {
 
   it('sends no pattern when it is left blank, and closes on cancel', async () => {
     const server = serve([])
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Add a bill' }))
     const form = within(screen.getByRole('form', { name: 'New bill' }))
     await user.type(form.getByLabelText('Name'), 'Rent')
     await user.type(form.getByRole('textbox', { name: 'Amount' }), '1500')
-    await user.type(form.getByLabelText('Shows on your statement as'), '   ')
+    await user.type(form.getByLabelText('Match payments by'), '   ')
     await user.click(form.getByRole('button', { name: 'Add bill' }))
     await waitFor(() => expect(server.actions('create_bill')).toHaveLength(1))
     expect(server.actions('create_bill')[0]).toMatchObject({ matchPattern: null })
@@ -131,7 +131,7 @@ describe('Bills', () => {
 
   it('sends no amount when only other fields changed, so an old figure is never sent back', async () => {
     const server = serve()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(within(await billsCard()).getByRole('button', { name: /Phone/ }))
     const form = within(screen.getByRole('form', { name: 'Edit Phone' }))
@@ -146,7 +146,7 @@ describe('Bills', () => {
 
   it('edits a bill, changing only what the form holds', async () => {
     const server = serve()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(within(await billsCard()).getByRole('button', { name: /Phone/ }))
     const form = within(screen.getByRole('form', { name: 'Edit Phone' }))
@@ -167,7 +167,7 @@ describe('Bills', () => {
 
   it('opens straight onto a bill from its address, as the weeks ahead link to it', async () => {
     serve()
-    renderPlanning(`/payday/bills?bill=${netflix.id}`)
+    renderPlanning(`/spending/bills?bill=${netflix.id}`)
     expect(await screen.findByRole('form', { name: 'Edit Netflix' })).toBeInTheDocument()
     const user = userEvent.setup()
     // Another bill opened instead takes its place.
@@ -179,7 +179,7 @@ describe('Bills', () => {
 
   it('deletes a bill', async () => {
     const server = serve()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(within(await billsCard()).getByRole('button', { name: /Netflix/ }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -196,7 +196,7 @@ describe('Bills', () => {
 
   it('shows why a bill could not be saved', async () => {
     serve([], {}, { '/api/actions/create_bill': failing('Use a real date as YYYY-MM-DD') })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Add a bill' }))
     const form = within(screen.getByRole('form', { name: 'New bill' }))
@@ -208,7 +208,7 @@ describe('Bills', () => {
 
   it('shows why bills could not load', async () => {
     serve([], {}, { '/api/actions/list_bills': failing('Database is down', 500) })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     expect(await screen.findByText('Database is down')).toBeInTheDocument()
   })
 })
@@ -230,7 +230,7 @@ describe('Recurring charges found in history', () => {
 
   it('suggests repeating charges, but not paychecks', async () => {
     serve([], { find_recurring: () => [spotify, power, pay] })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const card = within(await suggestions())
     expect(card.getByText('SPOTIFY P1A2').parentElement).toHaveTextContent(
       '$11.99 monthly, next around Nov 20',
@@ -241,7 +241,7 @@ describe('Recurring charges found in history', () => {
 
   it('shows nothing when there is nothing to suggest', async () => {
     serve([], { find_recurring: () => [pay] })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     await billsCard()
     await waitFor(() => expect(screen.queryByText('Found in your history')).not.toBeInTheDocument())
   })
@@ -258,8 +258,13 @@ describe('Recurring charges found in history', () => {
         cardPayments: [],
       }),
       find_recurring: () => found,
-      track_recurring: () => {
-        const tracked = bill({ name: 'CITY POWER', amountCents: 9000, anchorDate: '2026-12-02' })
+      track_recurring: (input) => {
+        const tracked = bill({
+          name: 'CITY POWER',
+          kind: input.kind as Bill['kind'],
+          amountCents: 9000,
+          anchorDate: '2026-12-02',
+        })
         bills = [tracked]
         found = []
         return tracked
@@ -275,11 +280,11 @@ describe('Recurring charges found in history', () => {
 
   it('tracks a suggestion as a bill in one tap, and says so in a toast', async () => {
     const server = trackingServer()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('CITY POWER added to Bills')
-    expect(server.actions('track_recurring')).toEqual([{ key: 'city power' }])
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('CITY POWER tracked as a bill')
+    expect(server.actions('track_recurring')).toEqual([{ key: 'city power', kind: 'bill' }])
     // No form to fill in: the bill is listed already, and can be opened to change it.
     expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument()
     expect(within(await billsCard()).getByRole('button', { name: /CITY POWER/ })).toBeVisible()
@@ -288,11 +293,34 @@ describe('Recurring charges found in history', () => {
     )
   })
 
+  it('offers Bill or Subscription on each charge, the suggested kind first', async () => {
+    serve([], { find_recurring: () => [spotify, power] })
+    renderPlanning('/spending/bills')
+    const card = within(await suggestions())
+    const spotifyAs = within(card.getByRole('group', { name: 'Track SPOTIFY P1A2 as' }))
+    expect(spotifyAs.getByRole('button', { name: 'Subscription' })).toHaveClass('primary')
+    expect(spotifyAs.getByRole('button', { name: 'Bill' })).not.toHaveClass('primary')
+    const powerAs = within(card.getByRole('group', { name: 'Track CITY POWER as' }))
+    expect(powerAs.getByRole('button', { name: 'Bill' })).toHaveClass('primary')
+    expect(powerAs.getByRole('button', { name: 'Subscription' })).not.toHaveClass('primary')
+  })
+
+  it('tracks as the other kind when the owner picks it, so nothing needs editing after', async () => {
+    const server = trackingServer()
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Subscription' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'CITY POWER tracked as a subscription',
+    )
+    expect(server.actions('track_recurring')).toEqual([{ key: 'city power', kind: 'subscription' }])
+  })
+
   it('undoes the tracking from the toast', async () => {
     const server = trackingServer()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     await user.click(
       within(await screen.findByRole('status')).getByRole('button', { name: 'Undo' }),
     )
@@ -323,9 +351,9 @@ describe('Recurring charges found in history', () => {
       },
       { '/api/actions/delete_bill': failing('Could not undo it') },
     )
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     // Nothing left to suggest, so the card goes; the toast stays.
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Found in your history' })).toBeNull(),
@@ -338,9 +366,9 @@ describe('Recurring charges found in history', () => {
 
   it('closes the toast, keeping the bill', async () => {
     const server = trackingServer()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+    await user.click(within(await suggestions()).getByRole('button', { name: 'Bill' }))
     // It also goes by itself after TOAST_MS (Toast.test.tsx).
     await user.click(
       within(await screen.findByRole('status')).getByRole('button', { name: 'Close' }),
@@ -355,20 +383,20 @@ describe('Recurring charges found in history', () => {
       { find_recurring: () => [spotify] },
       { '/api/actions/track_recurring': failing('Could not track it') },
     )
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Track' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Subscription' }))
     expect(await screen.findByText('Could not track it')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('stops suggesting a charge that is not a bill', async () => {
+  it('stops suggesting a charge the owner ignores', async () => {
     const server = serve([], { find_recurring: () => [spotify] })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Not a bill' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Ignore' }))
     await waitFor(() =>
       expect(server.actions('dismiss_recurring')).toEqual([{ key: 'spotify p a' }]),
     )
@@ -380,16 +408,16 @@ describe('Recurring charges found in history', () => {
       { find_recurring: () => [spotify] },
       { '/api/actions/dismiss_recurring': failing('Try again') },
     )
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     await userEvent
       .setup()
-      .click(within(await suggestions()).getByRole('button', { name: 'Not a bill' }))
+      .click(within(await suggestions()).getByRole('button', { name: 'Ignore' }))
     expect(await screen.findByText('Try again')).toBeInTheDocument()
   })
 
   it('shows why suggestions could not load', async () => {
     serve([], {}, { '/api/actions/find_recurring': failing('History is unavailable', 500) })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     expect(await screen.findByText('History is unavailable')).toBeInTheDocument()
   })
 })
@@ -417,7 +445,7 @@ describe('Card payments', () => {
         ],
       }),
     })
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     const card = within(await screen.findByRole('region', { name: 'Card payments' }))
     const travel = card.getByRole('link', { name: /Travel card/ })
     expect(travel).toHaveTextContent('Minimum, $1,200.00 avoids interest')
@@ -432,7 +460,7 @@ describe('Card payments', () => {
 
   it('shows nothing when no bank reports a payment', async () => {
     serve()
-    renderPlanning('/payday/bills')
+    renderPlanning('/spending/bills')
     await billsCard()
     expect(screen.queryByRole('region', { name: 'Card payments' })).toBeNull()
   })

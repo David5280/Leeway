@@ -23,7 +23,7 @@ const quietBills = {
 describe('Until payday', () => {
   async function show(flow: CashFlow) {
     planServer({ ...quietBills, get_cash_flow: () => flow })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     // The card is drawn anew once the numbers arrive, so it is found after them.
     await screen.findByText(/in checking/)
     return screen.getByRole('region', { name: 'Until payday' })
@@ -81,7 +81,7 @@ describe('Until payday', () => {
       ...quietBills,
       get_cash_flow: () => cashFlow({ cashKnown: false, cashCents: 0, safeCents: 0 }),
     })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     await screen.findByText(/balance isn.t known yet/)
     const card = screen.getByRole('region', { name: 'Until payday' })
     expect(card).toHaveTextContent("Checking's balance isn't known yet.")
@@ -221,7 +221,7 @@ describe('Until payday', () => {
 
   it('shows why it could not load', async () => {
     planServer(quietBills, { '/api/actions/get_cash_flow': failing('No accounts yet', 500) })
-    renderPlanning('/payday')
+    renderPlanning('/plan')
     expect(await screen.findByText('No accounts yet')).toBeInTheDocument()
   })
 })
@@ -254,6 +254,7 @@ describe('Debts', () => {
   const rewardsDebt = {
     id: rewards.id,
     name: rewards.name,
+    type: 'credit' as const,
     balanceCents: 200000,
     aprBps: 2499,
     minimumCents: 6000,
@@ -261,6 +262,7 @@ describe('Debts', () => {
   const loanDebt = {
     id: loan.id,
     name: loan.name,
+    type: 'loan' as const,
     balanceCents: 50000,
     aprBps: 999,
     minimumCents: 2500,
@@ -372,7 +374,7 @@ describe('Debts', () => {
     const user = userEvent.setup()
     const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
     expect(await plan.findByRole('group', { name: 'Avalanche plan' })).toHaveTextContent(
-      'Aug 20303 years 9 months, $1,249 interest',
+      'Aug 20303 years 9 months, $1,245 interest',
     )
     expect(plan.getByText(/a month in all/)).toHaveTextContent('Paying $85 a month in all.')
     const order = () =>
@@ -381,6 +383,13 @@ describe('Debts', () => {
     expect(order()).toEqual(['Personal loan', 'Rewards card'])
     await user.click(plan.getByRole('button', { name: 'Snowball' }))
     expect(plan.getByText(/smallest balance first/)).toBeInTheDocument()
+  })
+
+  it('opens on the strategy the money plan pays extra by', async () => {
+    serve([rewards, loan], { ...debtPlans([rewardsDebt, loanDebt]), chosen: 'snowball' })
+    renderPlanning('/wealth/debts')
+    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
+    expect(await plan.findByText(/smallest balance first/)).toBeInTheDocument()
   })
 
   it('asks for an extra amount and plans with it', async () => {
@@ -414,8 +423,9 @@ describe('Debts', () => {
   })
 
   it('says when payments never pay a debt off', async () => {
-    const stuck = { ...rewardsDebt, aprBps: 3000, minimumCents: 3000 }
-    serve([rewards], debtPlans([stuck]))
+    // A loan's payment stays the same, so one below the interest never clears it.
+    const stuck = { ...loanDebt, balanceCents: 200000, aprBps: 3000, minimumCents: 3000 }
+    serve([loan], debtPlans([stuck]))
     renderPlanning('/wealth/debts')
     const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
     expect(await plan.findByRole('group', { name: 'Minimums only plan' })).toHaveTextContent(

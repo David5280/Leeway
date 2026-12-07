@@ -40,6 +40,13 @@
   padding-bottom: calc(24px + 72px + 16px + var(--sab));
 }
 
+/* On a phone turned sideways the open box spans the page's height, so the
+   strip of sections scrolls away with the page rather than staying pinned
+   beside it, where the two would be drawn over each other. */
+.shell-short:has(.ask-box) .subtabs:not(.subtabs-side) {
+  position: static;
+}
+
 /* A sticky bar along the bottom (Compare accounts' total) keeps its right
    end clear of the button, so its How it adds up never sits under it. */
 .shell-ask .picked-bar {

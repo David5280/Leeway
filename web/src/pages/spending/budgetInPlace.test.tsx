@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { category, failing } from '../../test/fake'
-import { groceries, renderSpending, serveSpending } from '../../test/spending'
+import { groceries, renderBudgets, serveSpending } from '../../test/spending'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -23,7 +23,7 @@ describe('changing a budget in place', () => {
     const server = serveSpending([weekly], {
       update_category: (input) => ({ ...weekly, ...input }),
     })
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     const row = await groceriesRow()
     await user.click(row.getByRole('button', { name: 'Change Groceries budget' }))
@@ -41,12 +41,12 @@ describe('changing a budget in place', () => {
 
   it('saves when focus leaves the box, and removes the budget when cleared', async () => {
     const server = serveSpending([groceries], { update_category: () => groceries })
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     const row = await groceriesRow()
     await user.click(row.getByRole('button', { name: 'Change Groceries budget' }))
     await user.clear(row.getByRole('textbox'))
-    await user.click(screen.getByRole('heading', { level: 1, name: 'Spending' }))
+    await user.click(screen.getByRole('heading', { level: 1, name: 'Budgets' }))
     await waitFor(() =>
       expect(server.actions('update_category')).toEqual([{ id: groceries.id, budgetCents: null }]),
     )
@@ -54,7 +54,7 @@ describe('changing a budget in place', () => {
 
   it('leaves the budget as it was on Escape, or when the amount is unchanged', async () => {
     const server = serveSpending()
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     const row = await groceriesRow()
     await user.click(row.getByRole('button', { name: 'Change Groceries budget' }))
@@ -68,7 +68,7 @@ describe('changing a budget in place', () => {
 
   it('keeps the box open while what was typed is not an amount', async () => {
     const server = serveSpending()
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     const row = await groceriesRow()
     await user.click(row.getByRole('button', { name: 'Change Groceries budget' }))
@@ -81,7 +81,7 @@ describe('changing a budget in place', () => {
 
   it('sets a first budget on a category only tracked', async () => {
     const server = serveSpending([groceries, coffee], { update_category: () => coffee })
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Show 1 more with nothing spent' }))
     const row = within(screen.getByRole('group', { name: 'Coffee' }))
@@ -99,7 +99,7 @@ describe('changing a budget in place', () => {
       {},
       { '/api/actions/update_category': failing('Budget is too large') },
     )
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     const row = await groceriesRow()
     await user.click(row.getByRole('button', { name: 'Change Groceries budget' }))

@@ -1,11 +1,11 @@
-// What the old Plan screen held, now on Payday, Goals and Wealth: bills,
+// What the old Plan screen held, now on Spending, Plan and Wealth: bills,
 // savings goals, debts and net worth.
 
 import { expect, test } from '@playwright/test'
 import { action, addAccount } from './manual'
 
 test('a bill added by hand is listed with the others', async ({ page }) => {
-  await page.goto('/payday/bills')
+  await page.goto('/spending/bills')
   await page.getByRole('button', { name: 'Add a bill' }).click()
   const form = page.getByRole('form', { name: 'New bill' })
   await form.getByRole('textbox', { name: 'Name' }).fill('Rent')
@@ -26,7 +26,7 @@ test.describe('a goal named as an emergency fund', () => {
   })
 
   test('a savings goal shows what is saved so far', async ({ page }) => {
-    await page.goto('/goals')
+    await page.goto('/plan')
     await page.getByRole('button', { name: 'Add a goal' }).click()
     const form = page.getByRole('form', { name: 'New goal' })
     await form.getByRole('textbox', { name: 'Name' }).fill('Emergency fund')
@@ -49,7 +49,7 @@ test('a credit card balance shows under debts and in net worth', async ({ page }
   await page.goto('/wealth/debts')
   await expect(page.getByText('Travel card').first()).toBeVisible()
 
-  // Debts leads back to Wealth, which leads with net worth.
+  // The Wealth tab opens on its overview, which leads with net worth.
   await page.getByRole('link', { name: 'Wealth', exact: true }).first().click()
   await expect(page).toHaveURL(/\/wealth$/)
   await expect(page.getByRole('region', { name: 'Net worth', exact: true })).toContainText(

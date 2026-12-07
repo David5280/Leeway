@@ -1,0 +1,193 @@
+// Safe to spend holds back what the money plan still sends from checking this
+// pay period (playbook/planHold.ts): cards beyond the minimums already taken
+// out as bills, the emergency fund, goals and savings. Every name and amount
+// is made up.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { getCashFlow, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
+import { keepSplit } from '../src/domain/playbook/keptPlans.js'
+import { planHolds, readPlanHolds } from '../src/domain/playbook/planHold.js'
+import type { TrackedLine } from '../src/domain/playbook/progress.js'
+import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
+import { line } from '../src/domain/playbook/splitLine.js'
+import { getSettings } from '../src/domain/settings.js'
+import { CHOICE } from './fixtures/split.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
+
+// The test clock reads Tue, Nov 17, 2026.
+const TODAY = '2026-11-17'
+
+const tracked = (fields: Parameters<typeof line>[0], doneCents = 0): TrackedLine => ({
+  ...line(fields),
+  doneCents,
+  done: doneCents >= fields.amountCents,
+})
+
+/** A card's minimum still owed, due before payday. */
+const minimumDue = (accountId: string, amountCents: number): BillDue => ({
+  billId: null,
+  accountId,
+  name: 'Acme Card payment',
+  dueDate: '2026-11-20',
+  amountCents,
+  overdue: false,
+})
+
+describe('planHolds', () => {
+  const lines = [
+    tracked({ kind: 'bill', label: 'Rent', amountCents: 150_000, reason: '' }),
+    tracked({
+      kind: 'debt',
+      label: 'Acme Card',
+      amountCents: 59_100,
+      reason: '',
+      accountId: 'acme',
+      minimumCents: 5_000,
+    }),
+    tracked({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, reason: '' }),
+    tracked({ kind: 'fun', label: 'Fun money', amountCents: 20_000, reason: '' }),
+    tracked({ kind: 'set_aside', label: 'Car insurance', amountCents: 9_000, reason: '' }),
+    tracked(
+      { kind: 'emergency_fund', label: 'Emergency fund', amountCents: 59_100, reason: '' },
+      20_000,
+    ),
+    tracked({ kind: 'goal', label: 'Trip', amountCents: 10_000, reason: '' }, 10_000),
+  ]
+
+  it('holds what cards and savings still need, less what went toward them', () => {
+    expect(planHolds(lines, [])).toEqual([
+      { kind: 'debt', label: 'Acme Card', amountCents: 59_100 },
+      { kind: 'emergency_fund', label: 'Emergency fund', amountCents: 39_100 },
+    ])
+  })
+
+  it('leaves out the minimum the bills before payday already take out', () => {
+    const [card] = planHolds(lines, [minimumDue('acme', 5_000), minimumDue('other', 9_000)])
+    expect(card).toEqual({ kind: 'debt', label: 'Acme Card', amountCents: 54_100 })
+  })
+
+  it('counts the first payments toward the minimum, so none is held twice', () => {
+    const acme = (doneCents: number) => [{ ...lines[1]!, doneCents }]
+    const held = (doneCents: number, bills: BillDue[]) =>
+      planHolds(acme(doneCents), bills)[0]?.amountCents ?? 0
+    // Part of the minimum paid, still owed in the bills: the rest is held there.
+    expect(held(2_000, [minimumDue('acme', 3_000)])).toBe(54_100)
+    // Paid well past it while the bills still show it.
+    expect(held(20_000, [minimumDue('acme', 5_000)])).toBe(39_100)
+    // Once the minimum is paid it leaves the bills, and the payment counts here.
+    expect(held(20_000, [])).toBe(39_100)
+    // New charges outrun payments: never more than the line beyond its minimum.
+    expect(held(-8_000, [minimumDue('acme', 5_000)])).toBe(54_100)
+    expect(held(59_100, [])).toBe(0)
+  })
+})
+
+describe('safeToSpend with the plan held back', () => {
+  const checking = [{ availableCents: 100_000, balanceCents: 100_000 }]
+  const payday = {
+    date: '2026-11-27',
+    source: 'detected_income' as const,
+    amountCents: 200_000,
+    cadence: 'biweek' as const,
+    estimate: false,
+  }
+  const hold = (amountCents: number) => [{ kind: 'debt' as const, label: 'Acme Card', amountCents }]
+
+  it('takes the hold out of safe to spend, and lists it', () => {
+    const flow = safeToSpend(checking, [], payday, TODAY, hold(30_000))
+    expect(flow).toMatchObject({ planHeldCents: 30_000, safeCents: 70_000, shortfallCents: 0 })
+    expect(flow.planHeld).toEqual(hold(30_000))
+  })
+
+  it('never calls a hold larger than the cash a shortfall: the plan can change', () => {
+    const flow = safeToSpend(checking, [], payday, TODAY, hold(130_000))
+    expect(flow).toMatchObject({ safeCents: 0, shortfallCents: 0, perDayCents: 0 })
+  })
+
+  it('holds nothing when no plan is given', () => {
+    expect(safeToSpend(checking, [], payday, TODAY)).toMatchObject({
+      planHeld: [],
+      planHeldCents: 0,
+      safeCents: 100_000,
+    })
+  })
+})
+
+describe('readPlanHolds', () => {
+  let ctx: Awaited<ReturnType<typeof createTestContext>>
+
+  beforeAll(async () => {
+    ctx = await createTestContext()
+  })
+  afterAll(async () => {
+    await ctx.db.end()
+  })
+  beforeEach(async () => {
+    await resetData(ctx.db)
+    ctx.setNow(new Date('2026-11-17T18:00:00Z'))
+  })
+
+  const split = (lines: SplitLine[], fields: Partial<PaycheckSplit> = {}): PaycheckSplit => ({
+    version: SPLIT_VERSION,
+    ...CHOICE,
+    paycheckCents: 200_000,
+    lines,
+    shortCents: 0,
+    funCategoryIds: [],
+    ...fields,
+  })
+
+  /** The pay period running today: payday Nov 13 to the next on Nov 27. */
+  const RUNNING = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
+
+  async function keepCardPlan(fields: Partial<PaycheckSplit> = {}, period = RUNNING) {
+    const { accountId } = await insertBankAccount(ctx.db, { type: 'credit', name: 'Acme Card' })
+    const card = line({
+      kind: 'debt',
+      label: 'Acme Card',
+      amountCents: 40_000,
+      reason: '',
+      accountId,
+    })
+    await keepSplit(ctx.db, period, split([card], fields))
+    return accountId
+  }
+
+  it('holds what the kept split still sends to a card, after payments since payday', async () => {
+    const card = await keepCardPlan()
+    await insertBankTransaction(ctx.db, card, {
+      date: '2026-11-14',
+      name: 'PAYMENT THANK YOU',
+      amountCents: -15_000,
+      primary: 'LOAN_PAYMENTS',
+    })
+    const settings = await getSettings(ctx.db)
+    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([
+      { kind: 'debt', label: 'Acme Card', amountCents: 25_000 },
+    ])
+  })
+
+  it('holds nothing before a split is kept, or one kept by other plan choices', async () => {
+    const settings = await getSettings(ctx.db)
+    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([])
+    await keepCardPlan({ cardPlan: 'minimums' })
+    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([])
+  })
+
+  it('holds nothing for a pay period that has closed', async () => {
+    await keepCardPlan({}, { periodStart: '2026-10-30', nextPayday: '2026-11-13' })
+    expect(await readPlanHolds(ctx.db, await getSettings(ctx.db), TODAY, [])).toEqual([])
+  })
+
+  it('lowers safe to spend by the hold', async () => {
+    await insertBankAccount(ctx.db, { subtype: 'checking', balanceCents: 100_000 })
+    await keepCardPlan()
+    const flow = await getCashFlow(ctx.db, await getSettings(ctx.db), TODAY)
+    expect(flow).toMatchObject({ cashCents: 100_000, planHeldCents: 40_000, safeCents: 60_000 })
+  })
+})

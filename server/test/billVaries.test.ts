@@ -129,6 +129,15 @@ describe('billChangeOf for a bill whose amount varies', () => {
     expect(alerts(billChangeOf(steps, TODAY))).toBe(false)
   })
 
+  it('alerts on a bill flagged as varying once it held steady at its usual amount', () => {
+    // Flagged when tracked for an old $75 to $80 change, then $80 for three months: steady now.
+    const flagged = { amountVaries: true }
+    expect(riseAfter([8000, 8000, 8000, 7500], flagged)).toMatchObject(RISE)
+    // Two months at $80 are too few to overrule the flag, and so is $80 near but not at it.
+    expect(alerts(riseAfter([8000, 8000], flagged))).toBe(false)
+    expect(alerts(riseAfter([8000, 8000, 7700], flagged))).toBe(false)
+  })
+
   it(`needs ${VARIES_AFTER_MOVES} moves, so three earlier cycles, to call a bill varying`, () => {
     // Two earlier cycles that moved can be a price change and its settling: judged as usual.
     expect(riseAfter([14000, 8500])).toMatchObject(RISE)
@@ -278,6 +287,25 @@ describe('bill change alerts for a bill whose amount varies', () => {
     await refreshInbox(ctx)
     expect(await usual(billId)).toBe(10500)
     expect(await changes()).toEqual([])
+  })
+
+  it('alerts when a bill flagged as varying for one old price change goes up', async () => {
+    // Tracked at $89 between charges, after $75 then months of $89, then $126.56.
+    const billId = await trackedBill(
+      { name: 'Cable', amountCents: 8900, trackedAt: '2026-10-25' },
+      [
+        ['2026-06-18', 7500],
+        ['2026-07-16', 8900],
+        ['2026-08-17', 8900],
+        ['2026-09-16', 8900],
+        ['2026-10-16', 8900],
+        ['2026-11-16', 12656],
+      ],
+    )
+    await ctx.db.query('UPDATE bills SET amount_varies = true WHERE id = $1', [billId])
+    expect(await changes()).toMatchObject([
+      { severity: 'warning', message: 'Cable was $126.56, usually $89.' },
+    ])
   })
 
   it('keeps a heating bill climbing into winter current for the cash flow and idle cash', async () => {

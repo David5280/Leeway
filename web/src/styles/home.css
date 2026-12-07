@@ -42,17 +42,73 @@
   min-height: 44px;
 }
 
-/* Coming up before payday ------------------------------------------------- */
+/* Paycheck by paycheck ---------------------------------------------------- */
 
-.coming-up-date {
-  flex: none;
-  width: 52px;
-}
-
-.coming-up-name {
+/* Each stretch is a small grid: its day, its bar and what is left on one
+   line, the bills by name under the bar. */
+.paycheck-rows {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+}
+
+.paycheck-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.paycheck-row + .paycheck-row {
+  border-top: 1px solid var(--line);
+}
+
+.paycheck-when {
+  font-weight: var(--weight-medium);
+}
+
+.paycheck-figure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.paycheck-detail {
+  grid-column: 2 / -1;
+}
+
+/* Every bar shares one scale, so a short paycheck reads short. */
+.paycheck-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.paycheck-part {
+  /* Parts may give a little, so the gaps between them never clip the last. */
+  flex: 0 1 auto;
+  width: var(--w);
+  min-width: 3px;
+}
+
+.paycheck-bills {
+  background: var(--tone-out);
+}
+
+.paycheck-aside {
+  background: var(--warn);
+}
+
+.paycheck-left {
+  background: var(--tone-in);
+}
+
+.paycheck-short {
+  background: var(--tone-problem);
 }
 
 /* Nothing due: one line that still opens the bills, with a finger's height. */
@@ -108,6 +164,69 @@
 /* A figure shrinks with its card instead of spilling out at 320px. */
 .tab-row .mid-number {
   font-size: clamp(18px, 13cqi, 26px);
+}
+
+/* A tab card's small picture sits at its foot, so a row's pictures line up
+   whatever the lines above them hold. */
+.tab-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.tab-visual:empty {
+  display: none;
+}
+
+.tab-visual .spark {
+  width: 100%;
+  height: 36px;
+}
+
+/* Leeway's lead ------------------------------------------------------------- */
+
+/* The figure, and beside it the two limits it is the lesser of
+   (widgets/LeewaySources.tsx); under it once the card is too narrow for both. */
+.leeway-hero {
+  container: leeway / inline-size;
+}
+
+.leeway-body {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+@container leeway (min-width: 620px) {
+  .leeway-body {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
+  }
+}
+
+.leeway-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.leeway-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+
+/* The limit that sets the figure reads first. */
+.leeway-limit.sets {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.leeway-sources .sets-tag {
+  color: var(--accent);
+  font-weight: 500;
 }
 
 /* Latest activity ---------------------------------------------------------- */

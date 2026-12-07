@@ -31,7 +31,7 @@ function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
     limitedBy: spendable.limitedBy,
     meaning: byBudget
       ? 'left in the budgets after goals, which checking covers'
-      : `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills`,
+      : `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills${spendable.planHeldCents > 0 ? ' and the money plan' : ''}`,
     // Null until a checking account has a balance: the cash is unknown, not zero.
     checkingBalanceKnown: cashFlow.cashKnown,
     note: cashFlow.cashKnown ? cashNote(checkin, money, settings.locale) : null,
@@ -49,6 +49,10 @@ function cashInChecking({ cashFlow }: Checkin, money: Money, date: (iso: IsoDate
     cashInChecking: money(cashFlow.cashCents),
     billsDueByPayday: money(cashFlow.billsDueCents),
     overdraftToBringBackToZero: money(cashFlow.overdraftCents),
+    // The money plan's own steps this pay period, so the AI can say why safe to spend is lower.
+    heldForTheMoneyPlan: cashFlow.planHeld.map(
+      (hold) => `${hold.label} ${money(hold.amountCents)}`,
+    ),
     shortfall: cashFlow.shortfallCents > 0 ? money(cashFlow.shortfallCents) : null,
   }
 }

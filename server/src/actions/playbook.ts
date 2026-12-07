@@ -3,7 +3,10 @@
 // never moves money.
 
 import { z } from 'zod'
+import { readPaycheckHistory } from '../domain/playbook/history.js'
 import { readPlaybook } from '../domain/playbook/read.js'
+import { readMoneyPlan } from '../domain/savings/moneyPlan.js'
+import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
 import { settingsAndToday } from './today.js'
 
@@ -13,6 +16,7 @@ const DESCRIPTION = [
   'closeOut is the pay period that just closed (start to end, both included; null with no pay schedule): budgetedCents is one pay period of the flexible budgets (expense categories with a budget that track pace; fixed bills are left out), spentCents what was spent in them (transfers between own accounts never count), and leftoverCents the difference, negative when spending went over, with each category.',
   'suggestions share out a positive leftover in order: emergency_fund (what the fund is short of its target), goal (the open goals due soonest, each with its targetDate or null), debt (the highest interest debt), retirement (what a pay period needs to reach the savings rate target; a nudge toward it, never call the owner short or behind, as the rate may miss a 401(k) taken from pay) and idle_cash (checking holding more than it needs until payday); empty when nothing was left.',
   "plan is the new paycheck: paycheckCents (the usual paycheck, null when unknown), periodStart (the latest payday) and nextPayday, lines of every bill due in that pay period, paid or not (each with dueDate, paid and overdue), and set-asides (goals, trip budgets and sinking funds, each one paycheck's share of what the budget's room holds back), billsCents, setAsideCents, everydayCents (the paycheck less both, left for everyday spending; it stays the same all pay period, and is not the Spending budget) and safeToSpendCents (what can be spent now: get_cash_flow's spendable.leadCents, the lesser of the budget's room after set-asides and cash safe to spend; quote it as is and never subtract the set-asides from it again). For bills still to come before payday and whether checking dips below zero, use get_cash_flow.",
+  "split gives every dollar of the paycheck a job (null without a pay schedule, a usual paycheck, or budgets or enough spending history): lines of kind bill (due before payday), debt (one per card or loan owed, highest rate first, even at 0 when nothing is needed: minimumCents is the minimum due before payday within amountCents, dueDate the next minimum's due date, and any extra pays down debt carried from the last statement, on top of new charges, with interestSavedCents about how much interest a month that extra saves; a loan's own payment is a bill or spending), essentials (what the essential budgets plan for until payday beyond the bills, or usual spending beyond bills without budgets), fun (fun money: what the other budgets plan for until payday), set_aside (the budget's share for a goal or sinking fund), emergency_fund (a $1,000 starter safety fund first, then the rest of the target), goal and savings, each with a one-line reason. cardPlan is how cards beyond their minimums are paid, set with update_settings savingsPlan.cardPlan: fastest, shown to the owner as Cards and a safety fund (the default: while the starter safety fund, savingsPlan.starterCushionCents, is short, what is left after the musts, fun money and set-asides goes cushionSharePercent to it and the rest to cards; then all of it to cards), statement, shown as All in on cards (each statement balance first, then as fastest) or minimums, shown as Minimums only; payoffOrder says which card extra goes to first: rate (highest rate, the default) or balance (smallest balance). get_money_plan compares the three plans. shortCents is how far bills, minimums and essentials outrun the paycheck, and then nothing else is given. Debts below 6% get only their minimums. The split is kept as it stood when the pay period began (periodStart to nextPayday), and planned again when cardPlan, payoffOrder, starterCushionCents or cushionSharePercent changes; each line has doneCents, what the banks show went toward it since payday (a bill paid; how far that card or loan came down, payments less new charges; transfers into savings and investment accounts less transfers out, shared over the saving lines in order; for fun the spending in funCategoryIds so far, and for essentials the rest of the spending, bills left out), and done, true once doneCents reaches amountCents and never for essentials or fun. Only say a step is done when done is true.",
   'Everything here is a suggestion: say so, and never claim money was moved. Amounts are in cents.',
 ].join(' ')
 
@@ -26,5 +30,49 @@ export const getPaydayPlaybookAction = defineAction({
   run: async (ctx) => {
     const { settings, today } = await settingsAndToday(ctx)
     return readPlaybook(ctx.db, settings, today, ctx.now())
+  },
+})
+
+const HISTORY_DESCRIPTION = [
+  'Payday history: where each paycheck went, one pay period at a time (a payday up to the next; the one still running counts up to today).',
+  'periods lists up to 13 pay periods, newest first (empty while no pay schedule is known), each with start, end (the next payday, not included), current, incomeCents (money filed as income, paychecks included) and spentCents (spending as a month counts it: purchases, never card payments).',
+  'period is the one starting on periodStart, or the newest when none is given (null when it is not in periods): categories (spending by category, the most first, with money out not yet filed as its own row), savedCents (moved into savings and investment accounts less moved out), paidDownCents (how far cards and loans came down: payments less new charges) and split (the paycheck split kept when that period began, as get_payday_playbook describes it, with how far each step got by the end of the period; null for periods before splits were kept).',
+  'Read only: never claim money was moved. Amounts are in cents.',
+].join(' ')
+
+export const getPaycheckHistoryAction = defineAction({
+  name: 'get_paycheck_history',
+  title: 'Get payday history',
+  description: HISTORY_DESCRIPTION,
+  input: z.object({
+    periodStart: isoDateSchema
+      .optional()
+      .describe('The payday a pay period starts on, from periods; the newest when left out.'),
+  }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, input) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readPaycheckHistory(ctx.db, settings, today, input.periodStart ?? null)
+  },
+})
+
+const MONEY_PLAN_DESCRIPTION = [
+  "The owner's money plan compared: how each card plan would treat this paycheck and the months ahead. null without a pay schedule, a usual paycheck, or budgets or enough spending history.",
+  "choice is what the owner has chosen now (cardPlan, payoffOrder rate or balance, starterCushionCents, cushionSharePercent), all set with update_settings savingsPlan. statementsCents is what is left of the cards' latest statement balances, which statement (pay in full) has to cover: when its toCardsCents is less, paying in full is not doable from this paycheck.",
+  "options holds minimums, statement and fastest, each with toCardsCents and toCushionCents (this paycheck's split), safeCents (get_cash_flow's safe to spend under that plan) and leadCents (what the dashboard would lead with), and outlook: months and debtFreeDate until every card worth paying down early (6% or more) is paid off (null when never within 50 years), totalInterestCents, interestSavedCents against minimums only, firstMonthCents, and debts, each with months, paidOffDate and interestCents.",
+  'The outlook assumes pay, bills and budgets stay as they are, new card charges are paid off each month, and minimums follow the usual card formula; say it is an estimate. Read only: changing the plan is update_settings, and nothing here moves money. Amounts are in cents.',
+].join(' ')
+
+export const getMoneyPlanAction = defineAction({
+  name: 'get_money_plan',
+  title: 'Compare the money plans',
+  description: MONEY_PLAN_DESCRIPTION,
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readMoneyPlan(ctx.db, settings, today, ctx.now())
   },
 })

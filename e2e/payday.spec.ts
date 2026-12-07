@@ -1,4 +1,4 @@
-// Your pay, a tap deeper from Payday: the pay Leeway finds in the paychecks,
+// Your pay, a tap deeper from Plan: the pay Leeway finds in the paychecks,
 // confirmed in one tap, and the owner's own pay in its place. Every name and amount is
 // made up.
 
@@ -42,7 +42,7 @@ test('pay found in the paychecks is confirmed in one tap, then replaced by the o
   const accountId = await payrollAccount(page)
   // One paycheck so far: how often it comes is only a guess, whatever today is.
   await addPaychecks(page, accountId, [0])
-  await page.goto('/payday/pay')
+  await page.goto('/plan/pay')
   const pay = page.getByRole('region', { name: 'Your pay', exact: true })
   await expect(pay.getByText('Estimate')).toBeVisible()
 

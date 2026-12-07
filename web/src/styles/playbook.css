@@ -39,3 +39,132 @@
 .playbook-rows .list-row.playbook-apart {
   margin-top: 12px;
 }
+
+/* Every dollar's job (pages/plan/payday/PaycheckSplit.tsx). Each job keeps
+   one color in the bar, its key and a row's progress: bills grey (spoken
+   for), cards blue, essentials Spending's own violet, fun money Goals' rose,
+   saving green. Spending past its limit turns amber. */
+.job-bills {
+  --job: var(--tone-out);
+}
+.job-debt {
+  --job: var(--accent);
+}
+.job-essentials {
+  --job: var(--place-spend);
+}
+.job-fun {
+  --job: var(--place-goal);
+}
+.job-saving {
+  --job: var(--good);
+}
+.job-over {
+  --job: var(--warn-fill);
+}
+
+.split-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* One bar, a segment per job, sized by its share of the paycheck. */
+.split-bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+
+.split-seg {
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--job);
+}
+
+.split-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.split-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.split-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--job);
+}
+
+.split-short {
+  display: block;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--tone-warn);
+}
+
+.playbook-rows .list-row.split-row {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* A step's mark: an empty ring until done, then a green check. */
+.split-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.split-mark-done {
+  border-color: var(--good);
+  background: var(--good);
+  color: var(--accent-ink);
+}
+
+/* Everyday spending has no mark; the gap keeps its words lined up with the steps'. */
+.split-mark-none {
+  border-color: transparent;
+}
+
+.split-row.is-done .playbook-row-name {
+  color: var(--muted);
+}
+
+.split-track {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.split-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--job);
+}
+
+.split-progress {
+  color: var(--muted);
+}
+
+.split-row.is-done .split-progress {
+  color: var(--tone-in);
+}
+
+.split-progress.is-over {
+  color: var(--tone-warn);
+}

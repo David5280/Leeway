@@ -233,6 +233,38 @@ describe('Transactions filters', () => {
     await waitFor(() => expect(lastList(server)).toMatchObject({ search: 'costco', limit: 100 }))
   })
 
+  it('searches all time under the default range, and This period once picked', async () => {
+    const server = serve()
+    renderTransactions()
+    const user = userEvent.setup()
+    await screen.findByText('Costco')
+    await user.type(screen.getByLabelText('Search transactions'), 'hyundai')
+    // An older charge is found: the search looks past this period, and the chip says so.
+    await waitFor(() => expect(lastList(server)).toMatchObject({ search: 'hyundai' }))
+    expect(lastList(server)?.start).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: 'Dates: All' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'This period' }))
+    expect(screen.getByText('Address: ?range=period')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(lastList(server)).toMatchObject({ search: 'hyundai', start: '2026-11-01' }),
+    )
+    // Cleared, the list is back to this period.
+    await user.clear(screen.getByLabelText('Search transactions'))
+    expect(await screen.findByRole('button', { name: 'Dates: This period' })).toBeInTheDocument()
+  })
+
+  it('keeps a range picked before searching', async () => {
+    const server = serve()
+    renderTransactions('/spending/activity?range=30')
+    const user = userEvent.setup()
+    await screen.findByText('Costco')
+    await user.type(screen.getByLabelText('Search transactions'), 'costco')
+    await waitFor(() =>
+      expect(lastList(server)).toMatchObject({ search: 'costco', start: '2026-10-18' }),
+    )
+    expect(screen.getByRole('button', { name: 'Dates: Last 30 days' })).toBeInTheDocument()
+  })
+
   it('narrows to the merchant a link gave, as a leak alert does, until its chip is tapped', async () => {
     const server = serve({ list_transactions: () => ({ transactions: [], total: 0 }) })
     renderTransactions(

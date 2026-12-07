@@ -1,0 +1,63 @@
+// One paycheck's spending beyond the tracked bills, for the paycheck split
+// (split.ts): essentials and fun money, from the budgets. Pure.
+//
+// Each flexible budget (closeOut.ts isFlexible) counts one paycheck's share,
+// less the share of any tracked bill filed under it, since the bill is a line
+// of its own. Essential categories (essentials.ts) make essentials; the rest
+// make fun money. Without budgets, essentials is what is usually spent beyond
+// the bills and there is no fun money line.
+
+import { convertCadence, type Cadence } from '../../lib/periods.js'
+import type { Bill } from '../bills.js'
+import type { Category } from '../categories.js'
+import { isFlexible } from './closeOut.js'
+import type { SplitSpending } from './split.js'
+
+export interface SpendingInputs {
+  categories: Category[]
+  bills: Pick<Bill, 'categoryId' | 'monthlyCents'>[]
+  /** The essential categories; null counts every one as essential. */
+  essentialIds: Set<string> | null
+  payCadence: Cadence
+  /** Usual spending in one pay period beyond the bills; null with too little history. */
+  everydayCents: number | null
+}
+
+/** Each category's share of the tracked bills filed under it, per paycheck. */
+function billShares(inputs: SpendingInputs): Map<string, number> {
+  const shares = new Map<string, number>()
+  for (const bill of inputs.bills) {
+    if (bill.categoryId === null) continue
+    const share = convertCadence(bill.monthlyCents, 'month', inputs.payCadence)
+    shares.set(bill.categoryId, (shares.get(bill.categoryId) ?? 0) + share)
+  }
+  return shares
+}
+
+/** Essentials and fun money for one paycheck; null without budgets or a spending history. */
+export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
+  const flexible = inputs.categories.filter(isFlexible)
+  if (flexible.length === 0) {
+    if (inputs.everydayCents === null) return null
+    const essentialsCents = inputs.everydayCents
+    return { essentialsCents, funCents: 0, funCategoryIds: [], fromBudgets: false }
+  }
+  const shares = billShares(inputs)
+  const spending: SplitSpending = {
+    essentialsCents: 0,
+    funCents: 0,
+    funCategoryIds: [],
+    fromBudgets: true,
+  }
+  for (const category of flexible) {
+    const budget = convertCadence(category.budgetCents!, category.budgetCadence, inputs.payCadence)
+    const cents = Math.max(0, budget - (shares.get(category.id) ?? 0))
+    if (inputs.essentialIds === null || inputs.essentialIds.has(category.id)) {
+      spending.essentialsCents += cents
+    } else {
+      spending.funCents += cents
+      spending.funCategoryIds.push(category.id)
+    }
+  }
+  return spending
+}

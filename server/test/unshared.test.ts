@@ -136,7 +136,7 @@ describe('an account the owner stops sharing', () => {
       assetsCents: 250000,
       liabilitiesCents: 0,
     })
-    expect((await debtPlans(ctx.db, 0, TODAY)).debts).toEqual([])
+    expect((await debtPlans(ctx.db, 0, TODAY, 'rate')).debts).toEqual([])
     expect(await listAlerts(ctx.db, settings, TODAY)).toEqual([])
     expect((await listAccounts(ctx.db, false)).map((a) => a.bankName)).toEqual(['Checking'])
     // Still listed, so the owner can see it, remove it or share it again.

@@ -8,6 +8,7 @@ import { isoDateSchema } from '../lib/schemas.js'
 import { convertCadence, type Cadence } from '../lib/periods.js'
 import { lastBefore, nextOnOrAfter, occurrences } from '../lib/schedule.js'
 import { patchOf } from '../lib/schemas.js'
+import { withMarkedPayment } from './billMarks.js'
 import { paidByShownName, PAYMENT } from './billPayments.js'
 import { assertCategoryExists } from './categories.js'
 import type { RuleAuthor, RuleReads } from './rules.js'
@@ -52,8 +53,15 @@ interface BillRow extends BillInput {
    * assistant added or re-patterned, the transaction's shown name.
    */
   reads: RuleReads
-  /** The account it is paid from, when known: set when tracked from a recurring charge. */
+  /**
+   * The account it is paid from, when known: the one its latest payment came
+   * out of, else the one set when it was tracked from a recurring charge.
+   */
   accountId: string | null
+  /** The day it was first tracked, in UTC. */
+  trackedOn: IsoDate
+  /** The day the owner said it was paid, for a payment Leeway cannot see (billMarks.ts). */
+  markedPaidOn: IsoDate | null
   lastPaidDate: IsoDate | null
   lastPaidCents: number | null
 }
@@ -92,12 +100,15 @@ export function covers(bill: BillRow, due: IsoDate): boolean {
 }
 
 /**
- * Whether the most recent past due date still needs paying. Only bills with a
- * match pattern can show that, and autopay bills are assumed paid.
+ * Whether the most recent past due date still needs paying. Autopay bills are
+ * assumed paid. One with no match pattern stays open until the owner marks it
+ * paid, so its money is still held back; only due dates from before it was
+ * tracked are taken as paid, since Leeway never saw them.
  */
 function previousIsOpen(bill: BillRow, today: IsoDate): IsoDate | null {
-  if (bill.anchorDate >= today || bill.autopay || !bill.matchPattern) return null
+  if (bill.anchorDate >= today || bill.autopay) return null
   const previous = lastBefore(bill.anchorDate, bill.cadence, today)
+  if (!bill.matchPattern && previous < bill.trackedOn) return null
   return covers(bill, previous) ? null : previous
 }
 
@@ -141,13 +152,17 @@ export function dueBefore(bill: Bill, until: IsoDate): IsoDate[] {
 const SELECT = `
   SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
-    b.category_id AS "categoryId", b.autopay, b.reads, b.account_id AS "accountId",
+    b.category_id AS "categoryId", b.autopay, b.reads,
+    coalesce(paid.account_id, b.account_id) AS "accountId",
+    to_char(b.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "trackedOn",
+    b.marked_paid_on AS "markedPaidOn",
     paid.date AS "lastPaidDate", paid.amount_cents AS "lastPaidCents"
   FROM bills b
-  -- The newest payment whose merchant or description contains the pattern.
+  -- The newest payment whose merchant or description contains the pattern;
+  -- the bill follows the account it came out of, as a moved bill does.
   -- Bills that read shown names are matched afterwards (paidByShownName).
   LEFT JOIN LATERAL (
-    SELECT t.date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id
+    SELECT t.date, t.amount_cents, t.account_id FROM transactions t JOIN accounts a ON a.id = t.account_id
     WHERE b.match_pattern IS NOT NULL AND b.reads = 'bank_text' AND ${PAYMENT}
       AND t.date <= $1
       AND position(
@@ -161,7 +176,8 @@ async function loadBills(db: Db, today: IsoDate, id?: string): Promise<BillRow[]
   const { rows } = id
     ? await db.query<BillRow>(`${SELECT} WHERE b.id = $2`, [today, id])
     : await db.query<BillRow>(SELECT, [today])
-  return paidByShownName(db, rows, today)
+  const matched = await paidByShownName(db, rows, today)
+  return matched.map(withMarkedPayment)
 }
 
 /** Every bill, soonest due first. */

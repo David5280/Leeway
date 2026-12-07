@@ -13,6 +13,7 @@ import { settingsSchema } from '../../../../server/src/domain/settings'
 import type { Settings } from '../../api/client'
 import { AccountDetail } from '../../pages/AccountDetail'
 import { Overview } from '../../pages/Overview'
+import { forecastOf, ITEMS } from '../../test/calendar'
 import { IdleCashPage } from '../../pages/IdleCash'
 import { CashFlowCard } from '../../pages/plan/CashFlow'
 import { Transactions } from '../../pages/Transactions'
@@ -67,6 +68,7 @@ const budget = budgetFor(categories, [
 const debt = {
   id: 'debt',
   name: 'Rewards card',
+  type: 'credit' as const,
   balanceCents: 200000,
   aprBps: 2499,
   minimumCents: 6000,
@@ -198,6 +200,7 @@ function serve() {
     ],
     plan_debt_payoff: () => debtPlans([debt]),
     find_recurring: () => [series({ name: 'Netflix', key: 'netflix com' })],
+    get_forecast: () => forecastOf(ITEMS),
     summarize_accounts: () =>
       accountsViewFor(everyAccount, {
         spending: [{ categoryId: groceries.id, name: 'Groceries', color: null, spentCents: 8450 }],
@@ -289,7 +292,7 @@ describe('every card on the redesigned screens keeps the card contract', () => {
 
   it("on Payday's cash until payday", async () => {
     serve()
-    renderSignedIn(<CashFlowCard />, { route: paths.payday() })
+    renderSignedIn(<CashFlowCard />, { route: paths.plan() })
     await screen.findByText(/in checking/)
     expect((await checkEveryCard()).drill).toBe(1)
   })

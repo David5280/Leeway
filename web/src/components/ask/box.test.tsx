@@ -22,7 +22,7 @@ describe('an answer on its way', () => {
   it('keeps streaming while the box is closed, and shows when it opens again', async () => {
     const user = userEvent.setup()
     const stream = answerStream()
-    const { asked } = renderAsk('/payday', { answer: () => stream.response })
+    const { asked } = renderAsk('/plan', { answer: () => stream.response })
     await user.click(await button())
     await user.type(await field(), 'Why so low?{Enter}')
     await waitFor(() => expect(asked).toHaveLength(1))
@@ -43,7 +43,7 @@ describe('an answer on its way', () => {
   it('shows the part streamed so far when opened again mid-answer', async () => {
     const user = userEvent.setup()
     const stream = answerStream()
-    renderAsk('/payday', { answer: () => stream.response })
+    renderAsk('/plan', { answer: () => stream.response })
     await user.click(await button())
     await user.type(await field(), 'Am I on track?{Enter}')
     stream.text('Mostly, ')
@@ -60,7 +60,7 @@ describe('an answer on its way', () => {
 describe('moving between tabs', () => {
   it('keeps the conversation and its scroll, without reading it again', async () => {
     const user = userEvent.setup()
-    const { server } = renderAsk('/payday', {
+    const { server } = renderAsk('/plan', {
       size: COMPUTER,
       shellPerPage: true,
       messages: [message('m1', 'user', 'How am I doing?'), message('m2', 'assistant', 'Fine.')],
@@ -72,7 +72,7 @@ describe('moving between tabs', () => {
     fireEvent.scroll(before)
 
     // A tab pressed outside the box closes it and goes; the new tab draws its own frame.
-    await user.click(screen.getByRole('link', { name: 'Goals' }))
+    await user.click(screen.getByRole('link', { name: 'Wealth' }))
     await closed()
     await user.click(await button())
     const opened = await box()
@@ -80,7 +80,7 @@ describe('moving between tabs', () => {
     const after = document.querySelector<HTMLElement>('.chat-scroll')!
     expect(after).not.toBe(before)
     expect(after.scrollTop).toBe(120)
-    expect(await field()).toHaveAttribute('placeholder', 'Ask about Goals')
+    expect(await field()).toHaveAttribute('placeholder', 'Ask about Wealth')
     expect(server.actions('get_chat')).toHaveLength(1)
   })
 })
@@ -88,11 +88,11 @@ describe('moving between tabs', () => {
 describe('the screen sent with each question', () => {
   it('names the screen it was asked on', async () => {
     const user = userEvent.setup()
-    const { asked } = renderAsk('/payday')
+    const { asked } = renderAsk('/plan')
     await user.click(await button())
     await user.type(await field(), 'Why so low?{Enter}')
     await waitFor(() => expect(asked).toHaveLength(1))
-    expect(asked[0]).toEqual({ message: 'Why so low?', context: { screen: 'Payday' } })
+    expect(asked[0]).toEqual({ message: 'Why so low?', context: { screen: 'Plan' } })
   })
 
   it('names none from the full Chat page', async () => {
@@ -108,7 +108,7 @@ describe('the "/" key', () => {
     ['a phone', undefined],
     ['a computer', COMPUTER],
   ])('opens the box on %s with its field ready to type in', async (_, size) => {
-    renderAsk('/payday', { size })
+    renderAsk('/plan', { size })
     await button()
     fireEvent.keyDown(document.body, { key: '/' })
     const input = await field()
@@ -125,7 +125,7 @@ describe('the "/" key', () => {
 
   it('types a slash in a field instead, and leaves a slash with a modifier alone', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     await button()
     const note = screen.getByRole('textbox', { name: 'Note' })
     await user.type(note, 'a/b')
@@ -138,7 +138,7 @@ describe('the "/" key', () => {
 describe('closing from the page beside it', () => {
   it('closes on Escape even after focus has left the box', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     await user.click(await button())
     await field()
     // Focus moves to the page while the box stays open (it holds no focus trap).

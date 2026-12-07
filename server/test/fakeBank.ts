@@ -37,6 +37,8 @@ export class FakeBank implements BankProvider {
   investments: InvestmentsResult = { status: 'none' }
   /** Each window of trades the app asked for, as [since, until]. */
   investmentReads: [string, string][] = []
+  /** Whether each bank shares cards' details, by institution id; unlisted ones cannot say. */
+  cardDetails = new Map<string, boolean>()
   /** How the sign-in on Plaid's hosted page went, for every token. */
   hostedResult: HostedLinkResult = { status: 'waiting' }
   /** The tokens whose hosted sign-in the app asked about. */
@@ -84,6 +86,10 @@ export class FakeBank implements BankProvider {
     if (!page)
       return { added: [], modified: [], removed: [], nextCursor: cursor ?? 'c0', hasMore: false }
     return page
+  }
+
+  async sharesCardDetails(institutionId: string): Promise<boolean | null> {
+    return this.cardDetails.get(institutionId) ?? null
   }
 
   async getLiabilities(): Promise<LiabilitiesResult> {

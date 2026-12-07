@@ -5,7 +5,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category, failing, fakeServer, holdRequest } from '../../test/fake'
-import { groceries, renderSpending, serveSpending } from '../../test/spending'
+import { groceries, renderBudgets, serveSpending } from '../../test/spending'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -16,7 +16,7 @@ const savings = category('Savings', { kind: 'transfer' })
 describe('budgets by category', () => {
   it('says there are no categories yet when none exist', async () => {
     serveSpending([])
-    renderSpending()
+    renderBudgets()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     expect(spending).toHaveTextContent('No categories yet.')
     expect(screen.queryByRole('region', { name: 'Income and transfers' })).not.toBeInTheDocument()
@@ -27,7 +27,7 @@ describe('budgets by category', () => {
     const alcohol = category('Alcohol', food)
     const mine = category('Bourbon club', { budgetCents: 5000 })
     serveSpending([{ ...groceries, ...food }, mine, alcohol])
-    renderSpending()
+    renderBudgets()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     // Alcohol has nothing spent, so it waits behind its card's Show.
     await userEvent.click(
@@ -43,7 +43,7 @@ describe('budgets by category', () => {
 
   it('lists budgeted categories first, then the ones only tracked', async () => {
     serveSpending([coffee, groceries])
-    renderSpending()
+    renderBudgets()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     await userEvent.click(
       within(spending).getByRole('button', { name: 'Show 1 more with nothing spent' }),
@@ -63,7 +63,7 @@ describe('budgets by category', () => {
 
   it('hides the tracking only heading when every category has a budget', async () => {
     serveSpending()
-    renderSpending()
+    renderBudgets()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     expect(within(spending).queryByText('Tracking only')).not.toBeInTheDocument()
   })
@@ -81,7 +81,7 @@ describe('budgets by category', () => {
         ]),
       list_categories: () => list,
     })
-    renderSpending()
+    renderBudgets()
     const card = within(await screen.findByRole('region', { name: 'Food and drink' }))
     expect(card.getByRole('heading', { name: 'Food and drink' })).toBeInTheDocument()
     expect(card.getByText('$135')).toBeInTheDocument()
@@ -102,7 +102,7 @@ describe('budgets by category', () => {
     const other = category('Odds and ends', { group: 'Other', budgetCents: 2000 })
     const loose = category('Loose change', { budgetCents: 1000 })
     serveSpending([other, loose])
-    renderSpending()
+    renderBudgets()
     const spending = await screen.findByRole('region', { name: 'Spending categories' })
     const cards = within(spending).getAllByRole('region', { name: 'Other' })
     expect(cards.map((card) => within(card).getAllByRole('link')[0]!.textContent)).toEqual([
@@ -116,7 +116,7 @@ describe('budgets by category', () => {
       get_budget: () => budgetFor([paycheck], [{ categoryId: paycheck.id, amountCents: -500000 }]),
       list_categories: () => [paycheck, savings],
     })
-    renderSpending()
+    renderBudgets()
     const section = await screen.findByRole('region', { name: 'Income and transfers' })
     const income = within(section).getByRole('link', { name: /Paycheck/ })
     expect(income).toHaveTextContent('$5,000 in')
@@ -132,7 +132,7 @@ describe('adding a category', () => {
     const server = serveSpending([groceries], {
       create_category: (input) => ({ ...category(input.name as string), ...input }),
     })
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New category' }))
     const form = screen.getByRole('form', { name: 'New category' })
@@ -148,7 +148,7 @@ describe('adding a category', () => {
   it('shows the saving state while the category is being added', async () => {
     serveSpending([groceries], { create_category: () => category('Pet care') })
     const release = holdRequest('/api/actions/create_category')
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New category' }))
     await user.type(screen.getByLabelText('Name'), 'Pet care')
@@ -164,19 +164,19 @@ describe('adding a category', () => {
       {},
       { '/api/actions/create_category': failing('That name is taken') },
     )
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New category' }))
     const form = screen.getByRole('form', { name: 'New category' })
     await user.type(within(form).getByLabelText('Name'), 'Groceries')
     await user.click(within(form).getByRole('button', { name: 'Add category' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('That name is taken')
-    expect(screen.getByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Budgets' })).toBeInTheDocument()
   })
 
   it('closes the form without adding anything on cancel', async () => {
     const server = serveSpending()
-    renderSpending()
+    renderBudgets()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New category' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -190,7 +190,7 @@ describe('budget rows in plain words', () => {
 
   it('says what is left for how many days, and about how much a day', async () => {
     serveSpending()
-    renderSpending()
+    renderBudgets()
     const row = within(await screen.findByRole('group', { name: 'Groceries' }))
     expect(row.getByText('$360 left for 14 days, about $25 a day')).toBeInTheDocument()
     expect(row.getByRole('link', { name: 'Groceries' })).toHaveAttribute(
@@ -211,7 +211,7 @@ describe('budget rows in plain words', () => {
         ),
       list_categories: () => [groceries, dining],
     })
-    renderSpending()
+    renderBudgets()
     const row = within(await screen.findByRole('group', { name: 'Dining out' }))
     expect(row.getByText('Over by $12')).toHaveClass('over')
     expect(
@@ -230,7 +230,7 @@ describe('budget rows in plain words', () => {
         }),
       list_categories: () => [rolling],
     })
-    renderSpending()
+    renderBudgets()
     const row = within(await screen.findByRole('group', { name: 'Groceries' }))
     expect(row.getByText('+$40 rolled over')).toBeInTheDocument()
     // The budget shown includes what rolled over; editing changes the category's own amount.
@@ -240,7 +240,7 @@ describe('budget rows in plain words', () => {
   it('draws an empty bar for a budget of zero with nothing spent', async () => {
     const none = category('Gifts', { budgetCents: 0 })
     serveSpending([none])
-    renderSpending()
+    renderBudgets()
     const row = within(await screen.findByRole('group', { name: 'Gifts' }))
     expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
     expect(row.getByText('All used for this period')).toBeInTheDocument()
@@ -252,7 +252,7 @@ describe('budget rows in plain words', () => {
         budgetFor([groceries, coffee], [{ categoryId: groceries.id, amountCents: 24000 }]),
       list_categories: () => [groceries],
     })
-    renderSpending()
+    renderBudgets()
     expect(await screen.findByRole('group', { name: 'Groceries' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Coffee' })).not.toBeInTheDocument()
   })

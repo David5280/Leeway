@@ -28,11 +28,12 @@ export interface PaymentDue {
   overdue: boolean
 }
 
-export type DueAccount = Pick<Account, 'id' | 'name' | 'bankDetails'>
+export type DueAccount = Pick<Account, 'id' | 'name' | 'bankDetails' | 'balanceCents'>
 
 /**
  * The payment an account still owes, or null when nothing is: no due date or
- * minimum from the bank, or the minimum already paid. `paidCents` is what
+ * minimum from the bank, nothing owed on the card now, or the minimum already
+ * paid. `paidCents` is what
  * reached the account since its statement, as read here.
  */
 export function paymentDue(
@@ -44,6 +45,8 @@ export function paymentDue(
   const dueDate = details?.nextPaymentDueDate
   const minimum = details?.minimumPaymentCents
   if (!details || !dueDate || !minimum || minimum <= 0) return null
+  // A card paid off (or overpaid) owes nothing, whatever its last statement asked.
+  if (account.balanceCents !== null && account.balanceCents <= 0) return null
 
   const paid = Math.max(paidCents, bankPaidSinceStatement(details))
   const minimumCents = Math.max(0, minimum - paid)
@@ -60,7 +63,7 @@ export function paymentDue(
 }
 
 /** The bank's last payment, when it came after the latest statement (so toward it). */
-function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): number {
+export function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): number {
   const { lastPaymentDate, lastPaymentCents, lastStatementDate } = details
   if (!lastPaymentDate || !lastPaymentCents || !lastStatementDate) return 0
   return lastPaymentDate > lastStatementDate ? lastPaymentCents : 0

@@ -1117,19 +1117,10 @@ button.chip {
   color: var(--muted);
 }
 
-.spinner {
-  width: 18px;
-  height: 18px;
-  border-radius: 99px;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent);
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* The loading wheel turns about its own centre. */
+.helm {
+  display: inline-flex;
+  flex: none;
 }
 
 /* A setting name or a command inside a sentence, like SETUP_CODE: padded little
@@ -1561,6 +1552,14 @@ details.more[open] summary {
   max-width: 420px;
 }
 
+/* The large wheel while the app starts, its words centred beneath it. */
+.starting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 /* Touch screens and narrow windows. iOS zooms in when a field under 16px
    gets focus, and an installed app keeps that zoom afterwards, so every card
    ends up wider than the screen. At 16px it never zooms, and pinch zoom stays
@@ -1798,7 +1797,7 @@ details.more[open] summary {
    own width (or its group's) decides, so a row reads well at any size. */
 
 .cat-list {
-  /* Named for its groups' two columns on a desktop page (styles/categoryGroups.css). */
+  /* Named for its groups' columns on a desktop page (styles/categoryGroups.css). */
   container: cat-list / inline-size;
 }
 
@@ -2217,13 +2216,41 @@ details.more[open] summary {
   top: 24px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+  /* Taller than a laptop's screen with its area headings, so it scrolls on its
+     own rather than leave its last links out of reach while it stays put.
+     The padding keeps a link's focus ring clear of the scrolling edge. */
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  margin: -4px;
+  padding: 4px;
+}
+
+/* One area of the menu: its small heading over its groups. */
+.settings-area {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+}
+
+.settings-area-title,
+.settings-eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-area-title {
+  padding: 0 14px 4px;
 }
 
 .settings-link {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
@@ -2265,6 +2292,12 @@ details.more[open] summary {
   scroll-margin-top: 24px;
 }
 
+.settings-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .settings-head h2 {
   font-size: 22px;
   letter-spacing: -0.02em;
@@ -2289,7 +2322,9 @@ details.more[open] summary {
     /* Room above and below for the focus ring, which the scrolling row would clip. */
     margin: -4px -16px;
     padding: 4px 16px;
+    max-height: none;
     overflow-x: auto;
+    overflow-y: hidden;
     /* A pill scrolled into view stops this far in, past the fade at the edge. */
     scroll-padding-inline: 24px;
     scrollbar-width: none;
@@ -2305,6 +2340,23 @@ details.more[open] summary {
   }
 
   .settings-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* On the row, each area's pills sit together, set apart from the next area
+     by a thin rule rather than a heading, which would crowd the row. */
+  .settings-area {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .settings-area + .settings-area {
+    padding-left: 6px;
+    border-left: 1px solid var(--line);
+  }
+
+  .settings-area-title {
     display: none;
   }
 
@@ -2337,13 +2389,13 @@ details.more[open] summary {
   }
 }
 
-/* On a short screen, like a phone turned sideways, the side menu's links
-   stand taller than the screen. Held in place, its last links would stay
-   below the screen however far the page scrolls, so it scrolls with the
-   page instead. */
+/* On a short screen, like a phone turned sideways, the side menu would be a
+   small window of links; it scrolls with the page instead. */
 @media (min-width: 821px) and (max-height: 520px) {
   .settings-menu {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
 }
 
@@ -2580,7 +2632,7 @@ details.more[open] summary {
 
 /* Short screens: a phone turned sideways (or any window under 500px tall).
    The header would take a third of the height on its own, so it becomes one
-   slim row: the logo, the five tabs (styles/shell.css), then Chat, the Inbox
+   slim row: the logo, the four tabs (styles/shell.css), then Chat, the Inbox
    and Settings, and the tab bar gives its height back to the page. The left
    and right gutters still clear the notch. */
 @media (orientation: landscape) and (max-height: 500px) {

@@ -64,7 +64,7 @@ for (const [name, viewport] of PHONES) {
 
     test('Ask Leeway sits above the tabs and opens a box inside the screen', async ({ page }) => {
       await pretendChatOn(page)
-      await page.goto('/payday')
+      await page.goto('/plan')
       const askButton = page.getByRole('button', { name: 'Ask Leeway' })
       const button = (await askButton.boundingBox())!
       expect(button.height).toBeGreaterThanOrEqual(44)
@@ -80,13 +80,14 @@ for (const [name, viewport] of PHONES) {
       await expect(box.getByRole('textbox', { name: 'Your question' })).toBeFocused()
       // Measured once it has grown from the corner, not partway through.
       await stillOn(box)
-      // Inside the screen, clear of the tab bar, its field and close button full taps.
+      // Inside the screen, its field and close button full taps. With its field
+      // focused the keyboard is up, so the tab bar steps aside for it.
       const opened = (await box.boundingBox())!
       expect(opened.x).toBeGreaterThanOrEqual(0)
       expect(opened.y).toBeGreaterThanOrEqual(0)
       expect(opened.x + opened.width).toBeLessThanOrEqual(viewport.width)
       expect(opened.y + opened.height).toBeLessThanOrEqual(viewport.height)
-      if (tabbar) expect(overlapping(opened, tabbar)).toBe(false)
+      if (tabbar) await expect(tabs).toBeHidden()
       const targets = box.locator('.chat-foot textarea, .ask-box-close')
       for (const target of await boxes(targets)) expect(target.height).toBeGreaterThanOrEqual(44)
 
@@ -95,7 +96,7 @@ for (const [name, viewport] of PHONES) {
       await page.mouse.click(outside.x, outside.y)
       await expect(box).toHaveCount(0)
       await expect(askButton).toBeVisible()
-      await expect(page).toHaveURL(/\/payday$/)
+      await expect(page).toHaveURL(/\/plan$/)
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
     })
   })

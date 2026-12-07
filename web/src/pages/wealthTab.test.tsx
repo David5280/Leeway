@@ -1,6 +1,7 @@
-// The Wealth tab in the map's order: net worth and its trend lead, then the
-// rows, each opening its page a tap deeper. The accounts are on Home
-// (widgets/accountList.test.tsx), so Wealth lists none of its own.
+// The Wealth tab's overview in the map's order: net worth and its trend
+// lead, then what it is made of, with Wealth's sections beside it. The
+// accounts are on Home (widgets/accountList.test.tsx), so Wealth lists none
+// of its own.
 
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -22,13 +23,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The rows under net worth, in order, by the page each one opens. */
-const ROWS = [
-  ['Things you own and owe', SCREEN_ROUTES.owned],
-  ['Debts and payoff', SCREEN_ROUTES.debts],
+/** Wealth's sections, broadest first, by the page each one opens. */
+const SECTIONS = [
+  ['Overview', SCREEN_ROUTES.wealth],
+  ['Saving', SCREEN_ROUTES.savings],
+  ['Debts', SCREEN_ROUTES.debts],
   ['Retirement', SCREEN_ROUTES.retirement],
-  ['How much you save', SCREEN_ROUTES.savings],
-  ['Cash that could earn more', SCREEN_ROUTES.idleCash],
+  ['Own and owe', SCREEN_ROUTES.owned],
+  ['Idle cash', SCREEN_ROUTES.idleCash],
 ] as const
 
 /** Net worth up $1,200 since June, with $300 owed on the card. */
@@ -51,7 +53,7 @@ function renderWealth(route: string = paths.wealth(), accounts = everyAccount) {
     <Routes>
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.account} element={<p>One account&apos;s page</p>} />
-      {ROWS.map(([label, path]) => (
+      {SECTIONS.slice(1).map(([label, path]) => (
         <Route key={path} path={path} element={<p>{`${label} page`}</p>} />
       ))}
     </Routes>,
@@ -64,19 +66,18 @@ const before = (first: HTMLElement, second: HTMLElement) =>
   first.compareDocumentPosition(second) === Node.DOCUMENT_POSITION_FOLLOWING
 
 describe('Wealth', () => {
-  it('reads top to bottom as the map says: net worth, its trend, then the rows', async () => {
+  it('reads top to bottom as the map says: net worth, its trend, then what it is made of', async () => {
     renderWealth()
     const title = screen.getByRole('heading', { level: 1, name: 'Wealth' })
     const lead = await screen.findByRole('region', { name: 'Net worth' })
     const trend = screen.getByRole('region', { name: 'Net worth over time' })
-    const more = screen.getByRole('region', { name: 'More on wealth' })
+    const makeup = await screen.findByRole('region', { name: "What it's made of" })
     expect(before(title, lead)).toBe(true)
     expect(before(lead, trend)).toBe(true)
-    expect(before(trend, more)).toBe(true)
-    // Each feature has one home: these live a tap deeper now, and the accounts on Home.
+    expect(before(trend, makeup)).toBe(true)
+    // Each feature has one home: these are sections of their own, and the accounts on Home.
     expect(screen.queryByRole('region', { name: 'Savings rate' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Entered by you' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Activity on these accounts' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Accounts' })).not.toBeInTheDocument()
   })
 
@@ -90,27 +91,46 @@ describe('Wealth', () => {
     expect(trend).toHaveTextContent('Up $1,200 since Jun 2026')
   })
 
-  it('lists the pages a tap deeper, in order', () => {
+  it('shows what is owned and owed by kind of account, and what that comes to', async () => {
     renderWealth()
-    const more = screen.getByRole('region', { name: 'More on wealth' })
-    const rows = within(more).getAllByRole('link')
-    expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual(
-      ROWS.map(([label, path]) => [expect.stringContaining(label), path]),
+    const makeup = await screen.findByRole('region', { name: "What it's made of" })
+    expect(makeup).toHaveTextContent(
+      '78% of what you own is in savings. What you owe comes to 3% of it.',
     )
+    expect(makeup).toHaveTextContent('What you own$11,500Savings78%$9,000Checking22%$2,500')
+    expect(makeup).toHaveTextContent('What you owe$300Credit cards100%$300')
   })
 
-  it.each(ROWS)('opens %s from its row', async (label) => {
-    renderWealth()
-    const more = screen.getByRole('region', { name: 'More on wealth' })
-    await userEvent.click(within(more).getByRole('link', { name: new RegExp(`^${label}`) }))
-    expect(await screen.findByText(`${label} page`)).toBeInTheDocument()
+  it('shows only the side that has something on it', async () => {
+    renderWealth(
+      paths.wealth(),
+      everyAccount.filter((one) => one.type === 'depository'),
+    )
+    const makeup = await screen.findByRole('region', { name: "What it's made of" })
+    expect(makeup).toHaveTextContent('What you own')
+    expect(makeup).not.toHaveTextContent('What you owe$')
   })
 
-  it('offers every row with no accounts, as things entered by hand count without a bank', async () => {
+  it('leaves out what it is made of before any account has a balance', async () => {
     renderWealth(paths.wealth(), [])
-    const more = screen.getByRole('region', { name: 'More on wealth' })
-    expect(within(more).getAllByRole('link')).toHaveLength(ROWS.length)
     expect(await screen.findByRole('region', { name: 'Net worth' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: "What it's made of" })).not.toBeInTheDocument()
+  })
+
+  it('offers its sections, broadest first, the overview lit', () => {
+    renderWealth()
+    const nav = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
+    expect(
+      nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual(SECTIONS.map(([label, path]) => [label, path]))
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Overview')
+  })
+
+  it.each(SECTIONS.slice(1))('opens %s from its section', async (label) => {
+    renderWealth()
+    const nav = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
+    await userEvent.click(nav.getByRole('link', { name: label }))
+    expect(await screen.findByText(`${label} page`)).toBeInTheDocument()
   })
 
   it('sends an old link that picked one account to that account’s page', async () => {

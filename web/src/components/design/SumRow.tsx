@@ -1,7 +1,7 @@
 // One line of a sum under a card's figure: a name over a short reason, and
 // its amount lined up at the end. A run of them reads as the sum's terms, and
 // the last, given the total's class, as what they come to (styles/playbook.css).
-// Payday's paycheck and Spending's lead both add up this way.
+// Plan's paycheck and Spending's lead both add up this way.
 
 import type { ReactNode } from 'react'
 import type { MoneyTone } from '../../lib/money'

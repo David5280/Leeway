@@ -1,12 +1,14 @@
 // The Inbox, from the header's bell: what needs the owner now at the top
 // (NeedsYouNow), then every alert as it happened, newest first, then what
 // Leeway watches for. Opening an earlier alert marks it read and goes to the
-// screen that explains it; dismissing takes it away. Unread means not yet
+// screen that explains it; dismissing takes it away at once, and puts it back
+// with the reason if the server refuses (api/dismissNotification.ts). Unread means not yet
 // opened or marked read, cleared or not: the bell counts the same, and Mark
 // all read shows while any is.
 
 import { Link } from 'react-router-dom'
 import type { Output } from '../api/client'
+import { useDismissNotification } from '../api/dismissNotification'
 import { useAction, useActionMutation } from '../api/hooks'
 import { useBellCount } from '../components/Bell'
 import { Shell } from '../components/Shell'
@@ -62,21 +64,31 @@ export function Inbox() {
 }
 
 function InboxList({ items }: { items: InboxItem[] }) {
+  // Kept here, not on a row: the row is gone before the server answers, and a
+  // refusal must still be told.
+  const dismiss = useDismissNotification()
+  const refused = dismiss.error && dismiss.variables && (
+    <p className="notice error" role="alert">
+      Could not dismiss {dismiss.variables.title}. {dismiss.error.message}
+    </p>
+  )
   if (items.length === 0) {
-    return <p className="empty">Nothing earlier. Alerts show here as they happen.</p>
+    return refused || <p className="empty">Nothing earlier. Alerts show here as they happen.</p>
   }
   return (
-    <ul className="inbox-list">
-      {items.map((item) => (
-        <InboxRow key={item.id} item={item} />
-      ))}
-    </ul>
+    <>
+      {refused}
+      <ul className="inbox-list">
+        {items.map((item) => (
+          <InboxRow key={item.id} item={item} onDismiss={() => dismiss.mutate(item)} />
+        ))}
+      </ul>
+    </>
   )
 }
 
-function InboxRow({ item }: { item: InboxItem }) {
+function InboxRow({ item, onDismiss }: { item: InboxItem; onDismiss: () => void }) {
   const markRead = useActionMutation('mark_notifications_read')
-  const dismiss = useActionMutation('dismiss_notification')
   const unread = item.readAt === null
   const when = timeAgo(new Date(item.createdAt).toISOString())
   // The message names the account, budget or bill, so each row's buttons read apart.
@@ -107,13 +119,11 @@ function InboxRow({ item }: { item: InboxItem }) {
           type="button"
           className="btn ghost small"
           aria-label={`Dismiss ${about}`}
-          disabled={dismiss.isPending}
-          onClick={() => dismiss.mutate({ id: item.id })}
+          onClick={onDismiss}
         >
           Dismiss
         </button>
       </div>
-      <ErrorNote error={dismiss.error} />
     </li>
   )
 }

@@ -126,18 +126,52 @@ describe('billChangeOf', () => {
     expect(billChangeOf(power, TODAY)).toMatchObject({ kind: 'settled', amountCents: 14000 })
   })
 
-  it('never calls the first charge since tracking a change', () => {
+  it('calls the first charge since tracking a change when the charge before fit the usual amount', () => {
+    // Tracked at $80 after months of $80, then $95: a real price rise.
     const first = comcast(
       [
         ['2026-11-16', 9500],
         ['2026-10-20', 8000],
+        ['2026-09-20', 8000],
       ],
       { trackedOn: '2026-10-25' },
     )
-    expect(billChangeOf(first, TODAY)).toBeNull()
+    expect(billChangeOf(first, TODAY)).toMatchObject({
+      kind: 'changed',
+      charge: { date: '2026-11-16', amountCents: 9500 },
+    })
+  })
+
+  it('never calls the first charge since tracking a change after one the usual amount missed too', () => {
+    // Tracked at a rough $80 when the last charge was $70: $95 is no news yet.
+    const rough = comcast(
+      [
+        ['2026-11-16', 9500],
+        ['2026-10-20', 7000],
+      ],
+      { trackedOn: '2026-10-25' },
+    )
+    expect(billChangeOf(rough, TODAY)).toBeNull()
     // Nor anything before tracking, or with one charge alone.
-    expect(billChangeOf({ ...first, trackedOn: '2026-11-16' }, TODAY)).toBeNull()
+    expect(billChangeOf({ ...rough, trackedOn: '2026-11-16' }, TODAY)).toBeNull()
     expect(billChangeOf(comcast([['2026-11-16', 9500]]), TODAY)).toBeNull()
+  })
+
+  it('calls a charge dated before tracking a change when it synced after', () => {
+    // Tracked on the day of a card charge that had not synced yet.
+    const late = comcast(
+      [
+        ['2026-11-16', 9500],
+        ['2026-10-20', 8000],
+      ],
+      { trackedOn: '2026-11-16' },
+    )
+    expect(billChangeOf(late, TODAY)).toBeNull()
+    late.charges[0]!.syncedAfterTracking = true
+    expect(billChangeOf(late, TODAY)).toMatchObject({
+      kind: 'changed',
+      charge: { date: '2026-11-16', amountCents: 9500 },
+    })
   })
 
   it('compares nothing across a missed cycle, or a charge a cycle old', () => {
@@ -311,8 +345,34 @@ describe('bill change alerts', () => {
     expect(await inbox()).toMatchObject([{ resolved: true }])
   })
 
-  it('never fires on the first charge since tracking', async () => {
+  it('fires on the first charge since tracking when the charge before fit the usual amount', async () => {
     const { billId } = await trackedComcast(8000, 9500)
+    await ctx.db.query(`UPDATE bills SET created_at = '2026-10-25T12:00:00Z' WHERE id = $1`, [
+      billId,
+    ])
+    expect(await changes()).toMatchObject([{ message: 'Comcast was $95, usually $80.' }])
+  })
+
+  it('fires on a charge that synced after tracking, though dated before, for either kind of match', async () => {
+    const { billId } = await trackedComcast(8000, 9500)
+    // Tracked the evening of Nov 16, when only the charges before had synced.
+    await ctx.db.query(`UPDATE bills SET created_at = '2026-11-16T20:00:00Z' WHERE id = $1`, [
+      billId,
+    ])
+    await ctx.db.query(
+      `UPDATE transactions SET created_at = '2026-11-01T12:00:00Z' WHERE date < '2026-11-01'`,
+    )
+    const rise = [{ message: 'Comcast was $95, usually $80.' }]
+    expect(await changes()).toMatchObject(rise)
+    await ctx.db.query(`UPDATE bills SET reads = 'shown_name' WHERE id = $1`, [billId])
+    expect(await changes()).toMatchObject(rise)
+    // Had the $95 synced before tracking, the bill's amount would have known it.
+    await ctx.db.query(`UPDATE transactions SET created_at = '2026-11-16T12:00:00Z'`)
+    expect(await changes()).toEqual([])
+  })
+
+  it('never fires on the first charge since tracking when the usual amount was a rough guess', async () => {
+    const { billId } = await trackedComcast(7000, 9500)
     await ctx.db.query(`UPDATE bills SET created_at = '2026-10-25T12:00:00Z' WHERE id = $1`, [
       billId,
     ])

@@ -1,6 +1,6 @@
 // The snapshot's lines read from the money check-in (domain/checkin.ts):
 // what can be spent now, this budget period, bills due by payday, debts,
-// the recent trend and what needs attention. Totals only: no account, bill
+// the money plan, the recent trend and what needs attention. Totals only: no account, bill
 // or person is named, since the check-in's own messages can name them. Pure.
 
 import type { Checkin } from '../domain/checkin.js'
@@ -75,6 +75,24 @@ export function debtsLine({ debts }: Checkin, { money, locale }: LineFormat): st
   return `Debts: ${owed}${charged}; ${free}.`
 }
 
+/** How the plan pays cards beyond their minimums, in a few words. */
+const CARD_PLAN_WORDS: Record<Checkin['moneyPlan']['cardPlan'], string> = {
+  fastest:
+    'Cards and a safety fund (spare money split between a starter safety fund and cards until the fund is full, then all to cards)',
+  statement: 'All in on cards (each card statement paid in full first)',
+  minimums: 'Minimums only (cards get only their minimums)',
+}
+
+/** The owner's money plan, which the paycheck split and safe to spend follow. */
+export function moneyPlanLine({ moneyPlan }: Checkin, { money }: LineFormat): string {
+  const order = moneyPlan.payoffOrder === 'rate' ? 'highest rate first' : 'smallest balance first'
+  const cushion =
+    moneyPlan.starterCushionCents === 0
+      ? 'no starter safety fund'
+      : `a ${money(moneyPlan.starterCushionCents)} starter safety fund getting ${moneyPlan.cushionSharePercent}% of what is free while it fills`
+  return `Money plan: ${CARD_PLAN_WORDS[moneyPlan.cardPlan]}, ${order}; ${cushion} (get_money_plan compares the plans).`
+}
+
 /** Net worth and how it moved over the check-in's window. */
 export function trendLine({ netWorth }: Checkin, { money }: LineFormat): string {
   const way = netWorth.changeCents < 0 ? 'down' : 'up'
@@ -118,6 +136,8 @@ export function checkinLines(checkin: Checkin, format: LineFormat): string[] {
     periodLine(checkin, format),
     billsDueLine(checkin, format),
     debtsLine(checkin, format),
+    // The plan is mostly about paying cards, so it is said only while some are owed.
+    ...(checkin.debts ? [moneyPlanLine(checkin, format)] : []),
     trendLine(checkin, format),
     attentionLine(checkin),
   ]

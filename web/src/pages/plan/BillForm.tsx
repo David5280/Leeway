@@ -6,6 +6,7 @@ import { CategorySelect } from '../../components/CategorySelect'
 import { ErrorNote, Segmented, Setting, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { MatchField } from './MatchField'
 import { BILL_CADENCES, type BillCadence } from './text'
 
 export type BillFields = Required<Input<'create_bill'>>
@@ -14,6 +15,11 @@ const KINDS = [
   { value: 'bill', label: 'Bill' },
   { value: 'subscription', label: 'Subscription' },
 ] as const
+
+/** What a new one is called, by the kind it starts as. */
+export function newBillName(kind: BillFields['kind']): string {
+  return kind === 'subscription' ? 'New subscription' : 'New bill'
+}
 
 /** A bill's editable fields, or a starting point for a new one. */
 export function billFields(bill: Partial<BillFields> = {}, today: string): BillFields {
@@ -62,7 +68,11 @@ export function BillForm({
   }
 
   return (
-    <form className="stack" onSubmit={submit} aria-label={bill ? `Edit ${bill.name}` : 'New bill'}>
+    <form
+      className="stack"
+      onSubmit={submit}
+      aria-label={bill ? `Edit ${bill.name}` : newBillName(initial.kind)}
+    >
       <label className="field">
         Name
         <input
@@ -120,16 +130,11 @@ export function BillForm({
           onChange={(e) => set({ anchorDate: e.target.value })}
         />
       </Setting>
-      <label className="field">
-        Shows on your statement as
-        <input
-          className="input"
-          maxLength={200}
-          placeholder="Like netflix. Blank skips checking for payments."
-          value={fields.matchPattern ?? ''}
-          onChange={(e) => set({ matchPattern: e.target.value })}
-        />
-      </label>
+      <MatchField
+        billName={fields.name}
+        value={fields.matchPattern ?? ''}
+        onChange={(matchPattern) => set({ matchPattern })}
+      />
       <Setting label="Category" hint="Optional">
         <CategorySelect
           label="Category"

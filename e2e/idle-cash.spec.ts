@@ -1,7 +1,7 @@
-// Cash that could earn more, on its own page under Wealth, from a seeded
+// Cash that could earn more, a section of Wealth, from a seeded
 // household in which the server itself finds some: its answer adds up, the
 // card says it with the rate it assumes and agrees with cash until payday on
-// Payday, and the math opens under the same name with the rounding as its own row.
+// Plan, and the math opens under the same name with the rounding as its own row.
 
 import { expect, test } from '@playwright/test'
 import type { IdleCash } from '../server/src/domain/idleCash'
@@ -36,14 +36,15 @@ test.describe('cash that could earn more', () => {
       billsCents: 145_000,
       // $412.30 owed, rounded up as every need is.
       cardsOwedCents: 41_300,
-      // About $40 a day of everyday spending over the 9 days to payday and a
-      // 14-day cushion, whatever the months' lengths, keeps $2,800 or so
-      // back, leaving $7,000 and some dollars to round off.
-      idleCents: 700_000,
       apyPercent: 4,
       // From the regular pay, not the install's own budget period.
       nextPayday,
     })
+    // About $40 a day of everyday spending over the 9 days or so to payday and a
+    // 14-day cushion, whatever the months' lengths, keeps $2,800 or so back,
+    // leaving $7,000 and some dollars to round off. A payday that lands on a
+    // weekend is paid a day or two sooner, so on those days $100 more is spare.
+    expect([700_000, 710_000]).toContain(idle.idleCents)
     expect(idle.roundedOffCents).toBeGreaterThan(0)
     const kept =
       idle.billsCents +
@@ -57,7 +58,7 @@ test.describe('cash that could earn more', () => {
 
   test('the card agrees with cash until payday, and opens its math', async ({ page, request }) => {
     const idle = await action<IdleCash>(request, 'get_idle_cash')
-    await page.goto('/payday')
+    await page.goto('/plan')
     const cash = page.getByRole('region', { name: 'Until payday' })
     await expect(cash).toContainText(`${dollars(idle.checkingCents)} in checking`)
     // The bills behind it are in the card's math.
@@ -66,9 +67,12 @@ test.describe('cash that could earn more', () => {
       dollars(idle.billsCents),
     )
 
-    // Wealth leads to it a tap deeper.
+    // It is one of Wealth's sections.
     await page.goto('/wealth')
-    await page.getByRole('link', { name: new RegExp(NAME) }).click()
+    await page
+      .getByRole('navigation', { name: 'Wealth sections' })
+      .getByRole('link', { name: 'Idle cash' })
+      .click()
     await expect(page).toHaveURL(/\/wealth\/idle-cash$/)
     const card = page.getByRole('region', { name: NAME })
     await expect(card).toContainText(`${dollars(idle.idleCents)} in checking isn't needed`)

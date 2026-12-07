@@ -121,7 +121,7 @@ export function GoalsCard({ goals }: { goals: readonly Goal[] }) {
       rows={goals.map((goal) => (
         <Row
           key={goal.id}
-          to={paths.goals()}
+          to={paths.plan()}
           name={goal.name}
           detail={
             <>

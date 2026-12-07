@@ -5,8 +5,8 @@
 // links already stored or sent keep working.
 
 export const APP_PATHS = {
-  /** Bills and subscriptions, under Payday. */
-  bills: '/payday/bills',
+  /** Bills and subscriptions, under Spending. */
+  bills: '/spending/bills',
   /** All activity, under Spending. */
   activity: '/spending/activity',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
@@ -19,21 +19,24 @@ export const APP_PATHS = {
 
 /**
  * The screens Chat may link an answer to, by the name the owner sees, so an
- * answer can say "see [Payday](/payday)". Only fixed addresses: an id the
+ * answer can say "see [Plan](/plan)". Only fixed addresses: an id the
  * model made up would lead nowhere.
  */
 export const LINKABLE_SCREENS = {
   Home: '/',
   'Compare accounts': '/accounts/compare',
   Spending: '/spending',
+  Budgets: '/spending/budgets',
   'All activity': APP_PATHS.activity,
   'Spending over time': '/spending/over-time',
   'Top merchants': '/spending/merchants',
-  Payday: '/payday',
   'Bills and subscriptions': APP_PATHS.bills,
-  'Your pay': '/payday/pay',
-  'Six weeks ahead': '/payday/six-weeks',
-  Goals: '/goals',
+  Subscriptions: '/spending/subscriptions',
+  Forecast: '/spending/forecast',
+  Plan: '/plan',
+  'Your pay': '/plan/pay',
+  'Paying off your cards': '/plan/cards',
+  'Six weeks ahead': '/plan/six-weeks',
   Wealth: '/wealth',
   'Things you own and owe': '/wealth/owned',
   Debts: '/wealth/debts',

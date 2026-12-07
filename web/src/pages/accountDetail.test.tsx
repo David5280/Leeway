@@ -168,7 +168,7 @@ describe("an account's own page", () => {
     const bills = await screen.findByRole('region', { name: 'Bills paid from here' })
     expect(within(bills).getByRole('link', { name: /Rent/ })).toHaveAttribute(
       'href',
-      '/payday/bills',
+      '/spending/bills',
     )
     // Power is paid from somewhere else.
     expect(within(bills).queryByText('Power')).not.toBeInTheDocument()
@@ -218,7 +218,7 @@ describe("an account's own page", () => {
     ).toHaveTextContent('Goal: Emergency fund: $6,000')
     const goals = screen.getByRole('region', { name: 'Goals on this account' })
     const row = within(goals).getByRole('link', { name: /Emergency fund/ })
-    expect(row).toHaveAttribute('href', '/goals')
+    expect(row).toHaveAttribute('href', '/plan')
     expect(row).toHaveTextContent('$4,000 of $6,000')
     expect(within(row).getByRole('progressbar', { name: 'Emergency fund reached' })).toBeVisible()
   })

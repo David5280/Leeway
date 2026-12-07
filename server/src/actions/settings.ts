@@ -1,7 +1,9 @@
 // Actions to read and change settings: period, region, warnings, look and layout.
 
 import { z } from 'zod'
+import { keepPaycheckPlan } from '../domain/playbook/keepPlan.js'
 import { checkBirthYear } from '../domain/retirement/assumptions.js'
+import { choosesPlan } from '../domain/savings/planSettings.js'
 import {
   getSettings,
   mergeSettings,
@@ -33,7 +35,7 @@ export const updateSettingsAction = defineAction({
   name: 'update_settings',
   title: 'Update settings',
   description:
-    'Change any preferences. Only the fields given change. appearance and savingsPlan merge field by field (savingsPlan: emergencyFundMonths 1 to 24, essentialCategoryIds where null finds the essential categories from their names and bank codes and counts a loan or child care payment filed elsewhere by its own bank code, and a list counts exactly those categories, whole, savingsRateTargetPercent where null sets no target, goalsMonthlyCents: what goes to goals each month, filling them in their order, where null uses the pace Leeway sees) and retirement merge field by field (retirement: birthYear from 110 years back to this year, retirementAge, returnPercent, inflationPercent, withdrawalPercent, monthlyContributionCents where null uses what Leeway found, targetMonthlyIncomeCents where null uses recent spending); period and dashboard.widgets replace the whole value.',
+    'Change any preferences. Only the fields given change. appearance and savingsPlan merge field by field (savingsPlan: emergencyFundMonths 1 to 24, essentialCategoryIds where null finds the essential categories from their names and bank codes and counts a loan or child care payment filed elsewhere by its own bank code, and a list counts exactly those categories, whole, savingsRateTargetPercent where null sets no target, goalsMonthlyCents: what goes to goals each month, filling them in their order, where null uses the pace Leeway sees, and cardPlan: how the paycheck plan pays cards beyond their minimums, fastest, shown to the owner as Cards and a safety fund (the default: the starter safety fund and the cards share what is left until the fund is full, then every spare dollar to cards), statement, shown as All in on cards (each statement balance first, then as fastest) or minimums, shown as Minimums only (only the minimums, the rest to saving), payoffOrder: which debt extra goes to first, rate (the default, highest rate first, least interest) or balance (smallest balance first), starterCushionCents: the starter safety fund filled first (default 100000, 0 skips it), and cushionSharePercent: while it fills, the percent of what is left that goes to it rather than to cards (default 50); a change to any of these four plans the current pay period again, and safe to spend everywhere holds back what the plan still sends to cards and savings this pay period) and retirement merge field by field (retirement: birthYear from 110 years back to this year, retirementAge, returnPercent, inflationPercent, withdrawalPercent, monthlyContributionCents where null uses what Leeway found, targetMonthlyIncomeCents where null uses recent spending); period and dashboard.widgets replace the whole value.',
   input: settingsPatchSchema,
   scope: 'write',
   surface: 'all',
@@ -42,6 +44,9 @@ export const updateSettingsAction = defineAction({
     // Today where the owner lives, after any time zone change in the same patch.
     const today = todayIn(settings.timeZone, ctx.now())
     checkBirthYear(patch.retirement?.birthYear, today, 'retirement.birthYear')
-    return shownSettings(await saveSettings(ctx.db, settings))
+    const saved = await saveSettings(ctx.db, settings)
+    // A new plan choice replans the pay period now, so the Payday screen shows it at once.
+    if (choosesPlan(patch.savingsPlan)) await keepPaycheckPlan(ctx.db, saved, today, ctx.now())
+    return shownSettings(saved)
   },
 })

@@ -27,7 +27,7 @@ function show(plan: PurchasePlan | (() => Response), extra: Handlers = {}) {
     },
     typeof plan === 'function' ? { '/api/actions/when_can_i_afford': plan } : {},
   )
-  renderPlanning('/goals')
+  renderPlanning('/plan')
   return { server, user: userEvent.setup() }
 }
 

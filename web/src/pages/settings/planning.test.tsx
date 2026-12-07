@@ -1,4 +1,4 @@
-// The Planning section: the birth year, changed or removed after it was first
+// The Retirement section: the birth year, changed or removed after it was first
 // asked, kept in step with changes made elsewhere, and how a typed year is read.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals())
 const born1986 = settingsWith({ retirement: { birthYear: 1986 } })
 const yearField = () => screen.getByRole('textbox', { name: 'Year you were born' })
 
-describe('Planning', () => {
+describe('Retirement', () => {
   it('shows the year saved and saves a new one', async () => {
     const server = fakeServer(settingsHandlers(born1986))
     renderSignedIn(<PlanningSection />, { settings: born1986 })

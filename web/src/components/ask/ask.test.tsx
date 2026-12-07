@@ -35,7 +35,7 @@ describe('the Ask Leeway button', () => {
     ['a phone turned sideways', PHONE_SIDEWAYS, 'short'],
     ['a computer', COMPUTER, 'sidebar'],
   ])('sits in the corner of %s, the page leaving room for it', async (_, size, frame) => {
-    renderAsk('/payday', { size })
+    renderAsk('/plan', { size })
     const corner = (await button()).closest('.ask-fab')
     expect(corner).toHaveAttribute('data-frame', frame)
     expect(document.querySelector('.shell')).toHaveClass(`shell-${frame}`, 'shell-ask')
@@ -49,7 +49,7 @@ describe('the Ask Leeway button', () => {
   })
 
   it('follows the window as it narrows from a computer to a phone', async () => {
-    const { resize } = renderAsk('/payday', { size: COMPUTER })
+    const { resize } = renderAsk('/plan', { size: COMPUTER })
     expect((await button()).closest('.ask-fab')).toHaveAttribute('data-frame', 'sidebar')
     resize(PHONE)
     await waitFor(async () =>
@@ -70,7 +70,7 @@ describe('without an AI key', () => {
     ['a phone turned sideways', PHONE_SIDEWAYS],
     ['a computer', COMPUTER],
   ])('has no button, box or "/" on %s, and the page no extra room', async (_, size) => {
-    const { server } = renderAsk('/payday', { chat: false, size })
+    const { server } = renderAsk('/plan', { chat: false, size })
     await waitFor(() => expect(server.actions('get_chat_status')).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /Ask Leeway/ })).not.toBeInTheDocument()
     expect(document.querySelector('.ask-fab')).toBeNull()
@@ -83,10 +83,10 @@ describe('without an AI key', () => {
 
 describe('opening the box', () => {
   it.each([
-    ['/payday', 'Payday'],
+    ['/plan', 'Plan'],
     ['/', 'Home'],
     ['/spending/activity', 'All activity'],
-    ['/payday/bills', 'Bills and subscriptions'],
+    ['/spending/bills', 'Bills and subscriptions'],
     ['/settings/banks', 'Settings'],
   ])('on %s focuses the field, which asks about %s', async (route, name) => {
     const user = userEvent.setup()
@@ -110,7 +110,7 @@ describe('opening the box', () => {
 
   it('covers the button, shows the conversation, and leaves the page as it was', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday', { size: COMPUTER })
+    renderAsk('/plan', { size: COMPUTER })
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'half typed')
     const page = document.querySelector('.page')
     const opened = await openBox(user)
@@ -120,14 +120,14 @@ describe('opening the box', () => {
     expect(document.querySelector('.sheet-scrim')).toBeNull()
     expect(document.querySelector('.page')).toBe(page)
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('half typed')
-    expect(address()).toHaveTextContent('/payday')
+    expect(address()).toHaveTextContent('/plan')
   })
 })
 
 describe('closing the box', () => {
   it('a press outside it shrinks it back, focus returning to the button', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     await openBox(user)
     fireEvent.pointerDown(screen.getByRole('heading', { name: 'A screen' }))
     await closed()
@@ -136,7 +136,7 @@ describe('closing the box', () => {
 
   it('a press outside on a field leaves focus in that field, and the press goes through', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     await openBox(user)
     await user.click(screen.getByRole('textbox', { name: 'Note' }))
     await closed()
@@ -145,16 +145,16 @@ describe('closing the box', () => {
 
   it('a press outside on a tab closes it and still follows the tab', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday', { size: COMPUTER })
+    renderAsk('/plan', { size: COMPUTER })
     await openBox(user)
-    await user.click(screen.getByRole('link', { name: 'Goals' }))
+    await user.click(screen.getByRole('link', { name: 'Wealth' }))
     await closed()
-    expect(address()).toHaveTextContent('/goals')
+    expect(address()).toHaveTextContent('/wealth')
   })
 
   it('a press inside it, anywhere, keeps it open', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     const opened = await openBox(user)
     await user.click(within(opened).getByRole('heading', { name: 'Ask Leeway' }))
     await user.click(await field())
@@ -163,18 +163,18 @@ describe('closing the box', () => {
 
   it('Escape shrinks it back, focus returning to the button', async () => {
     const user = userEvent.setup()
-    renderAsk('/goals')
+    renderAsk('/plan')
     await openBox(user)
     await waitFor(async () => expect(await field()).toHaveFocus())
     await user.keyboard('{Escape}')
     await closed()
     expect(await button()).toHaveFocus()
-    expect(address()).toHaveTextContent('/goals')
+    expect(address()).toHaveTextContent('/plan')
   })
 
   it('its close button shrinks it back, focus returning to the button', async () => {
     const user = userEvent.setup()
-    renderAsk('/goals', { size: COMPUTER })
+    renderAsk('/plan', { size: COMPUTER })
     const opened = await openBox(user)
     await user.click(within(opened).getByRole('button', { name: 'Close Ask Leeway' }))
     await closed()
@@ -185,12 +185,12 @@ describe('closing the box', () => {
     const user = userEvent.setup()
     const messages = [
       message('q', 'user', 'Where are my bills?'),
-      message('a', 'assistant', 'They are on [Bills](/payday/bills).'),
+      message('a', 'assistant', 'They are on [Bills](/spending/bills).'),
     ]
     renderAsk('/', { messages, shellPerPage: true })
     const opened = await openBox(user)
     await user.click(await within(opened).findByRole('link', { name: 'Bills' }))
-    expect(address()).toHaveTextContent('/payday/bills')
+    expect(address()).toHaveTextContent('/spending/bills')
     await closed()
     // The new screen draws its own button, and focus lands on it.
     await waitFor(async () => expect(await button()).toHaveFocus())
@@ -198,29 +198,29 @@ describe('closing the box', () => {
 
   it('a link to the screen it is on shrinks it back too, focus on the button', async () => {
     const user = userEvent.setup()
-    const messages = [message('a', 'assistant', 'See [Payday](/payday).')]
-    renderAsk('/payday', { messages })
+    const messages = [message('a', 'assistant', 'See [Plan](/plan).')]
+    renderAsk('/plan', { messages })
     const opened = await openBox(user)
-    await user.click(await within(opened).findByRole('link', { name: 'Payday' }))
+    await user.click(await within(opened).findByRole('link', { name: 'Plan' }))
     await closed()
     expect(await button()).toHaveFocus()
   })
 
   it('stays closed after moving away and coming Back to its screen', async () => {
     const user = userEvent.setup()
-    const messages = [message('a', 'assistant', 'See [Goals](/goals).')]
-    const { back } = renderAsk('/payday', { messages })
+    const messages = [message('a', 'assistant', 'See [Wealth](/wealth).')]
+    const { back } = renderAsk('/plan', { messages })
     const opened = await openBox(user)
-    await user.click(await within(opened).findByRole('link', { name: 'Goals' }))
+    await user.click(await within(opened).findByRole('link', { name: 'Wealth' }))
     await closed()
     back()
-    await waitFor(() => expect(address()).toHaveTextContent('/payday'))
+    await waitFor(() => expect(address()).toHaveTextContent('/plan'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('opens again from the button after closing', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     await openBox(user)
     await user.keyboard('{Escape}')
     await closed()
@@ -229,7 +229,7 @@ describe('closing the box', () => {
 
   it('spins the logo back into place each time it closes, never on first showing', async () => {
     const user = userEvent.setup()
-    renderAsk('/payday')
+    renderAsk('/plan')
     const logo = async () => (await button()).querySelector('.ask-fab-logo')
     expect(await logo()).toHaveAttribute('data-spin', 'false')
     await openBox(user)

@@ -1,4 +1,4 @@
-// The Goals tab as the map lays it out: what is set aside each paycheck and
+// Plan's goals as the map lays them out: what is set aside each paycheck and
 // the goal next to land, then "Can I afford it?", the emergency fund, the
 // goals in the order they are funded, and the yearly costs; and how each
 // reads with nothing in it yet.
@@ -19,12 +19,12 @@ import { NOTHING_SET_ASIDE } from './lead/leadText'
 afterEach(() => vi.unstubAllGlobals())
 
 /** The regions that make up the page, by name, in the order the map gives them. */
-const SECTIONS = ['Set aside', 'Can I afford it?', 'Emergency fund', 'Your goals', 'Yearly costs']
+const SECTIONS = ['Set aside', 'Can I afford it?', 'Yearly costs', 'Emergency fund', 'Your goals']
 
-/** Goals with these goals and anything else a test sets. */
+/** Plan with these goals and anything else a test sets. */
 function show(goals: Goal[], extra: Handlers = {}) {
   planServer({ list_goals: () => goals, list_accounts: () => [], ...extra })
-  renderPlanning('/goals')
+  renderPlanning('/plan')
 }
 
 /** The page's sections, by name, in the order they are on the page. */
@@ -37,7 +37,7 @@ async function sectionsInOrder(): Promise<string[]> {
     .filter((name) => SECTIONS.includes(name))
 }
 
-describe('the Goals tab', () => {
+describe("Plan's goals", () => {
   it('lays its sections out in the order of the map', async () => {
     const order = orderOf([fundGoal(), trip, car])
     show([fundGoal(), trip, car], {
@@ -45,7 +45,7 @@ describe('the Goals tab', () => {
       get_goal_order: () => order,
       list_sinking_funds: () => fundsView([fund({ name: 'Car insurance', amountCents: 78_000 })]),
     })
-    expect(screen.getByRole('heading', { level: 1, name: 'Goals' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Plan' })).toBeInTheDocument()
     expect(await sectionsInOrder()).toEqual(SECTIONS)
     // The fund has its own place, so the goals list holds only the others, in order.
     const goals = within(screen.getByRole('region', { name: 'Your goals' }))
@@ -81,7 +81,7 @@ describe('the Goals tab', () => {
   })
 })
 
-describe('the Goals tab with nothing in it yet', () => {
+describe("Plan's goals with nothing in them yet", () => {
   it('says what to do first in every section', async () => {
     show([], { get_payday_playbook: () => playbookOf({ plan: planOf([]) }) })
     const lead = await screen.findByRole('region', { name: 'Set aside' })

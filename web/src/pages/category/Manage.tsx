@@ -120,7 +120,7 @@ export function DeleteCategory({ category }: { category: Category }) {
               className="btn danger"
               disabled={remove.isPending}
               onClick={() =>
-                remove.mutate({ id: category.id }, { onSuccess: () => navigate(paths.spending()) })
+                remove.mutate({ id: category.id }, { onSuccess: () => navigate(paths.budgets()) })
               }
             >
               Delete {category.name}

@@ -49,12 +49,23 @@ export function spendingTrend(trends: Trends | undefined, word: string): DrillTr
   }
 }
 
-/** Left to spend: the budgets, less what they have spent and what goals hold back. */
+/**
+ * Spending outside the budgets, as a step taken off what they hold: it comes
+ * out of the same money. None when nothing was spent outside them.
+ */
+export function unbudgetedTerms(totals: Budget['totals']): MathTerm[] {
+  if (totals.unbudgetedSpentCents === 0) return []
+  const value = { cents: totals.unbudgetedSpentCents }
+  return [{ label: 'spent without a budget', value, op: 'minus' }]
+}
+
+/** Left to spend: the budgets, less all spending and what goals hold back. */
 export function leewayDrill(budget: Budget, money: Money): DrillDown {
   const { totals, period } = budget
   const terms: MathTerm[] = [
     { label: 'Budgets this period', value: { cents: totals.budgetedCents } },
     { label: 'spent in them', value: { cents: totals.budgetedSpentCents }, op: 'minus' },
+    ...unbudgetedTerms(totals),
   ]
   if (totals.setAsideCents > 0) {
     terms.push({
@@ -66,10 +77,10 @@ export function leewayDrill(budget: Budget, money: Money): DrillDown {
   const over = totals.leewayCents < 0
   const daysToSpend = period.daysLeft + 1
   const cashNote = period.offset === 0 ? budget.spendable?.note : null
-  let note = 'Spending in categories without a budget is not counted here.'
-  if (cashNote) note = `${cashNote} Spending without a budget is not counted in the budget.`
+  let note: string | undefined
+  if (cashNote) note = cashNote
   else if (totals.safePerDayCents !== null && !over) {
-    note = `That is about ${money(totals.safePerDayCents)} a day for the next ${daysToSpend} ${daysToSpend === 1 ? 'day' : 'days'}. Spending without a budget is not counted here.`
+    note = `That is about ${money(totals.safePerDayCents)} a day for the next ${daysToSpend} ${daysToSpend === 1 ? 'day' : 'days'}.`
   }
   return {
     title: 'Left to spend',
@@ -89,7 +100,7 @@ export function leewayDrill(budget: Budget, money: Money): DrillDown {
         .filter((row) => row.kind === 'expense' && row.budgetCents !== null)
         .map((row) => categoryItem(row, budgetDetail(row, money))),
     },
-    more: { to: paths.spending(), label: 'Open budgets' },
+    more: { to: paths.budgets(), label: 'Open budgets' },
   }
 }
 
@@ -134,7 +145,8 @@ export function spentDrill(budget: Budget, word: string, trends?: Trends): Drill
       title: 'Where it went',
       rows: spendingRows(budget)
         .slice(0, LISTED)
-        .map((row) => categoryItem(row)),
+        // Each opens its category in the same period, a past one included.
+        .map((row) => categoryItem(row, undefined, budget.period.offset)),
     },
     more: { to: paths.activity(), label: `See this ${word}'s transactions` },
   }

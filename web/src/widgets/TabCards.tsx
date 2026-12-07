@@ -1,8 +1,9 @@
 // Home's four tab cards, one line from each tab in the map's order: cash to
-// payday (Payday), spending pace (Spending), your top goal (Goals) and net
+// payday (Plan), spending pace (Spending), your top goal (Plan) and net
 // worth (Wealth). Each repeats its tab's figure on purpose and opens that tab,
-// where the figure is explained and acted on. What you can spend is Leeway's
-// alone, so none of these says money left.
+// where the figure is explained and acted on, and draws it small at its foot
+// (TabVisuals.tsx). What you can spend is Leeway's alone, so none of these
+// says money left.
 
 import type { CashFlow, Goal, SpendingPace } from '../api/client'
 import { useAction } from '../api/hooks'
@@ -15,14 +16,20 @@ import { shortPlan } from '../lib/goalText'
 import { worthChange } from '../lib/worth'
 import { paths } from '../routes'
 import { TabCard, TabCardWaiting } from './TabCard'
+import { CashCover, GoalBar, PaceBar, WorthSpark } from './TabVisuals'
 
-/** Payday's card: what the bills before payday come to, and whether the cash covers them. */
+/** Plan's payday card: what the bills before payday come to, and whether the cash covers them. */
 export function CashToPaydayCard() {
   const cash = useAction('get_cash_flow')
   const name = 'Cash to payday'
   if (!cash.data) return <TabCardWaiting name={name} error={cash.error} />
   return (
-    <TabCard name={name} to={paths.payday()} figure={<Money cents={cash.data.billsDueCents} />}>
+    <TabCard
+      name={name}
+      to={paths.plan()}
+      figure={<Money cents={cash.data.billsDueCents} />}
+      visual={<CashCover flow={cash.data} />}
+    >
       <CashStatus flow={cash.data} />
     </TabCard>
   )
@@ -72,9 +79,15 @@ export function SpendingPaceCard() {
     )
   }
   const used = paceUsed(pace.data)
+  const ahead = paceAhead(pace.data)
   return (
-    <TabCard name={name} to={paths.spending()} figure={`${used}% used`}>
-      <PaceStatus pace={pace.data} />
+    <TabCard
+      name={name}
+      to={paths.spending()}
+      figure={`${used}% used`}
+      visual={<PaceBar pace={pace.data} used={used} ahead={ahead} />}
+    >
+      <StatusPill status={ahead ? 'watch' : 'ok'} label={ahead ? 'Ahead of pace' : 'On pace'} />
       <span className="muted">
         of <Money cents={pace.data.budgetCents} />
       </span>
@@ -88,14 +101,11 @@ export function paceUsed(pace: SpendingPace): number {
   return Math.round((spent / pace.budgetCents) * 100)
 }
 
-/** On pace, or heading over: where the projection lands against the budget. */
-function PaceStatus({ pace }: { pace: SpendingPace }) {
+/** Whether the projection lands past the budget: heading over, not on pace. */
+export function paceAhead(pace: SpendingPace): boolean {
   const over = pace.projectedCents - pace.budgetCents
   // A projection within a couple of points of the budget is on pace, not over.
-  if (over <= (pace.budgetCents * ON_PACE_POINTS) / 100) {
-    return <StatusPill status="ok" label="On pace" />
-  }
-  return <StatusPill status="watch" label="Ahead of pace" />
+  return over > (pace.budgetCents * ON_PACE_POINTS) / 100
 }
 
 /**
@@ -107,7 +117,7 @@ export function topGoal(goals: Goal[]): Goal | undefined {
   return goals.find(saving) ?? goals[0]
 }
 
-/** Goals' card: the top goal, how far along it is, and whether it is on track. */
+/** Plan's goal card: the top goal, how far along it is, and whether it is on track. */
 export function TopGoalCard() {
   const { money, settings } = useApp()
   const goals = useAction('list_goals')
@@ -116,14 +126,19 @@ export function TopGoalCard() {
   const goal = topGoal(goals.data)
   if (!goal) {
     return (
-      <TabCard name={name} to={paths.goals()} figure="No goals yet">
-        <span className="muted">Start one on Goals</span>
+      <TabCard name={name} to={paths.plan()} figure="No goals yet">
+        <span className="muted">Start one on Plan</span>
       </TabCard>
     )
   }
   const plan = shortPlan(goal, money, periodWord(settings.period.kind))
   return (
-    <TabCard name={name} to={paths.goals()} figure={`${goal.percent}%`}>
+    <TabCard
+      name={name}
+      to={paths.plan()}
+      figure={`${goal.percent}%`}
+      visual={<GoalBar goal={goal} />}
+    >
       <span className="ellipsis">{goal.name}</span>
       <span className={plan.tone || 'muted'}>{plan.text}</span>
     </TabCard>
@@ -146,6 +161,7 @@ export function NetWorthCard() {
           tone={worth.data.netWorthCents < 0 ? 'problem' : undefined}
         />
       }
+      visual={<WorthSpark worth={worth.data} />}
     >
       {change && <WorthChangeLine change={change} />}
     </TabCard>

@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react'
 import { carriesLoan } from '../../../../../server/src/domain/ownedRules'
 import { useAction, useActionMutation } from '../../../api/hooks'
 import { ErrorNote, Segmented, Setting } from '../../../components/ui'
+import { LoanTerms } from './LoanTerms'
 import {
   isOwedKind,
   NEW_KINDS,
@@ -23,40 +24,6 @@ import {
   type OwnedEdit,
   type OwnedFields,
 } from './readOwned'
-
-/** A loan's rate and monthly payment. */
-function TermsFields({
-  text,
-  onChange,
-}: {
-  text: OwnedText
-  onChange: (change: Partial<OwnedText>) => void
-}) {
-  return (
-    <>
-      <Setting label="Rate, %" hint="Optional. For debt payoff plans">
-        <input
-          className="input num"
-          style={{ width: 100 }}
-          inputMode="decimal"
-          aria-label="Rate, %"
-          value={text.rate}
-          onChange={(e) => onChange({ rate: e.target.value })}
-        />
-      </Setting>
-      <Setting label="Monthly payment" hint="Optional">
-        <input
-          className="input num"
-          style={{ width: 130 }}
-          inputMode="decimal"
-          aria-label="Monthly payment"
-          value={text.payment}
-          onChange={(e) => onChange({ payment: e.target.value })}
-        />
-      </Setting>
-    </>
-  )
-}
 
 /** The loan against a home or car, or None to untie it. */
 function LoanField({
@@ -123,20 +90,23 @@ function useOwnedActions(onClose: () => void) {
 
 /**
  * The form for `item`, or for a new thing without one. `owned` is every thing
- * owned, so a loan already tied to one of the others is not offered.
+ * owned, so a loan already tied to one of the others is not offered. With
+ * `onlyKind`, a new thing is that kind, with no picker: Debts adds only loans.
  */
 export function OwnedForm({
   item,
   owned,
+  onlyKind,
   onClose,
 }: {
   item?: OwnedItem
   owned: OwnedItem[]
+  onlyKind?: NewKind
   onClose: () => void
 }) {
   const actions = useOwnedActions(onClose)
   const accounts = useAction('list_accounts')
-  const [newKind, setNewKind] = useState<NewKind>('home')
+  const [newKind, setNewKind] = useState<NewKind>(onlyKind ?? 'home')
   const [text, setText] = useState<OwnedText>(() => ownedText(item))
   const [problem, setProblem] = useState<string | null>(null)
   const kind = item ? item.kind : newKind
@@ -178,7 +148,7 @@ export function OwnedForm({
       aria-label={item ? `Edit ${item.name}` : 'Add something'}
       noValidate
     >
-      {!item && (
+      {!item && !onlyKind && (
         <Segmented
           label="What is it?"
           value={newKind}
@@ -211,7 +181,7 @@ export function OwnedForm({
           onChange={(e) => change({ amount: e.target.value })}
         />
       </Setting>
-      {owed && <TermsFields text={text} onChange={change} />}
+      {owed && <LoanTerms text={text} onChange={change} />}
       {carriesLoan(kind) && (
         <LoanField
           loanId={text.loanId}

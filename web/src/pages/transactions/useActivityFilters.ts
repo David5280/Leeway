@@ -3,7 +3,9 @@
 // address (?range=, ?category=, ?account=, ?merchant=), so other screens can
 // link straight to them and a reload or Back keeps them. A leak alert links
 // to one merchant's charges that way: ?merchant= is one of its charges, and
-// ?merchantName= the name its chip shows.
+// ?merchantName= the name its chip shows. A search looks back over all time
+// unless a date range was picked, so an older charge is never hidden behind
+// the default of This period; the dates chip says All meanwhile.
 
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -40,10 +42,13 @@ function useAddressFilters() {
       },
       { replace: true },
     )
+  const range = params.get('range')
   return {
     category: params.get('category'),
     account: params.get('account'),
-    range: parseRange(params.get('range')),
+    range: parseRange(range),
+    /** Whether the address names a range it knows, rather than leaving the default. */
+    rangePicked: parseRange(range) === range,
     merchant: params.get('merchant'),
     merchantName: params.get('merchantName'),
     set,
@@ -60,12 +65,13 @@ export function useActivityFilters({
 }) {
   const [search, setSearchText] = useState('')
   const address = useAddressFilters()
-  const range = address.range
   const categoryId = address.category
   const accountId = address.account
   const merchantId = address.merchant
   const [limit, setLimit] = useState(PAGE)
   const query = useDebounced(search.trim())
+  // A search under the default range looks back over all time.
+  const range = query && !address.rangePicked ? 'all' : address.range
 
   // Any change of filter starts again from the first page.
   const restart =
@@ -100,7 +106,10 @@ export function useActivityFilters({
     /** Whether anything narrows the list, so an empty list says "Nothing matches". */
     filtered: Boolean(query || categoryId || accountId || merchantId || range !== 'all'),
     setSearch: restart(setSearchText),
-    setRange: restart((value: Range) => address.set({ range: rangeParam(value) })),
+    // This period picked during a search is written out, so the search narrows to it.
+    setRange: restart((value: Range) =>
+      address.set({ range: query && value === 'period' ? value : rangeParam(value) }),
+    ),
     setCategoryId: restart((category: string | null) => address.set({ category })),
     setAccountId: restart((account: string | null) => address.set({ account })),
     clearMerchant: restart<void>(() => address.set({ merchant: null, merchantName: null })),

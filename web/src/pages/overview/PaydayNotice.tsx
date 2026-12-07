@@ -30,7 +30,7 @@ export function PaydayNotice() {
   if (!data?.justPaid) return null
   const left = data.closeOut?.leftoverCents ?? 0
   return (
-    <Card to={paths.payday()} label="Payday" className="stack-xs">
+    <Card to={paths.plan()} label="Payday" className="stack-xs">
       <SectionHead icon="moneyIn" title={paydayTitle(data, settings.locale)} />
       <p className="small">
         {left > 0 && (

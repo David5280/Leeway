@@ -1,16 +1,7 @@
-// What Plaid's codes say about a login: when the owner must sign in to their
-// bank again, and what a webhook reports.
+// What a Plaid webhook reports about a login.
 
+import { REAUTH_CODES } from './plaidErrors.js'
 import type { BankWebhook } from './provider.js'
-
-/** Error codes that mean the owner has to log in to their bank again. */
-export const REAUTH_CODES = new Set([
-  'ITEM_LOGIN_REQUIRED',
-  'PENDING_EXPIRATION',
-  'ACCESS_NOT_GRANTED',
-  'INVALID_CREDENTIALS',
-  'USER_PERMISSION_REVOKED',
-])
 
 /** What a Plaid webhook means for a login. */
 export function webhookEvent(body: {

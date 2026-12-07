@@ -1,0 +1,258 @@
+// The paycheck split: every dollar of the new paycheck given a job, in the
+// order that costs the least interest and reaches goals soonest. Pure.
+// Suggestions only: nothing here, or anywhere, moves money.
+//
+// The order, each step taking what it needs from what is still left:
+//   1. Musts: bills due before the next payday, each card or loan minimum due
+//      by then, and essentials (what the essential budgets plan for between
+//      paydays, beyond those bills). When these outrun the paycheck, nothing
+//      else gets a dollar and the split says how far short it is.
+//   2. Fun money: what the other budgets plan for, so card money is never
+//      what gets spent on fun.
+//   3. What the budget already holds back for goals and sinking funds.
+//   4. The cards beyond their minimums and a starter cushion, by the owner's
+//      card plan (splitCards.ts).
+//   5. The rest of the emergency fund, then open goals.
+//   6. Whatever is still left, to savings or investing.
+//
+// Card spending comes out of essentials and fun money, so a card's line is
+// the amount to bring its balance down by: paid on top of what is charged to it.
+// Kept splits carry SPLIT_VERSION, so one kept in an older shape is planned
+// again (keptPlans.ts).
+
+import type { IsoDate } from '../../lib/dates.js'
+import type { PlanChoice } from '../savings/planSettings.js'
+import { debtLines, payCards } from './splitCards.js'
+import { line, Purse, total } from './splitLine.js'
+
+/** The shape kept splits are in; a kept split of another version is planned again. */
+export const SPLIT_VERSION = 2
+
+/** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
+export const LOW_RATE_BPS = 600
+
+export const SPLIT_KINDS = [
+  'bill',
+  'debt',
+  'essentials',
+  'fun',
+  'set_aside',
+  'emergency_fund',
+  'goal',
+  'savings',
+] as const
+
+export type SplitKind = (typeof SPLIT_KINDS)[number]
+
+export interface SplitLine {
+  kind: SplitKind
+  /** What it is for, in plain words: a bill's, debt's or goal's name, or the kind's own. */
+  label: string
+  amountCents: number
+  /** Why this amount, in one short line. Never a date or an amount: the app formats those. */
+  reason: string
+  /** The card or loan a debt line pays; null for every other kind. */
+  accountId: string | null
+  /** The goal or sinking fund a set-aside, emergency fund or goal line saves toward, when there is one. */
+  goalId: string | null
+  /** A bill's due date, or a card's next minimum's, due this pay period or later; null otherwise. */
+  dueDate: IsoDate | null
+  /** For a debt line, the minimum due before payday within amountCents; 0 when none is due. */
+  minimumCents: number
+  /** For a debt line, about how much interest a month its extra saves; 0 otherwise. */
+  interestSavedCents: number
+}
+
+/** Worked out by the owner's plan choices; a change to any of them plans the pay period again. */
+export interface PaycheckSplit extends PlanChoice {
+  version: number
+  paycheckCents: number
+  lines: SplitLine[]
+  /** How far the musts (bills, minimums and essentials) outrun the paycheck; 0 when they fit. */
+  shortCents: number
+  /** The categories fun money counts spending in (progress.ts); empty without budgets. */
+  funCategoryIds: string[]
+  /**
+   * The day it was worked out, when that was after payday: balances then
+   * already show what was paid before, so progress counts from here
+   * (progressFacts.ts). Left out by splits kept before this was recorded.
+   */
+  plannedOn?: IsoDate
+}
+
+export interface SplitBill {
+  name: string
+  amountCents: number
+  /** Always a date for a bill in the plan; typed as the plan's line is. */
+  dueDate: IsoDate | null
+}
+
+export interface SplitDebt {
+  accountId: string
+  name: string
+  /** What is worth paying down early: the debt carried, never new charges (splitDebts.ts). */
+  paydownCents: number
+  /** What is left of the latest statement balance; 0 without one. */
+  statementCents: number
+  /** Yearly rate in basis points; null when unknown, which leaves it to its minimum. */
+  aprBps: number | null
+  /** What is left of the next minimum, due this pay period or later; 0 when none is owed. */
+  minimumCents: number
+  /** The part of it due before the next payday; 0 when none is. */
+  minimumDueCents: number
+  /** When the next minimum is due; null when none is owed. */
+  dueDate: IsoDate | null
+}
+
+export interface SplitSetAside {
+  goalId: string
+  name: string
+  /** One paycheck's share of what the budget holds back. */
+  amountCents: number
+  kind: 'set_aside' | 'sinking_fund'
+}
+
+/** One paycheck's spending beyond the tracked bills (splitSpending.ts). */
+export interface SplitSpending {
+  essentialsCents: number
+  funCents: number
+  funCategoryIds: string[]
+  /** False when there are no budgets yet, so essentials is usual spending instead. */
+  fromBudgets: boolean
+}
+
+export interface SplitFacts extends PlanChoice {
+  paycheckCents: number
+  /** This pay period's bills, paid or not. */
+  bills: SplitBill[]
+  debts: SplitDebt[]
+  spending: SplitSpending
+  setAsides: SplitSetAside[]
+  emergency: {
+    goalId: string | null
+    /** What the fund is short of the starter cushion. */
+    starterShortCents: number
+    /** What the fund is short of its full target, never less than of the starter. */
+    shortCents: number
+  }
+  /** Open goals other than the emergency fund, most pressing first. */
+  goals: { goalId: string; name: string; remainingCents: number }[]
+}
+
+/** The budget's set-asides, as far as the paycheck reaches; `held` records each goal's share. */
+function setAsideLines(facts: SplitFacts, purse: Purse, held: Map<string, number>): SplitLine[] {
+  return facts.setAsides.flatMap((aside) => {
+    const amountCents = purse.take(aside.amountCents)
+    held.set(aside.goalId, amountCents)
+    if (amountCents === 0) return []
+    const reason =
+      aside.kind === 'sinking_fund'
+        ? "This paycheck's share of what you set aside for it."
+        : "This paycheck's share of what your budget holds back for this goal."
+    return [
+      line({ kind: 'set_aside', label: aside.name, amountCents, reason, goalId: aside.goalId }),
+    ]
+  })
+}
+
+/** The emergency fund's line from its starter cushion and its rest; none when both are 0. */
+function emergencyLine(goalId: string | null, starter: number, rest: number): SplitLine[] {
+  if (starter + rest === 0) return []
+  const reason =
+    rest === 0
+      ? "A starter safety fund, so a surprise bill doesn't land on a card."
+      : 'Building your emergency fund toward its target.'
+  return [
+    line({
+      kind: 'emergency_fund',
+      label: 'Emergency fund',
+      amountCents: starter + rest,
+      reason,
+      goalId,
+    }),
+  ]
+}
+
+/** Open goals beyond what their set-asides already hold, as far as the paycheck reaches. */
+function goalLines(facts: SplitFacts, purse: Purse, held: Map<string, number>): SplitLine[] {
+  return facts.goals.flatMap((goal) => {
+    const amountCents = purse.take(goal.remainingCents - (held.get(goal.goalId) ?? 0))
+    if (amountCents === 0) return []
+    const reason = 'Toward this goal, with costly debt and the emergency fund covered.'
+    return [line({ kind: 'goal', label: goal.name, amountCents, reason, goalId: goal.goalId })]
+  })
+}
+
+/** The bills due before payday, and essentials. */
+function mustLines(facts: SplitFacts): { bills: SplitLine[]; essentials: SplitLine } {
+  const bills = facts.bills.map((bill) =>
+    line({
+      kind: 'bill',
+      label: bill.name,
+      amountCents: bill.amountCents,
+      reason: 'Due before your next payday.',
+      dueDate: bill.dueDate,
+    }),
+  )
+  const essentials = line({
+    kind: 'essentials',
+    label: 'Essentials',
+    amountCents: Math.max(0, facts.spending.essentialsCents),
+    reason: facts.spending.fromBudgets
+      ? 'What your essential budgets plan for until payday, beyond the bills above.'
+      : 'What you usually spend between paydays beyond bills, cards included.',
+  })
+  return { bills, essentials }
+}
+
+/** Fun money, as far as the paycheck reaches; none when no budget plans for it. */
+function funLine(facts: SplitFacts, purse: Purse): SplitLine[] {
+  if (facts.spending.funCents <= 0) return []
+  const amountCents = purse.take(facts.spending.funCents)
+  const reason =
+    amountCents === 0
+      ? 'Nothing is left for fun once the musts are covered.'
+      : 'What your other budgets allow until payday, to spend however you like.'
+  return [line({ kind: 'fun', label: 'Fun money', amountCents, reason })]
+}
+
+/** The paycheck split, in order; see the top of this file. */
+export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
+  const { bills, essentials } = mustLines(facts)
+  const minimums = facts.debts.reduce((sum, debt) => sum + debt.minimumDueCents, 0)
+  const left = facts.paycheckCents - total(bills) - minimums - essentials.amountCents
+  const split = {
+    version: SPLIT_VERSION,
+    cardPlan: facts.cardPlan,
+    payoffOrder: facts.payoffOrder,
+    starterCushionCents: facts.starterCushionCents,
+    cushionSharePercent: facts.cushionSharePercent,
+    paycheckCents: facts.paycheckCents,
+    funCategoryIds: facts.spending.funCategoryIds,
+  }
+  if (left < 0) {
+    const lines = [...bills, ...debtLines(facts.debts, new Map(), facts.payoffOrder), essentials]
+    return { ...split, lines: [...lines, ...funLine(facts, new Purse(0))], shortCents: -left }
+  }
+
+  const purse = new Purse(left)
+  const fun = funLine(facts, purse)
+  const held = new Map<string, number>()
+  const asides = setAsideLines(facts, purse, held)
+  const fund = facts.emergency
+  const fundHeld = fund.goalId ? (held.get(fund.goalId) ?? 0) : 0
+  const { extras, cushionCents } = payCards(facts, purse, fund.starterShortCents - fundHeld)
+  const rest = purse.take(fund.shortCents - fundHeld - cushionCents)
+  const saving = [
+    ...asides,
+    ...emergencyLine(fund.goalId, cushionCents, rest),
+    ...goalLines(facts, purse, held),
+  ]
+  if (purse.left > 0) {
+    const reason = 'Everything else is covered, so the rest can grow.'
+    const amountCents = purse.take(purse.left)
+    saving.push(line({ kind: 'savings', label: 'Savings or investing', amountCents, reason }))
+  }
+  const debts = debtLines(facts.debts, extras, facts.payoffOrder)
+  return { ...split, lines: [...bills, ...debts, essentials, ...fun, ...saving], shortCents: 0 }
+}

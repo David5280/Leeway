@@ -1,4 +1,4 @@
-// Saving for a purchase: starting one from the Goals tab, holding its share
+// Saving for a purchase: starting one from the Plan tab, holding its share
 // back from the budget, recording money put toward it, and seeing it on the
 // overview; and starting one from "Can I afford it?", which needs no AI. Also
 // a budget changed in place on the Spending list.
@@ -14,7 +14,7 @@ function aYearFromNow(): string {
 
 /** A spending category with a budget, so there is a leeway for goals to hold money from. */
 async function addBudget(page: Page, name: string, amount: string) {
-  await page.goto('/spending')
+  await page.goto('/spending/budgets')
   await page.getByRole('button', { name: 'New category' }).click()
   const form = page.getByRole('form', { name: 'New category' })
   await form.getByRole('textbox', { name: 'Name' }).fill(name)
@@ -25,7 +25,7 @@ async function addBudget(page: Page, name: string, amount: string) {
 
 test('a budget changes in place on the Budgets list', async ({ page }) => {
   await addBudget(page, 'Fun money', '500')
-  await page.goto('/spending')
+  await page.goto('/spending/budgets')
   const row = page.getByRole('group', { name: 'Fun money' })
   const shown = row.getByRole('button', { name: 'Change Fun money budget' })
   // The row shows this period's share, which differs from $500 when periods are not months.
@@ -52,7 +52,7 @@ test('a budget changes in place on the Budgets list', async ({ page }) => {
 test('saving for a purchase sets money aside and counts what goes toward it', async ({ page }) => {
   await addBudget(page, 'Going out', '400')
 
-  await page.goto('/goals')
+  await page.goto('/plan')
   await page.getByRole('button', { name: 'Save for a purchase' }).click()
   const form = page.getByRole('form', { name: 'New purchase' })
   await form.getByRole('textbox', { name: 'What are you saving for?' }).fill('Road bike')
@@ -92,7 +92,7 @@ test('saving for a purchase sets money aside and counts what goes toward it', as
 test('can I afford it answers with no AI, and a not yet starts a purchase goal', async ({
   page,
 }) => {
-  await page.goto('/goals')
+  await page.goto('/plan')
   const form = page.getByRole('form', { name: 'Can I afford it?' })
   await form.getByRole('textbox', { name: 'What is it?' }).fill('Sailboat')
   // More than any seeded account holds, so it never fits today.

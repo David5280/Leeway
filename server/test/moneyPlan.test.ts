@@ -1,0 +1,170 @@
+// The money plan side by side (savings/moneyPlan.ts): what each card plan
+// would send from this paycheck, what would be safe to spend under it, and
+// how the cards play out. Every name and amount is made up.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { safeToSpend } from '../src/domain/cashFlow.js'
+import type { ProgressFacts } from '../src/domain/playbook/progress.js'
+import { cardOutlooks } from '../src/domain/savings/planOutlook.js'
+import { planOption } from '../src/domain/savings/moneyPlan.js'
+import { actionCaller } from './actionCaller.js'
+import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import { BASE, CARD } from './fixtures/split.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
+
+const TODAY = '2026-11-17'
+
+describe('planOption', () => {
+  const facts = { ...BASE, debts: [CARD] }
+  const payday = {
+    date: '2026-11-27',
+    source: 'detected_income' as const,
+    amountCents: 300_000,
+    cadence: 'biweek' as const,
+    estimate: false,
+  }
+  const nothingYet: ProgressFacts = {
+    paidBills: new Set(),
+    paidByAccount: new Map(),
+    savedCents: 0,
+    spentCents: 0,
+    funSpentCents: 0,
+  }
+  const shared = (
+    checking: { availableCents: number | null; balanceCents: number | null }[],
+    kept: { held: number; chosenFresh: number } = { held: 0, chosenFresh: 0 },
+  ) => ({
+    progress: nothingYet,
+    period: { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
+    flow: safeToSpend(checking, [], payday, TODAY, [
+      { kind: 'debt' as const, label: 'Acme Card', amountCents: kept.held },
+    ]),
+    chosenHeldCents: kept.chosenFresh,
+    budgetLeftCents: 50_000,
+    outlooks: cardOutlooks({
+      debts: [CARD],
+      freeMonthlyCents: 100_000,
+      cushionShortCents: 0,
+      cushionSharePercent: 50,
+      payoffOrder: 'rate',
+      today: TODAY,
+    }),
+  })
+
+  it("holds this paycheck's card and saving lines out of safe to spend, and leads with the tighter figure", () => {
+    const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }])
+    // $800 left after the phone bill and essentials, all to the card; only the minimum otherwise.
+    expect(planOption(facts, 'fastest', cash)).toMatchObject({
+      toCardsCents: 80_000,
+      toCushionCents: 0,
+      safeCents: 120_000,
+      leadCents: 50_000,
+    })
+    // Minimums send the rest to savings, which is held all the same.
+    expect(planOption(facts, 'minimums', cash)).toMatchObject({
+      toCardsCents: 5_000,
+      safeCents: 120_000,
+    })
+    expect(planOption(facts, 'minimums', cash).outlook.cardPlan).toBe('minimums')
+  })
+
+  it("reads the owner's own plan as the dashboard does, and the others moved by what they hold", () => {
+    // The dashboard holds $600 by the split kept at payday; worked out today
+    // the owner's plan (fastest) would hold $800.
+    const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
+      held: 60_000,
+      chosenFresh: 80_000,
+    })
+    expect(planOption(facts, 'fastest', cash).safeCents).toBe(140_000)
+    // Minimums hold the same $800 (the rest goes to savings), so it reads the same.
+    expect(planOption(facts, 'minimums', cash).safeCents).toBe(140_000)
+    // A plan that would hold less than the dashboard does today never holds below nothing.
+    const tight = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
+      held: 0,
+      chosenFresh: 200_000,
+    })
+    expect(planOption(facts, 'fastest', tight).safeCents).toBe(200_000)
+  })
+
+  it('knows nothing safe to spend without a checking balance, and leads with it without a budget', () => {
+    const unknown = {
+      ...shared([{ availableCents: null, balanceCents: null }]),
+      budgetLeftCents: null,
+    }
+    expect(planOption(facts, 'statement', unknown)).toMatchObject({ safeCents: 0, leadCents: 0 })
+  })
+})
+
+describe('get_money_plan', () => {
+  let ctx: Awaited<ReturnType<typeof createTestContext>>
+  const { call } = actionCaller(() => ctx)
+
+  beforeAll(async () => {
+    ctx = await createTestContext()
+  })
+  afterAll(async () => {
+    await ctx.db.end()
+  })
+  beforeEach(async () => {
+    await resetData(ctx.db)
+    ctx.setNow(new Date('2026-11-17T18:00:00Z'))
+  })
+
+  it('has nothing to compare without a pay schedule or enough to plan from', async () => {
+    expect(await call('get_money_plan')).toBeNull()
+    await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await call('set_pay', {
+      pay: { amountCents: 210_000, cadence: 'biweek', nextPayday: '2026-11-27' },
+    })
+    expect(await call('get_money_plan')).toBeNull()
+  })
+
+  it('compares the three card plans for a paid owner with a card', async () => {
+    const { accountId: checking } = await insertBankAccount(ctx.db, {
+      subtype: 'checking',
+      balanceCents: 300_000,
+    })
+    await insertPaychecks(ctx.db, checking, BIWEEKLY, 210_000)
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, {
+        date,
+        name: 'ACME STORE',
+        amountCents: 50_000,
+      })
+    }
+    const { accountId: card } = await insertBankAccount(ctx.db, {
+      name: 'Acme Card',
+      type: 'credit',
+      balanceCents: 150_000,
+    })
+    await ctx.db.query(
+      `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date, minimum_payment_cents,
+         last_statement_balance_cents)
+       VALUES ($1, 'credit', '2026-11-20', 4000, 150000)`,
+      [card],
+    )
+    await call('update_account', { id: card, aprPercent: 24.99 })
+
+    const plan = (await call('get_money_plan'))!
+    expect(plan.choice).toEqual({
+      cardPlan: 'fastest',
+      payoffOrder: 'rate',
+      starterCushionCents: 100_000,
+      cushionSharePercent: 50,
+    })
+    expect(plan.statementsCents).toBe(150_000)
+    const [minimums, statement, fastest] = plan.options
+    expect(minimums).toMatchObject({ cardPlan: 'minimums', toCardsCents: 4_000 })
+    expect(statement!.toCardsCents).toBeGreaterThan(fastest!.toCardsCents)
+    expect(fastest!.toCushionCents).toBeGreaterThan(0)
+    expect(fastest!.outlook.debts[0]!.id).toBe(card)
+    expect(fastest!.outlook.interestSavedCents).toBeGreaterThan(0)
+    // The plan only moves money between cards and savings: safe to spend holds both.
+    expect(minimums!.safeCents).toBe(fastest!.safeCents)
+  })
+})

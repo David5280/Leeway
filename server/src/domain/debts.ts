@@ -5,9 +5,9 @@ import type { Db } from '../db/pool.js'
 import { addMonths, type IsoDate } from '../lib/dates.js'
 import { accountNames } from './accounts.js'
 import { planPayoff, startingMinimums, type Debt, type PayoffPlan } from './payoff.js'
+import type { PayoffOrder } from './savings/planSettings.js'
 
 export interface DebtSummary extends Debt {
-  type: 'credit' | 'loan'
   /** True when the minimum is unknown and the usual card formula stands in for it. */
   minimumEstimated: boolean
 }
@@ -28,6 +28,8 @@ export interface DebtPlans {
   avalanche: PayoffPlan & { debtFreeDate: IsoDate | null }
   snowball: PayoffPlan & { debtFreeDate: IsoDate | null }
   minimumsOnly: PayoffPlan & { debtFreeDate: IsoDate | null }
+  /** The strategy the owner's money plan pays extra by (savingsPlan.payoffOrder), shown first. */
+  chosen: 'avalanche' | 'snowball'
 }
 
 interface DebtRow {
@@ -81,8 +83,16 @@ function debtFreeDate(plan: PayoffPlan, today: IsoDate): IsoDate | null {
   return plan.months === null ? null : `${addMonths(today, plan.months).slice(0, 7)}-01`
 }
 
-/** Avalanche, snowball and minimums-only plans, paying `extraCents` a month over the minimums. */
-export async function debtPlans(db: Db, extraCents: number, today: IsoDate): Promise<DebtPlans> {
+/**
+ * Avalanche, snowball and minimums-only plans, paying `extraCents` a month
+ * over the minimums, with the one the owner's payoff order picks.
+ */
+export async function debtPlans(
+  db: Db,
+  extraCents: number,
+  today: IsoDate,
+  order: PayoffOrder,
+): Promise<DebtPlans> {
   const { debts, needsDetails } = await listDebts(db)
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
     const result = planPayoff(debts, extraCents, strategy)
@@ -95,5 +105,6 @@ export async function debtPlans(db: Db, extraCents: number, today: IsoDate): Pro
     avalanche: plan('avalanche'),
     snowball: plan('snowball'),
     minimumsOnly: plan('minimums'),
+    chosen: order === 'rate' ? 'avalanche' : 'snowball',
   }
 }

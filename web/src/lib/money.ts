@@ -160,3 +160,9 @@ export function percentText(percent: number, locale: string): string {
     percent / 100,
   )
 }
+
+/** A part of a whole (0 to 1) as a whole percent, "34%", and "<1%" for a sliver that rounds to none. */
+export function shareText(part: number): string {
+  const percent = Math.round(part * 100)
+  return percent === 0 ? '<1%' : `${percent}%`
+}

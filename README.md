@@ -22,13 +22,12 @@ move money.
 - **Spending: am I on budget?** This period against your budgets (by month,
   paycheck or week), your spending pace, each category and every transaction.
   Step back to earlier periods, or see spending over time and top merchants.
-- **Payday: will I make it to payday?** This paycheck, from pay to what is
-  left for everyday spending, cash until payday and the next two weeks of
-  paydays and bills. A tap deeper: bills and subscriptions (with repeating
-  charges found for you), your pay, and the six weeks ahead.
-- **Goals: am I on track?** What to set aside each paycheck, "Can I afford
-  it?", an emergency fund counted in months of essentials, savings goals in
-  the order they are funded, and yearly costs.
+  Bills and subscriptions live here too, with repeating charges found for you.
+- **Plan: where does this paycheck go?** This paycheck, from pay to what is
+  left for everyday spending, cash until payday, what to set aside, "Can I
+  afford it?", an emergency fund counted in months of essentials, savings
+  goals in the order they are funded, and yearly costs. A tap deeper: your pay
+  and the six weeks ahead.
 - **Wealth: am I getting ahead?** Net worth and its trend, then debts and
   payoff plans, retirement, your savings rate, things you own and owe, and
   checking money that could earn more in savings.
@@ -63,13 +62,13 @@ key; without one the button is not there. See [Ask Leeway](#ask-leeway-optional)
 
 ## Screenshots
 
-| Spending                                                                                                   | Payday                                                                                                |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| ![Spending: spent this paycheck against the budgets, and the spending pace](docs/screenshots/spending.png) | ![Payday: this paycheck from pay to what is left, and cash until payday](docs/screenshots/payday.png) |
-| **Goals**                                                                                                  | **Wealth**                                                                                            |
-| ![Goals: an emergency fund to start, and goals in the order they are funded](docs/screenshots/goals.png)   | ![Wealth: net worth and how it grew over a year](docs/screenshots/wealth.png)                         |
-| **Ask Leeway**                                                                                             | **First run: the setup screens**                                                                      |
-| ![Ask Leeway open beside Home, with questions to start from](docs/screenshots/ask.png)                     | ![The first setup screen, asking for the setup code](docs/screenshots/setup.png)                      |
+| Spending                                                                                                             | Plan                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| ![Spending: spent this paycheck against the budgets, and the spending pace](docs/screenshots/spending.png)           | ![Plan: this paycheck from pay to what is left, and cash until payday](docs/screenshots/payday.png) |
+| **Plan, further down**                                                                                               | **Wealth**                                                                                          |
+| ![Plan further down: an emergency fund to start, and goals in the order they are funded](docs/screenshots/goals.png) | ![Wealth: net worth and how it grew over a year](docs/screenshots/wealth.png)                       |
+| **Ask Leeway**                                                                                                       | **First run: the setup screens**                                                                    |
+| ![Ask Leeway open beside Home, with questions to start from](docs/screenshots/ask.png)                               | ![The first setup screen, asking for the setup code](docs/screenshots/setup.png)                    |
 
 <p align="center">
   <img src="docs/screenshots/phone.png" alt="Home on a phone, with the tab bar at the bottom" width="300">
@@ -276,7 +275,7 @@ cent on your own Anthropic account. The model and a monthly limit are set in
 
 ### Paystub import (optional)
 
-With `ANTHROPIC_API_KEY` set, **Import a paystub** appears in **Payday**, then
+With `ANTHROPIC_API_KEY` set, **Import a paystub** appears in **Plan**, then
 **Your pay**; in **Wealth**, then **Retirement**, and on a pension's form; in
 **Settings**, then **Paystub**; and in the setup screens. Upload a PDF, PNG or
 JPEG of a paystub (a PDF of up to 10 MB or a photo of up to 5 MB, a page or
@@ -572,7 +571,7 @@ nothing else; no other key or session can read the summary. The summary
 names bills by the names Leeway shows, counts account alerts without naming
 the accounts, and never holds an account number, mask or transaction text. A
 bill you made from a recurring charge starts out named as the bank wrote it,
-so rename it in **Payday**, then **Bills and subscriptions**, if you'd rather
+so rename it in **Spending**, then **Bills and subscriptions**, if you'd rather
 the widget said something else. The widget only sends the token over `https`, so it needs
 Leeway at a public address, as Railway gives you. Making a new token
 replaces the old one, and **Revoke** stops it at once.

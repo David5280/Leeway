@@ -43,7 +43,7 @@ test('each Settings group has its own address, and the menu switches between the
 
   await menu.getByRole('link', { name: 'Budgeting' }).click()
   await expect(page).toHaveURL(/\/settings\/budgeting$/)
-  await expect(page.getByRole('heading', { level: 3, name: 'Period and warnings' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'Budget period' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Banks' })).toHaveCount(0)
 
   // Back returns to the group before, as with any page.

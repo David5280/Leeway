@@ -6,6 +6,7 @@
 import type { Db } from '../../db/pool.js'
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import { cadenceOf } from '../../lib/periods.js'
+import type { SetAside } from '../budget.js'
 import { listBills } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
@@ -13,11 +14,19 @@ import type { CashFlow } from '../cashFlow.js'
 import { listCategories } from '../categories.js'
 import { categoryTotals } from '../categoryTotals.js'
 import { paydayFrom } from '../pay/payday.js'
+import type { PaycheckPeriod } from '../pay/period.js'
+import type { GivenPayday } from '../pay/periodPayday.js'
 import { readCurrentPay } from '../pay/source.js'
+import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
 import { readSuggestionFacts } from './facts.js'
+import { readKeptSplit } from './keptPlans.js'
 import { planPaycheck, type PaycheckPlan } from './plan.js'
+import { trackSplit, type TrackedSplit } from './progress.js'
+import { readProgressFacts } from './progressFacts.js'
+import { splitPaycheck } from './split.js'
+import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
 
@@ -38,6 +47,13 @@ export interface Playbook {
   /** What to do with the leftover, in order; empty when nothing was left. */
   suggestions: Suggestion[]
   plan: PaycheckPlan
+  /**
+   * Every dollar of the new paycheck given a job (split.ts), as kept when the
+   * pay period began (keptPlans.ts), with how far each line has got
+   * (progress.ts); null without a pay schedule, a usual paycheck or enough
+   * spending history to plan from.
+   */
+  split: TrackedSplit | null
 }
 
 /** The close-out of the period that just closed, from what was spent in it. */
@@ -59,8 +75,8 @@ async function readPlan(
   flow: CashFlow,
   spendableCents: number,
   period: ClosedPeriod | null,
+  held: SetAside[],
 ): Promise<PaycheckPlan> {
-  const held = await setAsides(db, settings, today)
   const bills = await listBills(db, today)
   return planPaycheck({
     paycheckCents: flow.expectedPayCents,
@@ -75,14 +91,12 @@ async function readPlan(
   })
 }
 
-/** The playbook as of today. */
-export async function readPlaybook(
+/** The schedule paydays fall on, and the payday the owner gave on it; null while no pay is known. */
+export async function readPaySchedule(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  now: Date,
-): Promise<Playbook> {
-  // One at a time: db may be a transaction's client, which runs one query at once.
+): Promise<{ schedule: PaycheckPeriod; given: GivenPayday | null } | null> {
   const pay = await readCurrentPay(db, settings, today)
   const { override } = settings.pay
   const schedule = payScheduleOf(
@@ -91,7 +105,52 @@ export async function readPlaybook(
     pay,
     override,
   )
-  const period = schedule ? closedPayPeriod(schedule, today, givenPayday(schedule, override)) : null
+  return schedule && { schedule, given: givenPayday(schedule, override) }
+}
+
+/**
+ * The pay period that closed on the latest payday, which also starts the new
+ * paycheck's period; null while no pay schedule is known.
+ */
+export async function readPayPeriod(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+): Promise<ClosedPeriod | null> {
+  const pay = await readPaySchedule(db, settings, today)
+  return pay && closedPayPeriod(pay.schedule, today, pay.given)
+}
+
+/**
+ * The pay period's split: the one kept for it while it stands (keptPlans.ts),
+ * or else worked out now, with what the banks show was done toward each line.
+ */
+async function readSplit(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  period: SplitPeriod,
+): Promise<TrackedSplit | null> {
+  const { plan } = period
+  const choice = planChoice(settings.savingsPlan)
+  const kept = await readKeptSplit(db, plan.periodStart, choice, splitBills(plan.lines))
+  const facts = kept ? null : await readSplitFacts(db, settings, today, period)
+  const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
+  if (!split) return null
+  const window = { start: plan.periodStart, end: plan.nextPayday }
+  const progress = await readProgressFacts(db, split, window, today)
+  return trackSplit(split, plan, progress)
+}
+
+/** The playbook as of today. */
+export async function readPlaybook(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  now: Date,
+): Promise<Playbook> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const period = await readPayPeriod(db, settings, today)
   const closed = period ? await readCloseOut(db, settings, period) : null
   // The suggestions' reads are only worth making when something was left.
   const suggestions =
@@ -106,6 +165,16 @@ export async function readPlaybook(
   // Always there for the current period; safe to spend alone only if it ever is not.
   const spendableCents = budget.spendable?.leadCents ?? flow.safeCents
   const lastPayday = period?.end ?? null
+  const held = await setAsides(db, settings, today)
+  const plan = await readPlan(db, settings, today, flow, spendableCents, period, held)
+  const split = period
+    ? await readSplit(db, settings, today, {
+        plan,
+        setAsides: held,
+        periodCadence: cadenceOf(periodConfig(settings)),
+        payCadence: period.cadence,
+      })
+    : null
   return {
     today,
     lastPayday,
@@ -115,6 +184,7 @@ export async function readPlaybook(
     paydayEstimate: flow.paydayEstimate,
     closeOut: closed,
     suggestions,
-    plan: await readPlan(db, settings, today, flow, spendableCents, period),
+    plan,
+    split,
   }
 }

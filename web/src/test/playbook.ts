@@ -131,6 +131,80 @@ export function planOf(
   }
 }
 
+type Split = NonNullable<Playbook['split']>
+type SplitLine = Split['lines'][number]
+
+/** A line of the split with only what a test cares about set. */
+const splitLine = (
+  fields: Pick<SplitLine, 'kind' | 'label' | 'amountCents'> & Partial<SplitLine>,
+): SplitLine => ({
+  reason: `Why ${fields.label}.`,
+  accountId: null,
+  goalId: null,
+  dueDate: null,
+  minimumCents: 0,
+  interestSavedCents: 0,
+  doneCents: 0,
+  done: false,
+  ...fields,
+})
+
+/**
+ * A $2,100 paycheck split part way through the pay period: the phone bill
+ * paid and the emergency fund topped up (2 of 4 steps done), $50 of the
+ * card's $200 paid, rent not yet, a store card with nothing due until after
+ * payday, $250 of the $400 for essentials spent and $60 of the $100 of fun money.
+ */
+export const SPLIT: Split = {
+  version: 2,
+  cardPlan: 'fastest',
+  payoffOrder: 'rate',
+  starterCushionCents: 100_000,
+  cushionSharePercent: 50,
+  paycheckCents: 210_000,
+  shortCents: 0,
+  funCategoryIds: ['cat-dining'],
+  periodStart: LAST_PAYDAY,
+  nextPayday: NEXT_PAYDAY,
+  lines: [
+    splitLine({ kind: 'bill', label: 'Rent', amountCents: 120_000, dueDate: '2026-11-20' }),
+    splitLine({
+      kind: 'bill',
+      label: 'Phone',
+      amountCents: 6_000,
+      dueDate: '2026-11-14',
+      doneCents: 6_000,
+      done: true,
+    }),
+    splitLine({
+      kind: 'debt',
+      label: 'Acme Card',
+      amountCents: 20_000,
+      minimumCents: 4_000,
+      interestSavedCents: 300,
+      dueDate: '2026-11-24',
+      accountId: 'card-a',
+      doneCents: 5_000,
+    }),
+    splitLine({
+      kind: 'debt',
+      label: 'Store Card',
+      amountCents: 0,
+      dueDate: '2026-12-02',
+      accountId: 'card-b',
+    }),
+    splitLine({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, doneCents: 25_000 }),
+    splitLine({ kind: 'fun', label: 'Fun money', amountCents: 10_000, doneCents: 6_000 }),
+    splitLine({
+      kind: 'emergency_fund',
+      label: 'Emergency fund',
+      amountCents: 14_000,
+      doneCents: 14_000,
+      done: true,
+    }),
+  ],
+}
+
 interface PlaybookFacts {
   budgets?: Budgeted[] | null
   ideas?: LeftoverSuggestion[]
@@ -139,6 +213,7 @@ interface PlaybookFacts {
   paydayEstimate?: boolean
   /** The day it is read, for a notice in the few days after payday. */
   today?: string
+  split?: Split | null
 }
 
 /** The playbook from these facts; budgets null means no pay schedule is known. */
@@ -149,6 +224,7 @@ export function playbookOf({
   justPaid = false,
   paydayEstimate = false,
   today = TODAY,
+  split = null,
 }: PlaybookFacts = {}): Playbook {
   return {
     today,
@@ -160,5 +236,6 @@ export function playbookOf({
     closeOut: budgets ? closeOutOf(budgets) : null,
     suggestions: ideas,
     plan,
+    split,
   }
 }

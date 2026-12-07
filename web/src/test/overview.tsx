@@ -11,6 +11,7 @@ import {
 } from '../../../server/src/domain/settings'
 import type { Settings } from '../api/client'
 import { Overview } from '../pages/Overview'
+import { forecastOf } from './calendar'
 import { budgetFor, category, fakeServer, renderSignedIn, settings, type Handlers } from './fake'
 import { cashFlow } from './planning'
 
@@ -23,7 +24,7 @@ const CARD_NAMES = [
   'Your leeway',
   'Heads up',
   'Accounts',
-  'Due by payday',
+  'Paycheck by paycheck',
   'Latest activity',
   'Cash to payday',
   'Spending pace',
@@ -52,6 +53,11 @@ export function serveHome(initial: Settings = settings, handlers: Handlers = {},
       },
       get_budget: () => budgetFor([groceries], [{ categoryId: groceries.id, amountCents: 24000 }]),
       get_cash_flow: () => cashFlow(),
+      get_forecast: () =>
+        forecastOf([
+          { type: 'payday', date: '2026-11-20', amountCents: 200000 },
+          { type: 'payday', date: '2026-12-04', amountCents: 200000 },
+        ]),
       list_accounts: () => [],
       list_transactions: () => ({ transactions: [], total: 0 }),
       list_connections: () => [],
