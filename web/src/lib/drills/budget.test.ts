@@ -38,13 +38,14 @@ describe('budgetDetail', () => {
 })
 
 describe('leewayDrill', () => {
-  it('takes what the budgets spent from the budgets, a day at a time', () => {
+  it('takes all spending from the budgets, a day at a time', () => {
     const drill = leewayDrill(budget, money)
+    // Fun has no budget and $45 is unsorted: both come out of the same money.
     expect(said(drill)).toBe(
-      'Left to spend $360 = Budgets this period $800 minus spent in them $440',
+      'Left to spend $265 = Budgets this period $800 minus spent in them $440 minus spent without a budget $95',
     )
-    expect(drill.figure).toEqual({ cents: 36000, tone: undefined })
-    expect(drill.math.note).toMatch(/^That is about \$26 a day for the next 14 days\./)
+    expect(drill.figure).toEqual({ cents: 26500, tone: undefined })
+    expect(drill.math.note).toBe('That is about $19 a day for the next 14 days.')
     // Only categories with a budget are listed; Fun has none.
     expect(drill.items!.rows.map((one) => one.label)).toEqual(['Groceries', 'Dining out'])
     expect(drill.more).toEqual({ to: '/spending/budgets', label: 'Open budgets' })
@@ -57,7 +58,7 @@ describe('leewayDrill', () => {
       'Over budget by $40 = Budgets this period $800 minus spent in them $840',
     )
     expect(drill.figure).toEqual({ cents: -4000, tone: 'problem' })
-    expect(drill.math.note).toBe('Spending in categories without a budget is not counted here.')
+    expect(drill.math.note).toBeUndefined()
   })
 
   it('holds back what goals set aside, and gives a safe amount per day', () => {

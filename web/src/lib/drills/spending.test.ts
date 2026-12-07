@@ -13,7 +13,7 @@ const fun = category('Fun')
 const categories = [groceries, dining, fun]
 
 describe('budgetsDrill', () => {
-  it('takes what was spent in the budgets from what they hold, and lists each budget', () => {
+  it('takes all spending from what the budgets hold, and lists each budget', () => {
     const budget = budgetFor(categories, [
       { categoryId: groceries.id, amountCents: 20000 },
       { categoryId: dining.id, amountCents: 24000 },
@@ -23,9 +23,9 @@ describe('budgetsDrill', () => {
     expect(drill.figure).toEqual({ cents: 44000 })
     expect(drill.subtitle).toBe('Day 17 of 30')
     expect(mathSentence(drill.math, money)).toBe(
-      'Left $360 = Budgeted $800 minus spent in your budgets $440',
+      'Left $310 = Budgeted $800 minus spent in your budgets $440 minus spent without a budget $50',
     )
-    // Only categories with a budget: Fun is spending, but it has none.
+    // Only categories with a budget are listed: Fun is spending, but it has none.
     expect(drill.items?.rows.map((row) => [row.label, row.detail])).toEqual([
       ['Groceries', '$400 left of $600'],
       ['Dining out', 'Over its $200 budget by $40'],
