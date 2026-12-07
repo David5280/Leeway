@@ -5,14 +5,20 @@
 export interface Debt {
   id: string
   name: string
+  /**
+   * A credit card's minimum moves with its balance each month; a loan's
+   * payment stays the same.
+   */
+  type: 'credit' | 'loan'
   /** What is owed now, positive. */
   balanceCents: number
   /** Yearly interest rate in basis points: 2499 is 24.99%. */
   aprBps: number
   /**
-   * The required payment each month. Null for a credit card whose minimum is
-   * unknown: the usual card formula (1% of the balance plus interest, at
-   * least $25) is used instead.
+   * The required payment: a loan's every month, a card's for this month
+   * only. Later card minimums, and a card's whose minimum is unknown, follow
+   * the usual card formula (1% of the balance plus interest, at least $25),
+   * as a bank works them out from each statement.
    */
   minimumCents: number | null
 }
@@ -48,11 +54,15 @@ function monthlyInterest(balanceCents: number, aprBps: number): number {
   return Math.round((balanceCents * aprBps) / 10_000 / 12)
 }
 
-/** The minimum due this month, for a balance that already includes this month's interest. */
-function minimumDue(debt: Debt, balanceCents: number, interestCents: number): number {
+/**
+ * The minimum due in `month` (1 is this one), for a balance that already
+ * includes that month's interest. A card's stated minimum is only this
+ * month's: held fixed, one below the interest would never pay the card off.
+ */
+function minimumDue(debt: Debt, balanceCents: number, interestCents: number, month: number) {
+  const stated = debt.type === 'loan' || month === 1 ? debt.minimumCents : null
   const minimum =
-    debt.minimumCents ??
-    Math.max(CARD_MINIMUM_FLOOR_CENTS, Math.round(balanceCents * 0.01) + interestCents)
+    stated ?? Math.max(CARD_MINIMUM_FLOOR_CENTS, Math.round(balanceCents * 0.01) + interestCents)
   return Math.min(minimum, balanceCents)
 }
 
@@ -67,7 +77,7 @@ function targetOrder(debts: Debt[], strategy: Strategy): Debt[] {
 export function startingMinimums(debts: Debt[]): number {
   return debts.reduce((sum, debt) => {
     const interest = monthlyInterest(debt.balanceCents, debt.aprBps)
-    return sum + minimumDue(debt, debt.balanceCents + interest, interest)
+    return sum + minimumDue(debt, debt.balanceCents + interest, interest, 1)
   }, 0)
 }
 
@@ -78,7 +88,8 @@ export type Extra = number | ((month: number) => number)
  * Simulates paying the debts. Each month interest is added, every debt gets
  * its minimum, and the rest of the monthly payment goes to the target debt
  * per the strategy, then the next. The monthly payment stays the same as
- * debts clear, so a paid-off debt's minimum rolls onto the next target.
+ * debts clear, so a paid-off debt's minimum rolls onto the next target; card
+ * minimums that grow past it are still paid in full.
  * An extra given by month changes that payment month to month, as when a
  * cushion takes part of the money until it fills. With strategy "minimums"
  * there is no extra and nothing rolls over.
@@ -101,7 +112,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
       if (owed <= 0) continue
       const charge = monthlyInterest(owed, debt.aprBps)
       interest.set(debt.id, interest.get(debt.id)! + charge)
-      const payment = minimumDue(debt, owed + charge, charge)
+      const payment = minimumDue(debt, owed + charge, charge, month)
       balances.set(debt.id, owed + charge - payment)
       spent += payment
     }

@@ -55,6 +55,7 @@ function payoffDebts(debts: SplitDebt[]): Debt[] {
   return debts.filter(inOutlook).map((debt) => ({
     id: debt.accountId,
     name: debt.name,
+    type: 'credit',
     balanceCents: debt.paydownCents,
     aprBps: debt.aprBps!,
     // The usual card minimum (1% plus interest, at least $25), which falls
