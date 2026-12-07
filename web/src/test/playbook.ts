@@ -144,6 +144,7 @@ const splitLine = (
   dueDate: null,
   minimumCents: 0,
   interestSavedCents: 0,
+  interestCents: 0,
   doneCents: 0,
   done: false,
   ...fields,
@@ -156,7 +157,7 @@ const splitLine = (
  * payday, $250 of the $400 for essentials spent and $60 of the $100 of fun money.
  */
 export const SPLIT: Split = {
-  version: 2,
+  version: 4,
   cardPlan: 'fastest',
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
@@ -182,6 +183,7 @@ export const SPLIT: Split = {
       amountCents: 20_000,
       minimumCents: 4_000,
       interestSavedCents: 300,
+      interestCents: 4_000,
       dueDate: '2026-11-24',
       accountId: 'card-a',
       doneCents: 5_000,

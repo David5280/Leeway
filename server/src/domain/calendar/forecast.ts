@@ -7,6 +7,7 @@ import type { Db } from '../../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
 import { dueBefore, listBills } from '../bills.js'
+import { readBillsFromCash } from '../cardBills.js'
 import { paymentsDue } from '../liabilities/cardDue.js'
 import { paydayFrom, paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
@@ -183,7 +184,9 @@ async function paydayItems(
  * leads the first week rather than drop out of sight.
  */
 async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
-  const bills = (await listBills(db, today)).flatMap((bill): ForecastItem[] =>
+  // A bill charged to a card shows as the card's payment instead (paymentItems).
+  const fromCash = await readBillsFromCash(db, await listBills(db, today))
+  const bills = fromCash.flatMap((bill): ForecastItem[] =>
     dueBefore(bill, addDays(to, 1))
       .filter((date) => date >= today || bill.status === 'overdue')
       .map((date) => ({

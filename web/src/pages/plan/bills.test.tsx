@@ -239,6 +239,30 @@ describe('Recurring charges found in history', () => {
     expect(card.queryByText('ACME PAYROLL')).not.toBeInTheDocument()
   })
 
+  it('says what the untracked charges come to a month, whatever their cadence', async () => {
+    const insurance = series({
+      name: 'ACME INSURANCE',
+      cadence: 'quarter',
+      typicalAmountCents: 30000,
+    })
+    serve([], { find_recurring: () => [spotify, power, insurance] })
+    renderPlanning('/spending/bills')
+    // $11.99 + $90.00 + a quarter's $300.00 over three months.
+    expect(await suggestions()).toHaveTextContent(
+      'SPOTIFY P1A2, CITY POWER and ACME INSURANCE repeat on a schedule, about $202 a month, ' +
+        "and aren't tracked yet, so safe to spend holds nothing back for them. Track each as a bill or a subscription.",
+    )
+  })
+
+  it('says it of one charge in the singular', async () => {
+    serve([], { find_recurring: () => [power] })
+    renderPlanning('/spending/bills')
+    expect(await suggestions()).toHaveTextContent(
+      "CITY POWER repeats on a schedule, about $90 a month, and isn't tracked yet, so safe to " +
+        'spend holds nothing back for it. Track it as a bill or a subscription.',
+    )
+  })
+
   it('shows nothing when there is nothing to suggest', async () => {
     serve([], { find_recurring: () => [pay] })
     renderPlanning('/spending/bills')

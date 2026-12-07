@@ -5,8 +5,9 @@
 // the switch for how cards are paid (CardPlanSwitch.tsx). The amounts are
 // the ones kept on payday, so they hold still while the owner follows them.
 // Essentials and fun money are limits, so they show what is left, and that
-// much a day until payday, instead of a checkmark. Suggestions only: Leeway
-// never moves money.
+// much a day until payday, instead of a checkmark. What the cards cost a
+// month in interest sits above the steps. Suggestions only: Leeway never
+// moves money.
 
 import { Card } from '../../../components/design/Card'
 import { Money } from '../../../components/design/Money'
@@ -18,6 +19,8 @@ import { dayLabel } from '../../../lib/format'
 import { CardPlanSwitch } from './CardPlanSwitch'
 import { SUGGESTIONS_ONLY } from './playbookText'
 import {
+  cardInterest,
+  cardInterestWords,
   CHECKS_OFF,
   daysToPayday,
   isLimit,
@@ -59,6 +62,25 @@ function JobBar({ split }: { split: TrackedSplit }) {
             {JOB_WORDS[total.job]} <Money cents={total.cents} />
           </span>
         ))}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * What the cards cost a month in interest, with a bar showing how much of it
+ * this paycheck's extra saves. Nothing when no card charges interest.
+ */
+function CardInterest({ split }: { split: TrackedSplit }) {
+  const { money } = useApp()
+  const interest = cardInterest(split)
+  if (interest.costCents === 0) return null
+  const savedPercent = Math.min(100, Math.round((interest.savedCents / interest.costCents) * 100))
+  return (
+    <span className="split-interest small">
+      {cardInterestWords(interest, money)}
+      <span className="split-track" aria-hidden="true">
+        <span className="split-fill job-debt" style={{ width: `${savedPercent}%` }} />
       </span>
     </span>
   )
@@ -140,6 +162,7 @@ export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; 
       {split.shortCents > 0 && (
         <span className="small split-short">{shortWords(split.shortCents, money)}</span>
       )}
+      <CardInterest split={split} />
       <span className="playbook-rows">
         {split.lines.map((line, index) => (
           <StepRow key={`${line.kind}-${index}`} line={line} days={days} />

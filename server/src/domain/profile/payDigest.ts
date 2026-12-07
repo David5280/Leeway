@@ -1,10 +1,12 @@
 // The digest's words for pay (digest.ts): how often it comes, from whom,
 // and when next. An employer is named only as the profile names it (a
 // business, never a person), and pay the owner entered for no job found is
-// said to be theirs, never credited to a job it only counts beside.
+// said to be theirs, never credited to a job it only counts beside. Pay every
+// week or two weeks also names the months that bring a paycheck more.
 
 import type { Cadence } from '../../lib/periods.js'
 import { shortDate } from '../../lib/words.js'
+import { payYearOf } from '../pay/payYear.js'
 import type { FinancialProfile } from './profile.js'
 
 type Money = (cents: number) => string
@@ -86,4 +88,31 @@ export function payFromWords({ employers, entered }: PaySchedule): string {
       : 'from the current employer'
   if (!entered) return jobs
   return employers.length ? `as the owner entered it and ${jobs}` : 'as the owner entered it'
+}
+
+/** "Apr 2027", a month as the digest names it. */
+const monthWords = (month: string, locale: string) =>
+  new Date(`${month}T00:00:00Z`).toLocaleDateString(locale, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+
+/**
+ * The months of the year ahead that bring a paycheck more than most, and
+ * what that paycheck is worth; null for pay that lands the same number of
+ * times every month, or with no usual paycheck known.
+ */
+export function fullerMonthsLine(
+  { pay, asOf, locale }: FinancialProfile,
+  money: Money,
+): string | null {
+  const paycheckCents = pay.entered?.typicalPayCents ?? pay.typicalPayCents
+  if (!pay.cadence || !pay.nextPayday || paycheckCents === null) return null
+  const year = payYearOf({ cadence: pay.cadence, nextPayday: pay.nextPayday, paycheckCents }, asOf)
+  if (!year) return null
+  // 26 or 52 paydays in twelve months always leave some months with more.
+  const fuller = year.months.filter((month) => month.paydays.length > year.usual)
+  const names = fuller.map((month) => monthWords(month.month, locale)).join(', ')
+  return `Paychecks a month: most months bring ${year.usual}, but ${names} each bring ${year.usual + 1}, about ${money(paycheckCents)} beyond what monthly bills need, worth planning for cards, saving or a yearly cost.`
 }

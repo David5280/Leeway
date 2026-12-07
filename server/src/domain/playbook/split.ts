@@ -25,8 +25,11 @@ import type { PlanChoice } from '../savings/planSettings.js'
 import { debtLines, payCards } from './splitCards.js'
 import { line, Purse, total } from './splitLine.js'
 
-/** The shape kept splits are in; a kept split of another version is planned again. */
-export const SPLIT_VERSION = 2
+/**
+ * The shape kept splits are in (4: bank fees and card interest count as
+ * essentials); a kept split of another version is planned again.
+ */
+export const SPLIT_VERSION = 4
 
 /** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
 export const LOW_RATE_BPS = 600
@@ -61,6 +64,8 @@ export interface SplitLine {
   minimumCents: number
   /** For a debt line, about how much interest a month its extra saves; 0 otherwise. */
   interestSavedCents: number
+  /** For a debt line, about how much interest a month the debt carried costs before this paycheck; 0 otherwise. */
+  interestCents: number
 }
 
 /** Worked out by the owner's plan choices; a change to any of them plans the pay period again. */

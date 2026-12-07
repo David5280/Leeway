@@ -35,6 +35,22 @@ describe('Your pay', () => {
     expect(within(pay).getByText('$2,100')).toHaveClass('money-in')
   })
 
+  it('shows the year ahead, with the months that bring a third paycheck', async () => {
+    show(payView())
+    const pay = await card()
+    expect(pay.querySelectorAll('.pay-year-month')).toHaveLength(12)
+    expect(pay.querySelectorAll('.pay-year-month.is-extra')).toHaveLength(2)
+    expect(pay).toHaveTextContent(
+      'April and October each bring a third paycheck, $2,100 more than most months.',
+    )
+  })
+
+  it('leaves the year out for pay that lands the same number of times every month', async () => {
+    show(payView([{}], { override: yours }))
+    const pay = await card()
+    expect(pay.querySelector('.pay-year')).toBeNull()
+  })
+
   it('labels the pay an estimate while the main job is a guess', async () => {
     show(payView([{ count: 1 }]))
     expect(within(await card()).getByText('Estimate')).toBeVisible()

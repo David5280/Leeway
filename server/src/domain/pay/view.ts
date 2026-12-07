@@ -28,6 +28,7 @@ import { paydayFrom } from './payday.js'
 import { nextOwnPayday } from './periodPayday.js'
 import { paycheckPeriod, type PaycheckPeriod } from './period.js'
 import { payerKeyOf, type Paycheck } from './paychecks.js'
+import { payYearOf, type PayYear } from './payYear.js'
 import { withPayerSalt } from './salt.js'
 import { readFoundPay } from './source.js'
 
@@ -115,6 +116,11 @@ export interface PayView {
    * own when they entered it, else the paychecks'), for the period picker.
    */
   period: PaycheckPeriod | null
+  /**
+   * The year ahead by paychecks a month, for pay every week or two weeks;
+   * null for other pay, or with none.
+   */
+  year: PayYear | null
 }
 
 type Namer = (employer: Employer) => string | null
@@ -245,13 +251,15 @@ export function payViewOf(
   const { override } = settings.pay
   const shown = foundOf(found, settings, name)
   const last = newestPaycheck(found)
+  const pay = inUseOf(withOwnersPay(found, settings.pay, today), settings, shown, today)
   return {
     found: shown,
     yours: yoursOf(found, settings.pay, today),
-    pay: inUseOf(withOwnersPay(found, settings.pay, today), settings, shown, today),
+    pay,
     lastPaycheck: last ? { date: last.date, amountCents: last.amountCents } : null,
     paydays: mainPaychecks(found).map((paycheck) => paycheck.date),
     period: periodOfPay(found, override),
+    year: pay && payYearOf(pay, today),
   }
 }
 

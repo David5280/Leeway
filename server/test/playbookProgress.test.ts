@@ -20,6 +20,7 @@ const line = (kind: SplitLine['kind'], amountCents: number, fields: Partial<Spli
     dueDate: null,
     minimumCents: 0,
     interestSavedCents: 0,
+    interestCents: 0,
     ...fields,
   }) satisfies SplitLine
 
