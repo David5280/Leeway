@@ -9,6 +9,7 @@ import type { Bill, Category } from '../../api/client'
 import { useActionMutation } from '../../api/hooks'
 import { BillForm, billFields, newBillName, type BillFields } from './BillForm'
 import { FormCard } from './FormCard'
+import { MarkPaid } from './MarkPaid'
 
 /** Which bill is open in the form: a new one or an existing one. */
 export type Editing = { bill?: Bill; initial: BillFields } | null
@@ -46,6 +47,7 @@ export function BillEditor({
   }
   return (
     <FormCard title={bill ? bill.name : newBillName(editing.initial.kind)}>
+      {bill?.status === 'overdue' && <MarkPaid bill={bill} onDone={onClose} />}
       <BillForm
         bill={bill}
         initial={editing.initial}
