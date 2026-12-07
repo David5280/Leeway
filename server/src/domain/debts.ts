@@ -8,7 +8,6 @@ import { planPayoff, startingMinimums, type Debt, type PayoffPlan } from './payo
 import type { PayoffOrder } from './savings/planSettings.js'
 
 export interface DebtSummary extends Debt {
-  type: 'credit' | 'loan'
   /** True when the minimum is unknown and the usual card formula stands in for it. */
   minimumEstimated: boolean
 }
