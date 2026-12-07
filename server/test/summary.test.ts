@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SummaryWriter } from '../src/ai/writer.js'
 import { findAction } from '../src/actions/index.js'
 import { AiProviderError } from '../src/ai/provider.js'
@@ -240,9 +240,13 @@ describe('get_summary written by the AI', () => {
   it('shares one write between two loads at the same moment', async () => {
     let release = () => {}
     writer.gate = new Promise((resolve) => (release = resolve))
+    const started = Date.now()
     const both = Promise.all([call('get_summary'), call('get_summary')])
-    // Let both loads reach the writer before it answers.
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // Both loads read the same facts first. Once one reaches the writer, give the
+    // other twice that long to catch up before the writer answers, so a slow
+    // machine (CI with coverage) still lets them meet rather than one finishing first.
+    await vi.waitFor(() => expect(writer.calls).toHaveLength(1), { timeout: 5_000 })
+    await new Promise((resolve) => setTimeout(resolve, 2 * (Date.now() - started) + 50))
     release()
     const [first, second] = await both
     expect(first.headline).toBe(second.headline)

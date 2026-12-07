@@ -4,6 +4,7 @@ import type {
   BankTransaction,
   BankWebhook,
   HostedLinkResult,
+  InvestmentsResult,
   LiabilitiesResult,
   LinkTokenOptions,
   SyncPage,
@@ -32,6 +33,10 @@ export class FakeBank implements BankProvider {
   liabilities: LiabilitiesResult = { status: 'none' }
   /** How many times the app asked for them. */
   liabilityReads = 0
+  /** What the bank says about the login's investments; most tests have none. */
+  investments: InvestmentsResult = { status: 'none' }
+  /** Each window of trades the app asked for, as [since, until]. */
+  investmentReads: [string, string][] = []
   /** Whether each bank shares cards' details, by institution id; unlisted ones cannot say. */
   cardDetails = new Map<string, boolean>()
   /** How the sign-in on Plaid's hosted page went, for every token. */
@@ -90,6 +95,11 @@ export class FakeBank implements BankProvider {
   async getLiabilities(): Promise<LiabilitiesResult> {
     this.liabilityReads += 1
     return this.liabilities
+  }
+
+  async getInvestments(_accessToken: string, since: string, until: string) {
+    this.investmentReads.push([since, until])
+    return this.investments
   }
 
   async removeItem(accessToken: string) {

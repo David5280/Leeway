@@ -10,22 +10,10 @@
 import type { BankLiability, BankProvider, LiabilitiesResult } from '../../bank/provider.js'
 import { BankError } from '../../bank/provider.js'
 import type { Db } from '../../db/pool.js'
+import { statusAfter, type SharingStatus } from '../sharing.js'
 
-/** Where a login stands on sharing them (see 042_liabilities.sql). */
-export type LiabilitiesStatus = 'shared' | 'none' | 'needs_consent' | 'asked' | 'unavailable'
-
-/**
- * The status after the bank's answer. A login the owner already reconnected
- * to share them that still says no is "unavailable": asking again would only
- * send them round in a circle.
- */
-export function statusAfter(
-  result: LiabilitiesResult,
-  current: LiabilitiesStatus | null,
-): LiabilitiesStatus {
-  if (result.status !== 'needs_consent') return result.status
-  return current === 'asked' || current === 'unavailable' ? 'unavailable' : 'needs_consent'
-}
+/** Where a login stands on sharing them (see sharing.ts). */
+export type LiabilitiesStatus = SharingStatus
 
 /**
  * Asks the bank about a login's cards and loans and saves the answer. Only a

@@ -23,6 +23,7 @@ import {
 import { getBudgetAction } from './budget.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, listHomeAlertsAction } from './homeAlerts.js'
+import { getInvestmentsAction } from './investments.js'
 import { canIAffordAction, getCheckinAction, whenCanIAffordAction } from './coach.js'
 import {
   answerConnectRequestAction,
@@ -241,6 +242,7 @@ export const actionList = [
   startEmergencyFundAction,
   changeEmergencyFundAction,
   getNetWorthAction,
+  getInvestmentsAction,
   listOwnedAndOwedAction,
   addOwnedOrOwedAction,
   updateOwnedOrOwedAction,

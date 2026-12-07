@@ -5,6 +5,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { longDate, shortDate } from '../../lib/words.js'
+import type { Gain } from '../investments/summary.js'
 import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
 import { countsPayroll, payNoun, RATE_GUARD_FOR_AI } from '../savings/rate.js'
@@ -47,6 +48,36 @@ function accountsLine({ accounts }: FinancialProfile, money: Money): string | nu
     return `${kind.label} ${money(kind.totalCents)}${owed} (${plural(kind.accounts, 'account')}${left})`
   })
   return `Accounts: ${parts.join('; ')}.`
+}
+
+/** The gain on what was paid, naming any holding the bank gives no cost for. */
+function gainWords(gain: Gain | null, money: Money): string {
+  if (!gain) return ', what was paid for them not known'
+  const way = gain.gainCents < 0 ? 'down' : 'up'
+  const share = gain.percent === null ? '' : ` (${Math.abs(gain.percent)}%)`
+  const left = gain.unknownCost
+    ? ` (${plural(gain.unknownCost, 'holding')} with no cost left out)`
+    : ''
+  return `, ${way} ${money(Math.abs(gain.gainCents))}${share} on what was paid${left}`
+}
+
+/**
+ * What investments hold and earned, from their banks. None of it is spending
+ * or income; the balances already count under Accounts.
+ */
+function investmentsLine({ investments: inv }: FinancialProfile, money: Money): string | null {
+  if (!inv) return null
+  const largest = inv.largest.map((h) => `${h.ticker ?? h.name} ${h.percent}%`).join(', ')
+  const { incomeCents, addedCents, feesCents } = inv.year
+  const added = `${money(Math.abs(addedCents))} ${addedCents < 0 ? 'taken out' : 'put in'}`
+  return [
+    `Investments (${plural(inv.accounts, 'account')} with holdings): ${money(inv.valueCents)} held${gainWords(inv.gain, money)}.`,
+    largest ? `Largest: ${largest}.` : null,
+    `Last 12 months: ${money(incomeCents)} dividends and interest, ${added}, ${money(feesCents)} fees.`,
+    'Trades and dividends are not spending or income.',
+  ]
+    .filter((part) => part !== null)
+    .join(' ')
 }
 
 function changeWords(change: CombinedChange | null, money: Money, locale: string): string {
@@ -239,6 +270,7 @@ export function profileDigest(profile: FinancialProfile, money: Money): string {
       ? `Bills: ${plural(profile.bills.count, 'tracked bill')}, ${money(profile.bills.monthlyCents)} a month.`
       : null,
     accountsLine(profile, money),
+    investmentsLine(profile, money),
     savingsLine(profile, money),
     emergencyLine(profile, money),
     rateLine(profile, money),
