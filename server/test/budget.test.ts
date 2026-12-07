@@ -81,11 +81,13 @@ describe('computeBudget', () => {
       budgetedCents: 90000,
       budgetedSpentCents: 57500,
       spentCents: 25000 + 24000 + 8500 + 3000 + 1500,
-      leftCents: 32500,
+      // Gifts (no budget) and the unsorted purchase come out of the same money.
+      unbudgetedSpentCents: 3000 + 1500,
+      leftCents: 90000 - 57500 - 4500,
       uncategorizedCents: 1500,
       uncategorizedCount: 1,
-      // 16 days left counting today: floor(32500 / 16).
-      safePerDayCents: 2031,
+      // 16 days left counting today: floor(28000 / 16).
+      safePerDayCents: 1750,
     })
     expect(summary.period).toMatchObject({
       start: '2026-11-01',
@@ -93,6 +95,22 @@ describe('computeBudget', () => {
       daysElapsed: 15,
       daysLeft: 15,
     })
+  })
+
+  it('takes nothing off what is left for unsorted money in', () => {
+    // A paycheck not yet filed as income leaves unsorted money net in, not spent.
+    const unsortedPay = computeBudget({
+      settings,
+      period,
+      offset: 0,
+      today: '2026-11-15',
+      categories: [category('groceries', { budgetCents: 60000 }), category('gifts')],
+      totals: [
+        { categoryId: 'groceries', amountCents: 25000, count: 5 },
+        { categoryId: null, amountCents: -200000, count: 2 },
+      ],
+    })
+    expect(unsortedPay.totals).toMatchObject({ unbudgetedSpentCents: 0, leftCents: 35000 })
   })
 
   it('projects budgeted spending at the current rate, leaving out unbudgeted spending', () => {
