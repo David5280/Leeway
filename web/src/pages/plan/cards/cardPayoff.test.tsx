@@ -29,8 +29,28 @@ function slowMinimums(): MoneyPlan {
   return plan
 }
 
-function show(plan: MoneyPlan | null = slowMinimums()) {
-  const server = planServer({ ...settingsHandlers(), get_money_plan: () => plan })
+/** A year of card interest: nothing for ten months, then $90 and $120 (the running month). */
+function interestPaid(monthlyInterestCents = 8_500) {
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    month: `${i < 1 ? 2025 : 2026}-${String(((i + 11) % 12) + 1).padStart(2, '0')}-01`,
+    cents: 0,
+  }))
+  months[10]!.cents = 9_000
+  months[11]!.cents = 12_000
+  return {
+    cards: [],
+    monthlyInterestCents,
+    missingApr: 0,
+    paid: { months, totalCents: 21_000 },
+  }
+}
+
+function show(plan: MoneyPlan | null = slowMinimums(), interest?: ReturnType<typeof interestPaid>) {
+  const server = planServer({
+    ...settingsHandlers(),
+    get_money_plan: () => plan,
+    ...(interest && { get_card_interest: () => interest }),
+  })
   renderPlanning(paths.cardPayoff())
   return { server, user: userEvent.setup() }
 }
@@ -185,6 +205,29 @@ describe('Paying off your cards', () => {
       ]),
     )
     expect(await screen.findByText(/a card is cleared sooner/)).toBeInTheDocument()
+  })
+
+  it('charts the interest the cards charged each month this past year', async () => {
+    show(undefined, interestPaid())
+    const card = await screen.findByRole('region', { name: "Interest you've paid" })
+    expect(card).toHaveTextContent(
+      "Your cards charged $210 in interest over the past year, about $18 a month. At today's balances they cost about $85 a month.",
+    )
+    const chart = within(card).getByRole('img', { name: 'Card interest by month' })
+    expect(chart).toHaveAccessibleDescription(/Oct \$90, Nov \$120\. Average \$18\./)
+  })
+
+  it('leaves out what the cards cost now when they carry no interest today', async () => {
+    show(undefined, interestPaid(0))
+    const card = await screen.findByRole('region', { name: "Interest you've paid" })
+    expect(card).toHaveTextContent('about $18 a month.')
+    expect(card).not.toHaveTextContent("At today's balances")
+  })
+
+  it('shows no interest chart when the cards charged none', async () => {
+    show()
+    await lead()
+    expect(screen.queryByRole('region', { name: "Interest you've paid" })).toBeNull()
   })
 
   it('says why there is nothing to compare until Leeway knows the pay schedule', async () => {

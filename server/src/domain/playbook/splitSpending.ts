@@ -3,9 +3,10 @@
 //
 // Each flexible budget (closeOut.ts isFlexible) counts one paycheck's share,
 // less the share of any tracked bill filed under it, since the bill is a line
-// of its own. Essential categories (essentials.ts) make essentials; the rest
-// make fun money. Without budgets, essentials is what is usually spent beyond
-// the bills and there is no fun money line.
+// of its own. Essential categories (essentials.ts) make essentials, and so
+// do bank fees and card interest, a cost of carrying debt rather than a
+// choice; the rest make fun money. Without budgets, essentials is what is
+// usually spent beyond the bills and there is no fun money line.
 
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import type { Bill } from '../bills.js'
@@ -22,6 +23,15 @@ export interface SpendingInputs {
   /** Usual spending in one pay period beyond the bills; null with too little history. */
   everydayCents: number | null
 }
+
+/**
+ * A category of bank fees and card interest (every bank code a BANK_FEES
+ * one, as the starter Fees category is): owed whatever the owner chooses,
+ * so never fun money, whatever they count as essential.
+ */
+export const isFees = (category: Pick<Category, 'providerCategories'>): boolean =>
+  category.providerCategories.length > 0 &&
+  category.providerCategories.every((code) => code.startsWith('BANK_FEES'))
 
 /** Each category's share of the tracked bills filed under it, per paycheck. */
 function billShares(inputs: SpendingInputs): Map<string, number> {
@@ -52,7 +62,8 @@ export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
   for (const category of flexible) {
     const budget = convertCadence(category.budgetCents!, category.budgetCadence, inputs.payCadence)
     const cents = Math.max(0, budget - (shares.get(category.id) ?? 0))
-    if (inputs.essentialIds === null || inputs.essentialIds.has(category.id)) {
+    const essential = inputs.essentialIds === null || inputs.essentialIds.has(category.id)
+    if (essential || isFees(category)) {
       spending.essentialsCents += cents
     } else {
       spending.funCents += cents

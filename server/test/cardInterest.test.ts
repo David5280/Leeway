@@ -9,7 +9,13 @@ import {
   type InterestAccount,
 } from '../src/domain/cardInterest.js'
 import { actionCaller } from './actionCaller.js'
-import { createTestContext, insertBankAccount, resetData } from './helpers.js'
+import { INTEREST_CHARGE_CODE, interestPaidOf } from '../src/domain/interestPaid.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
 
 const card = (fields: Partial<InterestAccount> = {}): InterestAccount => ({
   id: 'card-1',
@@ -130,10 +136,42 @@ describe('get_card_interest', () => {
       balanceCents: 100_000,
     })
     await call('update_account', { id: accountId, aprPercent: 12, kind: 'loan' })
-    expect(await call('get_card_interest')).toEqual({
+    expect(await call('get_card_interest')).toMatchObject({
       cards: [],
       monthlyInterestCents: 0,
       missingApr: 0,
     })
+  })
+
+  it('adds up the interest the banks charged each month this past year', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { name: 'Card', type: 'credit' })
+    const charge = (date: string, amountCents: number, detailed = INTEREST_CHARGE_CODE) =>
+      insertBankTransaction(ctx.db, accountId, {
+        date,
+        name: 'Purchase Interest Charge',
+        amountCents,
+        primary: 'BANK_FEES',
+        detailed,
+      })
+    await charge('2026-11-03', 9_000)
+    await charge('2026-10-03', 12_000)
+    await charge('2026-10-20', -2_000)
+    // A late fee is no interest, and a charge over a year ago is out of range.
+    await charge('2026-10-04', 4_000, 'BANK_FEES_LATE_PAYMENT')
+    await charge('2025-10-03', 15_000)
+    const { paid } = await call('get_card_interest')
+    expect(paid.months).toHaveLength(12)
+    expect(paid.months.at(-1)).toEqual({ month: '2026-11-01', cents: 9_000 })
+    expect(paid.months.at(-2)).toEqual({ month: '2026-10-01', cents: 10_000 })
+    expect(paid.months[0]).toEqual({ month: '2025-12-01', cents: 0 })
+    expect(paid.totalCents).toBe(19_000)
+  })
+})
+
+describe('interestPaidOf', () => {
+  it('never shows a month as less than nothing', () => {
+    const paid = interestPaidOf(new Map([['2026-11-01', -500]]), '2026-11-17')
+    expect(paid.months.at(-1)).toEqual({ month: '2026-11-01', cents: 0 })
+    expect(paid.totalCents).toBe(0)
   })
 })

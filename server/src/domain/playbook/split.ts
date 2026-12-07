@@ -25,8 +25,11 @@ import type { PlanChoice } from '../savings/planSettings.js'
 import { debtLines, payCards } from './splitCards.js'
 import { line, Purse, total } from './splitLine.js'
 
-/** The shape kept splits are in; a kept split of another version is planned again. */
-export const SPLIT_VERSION = 3
+/**
+ * The shape kept splits are in (4: bank fees and card interest count as
+ * essentials); a kept split of another version is planned again.
+ */
+export const SPLIT_VERSION = 4
 
 /** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
 export const LOW_RATE_BPS = 600
