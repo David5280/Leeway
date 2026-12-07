@@ -8,6 +8,7 @@ import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import { cadenceOf } from '../../lib/periods.js'
 import type { SetAside } from '../budget.js'
 import { listBills } from '../bills.js'
+import { readBillsFromCash } from '../cardBills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import type { CashFlow } from '../cashFlow.js'
@@ -77,7 +78,8 @@ async function readPlan(
   period: ClosedPeriod | null,
   held: SetAside[],
 ): Promise<PaycheckPlan> {
-  const bills = await listBills(db, today)
+  // A bill charged to a card is in the card's minimum, so it is not a line of its own.
+  const bills = await readBillsFromCash(db, await listBills(db, today))
   return planPaycheck({
     paycheckCents: flow.expectedPayCents,
     periodStart: period?.end ?? today,
