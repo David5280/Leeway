@@ -98,17 +98,40 @@ export function stepsDone(split: TrackedSplit): { done: number; of: number } {
   return { done: steps.filter((line) => line.done).length, of: steps.length }
 }
 
-/** A card's minimum and extra, and what the extra saves: "$137 minimum plus $485 extra." */
+/** A card's minimum and extra, what its debt costs a month, and how much of that the extra saves. */
 function cardWords(line: TrackedLine, money: Money): string[] {
   const extra = line.amountCents - line.minimumCents
   const words: string[] = []
   if (line.minimumCents > 0 && extra > 0) {
     words.push(`${money(line.minimumCents)} minimum plus ${money(extra)} extra.`)
   }
-  if (line.interestSavedCents > 0) {
-    words.push(`Saves about ${money(line.interestSavedCents)} a month in interest.`)
+  if (line.interestCents > 0) {
+    const saves =
+      line.interestSavedCents > 0
+        ? `, and this extra saves about ${money(line.interestSavedCents)} of it`
+        : ''
+    words.push(`Costs about ${money(line.interestCents)} a month in interest${saves}.`)
   }
   return words
+}
+
+/** What the cards cost a month in interest, and how much of it this paycheck's extra saves. */
+export function cardInterest(split: TrackedSplit): { costCents: number; savedCents: number } {
+  const debts = split.lines.filter((line) => line.kind === 'debt')
+  return {
+    costCents: debts.reduce((sum, line) => sum + line.interestCents, 0),
+    savedCents: debts.reduce((sum, line) => sum + line.interestSavedCents, 0),
+  }
+}
+
+/** The interest callout in words: "Your cards cost about $164 a month in interest. ..." */
+export function cardInterestWords(
+  interest: { costCents: number; savedCents: number },
+  money: Money,
+): string {
+  const cost = `Your cards cost about ${money(interest.costCents)} a month in interest.`
+  if (interest.savedCents === 0) return `${cost} Anything past the minimums brings that down.`
+  return `${cost} This paycheck's extra saves about ${money(interest.savedCents)} of it.`
 }
 
 /** Why a line has its amount, with a card's breakdown and a due date: "... Due Dec 3." */

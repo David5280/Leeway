@@ -134,6 +134,7 @@ export function debtLines(debts: SplitDebt[], extras: CardExtras, order: PayoffO
         dueDate: debt.dueDate,
         minimumCents: debt.minimumDueCents,
         interestSavedCents: monthlyInterest(statementCents + extraCents, debt.aprBps),
+        interestCents: monthlyInterest(debt.paydownCents, debt.aprBps),
       }),
     ]
   })

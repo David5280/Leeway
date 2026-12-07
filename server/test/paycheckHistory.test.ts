@@ -214,6 +214,7 @@ describe('get_paycheck_history', () => {
           dueDate: null,
           minimumCents: 0,
           interestSavedCents: 0,
+          interestCents: 0,
         },
       ],
     }
