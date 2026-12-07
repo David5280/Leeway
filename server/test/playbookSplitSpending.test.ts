@@ -15,6 +15,7 @@ const budget = (id: string, budgetCents: number | null, fields: Partial<Category
     budgetCents,
     budgetCadence: 'month',
     trackPace: true,
+    providerCategories: [],
     ...fields,
   }) as Category
 
@@ -48,6 +49,18 @@ describe('splitSpending', () => {
       funCents: perPaycheck(20_000),
       funCategoryIds: ['dining', 'fun'],
       fromBudgets: true,
+    })
+  })
+
+  it('counts bank fees and card interest with essentials, never as fun money', () => {
+    const fees = budget('fees', 16_000, { providerCategories: ['BANK_FEES'] })
+    // Fees mixed with another code is a category of the owner's own, left as they count it.
+    const mixed = budget('mixed', 5_000, { providerCategories: ['BANK_FEES', 'ENTERTAINMENT'] })
+    const spending = splitSpending({ ...INPUTS, categories: [...INPUTS.categories, fees, mixed] })
+    expect(spending).toMatchObject({
+      essentialsCents:
+        perPaycheck(40_000) + perPaycheck(30_000) - perPaycheck(10_000) + perPaycheck(16_000),
+      funCategoryIds: ['dining', 'fun', 'mixed'],
     })
   })
 
