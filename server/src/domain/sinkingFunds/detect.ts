@@ -5,7 +5,7 @@
 // Three signs, surest first:
 // - a bill the owner tracks that comes due yearly or quarterly;
 // - one large charge about a year ago whose words say it renews (insurance,
-//   a registration, a membership), not seen again since;
+//   a registration, a membership), the merchant's only charge, never refunded;
 // - December spending well above a usual month: the holidays.
 //
 // A charge repeating yearly that no bill tracks yet is left to the bill
@@ -107,23 +107,35 @@ export function billFunds(bills: Bill[]): FundSuggestion[] {
 }
 
 /**
+ * Each merchant's only charge in the history, leaving out a merchant charged
+ * more than once (a monthly premium, say, then stopped) or paid back since
+ * (a policy cancelled and refunded): neither is due again in a year.
+ */
+function loneCharges<T extends PastTransaction>(history: T[]): T[] {
+  const charges = new Map<string, T[]>()
+  const refunded = new Set<string>()
+  for (const tx of history) {
+    const key = merchantKey(tx)
+    if (!key) continue
+    if (tx.amountCents < 0) refunded.add(key)
+    else charges.set(key, [...(charges.get(key) ?? []), tx])
+  }
+  return [...charges].flatMap(([key, txs]) => (txs.length === 1 && !refunded.has(key) ? txs : []))
+}
+
+/**
  * One large charge about a year ago that reads like a renewal, from a
- * merchant not charged since: likely due again around the same day.
- * `shown` gives how the app shows a charge, or null for money sent to a
- * person or moved between accounts, which is never a cost to save for.
+ * merchant charged nowhere else in the history and never paid back: likely
+ * due again around the same day. `shown` gives how the app shows a charge,
+ * or null for money sent to a person or moved between accounts, which is
+ * never a cost to save for.
  */
 export function renewalFunds<T extends PastTransaction>(
   history: T[],
   today: IsoDate,
   shown: (tx: T) => ShownCharge | null,
 ): FundSuggestion[] {
-  // History is oldest first, so the last charge kept per merchant is its newest.
-  const newestByKey = new Map<string, T>()
-  for (const tx of history) {
-    const key = tx.amountCents > 0 ? merchantKey(tx) : ''
-    if (key) newestByKey.set(key, tx)
-  }
-  return [...newestByKey.values()].flatMap((tx) => {
+  return loneCharges(history).flatMap((tx) => {
     const age = daysBetween(tx.date, today)
     if (age < RENEWAL_WINDOW.least || age > RENEWAL_WINDOW.most) return []
     const words = `${tx.name} ${tx.merchantName ?? ''}`

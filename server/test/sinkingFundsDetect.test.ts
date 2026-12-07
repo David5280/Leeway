@@ -125,16 +125,33 @@ describe('renewalFunds', () => {
       charge('2026-06-01', 'ANNUAL MEMBERSHIP CLUB', 20_000),
       charge('2025-12-20', 'BIG TV STORE', 90_000),
       charge('2025-12-21', 'HOME INSURANCE', -40_000),
+      // No name to tell a merchant by.
+      charge('2025-12-20', '#', 40_000),
     ]
     expect(renewalFunds(history, TODAY, shown)).toEqual([])
     const sent = [charge('2025-12-20', 'ZELLE INSURANCE SHARE', 30_000)]
     expect(renewalFunds(sent, TODAY, () => null)).toEqual([])
   })
 
-  it('goes by the newest charge from a merchant, so one charged again since is not due', () => {
+  it('leaves out a merchant charged again since, so it is not due', () => {
     const history = [
       charge('2025-12-01', 'PET INSURANCE', 8_000),
       charge('2026-10-01', 'PET INSURANCE', 8_000),
+    ]
+    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+  })
+
+  it('leaves out a monthly premium that stopped a year ago, which is no renewal', () => {
+    const history = ['2025-10-03', '2025-11-03', '2025-12-03'].map((date) =>
+      charge(date, 'ACME INSURANCE', 28_000),
+    )
+    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+  })
+
+  it('leaves out a policy paid back after it was charged', () => {
+    const history = [
+      charge('2025-12-03', 'ACME INSURANCE', 26_900),
+      charge('2025-12-15', 'ACME INSURANCE', -26_900),
     ]
     expect(renewalFunds(history, TODAY, shown)).toEqual([])
   })
