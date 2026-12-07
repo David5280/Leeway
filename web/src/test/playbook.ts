@@ -157,7 +157,7 @@ const splitLine = (
  * payday, $250 of the $400 for essentials spent and $60 of the $100 of fun money.
  */
 export const SPLIT: Split = {
-  version: 3,
+  version: 4,
   cardPlan: 'fastest',
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
