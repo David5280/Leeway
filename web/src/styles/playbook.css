@@ -101,6 +101,17 @@
   background: var(--job);
 }
 
+/* What the cards cost in interest: a warning, with a bar of how much the extra saves. */
+.split-interest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--tone-warn);
+}
+
 .split-short {
   display: block;
   padding: 8px 10px;

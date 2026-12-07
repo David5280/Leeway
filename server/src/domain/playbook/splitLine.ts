@@ -12,6 +12,7 @@ export const line = (
   dueDate: null,
   minimumCents: 0,
   interestSavedCents: 0,
+  interestCents: 0,
   ...fields,
 })
 

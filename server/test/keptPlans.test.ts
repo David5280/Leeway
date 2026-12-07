@@ -20,6 +20,7 @@ const BILL: SplitLine = {
   dueDate: '2026-11-20',
   minimumCents: 0,
   interestSavedCents: 0,
+  interestCents: 0,
 }
 
 const SPLIT: PaycheckSplit = {
