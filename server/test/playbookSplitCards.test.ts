@@ -63,12 +63,15 @@ describe('pay down fastest', () => {
       minimumCents: 0,
       dueDate: '2026-12-02',
       interestSavedCents: monthlyInterest(80_000, 2999),
+      // What the whole debt costs a month, before this paycheck pays any of it.
+      interestCents: monthlyInterest(80_000, 2999),
       reason: 'Your highest rate, at 29.99%, so each extra dollar here saves the most interest.',
     })
     expect(acme).toMatchObject({
       minimumCents: 5_000,
       dueDate: '2026-11-20',
       interestSavedCents: monthlyInterest(195_000, 2499),
+      interestCents: monthlyInterest(200_000, 2499),
       reason:
         "The minimum due before payday, so there's no late fee. Your next highest rate, at 24.99%, once the costlier debt is covered.",
     })

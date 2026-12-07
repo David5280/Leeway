@@ -101,6 +101,17 @@
   background: var(--job);
 }
 
+/* What the cards cost in interest: a warning, with a bar of how much the extra saves. */
+.split-interest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--tone-warn);
+}
+
 .split-short {
   display: block;
   padding: 8px 10px;
@@ -167,4 +178,54 @@
 
 .split-progress.is-over {
   color: var(--tone-warn);
+}
+
+/* The year ahead under the paycheck: a column per month, a dot per paycheck. */
+.pay-year {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pay-year-strip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+
+.pay-year-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px 0;
+  border-radius: var(--radius-sm);
+}
+
+/* A month with a paycheck more than usual: money in, so green. */
+.pay-year-month.is-extra {
+  background: color-mix(in srgb, var(--tone-in) 14%, transparent);
+}
+
+.pay-year-dots {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+}
+
+.pay-year-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.pay-year-month.is-extra .pay-year-dot {
+  background: var(--tone-in);
+}
+
+.pay-year-label {
+  font-size: 0.7rem;
+  color: var(--muted);
 }

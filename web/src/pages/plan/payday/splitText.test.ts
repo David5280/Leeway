@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { splitDrill } from '../../../lib/drills/split'
 import { SPLIT } from '../../../test/playbook'
 import {
+  cardInterest,
+  cardInterestWords,
   cardPlanWords,
   daysToPayday,
   isOver,
@@ -105,13 +107,35 @@ describe('lineReason', () => {
     expect(lineReason(lineOf('Emergency fund'), date, money)).toBe('Why Emergency fund.')
   })
 
-  it("adds a card's minimum and extra, and the interest the extra saves", () => {
+  it("adds a card's minimum and extra, what it costs in interest and what the extra saves", () => {
     expect(lineReason(lineOf('Acme Card'), date, money)).toBe(
-      'Why Acme Card. $40 minimum plus $160 extra. Saves about $3 a month in interest. Due day 24.',
+      'Why Acme Card. $40 minimum plus $160 extra. Costs about $40 a month in interest, and this extra saves about $3 of it. Due day 24.',
     )
     expect(lineReason(lineOf('Store Card'), date, money)).toBe('Why Store Card. Due day 02.')
     const minimumOnly = lineOf('Acme Card', { amountCents: 4_000, interestSavedCents: 0 })
-    expect(lineReason(minimumOnly, date, money)).toBe('Why Acme Card. Due day 24.')
+    expect(lineReason(minimumOnly, date, money)).toBe(
+      'Why Acme Card. Costs about $40 a month in interest. Due day 24.',
+    )
+    const noInterest = lineOf('Acme Card', { interestCents: 0, interestSavedCents: 0 })
+    expect(lineReason(noInterest, date, money)).toBe(
+      'Why Acme Card. $40 minimum plus $160 extra. Due day 24.',
+    )
+  })
+})
+
+describe('cardInterest and cardInterestWords', () => {
+  it('adds up what the cards cost a month and what the extra saves', () => {
+    const interest = cardInterest(SPLIT)
+    expect(interest).toEqual({ costCents: 4_000, savedCents: 300 })
+    expect(cardInterestWords(interest, money)).toBe(
+      "Your cards cost about $40 a month in interest. This paycheck's extra saves about $3 of it.",
+    )
+  })
+
+  it('says what brings it down when the paycheck pays only minimums', () => {
+    expect(cardInterestWords({ costCents: 16_400, savedCents: 0 }, money)).toBe(
+      'Your cards cost about $164 a month in interest. Anything past the minimums brings that down.',
+    )
   })
 })
 

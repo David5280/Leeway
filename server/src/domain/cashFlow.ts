@@ -17,6 +17,7 @@ import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
 import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
 import { dueBefore, listBills, type Bill } from './bills.js'
+import { readBillsFromCash } from './cardBills.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
@@ -182,7 +183,8 @@ async function nextPayday(db: Db, settings: Settings, today: IsoDate): Promise<P
 export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): Promise<CashFlow> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const payday = await nextPayday(db, settings, today)
-  const bills = await listBills(db, today)
+  // A bill charged to a card leaves checking as the card's payment, counted below.
+  const bills = await readBillsFromCash(db, await listBills(db, today))
   const accounts = await listAccounts(db, false)
   const payments = await paymentsDue(db, accounts, today)
   const due = billsBefore(bills, payments, payday.date, today)

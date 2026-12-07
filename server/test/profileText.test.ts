@@ -277,6 +277,8 @@ describe('profileDigest', () => {
     expect(digest.split('\n')).toEqual([
       'Financial profile as of 2026-11-19. Amounts in USD.',
       'Pay: every 2 weeks from Acme Payroll since Jun 5, about $2,400 each, next on Dec 4.',
+      // New Year's Day moves the Jan 1 payday to Dec 31, a third in December.
+      'Paychecks a month: most months bring 2, but Dec 2026, Jul 2027 each bring 3, about $2,400 beyond what monthly bills need, worth planning for cards, saving or a yearly cost.',
       'Typical month (spending since Aug 20, pay from paychecks only): $5,200 take-home pay in from the current employer, $4,100 spent.',
       'Bills: 9 tracked bills, $2,150 a month.',
       'Accounts: Checking $3,000 (1 account); Credit cards $1,200 owed (2 accounts, 1 without a usable balance).',

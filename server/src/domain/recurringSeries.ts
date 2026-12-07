@@ -19,6 +19,9 @@ export interface PastTransaction {
   categoryId: string | null
   /** The account it came out of or went into. */
   accountId?: string
+  /** The bank's own category codes (Plaid's), when it gave them. */
+  providerCategoryPrimary?: string | null
+  providerCategoryDetailed?: string | null
 }
 
 export interface RecurringSeries {
@@ -43,7 +46,7 @@ export interface RecurringSeries {
   categoryId: string | null
   /** The account most of the latest few came out of or went into: where it is paid from now. */
   accountId: string | null
-  /** A fixed monthly or yearly charge reads as a subscription; anything else as a bill. */
+  /** What the bank's category says it is, else a fixed monthly or yearly charge reads as a subscription (kindOfSeries). */
   suggestedKind: 'bill' | 'subscription'
   /** Set when the name could be anyone's: what a model is shown instead (modelLabels.ts). */
   modelLabel?: string
@@ -99,6 +102,31 @@ function mostCommon(values: (string | null)[]): string | null {
   return best
 }
 
+/** Bank categories that are a bill whatever the amount: loans (buy now, pay later too), rent, utilities, insurance. */
+const BILL_CODES = /^(LOAN_PAYMENTS|RENT_AND_UTILITIES|GENERAL_SERVICES_INSURANCE)/
+
+/** Bank categories that are a subscription even when tax nudges the amount: streaming video and music. */
+const SUBSCRIPTION_CODES = /^(ENTERTAINMENT_TV_AND_MOVIES|ENTERTAINMENT_MUSIC_AND_AUDIO)/
+
+/**
+ * Bill or subscription. The bank's usual category for the charges decides
+ * when it is sure; otherwise a steady monthly or yearly charge reads as a
+ * subscription and anything else as a bill.
+ */
+function kindOfSeries(
+  charges: PastTransaction[],
+  cadence: Cadence,
+  amountVaries: boolean,
+): RecurringSeries['suggestedKind'] {
+  const code =
+    mostCommon(
+      charges.map((c) => c.providerCategoryDetailed ?? c.providerCategoryPrimary ?? null),
+    ) ?? ''
+  if (BILL_CODES.test(code)) return 'bill'
+  if (SUBSCRIPTION_CODES.test(code)) return 'subscription'
+  return !amountVaries && (cadence === 'month' || cadence === 'year') ? 'subscription' : 'bill'
+}
+
 /** Reads one merchant's charges (same direction, oldest first) as a series, if they repeat. */
 function seriesOf(
   key: string,
@@ -122,8 +150,6 @@ function seriesOf(
   const typical = currentAmount(amounts)
   // Measured across every charge, so a series whose price changed reads as a bill.
   const amountVaries = amounts.some((a) => !samePrice(a, typical))
-  const subscriptionLike =
-    direction === 'out' && !amountVaries && (band.cadence === 'month' || band.cadence === 'year')
   return {
     key,
     name: merchantDisplayName(last, { masks }),
@@ -137,7 +163,8 @@ function seriesOf(
     categoryId: mostCommon(charges.map((c) => c.categoryId)),
     // A bill moved to another account follows its latest payments, not its history.
     accountId: mostCommon(charges.slice(-RECENT_COUNT).map((c) => c.accountId ?? null)),
-    suggestedKind: subscriptionLike ? 'subscription' : 'bill',
+    // Money coming in is never a subscription.
+    suggestedKind: direction === 'out' ? kindOfSeries(charges, band.cadence, amountVaries) : 'bill',
   }
 }
 
