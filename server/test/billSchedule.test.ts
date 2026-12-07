@@ -4,7 +4,9 @@ import { dueBefore, scheduleOf, type BillInput } from '../src/domain/bills.js'
 const TODAY = '2026-11-17'
 
 /** A stored bill: rent due on the 1st, matched by "landlord", with no payment yet. */
-function bill(fields: Partial<BillInput> & { lastPaidDate?: string | null } = {}) {
+function bill(
+  fields: Partial<BillInput> & { lastPaidDate?: string | null; trackedOn?: string } = {},
+) {
   return {
     id: 'bill-1',
     name: 'Rent',
@@ -17,6 +19,8 @@ function bill(fields: Partial<BillInput> & { lastPaidDate?: string | null } = {}
     autopay: false,
     reads: 'bank_text' as const,
     accountId: null,
+    trackedOn: '2026-01-01',
+    markedPaidOn: null,
     lastPaidCents: fields.lastPaidDate ? 150000 : null,
     lastPaidDate: null,
     ...fields,
@@ -24,9 +28,24 @@ function bill(fields: Partial<BillInput> & { lastPaidDate?: string | null } = {}
 }
 
 describe('scheduleOf', () => {
-  it('shows the next due date as upcoming when it cannot see payments', () => {
+  it('keeps a bill it cannot see payments for open past its due date', () => {
     const rent = scheduleOf(bill({ matchPattern: null }), TODAY)
+    expect(rent).toMatchObject({ nextDueDate: '2026-11-01', daysUntilDue: -16, status: 'overdue' })
+  })
+
+  it('takes due dates from before a bill with no pattern was tracked as paid', () => {
+    const rent = scheduleOf(bill({ matchPattern: null, trackedOn: '2026-11-10' }), TODAY)
     expect(rent).toMatchObject({ nextDueDate: '2026-12-01', daysUntilDue: 14, status: 'upcoming' })
+  })
+
+  it('still flags a due date that falls on the day a bill with no pattern was tracked', () => {
+    const rent = scheduleOf(bill({ matchPattern: null, trackedOn: '2026-11-01' }), TODAY)
+    expect(rent.status).toBe('overdue')
+  })
+
+  it('closes a bill with no pattern once a payment counts toward it', () => {
+    const rent = scheduleOf(bill({ matchPattern: null, lastPaidDate: '2026-11-03' }), TODAY)
+    expect(rent).toMatchObject({ nextDueDate: '2026-12-01', status: 'paid' })
   })
 
   it('shows a bill as paid when this cycle was paid and the next is not close', () => {

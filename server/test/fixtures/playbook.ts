@@ -69,6 +69,9 @@ export function billOf(
       id: 'bill-rent',
       reads: 'bank_text',
       accountId: null,
+      // Tracked today, so a bill with no pattern is taken as paid until now.
+      trackedOn: today,
+      markedPaidOn: null,
       lastPaidDate: null,
       lastPaidCents: null,
       ...fields,
