@@ -68,6 +68,7 @@ const budget = budgetFor(categories, [
 const debt = {
   id: 'debt',
   name: 'Rewards card',
+  type: 'credit' as const,
   balanceCents: 200000,
   aprBps: 2499,
   minimumCents: 6000,

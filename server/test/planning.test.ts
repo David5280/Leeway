@@ -194,7 +194,8 @@ describe('plan_debt_payoff', () => {
       totalInterestCents: 38552,
       debtFreeDate: '2028-03-01',
     })
-    expect(plans.snowball.totalInterestCents).toBe(44484)
+    // The card's minimum after this month follows 1% plus interest, a little over $60.
+    expect(plans.snowball.totalInterestCents).toBe(44475)
     expect(plans.minimumsOnly.months!).toBeGreaterThan(16)
   })
 
@@ -206,11 +207,19 @@ describe('plan_debt_payoff', () => {
     expect(plans.minimumsCents).toBe(6207)
   })
 
-  it('has no debt-free date when the payments never beat the interest', async () => {
+  it('has no debt-free date when a loan payment never beats the interest', async () => {
+    const loan = await insertBankAccount(ctx.db, { type: 'loan', balanceCents: 200000 })
+    await call('update_account', { id: loan.accountId, aprPercent: 30, minimumPaymentCents: 3000 })
+    const plans = await call('plan_debt_payoff', {})
+    expect(plans.minimumsOnly).toMatchObject({ months: null, debtFreeDate: null })
+  })
+
+  it('dates a card whose minimum this month is below its interest, as its minimum grows', async () => {
     const card = await insertBankAccount(ctx.db, { type: 'credit', balanceCents: 200000 })
     await call('update_account', { id: card.accountId, aprPercent: 30, minimumPaymentCents: 3000 })
     const plans = await call('plan_debt_payoff', {})
-    expect(plans.minimumsOnly).toMatchObject({ months: null, debtFreeDate: null })
+    expect(plans.minimumsCents).toBe(3000)
+    expect(plans.minimumsOnly.debtFreeDate).not.toBeNull()
   })
 })
 
