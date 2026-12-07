@@ -5,8 +5,8 @@
 // less the share of any tracked bill filed under it, since the bill is a line
 // of its own. Essential categories (essentials.ts) make essentials, and so
 // do bank fees and card interest, a cost of carrying debt rather than a
-// choice; the rest make fun money. Without budgets, essentials is what is usually spent beyond
-// the bills and there is no fun money line.
+// choice; the rest make fun money. Without budgets, essentials is what is
+// usually spent beyond the bills and there is no fun money line.
 
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import type { Bill } from '../bills.js'
