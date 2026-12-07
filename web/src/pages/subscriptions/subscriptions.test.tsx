@@ -12,7 +12,7 @@ import type { MonthlyTotals } from '../../lib/flows'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { NO_BILLS } from '../../test/spending'
 import { SubscriptionsPage } from '../Subscriptions'
-import { namesOf } from './FoundSubscriptions'
+import { namesOf } from '../plan/FoundCharges'
 import { shareOfSpending, summarize, typicalMonthCents } from './summary'
 
 /** A subscription tracked at `dollars`, monthly unless told otherwise. */
