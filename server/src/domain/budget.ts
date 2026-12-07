@@ -46,6 +46,16 @@ export interface BudgetSummary {
     budgetedSpentCents: number
     /** All spending, including categories without a budget and uncategorized. */
     spentCents: number
+    /**
+     * Spending outside the budgets: categories without one, and what is not
+     * sorted yet. Unsorted money in (a paycheck not yet filed as income)
+     * takes nothing off it.
+     */
+    unbudgetedSpentCents: number
+    /**
+     * What the budgets hold, less all spending. Spending outside them comes
+     * out of the same money, so it counts too.
+     */
     leftCents: number
     /** What goals hold back this period (see setAsides). */
     setAsideCents: number
@@ -148,7 +158,10 @@ export function computeBudget(input: {
   const uncategorized = byCategory.get(null)
   const uncategorizedCents = uncategorized?.amountCents ?? 0
   const spentCents = sum(expenses.map((r) => r.spentCents)) + uncategorizedCents
-  const leftCents = budgetedCents - budgetedSpentCents
+  const unbudgetedSpentCents =
+    sum(expenses.filter((r) => r.budgetCents === null).map((r) => r.spentCents)) +
+    Math.max(0, uncategorizedCents)
+  const leftCents = budgetedCents - budgetedSpentCents - unbudgetedSpentCents
   const setAsideCents = sum(setAsides.map((s) => s.amountCents))
   const leewayCents = leftCents - setAsideCents
   const daysLeft = period.days - daysElapsed
@@ -169,6 +182,7 @@ export function computeBudget(input: {
       budgetedCents,
       budgetedSpentCents,
       spentCents,
+      unbudgetedSpentCents,
       leftCents,
       setAsideCents,
       leewayCents,
