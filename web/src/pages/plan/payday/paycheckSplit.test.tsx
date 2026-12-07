@@ -48,6 +48,24 @@ describe("Every dollar's job", () => {
     }
   })
 
+  it('says what the cards cost a month in interest, and how much the extra saves', async () => {
+    show(playbookOf({ split: SPLIT }))
+    const split = await card()
+    const callout = split.querySelector<HTMLElement>('.split-interest')!
+    expect(callout).toHaveTextContent(
+      "Your cards cost about $40 a month in interest. This paycheck's extra saves about $3 of it.",
+    )
+    // $3 of $40 is about 8%.
+    expect(callout.querySelector<HTMLElement>('.split-fill')!.style.width).toBe('8%')
+  })
+
+  it('leaves the interest out when no card charges any', async () => {
+    const lines = SPLIT.lines.map((line) => ({ ...line, interestCents: 0 }))
+    show(playbookOf({ split: { ...SPLIT, lines } }))
+    const split = await card()
+    expect(split.querySelector('.split-interest')).toBeNull()
+  })
+
   it('checks off what is done and says how far the rest has got', async () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
@@ -56,6 +74,7 @@ describe("Every dollar's job", () => {
     expect(rowOf(split, 'Bills due before payday')).toHaveTextContent('$60 of $1,260 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50 of $200 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$40 minimum plus $160 extra.')
+    expect(rowOf(split, 'Acme Card')).toHaveTextContent('Costs about $40 a month in interest')
     expect(rowOf(split, 'Fun money')).toHaveTextContent('$40 left, about $4 a day until payday')
     expect(split.querySelectorAll('.split-mark-done')).toHaveLength(1)
     expect(split).toHaveTextContent('Suggestions only. You move the money yourself.')

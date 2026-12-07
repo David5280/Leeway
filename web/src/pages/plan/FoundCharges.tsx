@@ -3,10 +3,13 @@
 // the row, with the kind the charges suggest drawn first. The bill takes the
 // name, usual amount, due day, cadence and account found (track_recurring),
 // and a toast offers Undo. It can be changed afterwards like any other.
+// Above them, the first few by name and what they come to a month, since
+// safe to spend holds nothing back for a charge until it is tracked.
 // Subscriptions shows only the ones that read like subscriptions, with its
 // own words above them (subscriptions/FoundSubscriptions.tsx).
 
 import { useCallback, useState, type ReactNode } from 'react'
+import { convertCadence } from '../../../../server/src/lib/periods'
 import type { Bill, RecurringSeries } from '../../api/client'
 import { useAction, useActionMutation } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
@@ -24,6 +27,39 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'bill', label: 'Bill' },
   { kind: 'subscription', label: 'Subscription' },
 ]
+
+/** How many are named; the rest are counted. */
+const NAMED = 3
+
+/** The first few names, then how many more: "Hulu, Spotify, iCloud and 2 more". */
+export function namesOf(found: RecurringSeries[]): string {
+  const names = found.slice(0, NAMED).map((series) => series.name)
+  const more = found.length - names.length
+  if (more > 0) return `${names.join(', ')} and ${more} more`
+  if (names.length === 1) return names[0]!
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`
+}
+
+/** What the charges come to a month, whatever each one's cadence. */
+export function monthlyCents(found: RecurringSeries[]): number {
+  return found.reduce(
+    (sum, series) => sum + convertCadence(series.typicalAmountCents, series.cadence, 'month'),
+    0,
+  )
+}
+
+/** "Geico, Affirm and Zwift repeat, about $480 a month, and aren't tracked yet." */
+function UntrackedLead({ charges }: { charges: RecurringSeries[] }) {
+  const one = charges.length === 1
+  return (
+    <p>
+      {namesOf(charges)} {one ? 'repeats' : 'repeat'} on a schedule, about{' '}
+      <Money cents={monthlyCents(charges)} /> a month, and {one ? "isn't" : "aren't"} tracked yet,
+      so safe to spend holds nothing back for {one ? 'it' : 'them'}. Track {one ? 'it' : 'each'} as
+      a bill or a subscription.
+    </p>
+  )
+}
 
 /** What the toast says once a charge is tracked. */
 export function trackedMessage(bill: Bill): string {
@@ -117,14 +153,7 @@ export function FoundCharges({
       {charges.length > 0 && (
         <Card static="list" label="Found in your history" className="stack-sm">
           <h2>Found in your history</h2>
-          {lead ? (
-            lead(charges)
-          ) : (
-            <p className="small muted">
-              These repeat on a schedule but are not tracked yet. Track each as a bill or a
-              subscription.
-            </p>
-          )}
+          {lead ? lead(charges) : <UntrackedLead charges={charges} />}
           <ErrorNote error={dismiss.error ?? track.error} />
           {charges.map((series) => (
             <FoundRow
