@@ -9,7 +9,7 @@ import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
 import { countsPayroll, payNoun, RATE_GUARD_FOR_AI } from '../savings/rate.js'
 import { months, monthYear } from './insights.js'
-import { payFromWords, payLine } from './payDigest.js'
+import { fullerMonthsLine, payFromWords, payLine } from './payDigest.js'
 import { paystubLine } from './paystubDigest.js'
 import type { FinancialProfile, ProfileGoal } from './profile.js'
 import { middleCase, percent, range } from './rangeWords.js'
@@ -232,6 +232,7 @@ export function profileDigest(profile: FinancialProfile, money: Money): string {
   const lines = [
     `Financial profile as of ${profile.asOf}. Amounts in ${profile.currency}.`,
     payLine(profile, money),
+    fullerMonthsLine(profile, money),
     paystubLine(profile, money),
     monthLine(profile, money),
     profile.bills.count

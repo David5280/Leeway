@@ -40,6 +40,7 @@ describe('get_pay', () => {
       lastPaycheck: null,
       paydays: [],
       period: null,
+      year: null,
     })
   })
 
@@ -65,6 +66,9 @@ describe('get_pay', () => {
       anchorDate: '2026-11-13',
       semimonthlyDays: [1, 15],
     })
+    // Every two weeks, so the year ahead counts paychecks a month at that paycheck.
+    expect(view.year).toMatchObject({ usual: 2, paycheckCents: 210_000 })
+    expect(view.year!.months).toHaveLength(12)
   })
 })
 
