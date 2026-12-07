@@ -109,6 +109,54 @@ describe('detectRecurring', () => {
     })
   })
 
+  it('goes by the bank’s category when it says bill or subscription', () => {
+    const MONTHS = ['2026-08-16', '2026-09-16', '2026-10-16']
+    const coded = (name: string, amounts: number | number[], primary: string, detailed: string) =>
+      charges(name, MONTHS, amounts).map((tx) => ({
+        ...tx,
+        providerCategoryPrimary: primary,
+        providerCategoryDetailed: detailed,
+      }))
+    const kinds = detectRecurring(
+      [
+        // A steady buy now, pay later payment is a loan: a bill.
+        ...coded('Acme Pay Later', 12_717, 'LOAN_PAYMENTS', 'LOAN_PAYMENTS_BNPL'),
+        // Streaming whose tax moves the total by cents is still a subscription.
+        ...coded(
+          'Acme Video',
+          [2_018, 1_999, 2_018],
+          'ENTERTAINMENT',
+          'ENTERTAINMENT_TV_AND_MOVIES',
+        ),
+        // Only the main code known: a steady insurance premium is a bill.
+        ...charges('Acme Insurance', MONTHS, 32_986).map((tx) => ({
+          ...tx,
+          providerCategoryPrimary: 'GENERAL_SERVICES_INSURANCE',
+          providerCategoryDetailed: null,
+        })),
+        // A category that says neither leaves it to the amount.
+        ...coded('Acme Lessons', 2_499, 'GENERAL_SERVICES', 'GENERAL_SERVICES_EDUCATION'),
+      ],
+      TODAY,
+      NO_MASKS,
+    ).map((series) => [series.name, series.suggestedKind])
+    expect(Object.fromEntries(kinds)).toEqual({
+      'Acme Pay Later': 'bill',
+      'Acme Video': 'subscription',
+      'Acme Insurance': 'bill',
+      'Acme Lessons': 'subscription',
+    })
+  })
+
+  it('never reads money coming in as a subscription', () => {
+    const [pay] = detectRecurring(
+      charges('Acme Payroll', ['2026-08-16', '2026-09-16', '2026-10-16'], -300_000),
+      TODAY,
+      NO_MASKS,
+    )
+    expect(pay).toMatchObject({ direction: 'in', suggestedKind: 'bill' })
+  })
+
   it('takes a new price once it has held three times in a row, not a median across the change', () => {
     const dates = ['2026-04-20', '2026-05-20', '2026-06-20', '2026-07-14', '2026-08-13']
     const [loan] = detectRecurring(
