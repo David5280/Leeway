@@ -7,7 +7,6 @@
 
 import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
-import { isSavingsKind } from '../accountKinds.js'
 import { listAccounts } from '../accounts.js'
 import type { CategoryTotal } from '../budget.js'
 import { listCategories, type Category } from '../categories.js'
@@ -19,6 +18,7 @@ import { trackSplit, type TrackedSplit } from './progress.js'
 import {
   ids,
   paidDownBetween,
+  putByAccountIds,
   readProgressFacts,
   readWindow,
   savedBetween,
@@ -113,6 +113,7 @@ export function categoriesOf(
 /** One period opened: its spending by category, savings, paydown and kept split. */
 async function readDetail(
   db: Db,
+  settings: Settings,
   period: PayPeriodTotals,
   totals: CategoryTotal[],
   categories: Category[],
@@ -123,19 +124,19 @@ async function readDetail(
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const paidDown = await paidDownBetween(db, ids(owing), window)
-  const saving = accounts.filter((account) => isSavingsKind(account.kind))
+  const saving = await putByAccountIds(db, settings, today, accounts)
   const kept = await readKeptSplit(db, period.start, null)
   const split =
     kept &&
     trackSplit(
       kept,
       { periodStart: period.start, nextPayday: period.end },
-      await readProgressFacts(db, kept, period, today),
+      await readProgressFacts(db, settings, kept, period, today),
     )
   return {
     ...period,
     categories: categoriesOf(categories, totals, period.spentCents),
-    savedCents: await savedBetween(db, ids(saving), window),
+    savedCents: await savedBetween(db, saving, window),
     paidDownCents: [...paidDown.values()].reduce((sum, cents) => sum + cents, 0),
     split,
   }
@@ -166,6 +167,6 @@ export async function readPaycheckHistory(
   const index = start === null ? 0 : periods.findIndex((period) => period.start === start)
   const chosen = periods[index]
   const period =
-    chosen && (await readDetail(db, chosen, spending[index]!.totals, categories, today))
+    chosen && (await readDetail(db, settings, chosen, spending[index]!.totals, categories, today))
   return { periods, period: period ?? null }
 }

@@ -25,6 +25,7 @@ describe('emergencyFund', () => {
   const fund = (fields: Partial<Parameters<typeof emergencyFund>[0]> = {}) =>
     emergencyFund({
       savedCents: 600_000,
+      homed: true,
       monthlyEssentialsCents: 300_000,
       essentialsFrom: 'spending',
       targetMonths: 6,
@@ -36,6 +37,7 @@ describe('emergencyFund', () => {
   it('counts months covered against the target, and when the pace gets there', () => {
     expect(fund()).toEqual({
       savedCents: 600_000,
+      homed: true,
       monthlyEssentialsCents: 300_000,
       essentialsFrom: 'spending',
       monthsCovered: 2,
@@ -245,6 +247,7 @@ describe('profileDigest', () => {
       ),
       emergencyFund: emergencyFund({
         savedCents: 800_000,
+        homed: true,
         monthlyEssentialsCents: 300_000,
         essentialsFrom: 'spending',
         targetMonths: 6,
@@ -298,6 +301,7 @@ describe('profileDigest', () => {
   it('leaves out what it does not know and words a fall, a met target and an undated goal', () => {
     const fund = emergencyFund({
       savedCents: 300_000,
+      homed: true,
       monthlyEssentialsCents: 300_000,
       essentialsFrom: 'bills',
       targetMonths: 1,

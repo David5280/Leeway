@@ -172,3 +172,25 @@ export function emergencyView({
     ),
   }
 }
+
+/** Where the fund's money sits, as every screen and plan reads it. */
+export interface FundHome {
+  /** The accounts it counts: a checking account the owner picked for it among them. */
+  accountIds: string[]
+  /** Whether it has anywhere at all: an account, or a count the owner keeps by hand. */
+  homed: boolean
+}
+
+/** The fund's home from its view; none while there is no fund or offer to speak of. */
+export function fundHome(view: EmergencyFundView | null): FundHome {
+  if (view === null) return { accountIds: [], homed: false }
+  const accountIds = view.accounts.filter((a) => a.counted).map((a) => a.id)
+  return { accountIds, homed: view.counts === 'hand' || accountIds.length > 0 }
+}
+
+/** What the financial profile and the check-in read of the fund: what it holds, and whether anything holds it. */
+export function fundStanding(
+  view: EmergencyFundView | null,
+): { savedCents: number; homed: boolean } | null {
+  return view && { savedCents: view.savedCents, homed: fundHome(view).homed }
+}

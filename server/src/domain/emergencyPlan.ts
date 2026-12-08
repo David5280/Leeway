@@ -259,17 +259,3 @@ export function emergencySavedCents(
     fundAccounts(accounts, { markedIds: [], otherGoalAccountIds }, currency).accounts,
   )
 }
-
-/**
- * What the emergency fund holds for the financial profile: as emergencySavedCents,
- * or null with neither a fund nor a savings account, when there is no fund to speak of.
- */
-export function fundSaved(
-  goals: SavingGoal[],
-  accounts: FundAccount[],
-  currency: string,
-  hasSavingsAccount: boolean,
-): number | null {
-  if (findFund(goals) === null && !hasSavingsAccount) return null
-  return emergencySavedCents(goals, accounts, currency)
-}

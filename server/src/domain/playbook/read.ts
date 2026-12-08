@@ -140,7 +140,7 @@ async function readSplit(
   const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
   if (!split) return null
   const window = { start: plan.periodStart, end: plan.nextPayday }
-  const progress = await readProgressFacts(db, split, window, today)
+  const progress = await readProgressFacts(db, settings, split, window, today)
   return trackSplit(split, plan, progress)
 }
 

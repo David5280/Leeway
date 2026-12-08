@@ -139,6 +139,8 @@ export interface SplitFacts extends PlanChoice {
     starterShortCents: number
     /** What the fund is short of its full target, never less than of the starter. */
     shortCents: number
+    /** Whether any account holds the fund yet (emergencyView.ts fundHome). */
+    homed: boolean
   }
   /** Open goals other than the emergency fund, most pressing first. */
   goals: { goalId: string; name: string; remainingCents: number }[]
@@ -161,21 +163,31 @@ function setAsideLines(facts: SplitFacts, purse: Purse, held: Map<string, number
 }
 
 /** The emergency fund's line from its starter cushion and its rest; none when both are 0. */
-function emergencyLine(goalId: string | null, starter: number, rest: number): SplitLine[] {
+function emergencyLine(
+  { goalId, homed }: SplitFacts['emergency'],
+  starter: number,
+  rest: number,
+): SplitLine[] {
   if (starter + rest === 0) return []
-  const reason =
-    rest === 0
-      ? "A starter safety fund, so a surprise bill doesn't land on a card."
-      : 'Building your emergency fund toward its target.'
   return [
     line({
       kind: 'emergency_fund',
       label: 'Emergency fund',
       amountCents: starter + rest,
-      reason,
+      reason: emergencyReason(homed, rest),
       goalId,
     }),
   ]
+}
+
+/** Why the fund gets money, and where it goes while no account holds it yet. */
+function emergencyReason(homed: boolean, rest: number): string {
+  if (!homed) {
+    return 'Keep it apart from spending money: open a savings account, or pick a checking account for it on the Emergency fund card, and move it there.'
+  }
+  return rest === 0
+    ? "A starter safety fund, so a surprise bill doesn't land on a card."
+    : 'Building your emergency fund toward its target.'
 }
 
 /** Open goals beyond what their set-asides already hold, as far as the paycheck reaches. */
@@ -250,7 +262,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const rest = purse.take(fund.shortCents - fundHeld - cushionCents)
   const saving = [
     ...asides,
-    ...emergencyLine(fund.goalId, cushionCents, rest),
+    ...emergencyLine(fund, cushionCents, rest),
     ...goalLines(facts, purse, held),
   ]
   if (purse.left > 0) {

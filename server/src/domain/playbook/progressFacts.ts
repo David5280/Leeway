@@ -1,14 +1,16 @@
 // What the banks show over a pay period, for following the paycheck split
 // (progress.ts): bills paid, how far each card and loan came down, money put
-// into savings, and spending, with fun money's part of it. The same read serves the pay period
+// put by (savings, investments and wherever the emergency fund sits), and spending, with fun money's part of it. The same read serves the pay period
 // still running (up to today) and one that has closed (payday history).
 
 import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import { isSavingsKind } from '../accountKinds.js'
-import { listAccounts } from '../accounts.js'
+import { listAccounts, type Account } from '../accounts.js'
 import { covers, listBills, type Bill } from '../bills.js'
+import { readFundHome } from '../emergencyGoal.js'
 import { spendingByRange } from '../monthlyTotals.js'
+import type { Settings } from '../settings.js'
 import { billKey, type ProgressFacts } from './progress.js'
 import type { PaycheckSplit, SplitLine } from './split.js'
 import type { Window } from './window.js'
@@ -36,7 +38,23 @@ export async function paidDownBetween(
 }
 
 /**
- * What moved into the savings and investment accounts over a window, less
+ * The accounts money put by sits in: savings and investments, and whatever
+ * holds the emergency fund, such as a checking account the owner picked for
+ * it. Payday history and the split's progress both count saving from these.
+ */
+export async function putByAccountIds(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  accounts: Pick<Account, 'id' | 'kind'>[],
+): Promise<string[]> {
+  const home = await readFundHome(db, settings, today)
+  const saving = accounts.filter((account) => isSavingsKind(account.kind)).map((a) => a.id)
+  return [...new Set([...saving, ...home.accountIds])]
+}
+
+/**
+ * What moved into the accounts money is put by in over a window, less
  * what moved out, across them all: a move from one to another puts nothing
  * new away. Only transfers count, so interest and gains are not money put away.
  */
@@ -98,6 +116,7 @@ export const balanceWindow = (window: Window, plannedOn: IsoDate | undefined): W
 /** Everything the split's progress needs over a pay period, as of today. */
 export async function readProgressFacts(
   db: Db,
+  settings: Settings,
   split: Pick<PaycheckSplit, 'lines' | 'funCategoryIds' | 'plannedOn'>,
   period: Window,
   today: IsoDate,
@@ -109,7 +128,7 @@ export async function readProgressFacts(
   const paid = paidBillLines(split.lines, bills)
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
-  const saving = accounts.filter((account) => isSavingsKind(account.kind))
+  const saving = await putByAccountIds(db, settings, today, accounts)
   const [spending] = await spendingByRange(db, [window])
   // Bills are lines of their own, so spending leaves out every paid
   // line of a bill paid in the window. A bill paid early, before payday, was
@@ -125,7 +144,7 @@ export async function readProgressFacts(
   return {
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
     paidByAccount: await paidDownBetween(db, ids(owing), balances),
-    savedCents: await savedBetween(db, ids(saving), balances),
+    savedCents: await savedBetween(db, saving, balances),
     spentCents: Math.max(0, spending!.spentCents - billsCents),
     funSpentCents: funSpent(spending!.totals, split.funCategoryIds),
   }

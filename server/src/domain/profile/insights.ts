@@ -56,6 +56,10 @@ export function months(count: number): string {
   return `${text} ${count === 1 ? 'month' : 'months'}`
 }
 
+/** What the digest and the insights say of a fund nothing holds yet. */
+export const NO_HOME =
+  'No account holds it yet: a savings account, or a checking account picked for it on the Emergency fund card.'
+
 /** How the emergency fund stands, and when the current pace gets it to target. */
 function emergencyInsights(profile: FinancialProfile, { money, locale }: InsightFormat): Insight[] {
   const fund = profile.emergencyFund
@@ -91,7 +95,7 @@ function emergencyInsights(profile: FinancialProfile, { money, locale }: Insight
       about: 'savings',
       topic: 'emergency_coverage',
       tone: fund.status === 'low' ? 'attention' : 'neutral',
-      text: `${covered}. Your target of ${months(fund.targetMonths)} is ${money(fund.targetCents)}, ${money(fund.shortCents)} to go.`,
+      text: `${covered}. Your target of ${months(fund.targetMonths)} is ${money(fund.targetCents)}, ${money(fund.shortCents)} to go.${fund.homed ? '' : ` ${NO_HOME}`}`,
     },
   ]
   if (fund.reachesTargetOn && fund.monthlyPaceCents) {

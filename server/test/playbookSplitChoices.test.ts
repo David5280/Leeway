@@ -12,6 +12,7 @@ const CUSHION: SplitFacts['emergency'] = {
   goalId: 'goal-fund',
   starterShortCents: 100_000,
   shortCents: 300_000,
+  homed: true,
 }
 
 /** Acme with a smaller balance than the store card, at a lower rate. */

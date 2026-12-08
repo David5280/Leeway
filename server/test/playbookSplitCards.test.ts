@@ -18,6 +18,7 @@ const CUSHION: SplitFacts['emergency'] = {
   goalId: 'goal-fund',
   starterShortCents: 100_000,
   shortCents: 300_000,
+  homed: true,
 }
 
 /** [label, amount] of each debt line, in order. */

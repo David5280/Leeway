@@ -12,7 +12,8 @@ import { getCashFlow } from './cashFlow.js'
 import { attentionItems, type AttentionItem } from './coach.js'
 import { listConnections } from './connections.js'
 import { debtPlans } from './payoffPlans.js'
-import { fundSaved } from './emergencyPlan.js'
+import { fundViewOf } from './emergencyGoal.js'
+import { fundStanding } from './emergencyView.js'
 import { essentialsOf } from './goalFunds.js'
 import { goalReading } from './goalProgress.js'
 import { paymentsTotal, statementInterest } from './liabilities/cardDue.js'
@@ -76,6 +77,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
   const budget = withRoom(report, cashFlow, settings)
   // Read once with the goals, so the fund's goal, its card and this check-in agree.
   const { essentials } = await essentialsOf(db, reading)
+  const fund = fundStanding(await fundViewOf(db, reading))
   const pensionPay = pensionMonthlyTotals(pensions, pay.cadence)
   const billsMonthlyCents = bills.reduce((sum, b) => sum + b.monthlyCents, 0)
   const money = (cents: number) => formatCents(cents, settings.currency, settings.locale)
@@ -184,7 +186,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       savings,
       { pensions, pensionPay },
       savingsMeasures({
-        fundSavedCents: fundSaved(goals, accounts, settings.currency, savings.cashCents !== null),
+        fund,
         contributions: savings.contributions,
         pensionMonthlyCents: pensionPay.memberCents,
         planMonthlyCents: paystub.planMonthlyCents,
