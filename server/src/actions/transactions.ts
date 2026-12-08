@@ -7,6 +7,7 @@ import {
   deleteManualTransaction,
   manualTransactionInputSchema,
 } from '../domain/manualTransactions.js'
+import { fileAsOwnMoney } from '../domain/ownMoney.js'
 import {
   listTransactions,
   setCategory,
@@ -50,6 +51,17 @@ export const categorizeTransactionsAction = defineAction({
   surface: 'all',
   run: (ctx, { ids, categoryId }) =>
     withTransaction(ctx.db, async (db) => ({ updated: await setCategory(db, ids, categoryId) })),
+})
+
+export const fileAsOwnMoneyAction = defineAction({
+  name: 'file_as_own_money',
+  title: 'File a payment as your own money',
+  description:
+    'For a payment between people (one that carries "person") that the owner says was them, such as a Zelle from their own account at another bank: files every payment to or from that name as a transfer, so it is never spending or income. Makes a rule, placed first, that reads the shown name; a second call for the same name adds nothing. Only on the owner\'s word, never because names look alike: family often share a name.',
+  input: z.object({ id: z.uuid() }),
+  scope: 'write',
+  surface: 'all',
+  run: (ctx, { id }) => withTransaction(ctx.db, (db) => fileAsOwnMoney(db, id)),
 })
 
 export const createTransactionAction = defineAction({

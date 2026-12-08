@@ -93,12 +93,20 @@ async function readPlan(
   })
 }
 
+/** A pay schedule as the history and the closed period read it. */
+export interface PaySchedule {
+  schedule: PaycheckPeriod
+  given: GivenPayday | null
+  /** The days the main job's paychecks landed, oldest first (landedOn); none for pay the owner entered alone. */
+  landed: IsoDate[]
+}
+
 /** The schedule paydays fall on, and the payday the owner gave on it; null while no pay is known. */
 export async function readPaySchedule(
   db: Db,
   settings: Settings,
   today: IsoDate,
-): Promise<{ schedule: PaycheckPeriod; given: GivenPayday | null } | null> {
+): Promise<PaySchedule | null> {
   const pay = await readCurrentPay(db, settings, today)
   const { override } = settings.pay
   const schedule = payScheduleOf(
@@ -107,7 +115,8 @@ export async function readPaySchedule(
     pay,
     override,
   )
-  return schedule && { schedule, given: givenPayday(schedule, override) }
+  const landed = pay.employer?.projection.paydays ?? []
+  return schedule && { schedule, given: givenPayday(schedule, override), landed }
 }
 
 /**

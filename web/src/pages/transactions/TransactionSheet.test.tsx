@@ -254,6 +254,57 @@ describe('TransactionSheet rule', () => {
   })
 })
 
+describe('TransactionSheet this was me', () => {
+  const fromMe = transaction({
+    ...costco,
+    id: 't9',
+    name: 'Zelle payment from JANE DOE 12345',
+    merchantName: null,
+    displayName: 'From Jane Doe',
+    amountCents: -8760,
+    categoryId: null,
+    categorySource: null,
+    person: { app: 'Zelle', direction: 'in', counterparty: 'Jane Doe' },
+  })
+
+  it('files every payment to or from the person as the owner moving their own money', async () => {
+    const server = serve([fromMe], {
+      file_as_own_money: () => ({ rule: { id: 'r1' }, recategorized: 2 }),
+    })
+    const { dialog } = renderSheet(fromMe)
+    const button = within(dialog).getByRole('button', { name: /This was me/ })
+    expect(button).toHaveTextContent(
+      'Count every payment to or from Jane Doe as moving your own money',
+    )
+    await userEvent.click(button)
+    await waitFor(() => expect(server.actions('file_as_own_money')).toEqual([{ id: 't9' }]))
+  })
+
+  it('says why it could not', async () => {
+    serve(
+      [fromMe],
+      {},
+      { '/api/actions/file_as_own_money': failing('Add a transfer category first') },
+    )
+    const { dialog } = renderSheet(fromMe)
+    await userEvent.click(within(dialog).getByRole('button', { name: /This was me/ }))
+    expect(await within(dialog).findByText(/Add a transfer category first/)).toBeInTheDocument()
+  })
+
+  it('is not offered for a shop', () => {
+    serve([costco])
+    const { dialog } = renderSheet(costco)
+    expect(within(dialog).queryByRole('button', { name: /This was me/ })).toBeNull()
+  })
+
+  it('is not offered once it already counts as money moved between accounts', () => {
+    const moved = { ...fromMe, categoryId: transfers.id, categorySource: 'rule' as const }
+    serve([moved])
+    const { dialog } = renderSheet(moved)
+    expect(within(dialog).queryByRole('button', { name: /This was me/ })).toBeNull()
+  })
+})
+
 describe('TransactionSheet note, totals and delete', () => {
   it('saves a note when the field is left, and leaves the transaction out of totals', async () => {
     const server = serve([costco])
