@@ -1,5 +1,6 @@
 // The details view of a transaction's sheet: its amount and facts, its
-// category and where that came from, a rule for ones like it, a note,
+// category and where that came from, a rule for ones like it, "this was me"
+// for a payment app moving the owner's own money, a note,
 // leaving it out of totals, and the bank's own text tucked away below.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -76,10 +77,42 @@ export function TransactionDetails({
             <span>Always categorize {tx.displayName} as…</span>
           </button>
         )}
+        {!moved && tx.person?.counterparty && (
+          <ThisWasMe id={tx.id} name={tx.person.counterparty} />
+        )}
       </section>
 
       <MoreOptions key={tx.id} tx={tx} onDeleted={onDeleted} />
       <BankDetails tx={tx} />
+    </>
+  )
+}
+
+/**
+ * For a payment between people that was really the owner, such as a Zelle
+ * from their own account at another bank: files every payment to or from the
+ * name as moving their own money, never spending or income. Only the owner
+ * can say so, since family often share a name.
+ */
+function ThisWasMe({ id, name }: { id: string; name: string }) {
+  const file = useActionMutation('file_as_own_money')
+  return (
+    <>
+      <button
+        type="button"
+        className="sheet-choice"
+        disabled={file.isPending}
+        onClick={() => file.mutate({ id })}
+      >
+        <Icon name="wallet" size={18} />
+        <span className="sheet-choice-text">
+          <span className="sheet-choice-name">This was me</span>
+          <span className="sheet-choice-sub">
+            Count every payment to or from {name} as moving your own money
+          </span>
+        </span>
+      </button>
+      <ErrorNote error={file.error} />
     </>
   )
 }

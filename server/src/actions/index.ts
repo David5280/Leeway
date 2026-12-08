@@ -145,6 +145,7 @@ import {
 } from './weeklyEmail.js'
 import {
   categorizeTransactionsAction,
+  fileAsOwnMoneyAction,
   createTransactionAction,
   deleteTransactionAction,
   listTransactionsAction,
@@ -197,6 +198,7 @@ export const actionList = [
   listTransactionsAction,
   updateTransactionAction,
   categorizeTransactionsAction,
+  fileAsOwnMoneyAction,
   createTransactionAction,
   deleteTransactionAction,
   importTransactionsAction,

@@ -177,23 +177,35 @@ async function datesAround(
 const TRANSFER_CATEGORY_NAMES = [TRANSFER_STARTER.name, 'Transfers between accounts']
 
 /**
- * The categories, with a transfer category made from the starter's defaults
- * when a transfer has paired and the owner has none, so a paired transfer is
- * never filed as spending or income. A name already taken by a category of
- * another kind gets a plainer one.
+ * The categories, with a transfer category made (makeTransferCategory) when a
+ * transfer has paired and the owner has none, so a paired transfer is never
+ * filed as spending or income.
  */
 async function withTransferCategory(
   db: Db,
   partners: ReadonlyMap<string, PairCandidate>,
 ): Promise<Category[]> {
   const categories = await listCategories(db)
-  if (partners.size === 0 || categories.some((category) => category.kind === 'transfer')) {
-    return categories
-  }
+  if (partners.size === 0) return categories
+  const made = await makeTransferCategory(db, categories)
+  return made && !categories.includes(made) ? [...categories, made] : categories
+}
+
+/**
+ * The owner's first transfer category, or one made from the starter's
+ * defaults when there is none. A name already taken by a category of another
+ * kind gets a plainer one; with every name taken there is none (null), and
+ * transfers are left for the owner to file.
+ */
+export async function makeTransferCategory(
+  db: Db,
+  categories: Category[],
+): Promise<Category | null> {
+  const existing = categories.find((category) => category.kind === 'transfer')
+  if (existing) return existing
   const taken = new Set(categories.map((category) => category.name.toLowerCase()))
   const name = TRANSFER_CATEGORY_NAMES.find((candidate) => !taken.has(candidate.toLowerCase()))
-  // Every name taken: the pairs are left uncategorized for the owner to file.
-  if (!name) return categories
+  if (!name) return null
   const { formerly: _formerly, ...defaults } = TRANSFER_STARTER
-  return [...categories, await createCategory(db, { ...defaults, name })]
+  return createCategory(db, { ...defaults, name })
 }
