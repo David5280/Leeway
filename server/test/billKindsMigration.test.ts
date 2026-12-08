@@ -69,6 +69,9 @@ describe('047_bill_kinds_from_bank', () => {
   it('makes streaming a subscription and a loan payment a bill, by the bank category most charges carry', async () => {
     await insertBill('Streamflix', 'bill')
     await charged('Streamflix', ['ENTERTAINMENT_TV_AND_MOVIES', 'ENTERTAINMENT_TV_AND_MOVIES'])
+    // A bill that reads shown names is sorted too: the bank's text holds them.
+    await insertBill('Songcast', 'bill', { reads: 'shown_name' })
+    await charged('Songcast', ['ENTERTAINMENT_MUSIC_AND_AUDIO'])
     await insertBill('Paylater', 'subscription')
     await charged('Paylater', [
       'LOAN_PAYMENTS_OTHER_PAYMENT',
@@ -76,17 +79,19 @@ describe('047_bill_kinds_from_bank', () => {
       'GENERAL_MERCHANDISE',
     ])
     await runMigration()
-    expect(await kinds()).toEqual({ Paylater: 'bill', Streamflix: 'subscription' })
+    expect(await kinds()).toEqual({
+      Paylater: 'bill',
+      Songcast: 'subscription',
+      Streamflix: 'subscription',
+    })
   })
 
-  it('keeps the kind of a bill the bank files elsewhere, has no charges for, or reads shown names', async () => {
+  it('keeps the kind of a bill the bank files elsewhere or has no charges for', async () => {
     await insertBill('Iron Gym', 'bill')
     await charged('Iron Gym', ['PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS'])
     await insertBill('Tunebox', 'bill')
-    await insertBill('Songcast', 'bill', { reads: 'shown_name' })
-    await charged('Songcast', ['ENTERTAINMENT_MUSIC_AND_AUDIO'])
     await runMigration()
-    expect(await kinds()).toEqual({ 'Iron Gym': 'bill', Songcast: 'bill', Tunebox: 'bill' })
+    expect(await kinds()).toEqual({ 'Iron Gym': 'bill', Tunebox: 'bill' })
   })
 
   it('leaves a bill tracked since the bank category was read, as the owner chose it', async () => {
