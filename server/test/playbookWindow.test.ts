@@ -10,6 +10,8 @@ import type { PayProjection } from '../src/domain/pay/projection.js'
 import {
   closedPayPeriod,
   givenPayday,
+  landedOn,
+  moneyInWindow,
   paydaysBetween,
   payScheduleOf,
   type OwnPay,
@@ -160,5 +162,35 @@ describe('a payday the owner gave', () => {
     const given = { cadence: 'biweek', nextPayday: '2027-02-28', givenOn: '2027-02-10' } as const
     const february = paycheckPeriod('biweek', '2027-02-28')
     expect(closedPayPeriod(february, '2027-02-26', given)?.end).toBe('2027-02-26')
+  })
+})
+
+describe('landedOn', () => {
+  // Paid the Wednesday before Thanksgiving for Friday, Nov 27, as some payrolls do.
+  const LANDED = ['2026-11-13', '2026-11-25']
+
+  it('is the day a paycheck paid early landed, up to three business days before', () => {
+    expect(landedOn('2026-11-27', LANDED)).toBe('2026-11-25')
+  })
+
+  it('is the payday itself when its paycheck landed on time or has not come yet', () => {
+    expect(landedOn('2026-11-13', LANDED)).toBe('2026-11-13')
+    expect(landedOn('2026-12-11', LANDED)).toBe('2026-12-11')
+  })
+
+  it('never takes the paycheck before for an early one', () => {
+    // Nov 13 is ten business days before Nov 27, far past the slack.
+    expect(landedOn('2026-11-27', ['2026-11-13'])).toBe('2026-11-27')
+  })
+
+  it('moves both ends of a period, so the early paycheck counts in its own', () => {
+    expect(moneyInWindow({ start: '2026-11-13', end: '2026-11-27' }, LANDED)).toEqual({
+      start: '2026-11-13',
+      end: '2026-11-25',
+    })
+    expect(moneyInWindow({ start: '2026-11-27', end: '2026-12-11' }, LANDED)).toEqual({
+      start: '2026-11-25',
+      end: '2026-12-11',
+    })
   })
 })

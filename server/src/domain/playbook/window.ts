@@ -14,13 +14,14 @@
 
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import type { Cadence, PeriodConfig } from '../../lib/periods.js'
-import { businessDayOnOrBefore } from '../pay/businessDays.js'
+import { businessDayOnOrBefore, businessDaysApart } from '../pay/businessDays.js'
 import type { PayCadence } from '../pay/cadence.js'
 import type { Employer } from '../pay/current.js'
 import type { OwnSchedule } from '../pay/ownSchedule.js'
 import type { Payday } from '../pay/payday.js'
 import { FREQUENCY_OF, PAY_CADENCE, paycheckPeriod, type PaycheckPeriod } from '../pay/period.js'
 import { isOwnPeriod, nextPeriodPayday, type GivenPayday } from '../pay/periodPayday.js'
+import { PAYDAY_SLACK } from '../pay/semimonthly.js'
 
 /** A span of days; `end` is exclusive, as a budget period's is. */
 export interface Window {
@@ -123,3 +124,25 @@ export function closedPayPeriod(
   if (start === undefined || end === undefined) return null
   return { start, end, cadence: PAY_CADENCE[schedule.frequency] }
 }
+
+/**
+ * The day the paycheck for a payday on the schedule landed: the payday
+ * itself, or a day up to PAYDAY_SLACK business days before it when the
+ * paycheck came early (a payroll paying ahead of a holiday it keeps, as one
+ * did on Thanksgiving for the Friday after). `landed` is the days the main
+ * job's paychecks landed. Too few days for the payday before to be the one.
+ */
+export function landedOn(payday: IsoDate, landed: readonly IsoDate[]): IsoDate {
+  const early = landed.find((day) => day < payday && businessDaysApart(day, payday) <= PAYDAY_SLACK)
+  return early ?? payday
+}
+
+/**
+ * The days a pay period's money in counts: from the day its paycheck landed
+ * to the day the next one did (landedOn), so a paycheck that came a day early
+ * opens its own period, never the one before.
+ */
+export const moneyInWindow = (window: Window, landed: readonly IsoDate[]): Window => ({
+  start: landedOn(window.start, landed),
+  end: landedOn(window.end, landed),
+})
