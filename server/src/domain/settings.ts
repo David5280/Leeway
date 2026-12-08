@@ -96,6 +96,12 @@ const widgetsSchema = z
     'Show the tab summaries row or the tab cards on their own, not both',
   )
 
+/** The most names the owner keeps: their own, and the ways apps write it. */
+export const YOUR_NAMES_MAX = 10
+
+/** The owner's names: each a whole name, never a surname alone. */
+const yourNamesSchema = z.array(z.string().trim().min(1).max(80)).max(YOUR_NAMES_MAX)
+
 /** Account ids picked on the Accounts dashboard; empty picks every account. */
 const accountSelectionSchema = z.array(z.uuid()).max(100)
 
@@ -138,6 +144,12 @@ export const settingsSchema = z.object({
   savingsPlan: savingsPlanSchema.default(savingsPlanSchema.parse({})),
   /** Assumptions for retirement projections (retirement/assumptions.ts). */
   retirement: retirementSchema.default(retirementSchema.parse({})),
+  /**
+   * The owner's name as payment apps write it, then any other way an app
+   * wrote it that they said was them: a payment to or from one moves their
+   * own money (ownNames.ts).
+   */
+  yourNames: yourNamesSchema.default([]),
   /** The owner's word on their pay (pay/ownPay.ts), set only by confirm_pay and set_pay. */
   pay: paySettingsSchema.default(paySettingsSchema.parse({})),
 })
@@ -148,7 +160,7 @@ export type { CardPlan, PayoffOrder } from './savings/planSettings.js'
 
 /**
  * What a caller may change: any subset. appearance, savingsPlan and retirement
- * merge; period and widgets replace.
+ * merge; period, widgets and yourNames replace.
  */
 export const settingsPatchSchema = z
   .object({
@@ -165,6 +177,7 @@ export const settingsPatchSchema = z
     accountSelection: accountSelectionSchema,
     savingsPlan: z.object(savingsPlanFields).partial(),
     retirement: retirementPatchSchema,
+    yourNames: yourNamesSchema,
   })
   .partial()
   .strict()

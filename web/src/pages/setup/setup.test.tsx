@@ -59,7 +59,7 @@ async function toStartingPoint(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('setup after the account exists', () => {
-  it('saves the budget period, time zone and warning level', async () => {
+  it('saves the budget period, time zone, warning level and your name', async () => {
     const server = serve()
     renderSignedIn(<Setup status={{ ...status, onboarded: false }} signedIn />)
     const user = userEvent.setup()
@@ -67,11 +67,13 @@ describe('setup after the account exists', () => {
     const warn = screen.getByLabelText('Warn me at percent')
     await user.clear(warn)
     await user.type(warn, '90')
+    await user.type(screen.getByRole('textbox', { name: 'Your full name' }), ' Jane Doe ')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await waitFor(() => expect(server.actions('update_settings')).toHaveLength(1))
     expect(server.actions('update_settings')[0]).toMatchObject({
       period: settings.period,
       defaultWarnAtPercent: 90,
+      yourNames: ['Jane Doe'],
     })
     expect(await screen.findByRole('heading', { name: 'Sync your bank' })).toBeInTheDocument()
   })

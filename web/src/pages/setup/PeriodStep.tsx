@@ -7,6 +7,7 @@ import { PeriodEditor, timeZones, type PeriodSetting } from '../../components/Pe
 import { PercentInput } from '../../components/PercentInput'
 import { ErrorNote, Setting } from '../../components/ui'
 import { useApp } from '../../lib/app'
+import { withYourName } from '../../lib/yourNames'
 import { Frame, Nav } from './Frame'
 
 export function PeriodStep({ onNext }: { onNext: () => void }) {
@@ -17,13 +18,18 @@ export function PeriodStep({ onNext }: { onNext: () => void }) {
     settings.timeZone === 'UTC' ? zones.current : settings.timeZone,
   )
   const [warnAt, setWarnAt] = useState(settings.defaultWarnAtPercent)
+  const [name, setName] = useState(settings.yourNames[0] ?? '')
   const update = useUpdateSettings()
   // A setup picked up after a bank sync may already know the pay schedule; then it is not asked.
   const pay = useAction('get_pay').data
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    update.mutate({ period, timeZone, defaultWarnAtPercent: warnAt }, { onSuccess: onNext })
+    const yourNames = withYourName(settings.yourNames, name)
+    update.mutate(
+      { period, timeZone, defaultWarnAtPercent: warnAt, yourNames },
+      { onSuccess: onNext },
+    )
   }
 
   return (
@@ -63,6 +69,20 @@ export function PeriodStep({ onNext }: { onNext: () => void }) {
             />
             %
           </div>
+        </Setting>
+        <Setting
+          label="Your name"
+          hint="As your bank writes it, so money you send yourself never counts as income"
+        >
+          <input
+            className="input"
+            autoComplete="name"
+            maxLength={80}
+            placeholder="Your full name"
+            aria-label="Your full name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </Setting>
         <p className="small muted">You can change all of this later in Settings.</p>
         <ErrorNote error={update.error} />
