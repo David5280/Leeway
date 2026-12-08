@@ -129,7 +129,7 @@ export async function readMoneyPlan(
   const current = splitPaycheck({ ...facts, ...choice })
   const window = { start: plan.periodStart, end: plan.nextPayday }
   // Every plan shares the bills and fun money categories, so one read serves all three.
-  const progress = await readProgressFacts(db, current, window, today)
+  const progress = await readProgressFacts(db, settings, current, window, today)
   const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   const outlooks = cardOutlooks({
     debts: facts.debts,

@@ -19,9 +19,9 @@ import {
   monthsOf,
   targetFor,
 } from './emergencyPlan.js'
-import { emergencyView, type EmergencyFundView } from './emergencyView.js'
+import { emergencyView, fundHome, type EmergencyFundView, type FundHome } from './emergencyView.js'
 import { essentialsOf, fundState, stateOf } from './goalFunds.js'
-import { goalReading, type Goal } from './goalProgress.js'
+import { goalReading, type Goal, type GoalReading } from './goalProgress.js'
 import { getGoal, listGoals } from './goals.js'
 import type { MonthlyEssentials } from './monthlyEssentials.js'
 import type { Settings } from './settings.js'
@@ -47,8 +47,14 @@ export async function getEmergencyFund(
   settings: Settings,
   today: IsoDate,
 ): Promise<EmergencyFundView | null> {
-  // One reading, so what the goals list read of the fund is not read again here.
-  const reading = goalReading(settings, today)
+  return fundViewOf(db, goalReading(settings, today))
+}
+
+/**
+ * The emergency fund within a reading of the goals, so what the reading
+ * already read (the goals, essential spending) is not read again here.
+ */
+export async function fundViewOf(db: Db, reading: GoalReading): Promise<EmergencyFundView | null> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const goals = await listGoals(db, reading)
   const fund = findFund(goals)
@@ -56,7 +62,12 @@ export async function getEmergencyFund(
   const accounts = await listAccounts(db)
   const marked = fund !== null && fund.emergencyMonths !== null
   const state = marked ? await stateOf(db, reading, fund.id) : NOTHING_STORED
-  return emergencyView({ goals, essentials, choice, accounts, state, settings })
+  return emergencyView({ goals, essentials, choice, accounts, state, settings: reading.settings })
+}
+
+/** Where the emergency fund's money sits (emergencyView.ts fundHome), read fresh. */
+export async function readFundHome(db: Db, settings: Settings, today: IsoDate): Promise<FundHome> {
+  return fundHome(await getEmergencyFund(db, settings, today))
 }
 
 const noEssentials = () =>

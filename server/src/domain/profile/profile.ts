@@ -32,7 +32,8 @@ import type { IsoDate } from '../../lib/dates.js'
 import { ACCOUNT_KINDS, KIND_INFO, type AccountKind, type SavingsKind } from '../accountKinds.js'
 import { listAccounts, type Account } from '../accounts.js'
 import { listBills } from '../bills.js'
-import { fundSaved } from '../emergencyPlan.js'
+import { fundViewOf } from '../emergencyGoal.js'
+import { fundStanding } from '../emergencyView.js'
 import { goalReading, type Goal } from '../goalProgress.js'
 import { loadInvestments } from '../investments/read.js'
 import { investmentsTotals, type InvestmentsTotals } from '../investments/summary.js'
@@ -151,10 +152,10 @@ function profileGoal(goal: Goal, accounts: Account[]): ProfileGoal {
 /** What the emergency fund and the savings rate are worked out from. */
 export interface SavingsMeasuresInput {
   /**
-   * What the emergency fund holds (fundSaved in emergencyPlan.ts), or null with neither a fund
-   * goal nor a savings account, when there is no fund to speak of.
+   * What the emergency fund holds and whether anything holds it (its card's
+   * view: emergencyView.ts), or null when there is no fund or offer to speak of.
    */
-  fundSavedCents: number | null
+  fund: { savedCents: number; homed: boolean } | null
   contributions: BankContributions | null
   /** Pension contributions a month the owner entered, or null for none known. */
   pensionMonthlyCents: number | null
@@ -183,7 +184,7 @@ export interface SavingsMeasures {
  * whole profile.
  */
 export function savingsMeasures({
-  fundSavedCents,
+  fund,
   contributions,
   pensionMonthlyCents,
   planMonthlyCents = null,
@@ -200,10 +201,10 @@ export function savingsMeasures({
   )
   return {
     emergencyFund:
-      fundSavedCents === null || essentials === null
+      fund === null || essentials === null
         ? null
         : emergencyFund({
-            savedCents: fundSavedCents,
+            ...fund,
             monthlyEssentialsCents: essentials.cents,
             essentialsFrom: essentials.from,
             targetMonths: settings.savingsPlan.emergencyFundMonths,
@@ -234,6 +235,7 @@ export async function getFinancialProfile(
   const goals = await listGoals(db, reading)
   // Read once with the goals, so the fund's goal, its card and this profile agree.
   const { essentials } = await essentialsOf(db, reading)
+  const fund = fundStanding(await fundViewOf(db, reading))
   const pensions = await pensionsOf(db, accounts)
   const paystub = await readPaystubPayroll(db, today)
   const investments = investmentsTotals(await loadInvestments(db, today))
@@ -241,7 +243,7 @@ export async function getFinancialProfile(
   const billsMonthlyCents = bills.reduce((sum, bill) => sum + bill.monthlyCents, 0)
   const pensionPay = pensionMonthlyTotals(pensions, pay.cadence)
   const measures = savingsMeasures({
-    fundSavedCents: fundSaved(goals, accounts, settings.currency, cashSaved(savings) !== null),
+    fund,
     contributions: savings.contributions,
     pensionMonthlyCents: pensionPay.memberCents,
     planMonthlyCents: paystub.planMonthlyCents,

@@ -9,7 +9,7 @@ import type { Gain } from '../investments/summary.js'
 import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
 import { countsPayroll, payNoun, RATE_GUARD_FOR_AI } from '../savings/rate.js'
-import { months, monthYear } from './insights.js'
+import { months, monthYear, NO_HOME } from './insights.js'
 import { fullerMonthsLine, payFromWords, payLine } from './payDigest.js'
 import { paystubLine } from './paystubDigest.js'
 import type { FinancialProfile, ProfileGoal } from './profile.js'
@@ -102,7 +102,8 @@ function emergencyLine({ emergencyFund: fund, locale }: FinancialProfile, money:
     ? `, reached around ${monthYear(fund.reachesTargetOn, locale)} at the recent pace`
     : ''
   const gap = fund.shortCents ? `, ${money(fund.shortCents)} to go${forecast}` : ', met'
-  return `Emergency fund: savings cover ${months(fund.monthsCovered)} of essentials (${money(fund.monthlyEssentialsCents)} a month); ${target}${gap}.`
+  const home = fund.homed ? '' : ` ${NO_HOME}`
+  return `Emergency fund: savings cover ${months(fund.monthsCovered)} of essentials (${money(fund.monthlyEssentialsCents)} a month); ${target}${gap}.${home}`
 }
 
 function rateLine({ savingsRate: rate }: FinancialProfile, money: Money): string | null {

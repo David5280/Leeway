@@ -8,7 +8,6 @@ import {
   fundBalance,
   fundCandidates,
   fundChoices,
-  fundSaved,
   monthsOf,
   namesEmergencyFund,
   nextStepMonths,
@@ -232,12 +231,5 @@ describe('what the fund holds', () => {
     expect(emergencySavedCents([], accounts, 'USD')).toBe(400_000)
     const trip = [goal('Trip', { accountId: 'savings' })]
     expect(emergencySavedCents(trip, accounts, 'USD')).toBe(100_000)
-  })
-
-  it('is nothing to speak of with neither a fund nor a savings account', () => {
-    expect(fundSaved([], [], 'USD', false)).toBeNull()
-    expect(fundSaved([], accounts, 'USD', true)).toBe(400_000)
-    const named = [goal('Rainy day', { currentCents: 7_000 })]
-    expect(fundSaved(named, [], 'USD', false)).toBe(7_000)
   })
 })

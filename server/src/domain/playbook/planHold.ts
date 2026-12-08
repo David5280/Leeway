@@ -62,6 +62,6 @@ export async function readPlanHolds(
   const kept = await readCurrentKeptSplit(db, today, planChoice(settings.savingsPlan))
   if (!kept) return []
   const period = { start: kept.periodStart, end: kept.nextPayday }
-  const progress = await readProgressFacts(db, kept.split, period, today)
+  const progress = await readProgressFacts(db, settings, kept.split, period, today)
   return planHolds(trackSplit(kept.split, kept, progress).lines, billsDue)
 }

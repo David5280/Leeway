@@ -9,6 +9,7 @@ import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { listBills } from '../bills.js'
 import type { SetAside } from '../budget.js'
 import { listCategories } from '../categories.js'
+import { readFundHome } from '../emergencyGoal.js'
 import { findFund, targetFor } from '../emergencyPlan.js'
 import { currentEssentials } from '../essentialSpending.js'
 import { essentialIdsOf } from '../essentials.js'
@@ -40,20 +41,22 @@ export interface SplitPeriod {
 
 /**
  * The emergency fund's shortfalls: of the starter cushion, and of the owner's
- * target (never less than of the starter). Before there is any savings
- * account the fund holds nothing; while essential spending is unknown the
- * target is the starter alone.
+ * target (never less than of the starter), with whether anything holds it
+ * (emergencyView.ts fundHome).
+ * While essential spending is unknown the target is the starter alone.
  */
 export function emergencyNeeds(
   profile: Pick<FinancialProfile, 'emergencyFund' | 'monthly' | 'bills'>,
   targetMonths: number,
   goalId: string | null,
   starterCents: number,
+  homed: boolean,
 ): SplitFacts['emergency'] {
   const fund = profile.emergencyFund
   if (fund) {
     const starterShortCents = Math.max(0, starterCents - fund.savedCents)
-    return { goalId, starterShortCents, shortCents: Math.max(starterShortCents, fund.shortCents) }
+    const shortCents = Math.max(starterShortCents, fund.shortCents)
+    return { goalId, starterShortCents, shortCents, homed }
   }
   const essentials = essentialsFrom(
     profile.monthly.essentialSpendingCents,
@@ -64,6 +67,7 @@ export function emergencyNeeds(
     goalId,
     starterShortCents: starterCents,
     shortCents: Math.max(starterCents, target),
+    homed,
   }
 }
 
@@ -152,6 +156,7 @@ export async function readSplitFacts(
       settings.savingsPlan.emergencyFundMonths,
       fund?.id ?? null,
       settings.savingsPlan.starterCushionCents,
+      (await readFundHome(db, settings, today)).homed,
     ),
     goals: splitGoals(goals),
   }

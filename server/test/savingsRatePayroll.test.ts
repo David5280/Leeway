@@ -24,7 +24,7 @@ const BANK: BankContributions = {
 function rateWith(payroll: { planMonthlyCents?: number; matchMonthlyCents?: number } = {}) {
   const { monthly } = emptyProfile()
   return savingsMeasures({
-    fundSavedCents: null,
+    fund: null,
     contributions: BANK,
     pensionMonthlyCents: null,
     ...payroll,

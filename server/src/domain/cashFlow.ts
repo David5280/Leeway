@@ -5,7 +5,8 @@
 // out its own.
 //
 // It is the cash in checking (each account at the lower of its balance and
-// available balance; never savings, investments or retirement), less the
+// available balance; never savings, investments or retirement, nor a checking
+// account that holds the emergency fund, which is put by), less the
 // bills due by payday (a card's or loan's payment due by then among them,
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, less what the money plan still sends from checking this pay period
@@ -18,6 +19,7 @@ import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
 import { dueBefore, listBills, type Bill } from './bills.js'
 import { readBillsFromCash } from './cardBills.js'
+import { readFundHome } from './emergencyGoal.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
@@ -189,5 +191,7 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   const payments = await paymentsDue(db, accounts, today)
   const due = billsBefore(bills, payments, payday.date, today)
   const held = await readPlanHolds(db, settings, today, due)
-  return safeToSpend(accounts.filter(paysBills), due, payday, today, held)
+  const fund = await readFundHome(db, settings, today)
+  const spending = accounts.filter((a) => paysBills(a) && !fund.accountIds.includes(a.id))
+  return safeToSpend(spending, due, payday, today, held)
 }

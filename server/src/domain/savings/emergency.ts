@@ -18,6 +18,8 @@ export type EssentialsSource = 'spending' | 'bills'
 export interface EmergencyFund {
   /** Cash savings counted toward the fund. */
   savedCents: number
+  /** Whether anything holds the fund: an account it counts, or a count kept by hand. */
+  homed: boolean
   /** Essential spending in an average month. */
   monthlyEssentialsCents: number
   /** Where that figure came from: recent spending, or the bills when spending is too new to say. */
@@ -69,6 +71,7 @@ export function monthsCovered(savedCents: number, monthlyEssentialsCents: number
  */
 export function emergencyFund(input: {
   savedCents: number
+  homed: boolean
   monthlyEssentialsCents: number | null
   essentialsFrom: EssentialsSource
   targetMonths: number
@@ -85,6 +88,7 @@ export function emergencyFund(input: {
     input.monthlyPaceCents !== null && input.monthlyPaceCents > 0 ? input.monthlyPaceCents : null
   return {
     savedCents: saved,
+    homed: input.homed,
     monthlyEssentialsCents: essentials,
     essentialsFrom: input.essentialsFrom,
     monthsCovered: covered,

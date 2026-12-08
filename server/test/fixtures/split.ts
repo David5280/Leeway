@@ -32,6 +32,7 @@ export const MET_FUND: SplitFacts['emergency'] = {
   goalId: null,
   starterShortCents: 0,
   shortCents: 0,
+  homed: true,
 }
 
 /** The default money plan: fastest, highest rate first, a $1,000 cushion filled half and half. */

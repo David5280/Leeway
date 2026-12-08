@@ -12,6 +12,7 @@ const format = { money: dollars, locale: 'en-US' }
 
 const fund = emergencyFund({
   savedCents: 600_000,
+  homed: true,
   monthlyEssentialsCents: 300_000,
   essentialsFrom: 'spending',
   targetMonths: 6,

@@ -97,7 +97,7 @@ describe('splitPaycheck', () => {
 })
 
 const GOAL = { goalId: 'goal-trip', name: 'Trip', remainingCents: 50_000 }
-const FUND = { goalId: 'goal-fund', starterShortCents: 30_000, shortCents: 90_000 }
+const FUND = { goalId: 'goal-fund', starterShortCents: 30_000, shortCents: 90_000, homed: true }
 
 describe('splitPaycheck saving', () => {
   it("takes the budget's set-asides before the cards", () => {
@@ -145,6 +145,12 @@ describe('splitPaycheck saving', () => {
       goalId: 'goal-fund',
       reason: expect.stringMatching(/starter safety fund/),
     })
+  })
+
+  it('says where the fund should go while no account holds it', () => {
+    const facts = { ...BASE, emergency: { ...FUND, homed: false } }
+    const fund = splitPaycheck({ ...facts, paycheckCents: 250_000 }).lines.at(-1)
+    expect(fund?.reason).toMatch(/^Keep it apart from spending money: open a savings account/)
   })
 
   it('fills the rest of the fund once costly debt is covered, then goals, then savings', () => {
