@@ -24,7 +24,7 @@ import {
   savedBetween,
 } from './progressFacts.js'
 import { readPaySchedule } from './read.js'
-import { paydaysBetween, type Window } from './window.js'
+import { moneyInWindow, paydaysBetween, type Window } from './window.js'
 
 /** How many pay periods the history keeps: half a year of biweekly pay. */
 export const HISTORY_PERIODS = 13
@@ -156,12 +156,15 @@ export async function readPaycheckHistory(
   const windows = periodsOf(paydays, today)
   if (windows.length === 0) return { periods: [], period: null }
   // spendingByRange reads its ranges oldest first, so they go in reversed and come back newest first.
-  const oldestFirst = windows.map((window) => readWindow(window, today)).reverse()
-  const spending = (await spendingByRange(db, oldestFirst)).reverse()
+  const byRange = async (ranges: Window[]) =>
+    (await spendingByRange(db, ranges.map((range) => readWindow(range, today)).reverse())).reverse()
+  const spending = await byRange(windows)
+  // Money in by the days paychecks landed, so one paid a day early counts in its own period.
+  const moneyIn = await byRange(windows.map((window) => moneyInWindow(window, pay.landed)))
   const categories = await listCategories(db)
   const periods = windows.map((window, i): PayPeriodTotals => {
-    const { spentCents, totals } = spending[i]!
-    const { incomeCents } = sumTotals(categories, totals)
+    const { spentCents } = spending[i]!
+    const { incomeCents } = sumTotals(categories, moneyIn[i]!.totals)
     return { ...window, current: window.end > today, incomeCents, spentCents }
   })
   const index = start === null ? 0 : periods.findIndex((period) => period.start === start)
