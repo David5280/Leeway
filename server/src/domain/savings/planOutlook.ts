@@ -12,7 +12,13 @@
 // pays them on schedule, so they change nothing between the three.
 
 import { addMonths, type IsoDate } from '../../lib/dates.js'
-import { planPayoff, startingMinimums, type Debt, type DebtOutcome } from '../payoff.js'
+import {
+  carriedDebt,
+  planPayoff,
+  startingMinimums,
+  type Debt,
+  type DebtOutcome,
+} from '../payoff.js'
 import { LOW_RATE_BPS, type SplitDebt } from '../playbook/split.js'
 import type { CardPlan, PayoffOrder } from './planSettings.js'
 
@@ -52,16 +58,18 @@ export const inOutlook = (debt: SplitDebt) =>
 
 /** The debts worth paying down early, as the payoff simulator takes them. */
 function payoffDebts(debts: SplitDebt[]): Debt[] {
-  return debts.filter(inOutlook).map((debt) => ({
-    id: debt.accountId,
-    name: debt.name,
-    type: 'credit',
-    balanceCents: debt.paydownCents,
-    aprBps: debt.aprBps!,
-    // The usual card minimum (1% plus interest, at least $25), which falls
-    // with the balance: a fixed minimum would flatter paying only that.
-    minimumCents: null,
-  }))
+  return debts.filter(inOutlook).map((debt) =>
+    carriedDebt(
+      {
+        id: debt.accountId,
+        name: debt.name,
+        type: 'credit',
+        aprBps: debt.aprBps!,
+        minimumCents: null,
+      },
+      debt.paydownCents,
+    ),
+  )
 }
 
 /**

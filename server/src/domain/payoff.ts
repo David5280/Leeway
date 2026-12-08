@@ -73,6 +73,21 @@ function targetOrder(debts: Debt[], strategy: Strategy): Debt[] {
   return debts
 }
 
+/**
+ * A debt as every payoff plan takes it, so the Debts page, Home and the money
+ * plan give the same dates: what was carried from the latest statement (newer
+ * charges are this month's spending, paid from the budget), with a card's
+ * minimum by the usual formula as it falls with the balance.
+ */
+export function carriedDebt(
+  debt: Pick<Debt, 'id' | 'name' | 'type' | 'aprBps' | 'minimumCents'>,
+  carriedCents: number,
+): Debt {
+  const { id, name, type, aprBps } = debt
+  const minimumCents = type === 'loan' ? debt.minimumCents : null
+  return { id, name, type, aprBps, balanceCents: carriedCents, minimumCents }
+}
+
 /** The first month's minimums: what someone already has to pay. */
 export function startingMinimums(debts: Debt[]): number {
   return debts.reduce((sum, debt) => {

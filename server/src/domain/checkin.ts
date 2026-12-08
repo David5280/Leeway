@@ -11,7 +11,7 @@ import { withRoom } from './budgetRoom.js'
 import { getCashFlow } from './cashFlow.js'
 import { attentionItems, type AttentionItem } from './coach.js'
 import { listConnections } from './connections.js'
-import { debtPlans } from './debts.js'
+import { debtPlans } from './payoffPlans.js'
 import { fundSaved } from './emergencyPlan.js'
 import { essentialsOf } from './goalFunds.js'
 import { goalReading } from './goalProgress.js'
@@ -169,9 +169,9 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
         : {
             owedCents: plans.debts.reduce((sum, d) => sum + d.balanceCents, 0),
             minimumsCents: plans.minimumsCents,
-            // By the owner's payoff order, paying the minimums with each cleared one rolling on.
-            debtFreeDate: plans[plans.chosen].debtFreeDate,
-            totalInterestCents: plans[plans.chosen].totalInterestCents,
+            // Paying only the minimums: the same date the Debts page and the money plan give.
+            debtFreeDate: plans.minimumsOnly.debtFreeDate,
+            totalInterestCents: plans.minimumsOnly.totalInterestCents,
             /** Interest the banks charged on the latest statements; null when none says. */
             interestChargedCents: statementInterest(accounts),
           },

@@ -140,7 +140,8 @@ describe('get_money_plan', () => {
     const { accountId: card } = await insertBankAccount(ctx.db, {
       name: 'Acme Card',
       type: 'credit',
-      balanceCents: 150_000,
+      // $300 charged since the $1,500 statement: spending, not debt carried.
+      balanceCents: 180_000,
     })
     await ctx.db.query(
       `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date, minimum_payment_cents,
@@ -166,5 +167,13 @@ describe('get_money_plan', () => {
     expect(fastest!.outlook.interestSavedCents).toBeGreaterThan(0)
     // The plan only moves money between cards and savings: safe to spend holds both.
     expect(minimums!.safeCents).toBe(fastest!.safeCents)
+
+    // The Debts page plans the same carried $1,500 the same way, so its dates agree.
+    const debts = await call('plan_debt_payoff', {})
+    expect(debts.debts[0]).toMatchObject({ balanceCents: 180_000, carriedCents: 150_000 })
+    expect(debts.minimumsOnly).toMatchObject({
+      months: minimums!.outlook.months,
+      totalInterestCents: minimums!.outlook.totalInterestCents,
+    })
   })
 })

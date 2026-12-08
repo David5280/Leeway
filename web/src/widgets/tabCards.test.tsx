@@ -187,7 +187,7 @@ describe('the optional shortcut cards', () => {
     fakeServer({ plan_debt_payoff: () => debtPlans([debt]) })
     renderSignedIn(<DebtsWidget />)
     const region = await card('Debt payoff')
-    expect(region).toHaveTextContent('Debt free in 4 years 10 months, paying $60 a month')
+    expect(region).toHaveTextContent('Paying only the minimums, from $60 a month')
     expect(opens(region)).toBe('/wealth/debts')
   })
 })

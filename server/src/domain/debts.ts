@@ -1,15 +1,20 @@
-// The owner's debts, read from credit card and loan accounts, and payoff
-// plans for them. Planning only: nothing here makes a payment.
+// The owner's debts, read from credit card and loan accounts, and the shape
+// of the payoff plans for them (payoffPlans.ts works them out).
 
 import type { Db } from '../db/pool.js'
-import { addMonths, type IsoDate } from '../lib/dates.js'
 import { accountNames } from './accounts.js'
-import { planPayoff, startingMinimums, type Debt, type PayoffPlan } from './payoff.js'
-import type { PayoffOrder } from './savings/planSettings.js'
+import type { IsoDate } from '../lib/dates.js'
+import type { Debt, PayoffPlan } from './payoff.js'
 
 export interface DebtSummary extends Debt {
   /** True when the minimum is unknown and the usual card formula stands in for it. */
   minimumEstimated: boolean
+}
+
+/** A debt in the plans, with what they pay down (payoffPlans.ts). */
+export interface PlannedDebt extends DebtSummary {
+  /** Carried from the latest statement: the part the plans pay down. */
+  carriedCents: number
 }
 
 export interface DebtGap {
@@ -20,7 +25,7 @@ export interface DebtGap {
 }
 
 export interface DebtPlans {
-  debts: DebtSummary[]
+  debts: PlannedDebt[]
   /** Debts left out of the plans until their terms are filled in. */
   needsDetails: DebtGap[]
   /** What the minimums come to this month. */
@@ -53,7 +58,9 @@ function missingTerms(row: DebtRow): DebtGap['missing'] {
  * Counted cards and loans with a balance owed, split into plannable debts and
  * gaps. One the bank no longer shares has no current balance to plan from.
  */
-export async function listDebts(db: Db): Promise<Pick<DebtPlans, 'debts' | 'needsDetails'>> {
+export async function listDebts(
+  db: Db,
+): Promise<{ debts: DebtSummary[]; needsDetails: DebtGap[] }> {
   const { rows } = await db.query<Omit<DebtRow, 'name'>>(
     // The owner's own rate and minimum, else the bank's (accounts.ts reads them the same way).
     `SELECT a.id, a.type, a.balance_cents AS "balanceCents",
@@ -76,35 +83,4 @@ export async function listDebts(db: Db): Promise<Pick<DebtPlans, 'debts' | 'need
     else debts.push({ ...row, aprBps: row.aprBps!, minimumEstimated: row.minimumCents === null })
   }
   return { debts, needsDetails }
-}
-
-/** The month a plan finishes in, counted from this month. */
-function debtFreeDate(plan: PayoffPlan, today: IsoDate): IsoDate | null {
-  return plan.months === null ? null : `${addMonths(today, plan.months).slice(0, 7)}-01`
-}
-
-/**
- * Avalanche, snowball and minimums-only plans, paying `extraCents` a month
- * over the minimums, with the one the owner's payoff order picks.
- */
-export async function debtPlans(
-  db: Db,
-  extraCents: number,
-  today: IsoDate,
-  order: PayoffOrder,
-): Promise<DebtPlans> {
-  const { debts, needsDetails } = await listDebts(db)
-  const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
-    const result = planPayoff(debts, extraCents, strategy)
-    return { ...result, debtFreeDate: debtFreeDate(result, today) }
-  }
-  return {
-    debts,
-    needsDetails,
-    minimumsCents: startingMinimums(debts),
-    avalanche: plan('avalanche'),
-    snowball: plan('snowball'),
-    minimumsOnly: plan('minimums'),
-    chosen: order === 'rate' ? 'avalanche' : 'snowball',
-  }
 }

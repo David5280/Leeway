@@ -7,7 +7,6 @@ import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { monthYear, periodWord } from '../lib/format'
-import { durationText } from '../pages/plan/text'
 import { paths } from '../routes'
 import { TabCard, TabCardWaiting } from './TabCard'
 
@@ -66,13 +65,13 @@ export function MerchantsWidget() {
   )
 }
 
-/** When the debts are gone, paying the minimums the cheapest way. */
+/** When the debts are gone paying only the minimums: the date Home and the money plan give. */
 export function DebtsWidget() {
   const { settings } = useApp()
   const plans = useAction('plan_debt_payoff', { extraCents: 0 })
   const name = 'Debt payoff'
   if (!plans.data) return <TabCardWaiting name={name} error={plans.error} />
-  const plan = plans.data.avalanche
+  const plan = plans.data.minimumsOnly
   if (plan.debts.length === 0) {
     const missing = plans.data.needsDetails.length > 0
     return (
@@ -92,8 +91,7 @@ export function DebtsWidget() {
       }
     >
       <span className="muted">
-        Debt free in {durationText(plan.months).toLowerCase()}, paying{' '}
-        <Money cents={plan.monthlyPaymentCents} /> a month
+        Paying only the minimums, from <Money cents={plan.monthlyPaymentCents} /> a month
       </span>
     </TabCard>
   )
