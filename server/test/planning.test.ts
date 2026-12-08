@@ -191,11 +191,11 @@ describe('plan_debt_payoff', () => {
     expect(plans.minimumsCents).toBe(8500)
     expect(plans.avalanche).toMatchObject({
       months: 16,
-      totalInterestCents: 38552,
+      totalInterestCents: 38028,
       debtFreeDate: '2028-03-01',
     })
-    // The card's minimum after this month follows 1% plus interest, a little over $60.
-    expect(plans.snowball.totalInterestCents).toBe(44475)
+    // The plans take the card's minimum as 1% plus interest, a little over $60.
+    expect(plans.snowball.totalInterestCents).toBe(43924)
     expect(plans.minimumsOnly.months!).toBeGreaterThan(16)
   })
 
@@ -205,6 +205,19 @@ describe('plan_debt_payoff', () => {
     const plans = await call('plan_debt_payoff', {})
     expect(plans.debts[0]).toMatchObject({ minimumEstimated: true, minimumCents: null })
     expect(plans.minimumsCents).toBe(6207)
+  })
+
+  it('leaves a card paid in full out of the plans, though it lists it', async () => {
+    const card = await insertBankAccount(ctx.db, { type: 'credit', balanceCents: 40000 })
+    await ctx.db.query(
+      `INSERT INTO account_liabilities (account_id, kind, last_statement_balance_cents, interest_charged_cents)
+       VALUES ($1, 'credit', 35000, 0)`,
+      [card.accountId],
+    )
+    await call('update_account', { id: card.accountId, aprPercent: 24.99 })
+    const plans = await call('plan_debt_payoff', {})
+    expect(plans.debts[0]).toMatchObject({ balanceCents: 40000, carriedCents: 0 })
+    expect(plans.avalanche).toMatchObject({ months: 0, debts: [] })
   })
 
   it('has no debt-free date when a loan payment never beats the interest', async () => {

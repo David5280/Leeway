@@ -193,6 +193,7 @@ export function debtPlans(
       ...d,
       type: 'credit',
       minimumEstimated: d.minimumCents === null,
+      carriedCents: d.balanceCents,
     })),
     needsDetails,
     minimumsCents: minimums,
