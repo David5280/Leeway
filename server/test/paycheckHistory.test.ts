@@ -150,6 +150,21 @@ describe('get_paycheck_history', () => {
     ])
   })
 
+  it('counts a paycheck paid a day early in its own period, not the one before', async () => {
+    // The Oct 30 paycheck landed on Thursday, Oct 29.
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    const early = BIWEEKLY.map((day) => (day === '2026-10-30' ? '2026-10-29' : day))
+    await insertPaychecks(ctx.db, accountId, early, 210_000)
+    const pay = await call('create_category', { name: 'Paycheck', kind: 'income' })
+    await ctx.db.query('UPDATE transactions SET category_id = $1', [pay.id])
+    const { periods } = await call('get_paycheck_history', {})
+    expect(periods.slice(0, 3).map((period) => [period.start, period.incomeCents])).toEqual([
+      ['2026-11-13', 210_000],
+      ['2026-10-30', 210_000],
+      ['2026-10-16', 210_000],
+    ])
+  })
+
   it('opens the newest period: spending by category, savings and paydown', async () => {
     const checking = await paidChecking()
     const { accountId: savings } = await insertBankAccount(ctx.db, { subtype: 'savings' })
