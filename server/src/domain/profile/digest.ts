@@ -5,7 +5,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { longDate, shortDate } from '../../lib/words.js'
-import type { Gain } from '../investments/summary.js'
+import type { AssetClass, Gain, MixPart } from '../investments/summary.js'
 import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
 import { countsPayroll, payNoun, RATE_GUARD_FOR_AI } from '../savings/rate.js'
@@ -61,6 +61,30 @@ function gainWords(gain: Gain | null, money: Money): string {
   return `, ${way} ${money(Math.abs(gain.gainCents))}${share} on what was paid${left}`
 }
 
+/** Each kind of asset as the digest names it. */
+const ASSET_CLASS_WORDS: Record<AssetClass, string> = {
+  us_stocks: 'US stock funds',
+  international_stocks: 'international stock funds',
+  single_stocks: 'single stocks',
+  mixed: 'target-date and balanced funds',
+  bonds: 'bonds',
+  cash: 'cash',
+  crypto: 'crypto',
+  other: 'other',
+}
+
+/** "US stock funds 69%, single stocks 2% (down 23%)", or null with no mix. */
+function mixWords(mix: MixPart[]): string | null {
+  if (mix.length === 0) return null
+  return mix
+    .map((part) => {
+      const gain = part.gain?.percent
+      const change = gain ? ` (${gain < 0 ? 'down' : 'up'} ${Math.abs(gain)}%)` : ''
+      return `${ASSET_CLASS_WORDS[part.assetClass]} ${part.percent}%${change}`
+    })
+    .join(', ')
+}
+
 /**
  * What investments hold and earned, from their banks. None of it is spending
  * or income; the balances already count under Accounts.
@@ -68,11 +92,13 @@ function gainWords(gain: Gain | null, money: Money): string {
 function investmentsLine({ investments: inv }: FinancialProfile, money: Money): string | null {
   if (!inv) return null
   const largest = inv.largest.map((h) => `${h.ticker ?? h.name} ${h.percent}%`).join(', ')
+  const mix = mixWords(inv.mix)
   const { incomeCents, addedCents, feesCents } = inv.year
   const added = `${money(Math.abs(addedCents))} ${addedCents < 0 ? 'taken out' : 'put in'}`
   return [
     `Investments (${plural(inv.accounts, 'account')} with holdings): ${money(inv.valueCents)} held${gainWords(inv.gain, money)}.`,
     largest ? `Largest: ${largest}.` : null,
+    mix ? `Mix: ${mix} (funds sorted by what their names say they track).` : null,
     `Last 12 months: ${money(incomeCents)} dividends and interest, ${added}, ${money(feesCents)} fees.`,
     'Trades and dividends are not spending or income.',
   ]
