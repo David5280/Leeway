@@ -151,6 +151,7 @@ function tripDetail(budgeted: boolean) {
         person: null,
         transfer: null,
         splits: [],
+        tags: [],
       },
     ],
   }

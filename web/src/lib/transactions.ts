@@ -57,7 +57,8 @@ export function amountVerb(tx: Pick<Transaction, 'amountCents'>, kind: CategoryK
  * A transaction left out of totals says so at the end.
  */
 export function rowLabel(
-  tx: Pick<Transaction, 'displayName' | 'accountName' | 'pending' | 'excluded' | 'amountCents'>,
+  tx: Pick<Transaction, 'displayName' | 'accountName' | 'pending' | 'excluded' | 'amountCents'> &
+    Partial<Pick<Transaction, 'tags'>>,
   category: Pick<Category, 'name' | 'kind'> | undefined,
   amount: string,
 ): string {
@@ -69,6 +70,7 @@ export function rowLabel(
     category?.name ?? 'needs a category',
     tx.pending ? 'pending' : '',
     tx.excluded ? 'not counted in totals' : '',
+    tx.tags?.length ? `tagged ${tx.tags.join(', ')}` : '',
   ]
     .filter(Boolean)
     .join(', ')

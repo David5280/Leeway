@@ -103,7 +103,7 @@ describe('bank sync', () => {
     expect(txs.map((t) => [t.name, t.amountCents])).toEqual([['Coffee', 550]])
   })
 
-  it('carries a manual category, note and split from a pending charge to the posted one', async () => {
+  it('carries a manual category, note, tags and split from a pending charge to the posted one', async () => {
     const dining = await createCategory(
       ctx.db,
       categoryInputSchema.parse({
@@ -122,7 +122,7 @@ describe('bank sync', () => {
     const { connectionId } = await linkBank(ctx, newLink('public-3'))
     const [pendingRow] = await all()
     await setCategory(ctx.db, [pendingRow!.id], dining.id)
-    await ctx.db.query(`UPDATE transactions SET note = 'date night'`)
+    await ctx.db.query(`UPDATE transactions SET note = 'date night', tags = '{anniversary}'`)
     await splitTransaction(ctx.db, pendingRow!.id, [{ categoryId: null, amountCents: 800 }])
 
     bank.pages = [
@@ -146,6 +146,7 @@ describe('bank sync', () => {
       categoryId: dining.id,
       categorySource: 'manual',
       note: 'date night',
+      tags: ['anniversary'],
       splits: [{ categoryId: null, amountCents: 800 }],
     })
   })

@@ -1,6 +1,6 @@
 // The details view of a transaction's sheet: its amount and facts, its
 // category and where that came from, its split across categories (Split.tsx),
-// a rule for ones like it, "this was me"
+// a rule for ones like it, its tags (Tags.tsx), "this was me"
 // for a payment app moving the owner's own money, a note,
 // leaving it out of totals, and the bank's own text tucked away below.
 
@@ -16,6 +16,7 @@ import { longDate, shortDate } from '../../lib/format'
 import { amountSign, isMove, movementTag } from '../../lib/transactions'
 import { TripFact } from './TripFact'
 import { SplitSummary } from './Split'
+import { TagEditor } from './Tags'
 import { useTransaction } from './useTransaction'
 
 /** How a transaction got its category, in words. */
@@ -91,6 +92,7 @@ export function TransactionDetails({
         )}
       </section>
 
+      {!moved && <TagEditor tx={tx} />}
       <MoreOptions key={tx.id} tx={tx} onDeleted={onDeleted} />
       <BankDetails tx={tx} />
     </>

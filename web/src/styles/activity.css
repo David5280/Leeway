@@ -517,3 +517,68 @@ textarea.input.sheet-note {
   display: flex;
   gap: var(--space-2);
 }
+
+/* Tags: on an Activity row, after the account; in the sheet, chips that can be
+   taken off and a box to add another (Tags.tsx). */
+.act-row-tags {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  max-width: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--tone-neutral-soft);
+  color: var(--tone-neutral);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.tag-chip-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Hover only where there is a pointer, so a tap doesn't leave it stuck. */
+@media (hover: hover) {
+  .tag-chip-remove:hover {
+    background: var(--tone-action-soft);
+    color: var(--tone-action);
+  }
+}
+
+.tag-add {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tag-add .input {
+  flex: 1;
+  min-width: 0;
+}

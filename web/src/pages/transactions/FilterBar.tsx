@@ -1,5 +1,5 @@
 // The list's filters: a search box, then chips for the date range, the
-// category and the account, the merchant a link narrowed it to, and "N need a
+// category, the account and the tag, the merchant a link narrowed it to, and "N need a
 // category" while some do. On a phone the chips scroll sideways in one line
 // instead of wrapping.
 
@@ -59,6 +59,7 @@ export function FilterBar({
         />
         <CategoryChip filters={filters} categories={categories} />
         <AccountChip filters={filters} />
+        <TagChip filters={filters} />
         <MerchantChip filters={filters} />
         <UncategorizedChip filters={filters} />
       </div>
@@ -143,6 +144,39 @@ function AccountChip({ filters }: { filters: ActivityFilters }) {
           label: nameWithLastFour(account),
           checked: account.id === filters.accountId,
           onSelect: () => filters.setAccountId(account.id),
+        })),
+      ]}
+    />
+  )
+}
+
+/** The tag filter: every tag in use, most used first, shown once any transaction has one. */
+function TagChip({ filters }: { filters: ActivityFilters }) {
+  const tags = useAction('list_tags', {}).data ?? []
+  if (tags.length === 0 && !filters.tag) return null
+  return (
+    <Menu
+      label={`Tag: ${filters.tag ?? 'any'}`}
+      buttonClassName={filters.tag ? 'fchip on' : 'fchip'}
+      button={
+        <>
+          <Icon name="tag" size={14} />
+          <span>{filters.tag ?? 'Tag'}</span>
+          <Icon name="down" size={14} />
+        </>
+      }
+      items={[
+        {
+          key: ALL,
+          label: 'Any tag',
+          checked: !filters.tag,
+          onSelect: () => filters.setTag(null),
+        },
+        ...tags.map((tag) => ({
+          key: tag,
+          label: tag,
+          checked: tag === filters.tag,
+          onSelect: () => filters.setTag(tag),
         })),
       ]}
     />

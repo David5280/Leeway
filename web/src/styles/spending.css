@@ -96,3 +96,24 @@
   margin: 0;
   font-size: var(--text-lg);
 }
+
+/* "By tag": each tag's row opens its transactions (TagsCard.tsx). */
+.tag-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-row {
+  display: flex;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+/* Hover only where there is a pointer, so a tap doesn't leave it stuck. */
+@media (hover: hover) {
+  .tag-row:hover .ellipsis {
+    color: var(--tone-action);
+  }
+}

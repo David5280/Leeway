@@ -1,5 +1,5 @@
 // Changes Chat may offer: a short list of everyday edits (a category's
-// budget, a transaction's category, a rule, a bill, a goal, a pension), each
+// budget, a transaction's category or tags, a rule, a bill, a goal, a pension), each
 // offered rather than made. When the model calls one, its input is checked
 // and kept with plain lines saying what it does (changeLines.ts), and the
 // owner makes it with a tap under the answer, or leaves it. Nothing here
@@ -23,6 +23,7 @@ import {
   splitTransactionAction,
   updateTransactionAction,
 } from '../actions/transactions.js'
+import { tagTransactionAction } from '../actions/tags.js'
 import type { AiTool, AiToolCall, AiToolResult } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import { insertChange } from '../domain/chat/changeStore.js'
@@ -36,6 +37,7 @@ export const CHANGE_ACTIONS: readonly AnyAction[] = [
   updateCategoryAction,
   updateTransactionAction,
   splitTransactionAction,
+  tagTransactionAction,
   categorizeTransactionsAction,
   createRuleAction,
   createBillAction,

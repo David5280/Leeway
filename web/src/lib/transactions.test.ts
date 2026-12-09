@@ -92,6 +92,9 @@ describe('amountVerb and rowLabel', () => {
     expect(rowLabel({ ...lunch, excluded: true }, undefined, '$12.00')).toBe(
       'Lunch, spent $12.00, Cash, needs a category, not counted in totals',
     )
+    expect(rowLabel({ ...lunch, tags: ['work', 'travel'] }, undefined, '$12.00')).toBe(
+      'Lunch, spent $12.00, Cash, needs a category, tagged work, travel',
+    )
     const moved = { ...lunch, displayName: 'Checking to Savings', transfer: partner }
     expect(rowLabel(moved, { name: 'Transfers', kind: 'transfer' }, '$12.00')).toBe(
       'Checking to Savings, moved $12.00, Cash, Transfers',

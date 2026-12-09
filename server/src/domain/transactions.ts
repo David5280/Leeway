@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { Db } from '../db/pool.js'
 import { AppError, notFound } from '../errors.js'
-import { isoDateSchema } from '../lib/schemas.js'
+import { isoDateSchema, tagSchema } from '../lib/schemas.js'
 import { accountMasks, accountNames } from './accounts.js'
 import { personPayment, shownPerson } from './betweenPeople.js'
 import { assertCategoryExists, type Category } from './categories.js'
@@ -55,6 +55,8 @@ export interface Transaction {
   transfer: TransferPartner | null
   /** Parts filed under other categories, in order; the rest stays under categoryId (splits.ts). */
   splits: TransactionSplit[]
+  /** The owner's own labels, like "vacation" (tags.ts). */
+  tags: string[]
 }
 
 /** A part of a split transaction, in the transaction's own sign. */
@@ -151,6 +153,8 @@ export const transactionFilterSchema = z.object({
   accountIds: z.array(z.uuid()).min(1).max(100).optional(),
   /** Matches the description, merchant or note. */
   search: z.string().trim().min(1).max(100).optional(),
+  /** Only transactions with this tag (tags.ts). */
+  tag: tagSchema.optional(),
   /**
    * Only charges from the same merchant as this transaction, as repeat
    * charges are grouped (merchantKey.ts): how a leak alert shows its charges.
@@ -170,7 +174,7 @@ const SELECT = `
     t.date, t.name, t.merchant_name AS "merchantName", t.amount_cents AS "amountCents",
     t.currency, t.pending, t.category_id AS "categoryId", t.category_source AS "categorySource",
     coalesce(t.provider_category_detailed, t.provider_category_primary) AS "bankCategory",
-    t.note, t.excluded, t.provider_transaction_id IS NULL AS manual,
+    t.note, t.tags, t.excluded, t.provider_transaction_id IS NULL AS manual,
     CASE WHEN t.provider_transaction_id IS NOT NULL THEN 'bank'
       WHEN t.import_id IS NOT NULL THEN 'import' ELSE 'manual' END AS source,
     t.provider_category_primary AS "providerCategoryPrimary",
@@ -224,42 +228,39 @@ export async function listTransactions(
 function filterSql(filter: TransactionFilter, withSearch = true) {
   const where: string[] = []
   const params: unknown[] = []
+  // Adds a condition when its value is given; every "?" in it is that value.
   const add = (sql: string, value: unknown) => {
+    if (value === undefined) return
     params.push(value)
-    where.push(sql.replace('?', `$${params.length}`))
+    where.push(sql.replaceAll('?', `$${params.length}`))
   }
-  if (filter.start) add('t.date >= ?', filter.start)
-  if (filter.end) add('t.date <= ?', filter.end)
+  add('t.date >= ?', filter.start)
+  add('t.date <= ?', filter.end)
   // A category matches a transaction filed under it, whole or in part (splits.ts).
   const inPart = 'EXISTS (SELECT 1 FROM transaction_splits s WHERE s.transaction_id = t.id AND'
   if (filter.categoryId === 'uncategorized') {
     where.push(`(t.category_id IS NULL OR ${inPart} s.category_id IS NULL))`)
-  } else if (filter.categoryId) {
-    add(
-      `(t.category_id = ? OR ${inPart} s.category_id = $${params.length + 1}))`,
-      filter.categoryId,
-    )
+  } else {
+    add(`(t.category_id = ? OR ${inPart} s.category_id = ?))`, filter.categoryId)
   }
-  if (filter.accountId) add('t.account_id = ?', filter.accountId)
-  if (filter.accountIds) add('t.account_id = ANY(?::uuid[])', filter.accountIds)
-  if (filter.search && withSearch) {
-    add(
-      `(t.name ILIKE ? OR t.merchant_name ILIKE $${params.length + 1} OR t.note ILIKE $${params.length + 1})`,
-      `%${filter.search.replace(/[%_\\]/g, '\\$&')}%`,
-    )
-  }
-  if (filter.sameMerchantAs) {
-    // merchantKey() in SQL. The key keeps no digits, so it never matches on an
-    // account number, and a transaction with no key (all digits) matches nothing.
-    add(
-      `merchant_key(coalesce(t.merchant_name, t.name)) = (
-        SELECT nullif(merchant_key(coalesce(s.merchant_name, s.name)), '')
-        FROM transactions s WHERE s.id = ?)`,
-      filter.sameMerchantAs,
-    )
-  }
-  if (filter.minAmountCents !== undefined) add('t.amount_cents >= ?', filter.minAmountCents)
-  if (filter.maxAmountCents !== undefined) add('t.amount_cents <= ?', filter.maxAmountCents)
+  add('t.account_id = ?', filter.accountId)
+  add('t.account_id = ANY(?::uuid[])', filter.accountIds)
+  add('t.tags @> ARRAY[?]::text[]', filter.tag)
+  const search = withSearch ? filter.search : undefined
+  add(
+    '(t.name ILIKE ? OR t.merchant_name ILIKE ? OR t.note ILIKE ?)',
+    search && `%${search.replace(/[%_\\]/g, '\\$&')}%`,
+  )
+  // merchantKey() in SQL. The key keeps no digits, so it never matches on an
+  // account number, and a transaction with no key (all digits) matches nothing.
+  add(
+    `merchant_key(coalesce(t.merchant_name, t.name)) = (
+      SELECT nullif(merchant_key(coalesce(s.merchant_name, s.name)), '')
+      FROM transactions s WHERE s.id = ?)`,
+    filter.sameMerchantAs,
+  )
+  add('t.amount_cents >= ?', filter.minAmountCents)
+  add('t.amount_cents <= ?', filter.maxAmountCents)
   if (!filter.includeExcluded) where.push('NOT t.excluded')
 
   return { whereSql: where.length ? `WHERE ${where.join(' AND ')}` : '', params }
