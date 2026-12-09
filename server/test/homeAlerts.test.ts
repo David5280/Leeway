@@ -152,12 +152,13 @@ describe('the subject an alert is kept under', () => {
 
 describe('the home screen', () => {
   it('shows every current alert while nothing is put away, as list_alerts does', async () => {
-    expect(await call('list_home_alerts')).toEqual({ alerts: [], hidden: 0 })
+    expect(await call('list_home_alerts')).toEqual({ alerts: [], hidden: 0, hiddenItems: [] })
     await overdrawn('Everyday')
     await feeCharged()
     expect(await call('list_home_alerts')).toEqual({
       alerts: await call('list_alerts'),
       hidden: 0,
+      hiddenItems: [],
     })
     expect(await home()).toEqual(['overdrawn Test Everyday', 'overdraft_fee Test Spare'])
   })
@@ -546,7 +547,7 @@ describe('dismissing an alert in the inbox', () => {
 })
 
 describe('who can put alerts away', () => {
-  const HOME_ACTIONS = ['list_home_alerts', 'hide_home_alert']
+  const HOME_ACTIONS = ['list_home_alerts', 'hide_home_alert', 'hide_home_item']
 
   it('is the owner in the app only, while assistants keep reading every alert', () => {
     for (const name of HOME_ACTIONS) expect(findAction(name)).toMatchObject({ surface: 'app' })

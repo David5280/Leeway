@@ -1,13 +1,14 @@
 // "Heads up": the top few of what needs the owner now, worst first, in one
-// compact card fixed under Leeway on Home, and nothing at all when nothing
+// compact card at the very top of Home, and nothing at all when nothing
 // does: account alerts, banks that stopped syncing, budgets, transactions to
-// sort, then this month's AI spending alert. The Inbox holds the rest, with
-// everything earlier under it. Account alerts can be hidden from Home here.
+// sort, then this month's AI spending alert. Every row can be hidden from
+// Home; the Inbox keeps them all, with everything earlier under it, read and
+// unread, and the card's foot says how many wait there.
 
 import { Link } from 'react-router-dom'
 import { useHomeAlerts } from '../api/homeAlerts'
 import { useAction } from '../api/hooks'
-import { HideableRow } from '../components/AccountAlerts'
+import { HideableRow, type HomeHide } from '../components/AccountAlerts'
 import { AiSpendAlert } from '../components/AiSpendAlert'
 import { Card } from '../components/design/Card'
 import { Icon } from '../components/ui'
@@ -17,35 +18,41 @@ import { paths } from '../routes'
 import { headsUpItems, headsUpTint, type HeadsUpBudget, type HeadsUpItem } from './headsUp'
 import type { WidgetProps } from './types'
 
-/** What Heads up lists for this budget, worst first (headsUpItems), as the server last said. */
-function useHeadsUpItems(budget: HeadsUpBudget): HeadsUpItem[] {
+/**
+ * What Heads up lists for this budget, worst first (headsUpItems), as the
+ * server last said, less what the owner hid from Home, and how many that is.
+ */
+function useHeadsUpItems(budget: HeadsUpBudget): { items: HeadsUpItem[]; away: number } {
   const { money } = useApp()
   const connections = useAction('list_connections')
-  // The home list: every account alert less those the owner hid from home.
-  const accountAlerts = useHomeAlerts()
-  return headsUpItems({
-    accountAlerts: accountAlerts.data?.alerts ?? [],
+  // The home list: every account alert less those put away, and the other rows hidden today.
+  const home = useHomeAlerts().data
+  const hiddenItems = new Set(home?.hiddenItems)
+  const every = headsUpItems({
+    accountAlerts: home?.alerts ?? [],
     connections: connections.data ?? [],
     budget,
     money,
   })
+  const items = every.filter((item) => !hiddenItems.has(item.key))
+  return { items, away: (home?.hidden ?? 0) + every.length - items.length }
 }
 
 export function AlertsWidget({ budget }: WidgetProps) {
   const aiAlert = useAction('get_ai_usage').data?.alert
-  const items = useHeadsUpItems(budget)
+  const { items, away } = useHeadsUpItems(budget)
   const total = items.length + (aiAlert ? 1 : 0)
   // Nothing to say is said by saying nothing: no card until something needs the owner.
   if (total === 0) return null
-  const more = total - ALERT_ROWS
+  const foot = headsUpFoot(total - ALERT_ROWS, away)
   return (
     <Card static="list" label="Heads up" className={`tight ${headsUpTint(items)}`}>
-      {/* With another row left, hiding the last account alert keeps the card. */}
+      {/* With another row left, hiding the last hideable row keeps the card. */}
       <HeadsUpRows items={items.slice(0, ALERT_ROWS)} hideable={{ regionStays: total > 1 }} />
       {aiAlert && items.length < ALERT_ROWS && <AiSpendAlert alert={aiAlert} linked />}
-      {more > 0 && (
+      {foot && (
         <div className="row-between" style={{ padding: '4px 14px 8px' }}>
-          <span className="small muted">{moreAlerts(more)}</span>
+          <span className="small muted">{foot}</span>
           {/* A real 44px box, so its tap never reaches up into the last row. */}
           <Link to={paths.inbox()} className="linkbtn small tap">
             See all in Inbox
@@ -57,9 +64,23 @@ export function AlertsWidget({ budget }: WidgetProps) {
 }
 
 /**
+ * The card's foot: the rows past the first few, and those hidden from Home,
+ * which the Inbox still lists. Null when every row shows.
+ */
+export function headsUpFoot(more: number, away: number): string | null {
+  const parts = [more > 0 && moreAlerts(more), away > 0 && `${away} hidden from Home`]
+  const said = parts.filter((part) => part !== false)
+  return said.length > 0 ? `${said.join(', ')}.` : null
+}
+
+/** What a row's hide button puts away: its account alert, or the row itself by its key. */
+const homeHide = (item: HeadsUpItem): HomeHide =>
+  item.alert ? { alert: item.alert } : { key: item.key, text: item.text }
+
+/**
  * Heads-up items as rows, each opening where it can be dealt with. On the home
- * screen (`hideable`), each account alert also has a button that hides it
- * there; `regionStays` says whether the card outlives its last such row.
+ * screen (`hideable`), each row also has a button that hides it there;
+ * `regionStays` says whether the card outlives its last such row.
  */
 export function HeadsUpRows({
   items,
@@ -73,7 +94,7 @@ export function HeadsUpRows({
       {items.map((item) => (
         <HideableRow
           key={item.key}
-          alert={hideable ? item.alert : undefined}
+          hide={hideable ? homeHide(item) : undefined}
           regionStays={hideable?.regionStays}
         >
           <Link to={item.to} className="alert-row clickrow">

@@ -1,7 +1,7 @@
-// Home as the map draws it: Leeway, then Heads up only when something needs
-// the owner, then every account, the bills due by payday, the
+// Home as the map draws it: Heads up first, only when something needs the
+// owner, then Leeway, then every account, the bills due by payday, the
 // latest activity and a row of the four tab cards in the map's order, each
-// opening its tab. Leeway and Heads up stay first whatever the saved layout
+// opening its tab. Heads up and Leeway stay first whatever the saved layout
 // says. Editing the cards is in overviewEditing.test.tsx; what each block
 // holds is tested beside it in widgets/.
 
@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 /** The tab cards, in the map's order. */
 const TAB_CARDS = ['Cash to payday', 'Spending pace', 'Your top goal', 'Net worth']
-/** Home's cards by default, under Leeway and Heads up. */
+/** Home's cards by default, under Heads up and Leeway. */
 const DEFAULT_CARDS = ['Accounts', 'Paycheck by paycheck', 'Latest activity', ...TAB_CARDS]
 
 const alerts = alertsFor([account({ id: 'a', name: 'Everyday', balanceCents: -4210 })])
@@ -37,11 +37,11 @@ describe('Home', () => {
     expect(screen.queryByRole('region', { name: 'Heads up' })).not.toBeInTheDocument()
   })
 
-  it('puts Heads up right under Leeway when something needs the owner', async () => {
+  it('puts Heads up first, above Leeway, when something needs the owner', async () => {
     serveHome(settings, somethingNeedsYou)
     renderHome()
     await screen.findByText('Everyday is overdrawn by $42.10.')
-    await waitFor(() => expect(shownCards()).toEqual(['Your leeway', 'Heads up', ...DEFAULT_CARDS]))
+    await waitFor(() => expect(shownCards()).toEqual(['Heads up', 'Your leeway', ...DEFAULT_CARDS]))
   })
 
   it('sets the four tab cards in one row of their own', async () => {
@@ -80,7 +80,7 @@ describe('Home', () => {
     expect(await opens('Net worth')).toBe('/wealth')
   })
 
-  it('keeps Leeway and Heads up first, even when a saved layout hid them or put them last', async () => {
+  it('keeps Heads up and Leeway first, even when a saved layout hid them or put them last', async () => {
     const buried = layout([
       { type: 'net-worth', size: 'half' },
       { type: 'alerts', visible: false },
@@ -89,7 +89,7 @@ describe('Home', () => {
     serveHome(buried, somethingNeedsYou)
     renderHome(buried)
     await screen.findByText('Everyday is overdrawn by $42.10.')
-    await waitFor(() => expect(shownCards()).toEqual(['Your leeway', 'Heads up', 'Net worth']))
+    await waitFor(() => expect(shownCards()).toEqual(['Heads up', 'Your leeway', 'Net worth']))
   })
 
   it('still loads a saved layout naming a card this build no longer draws', async () => {

@@ -22,7 +22,7 @@ import {
 } from './bills.js'
 import { getBudgetAction } from './budget.js'
 import { getCardInterestAction } from './cardInterest.js'
-import { hideHomeAlertAction, listHomeAlertsAction } from './homeAlerts.js'
+import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
 import { getInvestmentsAction } from './investments.js'
 import { canIAffordAction, getCheckinAction, whenCanIAffordAction } from './coach.js'
 import {
@@ -209,6 +209,7 @@ export const actionList = [
   listAlertsAction,
   listHomeAlertsAction,
   hideHomeAlertAction,
+  hideHomeItemAction,
   createAccountAction,
   updateAccountAction,
   getCardInterestAction,
