@@ -5,6 +5,7 @@
 export const SETTINGS_GROUPS = [
   'money-plan',
   'budgeting',
+  'your-name',
   'paystub',
   'planning',
   'accounts',
