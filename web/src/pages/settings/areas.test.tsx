@@ -37,6 +37,7 @@ describe('Settings areas', () => {
     expect(groupsIn('money').map((group) => group.title)).toEqual([
       'Your money plan',
       'Budgeting',
+      'Your name',
       'Paystub',
       'Retirement',
     ])

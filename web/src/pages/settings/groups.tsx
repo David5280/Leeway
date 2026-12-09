@@ -29,6 +29,7 @@ import { RegionSection } from './Region'
 import { SignInSection } from './SignIn'
 import { TaxSection } from './Tax'
 import { WidgetSection } from './Widget'
+import { YourNameSection } from './YourName'
 
 /** The menu's areas, most used first. Each group names the one it sits under. */
 export const SETTINGS_AREAS = [
@@ -73,6 +74,14 @@ export const SETTINGS_GROUPS = [
     area: 'money',
     icon: 'budgets',
     sections: [BudgetingSection, RegionSection],
+  },
+  {
+    id: 'your-name',
+    title: 'Your name',
+    description: 'So money you send yourself through Zelle or Venmo never counts as income.',
+    area: 'money',
+    icon: 'wallet',
+    sections: [YourNameSection],
   },
   {
     id: 'paystub',

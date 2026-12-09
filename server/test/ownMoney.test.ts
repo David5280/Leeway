@@ -1,7 +1,8 @@
-// A payment between people that the owner says was them (file_as_own_money):
-// a Zelle from their own account at another bank. Every payment to or from
-// that name becomes a transfer, never spending or income; other people's stay
-// as they were. Every name and amount is made up.
+// The owner's own money moved through a payment app: a Zelle from their own
+// account at another bank. A payment to or from a name the owner gave
+// (update_settings yourNames), or one they said was them (file_as_own_money),
+// is a transfer, never spending or income; other people's stay as they were,
+// a namesake who only shares the surname too. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
@@ -54,46 +55,76 @@ async function filedAs() {
   return transactions.map((tx) => [tx.displayName, names.get(tx.categoryId ?? '') ?? null])
 }
 
-describe('file_as_own_money', () => {
-  it('files every payment to or from the name as a transfer, and no one else’s', async () => {
-    await call('create_category', { name: 'From people', kind: 'income', providerCategories: [IN] })
-    const mine = await zelle('Zelle payment from JANE DOE 12345', -8_760)
-    await zelle('Zelle payment to JANE DOE 67890', 5_000, '2026-11-02')
-    await zelle('Zelle payment from JOHN ROE 24680', -2_000, '2026-11-01')
-    await recategorize(ctx.db)
-    const before = await call('get_monthly_totals', { months: 2 })
-    expect(before.months.at(-1)!.incomeCents).toBe(10_760)
+/** This month's money in, as monthly totals count it. */
+const incomeCents = async () =>
+  (await call('get_monthly_totals', { months: 2 })).months.at(-1)!.incomeCents
 
-    const filed = await call('file_as_own_money', { id: mine })
-    expect(filed.rule).toMatchObject({
-      pattern: 'Jane Doe',
-      matchType: 'contains',
-      reads: 'shown_name',
-      position: 0,
-    })
-    expect(filed.recategorized).toBe(2)
+/** Jane's own Zelles both ways, and payments from a friend and a namesake, filed by the bank. */
+async function janesPayments(): Promise<string> {
+  await call('create_category', { name: 'From people', kind: 'income', providerCategories: [IN] })
+  const mine = await zelle('Zelle payment from JANE DOE 12345', -8_760, '2026-11-05')
+  await zelle('Zelle payment to Jane  Doe. 67890', 5_000, '2026-11-04')
+  await zelle('Zelle payment from JOHN ROE 24680', -2_000)
+  await zelle('Zelle payment from MARY DOE 13579', -1_000, '2026-11-02')
+  await recategorize(ctx.db)
+  return mine
+}
+
+describe('the owner’s names', () => {
+  it('file every payment to or from them as a transfer as soon as they are given', async () => {
+    await janesPayments()
+    expect(await incomeCents()).toBe(11_760)
+    await call('update_settings', { yourNames: ['Jane Doe'] })
     expect(await filedAs()).toEqual([
       ['From Jane Doe', 'Transfers'],
-      ['To Jane Doe', 'Transfers'],
+      ['To Jane Doe.', 'Transfers'],
       ['From John Roe', 'From people'],
+      // The same surname is someone else.
+      ['From Mary Doe', 'From people'],
     ])
-    // Only the other person's money still counts as coming in.
-    const after = await call('get_monthly_totals', { months: 2 })
-    expect(after.months.at(-1)!.incomeCents).toBe(2_000)
+    expect(await incomeCents()).toBe(3_000)
   })
 
-  it('keeps one rule however often the owner says so, in the transfer category they have', async () => {
+  it('file them back as they were when the name is taken out', async () => {
+    await janesPayments()
+    await call('update_settings', { yourNames: ['Jane Doe'] })
+    await call('update_settings', { yourNames: [] })
+    expect((await filedAs()).slice(0, 2)).toEqual([
+      ['From Jane Doe', 'From people'],
+      ['To Jane Doe.', null],
+    ])
+    expect(await incomeCents()).toBe(11_760)
+  })
+})
+
+describe('file_as_own_money', () => {
+  it('adds the name a payment shows to the owner’s names, so every one to or from it files as a transfer', async () => {
+    const mine = await janesPayments()
+    const filed = await call('file_as_own_money', { id: mine })
+    expect(filed).toEqual({ yourNames: ['Jane Doe'], recategorized: 2 })
+    expect((await call('get_settings')).yourNames).toEqual(['Jane Doe'])
+    expect(await incomeCents()).toBe(3_000)
+  })
+
+  it('keeps a name once however often the owner says so, in the transfer category they have', async () => {
     const moves = await call('create_category', { name: 'Moves', kind: 'transfer' })
+    await call('update_settings', { yourNames: ['jane doe'] })
     const mine = await zelle('Zelle payment from JANE DOE 12345', -8_760)
-    const first = await call('file_as_own_money', { id: mine })
+    await recategorize(ctx.db, [mine])
     const again = await call('file_as_own_money', { id: mine })
-    expect(again.rule.id).toBe(first.rule.id)
-    expect(first.rule.categoryId).toBe(moves.id)
-    expect(again.recategorized).toBe(0)
-    expect(await call('list_rules')).toHaveLength(1)
+    expect(again).toEqual({ yourNames: ['jane doe'], recategorized: 0 })
+    const { transactions } = await call('list_transactions', {})
+    expect(transactions[0]!.categoryId).toBe(moves.id)
   })
 
-  it('refuses a payment that names no person, and one that is not there', async () => {
+  it('learns another way an app writes the owner’s name', async () => {
+    await call('update_settings', { yourNames: ['Jane Doe'] })
+    const initials = await zelle('Zelle payment from J DOE 12345', -8_760)
+    const filed = await call('file_as_own_money', { id: initials })
+    expect(filed.yourNames).toEqual(['Jane Doe', 'J Doe'])
+  })
+
+  it('refuses a payment that names no person, one that is not there, and an eleventh name', async () => {
     const shop = await insertBankTransaction(ctx.db, accountId, {
       date: '2026-11-03',
       name: 'Corner Grocer',
@@ -104,12 +135,18 @@ describe('file_as_own_money', () => {
     )
     const missing = '00000000-0000-4000-8000-000000000000'
     expect((await callError('file_as_own_money', { id: missing })).code).toBe('not_found')
+    const ten = Array.from({ length: 10 }, (_, i) => `Name ${String.fromCharCode(65 + i)}`)
+    await call('update_settings', { yourNames: ten })
+    const mine = await zelle('Zelle payment from JANE DOE 12345', -8_760)
+    expect((await callError('file_as_own_money', { id: mine })).code).toBe('conflict')
   })
 
-  it('needs somewhere to file it when every transfer name is taken', async () => {
+  it('leaves the payment unsorted, never income, when every transfer name is taken', async () => {
     await call('create_category', { name: 'Transfers', kind: 'expense' })
     await call('create_category', { name: 'Transfers between accounts', kind: 'expense' })
     const mine = await zelle('Zelle payment from JANE DOE 12345', -8_760)
-    expect((await callError('file_as_own_money', { id: mine })).code).toBe('conflict')
+    await call('file_as_own_money', { id: mine })
+    expect(await filedAs()).toEqual([['From Jane Doe', null]])
+    expect(await incomeCents()).toBe(0)
   })
 })
