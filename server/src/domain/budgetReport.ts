@@ -8,6 +8,7 @@ import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
+import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
 import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
@@ -118,6 +119,18 @@ async function periodTotals(
   return withMoneyIn(totals, moneyIn, categories)
 }
 
+/** Where each category's quarterly or yearly charges start building again (lumpyCharges.ts). */
+async function lumpyCycles(
+  db: Db,
+  settings: Settings,
+  period: Period,
+  today: IsoDate,
+  readHistory: HistoryReader,
+): Promise<Map<string, IsoDate>> {
+  const [history, masks] = await Promise.all([readHistory(), accountMasks(db)])
+  return cycleStarts(findSeries(history, today, masks), period.start, periodConfig(settings))
+}
+
 /** The categories tracked bills (not subscriptions) are filed under. */
 async function billCategoryIds(db: Db): Promise<Set<string>> {
   const { rows } = await db.query<{ id: string }>(
@@ -135,13 +148,17 @@ export async function budgetSummary(
   history?: HistoryReader,
 ): Promise<BudgetSummary> {
   const { period, today } = currentPeriod(settings, now, offset)
-  const categories = await listCategories(db)
+  const readHistory = history ?? historyReader(db, today)
+  const categories = withCycleRollover(
+    await listCategories(db),
+    await lumpyCycles(db, settings, period, today, readHistory),
+  )
   // Only the current period holds anything back or has days left to project.
   const [totals, carries, held, recent, billCategories] = await Promise.all([
     periodTotals(db, settings, period, categories, today),
     rolloverCarries(db, categories, period, periodConfig(settings), settings.includePending),
     offset === 0 ? setAsides(db, settings, today) : [],
-    offset === 0 ? recentSpending(db, settings, today, history) : null,
+    offset === 0 ? recentSpending(db, settings, today, readHistory) : null,
     billCategoryIds(db),
   ])
   return computeBudget({
