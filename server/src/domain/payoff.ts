@@ -2,6 +2,7 @@
 // what it costs in interest, under the avalanche or snowball strategy.
 // Pure math, no I/O. It plans payments; it never makes them.
 
+import { addMonths, type IsoDate } from '../lib/dates.js'
 import { interestOnBalance } from './cardInterest.js'
 
 export interface Debt {
@@ -158,4 +159,14 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
     totalInterestCents: outcomes.reduce((sum, o) => sum + o.interestCents, 0),
     debts: outcomes,
   }
+}
+
+/**
+ * The month a plan of `months` months, started today, finishes in, as its
+ * first day: every screen shows the month and year, and the plan knows no
+ * finer than that. Null when it never finishes. The one date for a payoff,
+ * so the debt plans and the money plan's outlook always agree.
+ */
+export function payoffMonth(today: IsoDate, months: number | null): IsoDate | null {
+  return months === null ? null : `${addMonths(today, months).slice(0, 7)}-01`
 }

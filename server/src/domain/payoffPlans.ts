@@ -4,16 +4,11 @@
 // date is the same on every screen. Planning only: nothing here pays.
 
 import type { Db } from '../db/pool.js'
-import { addMonths, type IsoDate } from '../lib/dates.js'
+import type { IsoDate } from '../lib/dates.js'
 import { listDebts, type DebtPlans } from './debts.js'
-import { carriedDebt, planPayoff, startingMinimums, type PayoffPlan } from './payoff.js'
+import { carriedDebt, payoffMonth, planPayoff, startingMinimums } from './payoff.js'
 import { splitDebts } from './playbook/splitDebts.js'
 import type { PayoffOrder } from './savings/planSettings.js'
-
-/** The month a plan finishes in, counted from this month. */
-function debtFreeDate(plan: PayoffPlan, today: IsoDate): IsoDate | null {
-  return plan.months === null ? null : `${addMonths(today, plan.months).slice(0, 7)}-01`
-}
 
 /**
  * Avalanche, snowball and minimums-only plans, paying `extraCents` a month
@@ -38,7 +33,7 @@ export async function debtPlans(
     .map((debt) => carriedDebt(debt, debt.carriedCents))
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
     const result = planPayoff(owing, extraCents, strategy)
-    return { ...result, debtFreeDate: debtFreeDate(result, today) }
+    return { ...result, debtFreeDate: payoffMonth(today, result.months) }
   }
   return {
     debts: planned,

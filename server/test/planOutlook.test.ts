@@ -65,6 +65,8 @@ describe('cardOutlooks', () => {
     expect(statement!.debts.map((debt) => debt.id)).toEqual([STORE_CARD.accountId, CARD.accountId])
     expect(statement!.debtFreeDate).toBe(statement!.debts[1]!.paidOffDate)
     expect(statement!.debts[0]!.paidOffDate! < statement!.debtFreeDate!).toBe(true)
+    // The month, as the debt plans give it (payoffMonth), so the two never disagree.
+    expect(statement!.debtFreeDate).toMatch(/^\d{4}-\d{2}-01$/)
   })
 
   it('clears the smallest balance first when the owner picks it', () => {
