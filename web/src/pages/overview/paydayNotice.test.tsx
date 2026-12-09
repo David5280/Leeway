@@ -29,6 +29,23 @@ describe('PaydayNotice', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/plan')
   })
 
+  it("draws the new paycheck's plan as a strip of its jobs, each named with its share", async () => {
+    const jobs = [
+      { kind: 'bills', cents: 120_000 },
+      { kind: 'debt', cents: 30_000 },
+      { kind: 'saving', cents: 20_000 },
+      { kind: 'spending', cents: 30_000 },
+    ] as const
+    show(playbookOf({ justPaid: true, today: LAST_PAYDAY, jobs: [...jobs] }))
+    const card = await screen.findByRole('region', { name: 'Payday' })
+    expect(card).toHaveTextContent('Here is the plan for this one.')
+    expect(card).toHaveTextContent('Bills60%$1,200')
+    expect(card).toHaveTextContent('Cards and loans15%$300')
+    expect(card).toHaveTextContent('Savings10%$200')
+    expect(card).toHaveTextContent('To spend15%$300')
+    expect(card.querySelectorAll('.share-part')).toHaveLength(4)
+  })
+
   it('leaves out the leftover when spending ran over', async () => {
     show(playbookOf({ budgets: OVER_BUDGET, justPaid: true, today: '2026-11-15' }))
     expect(await screen.findByRole('region', { name: 'Payday' })).toHaveTextContent(

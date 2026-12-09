@@ -216,6 +216,8 @@ interface PlaybookFacts {
   /** The day it is read, for a notice in the few days after payday. */
   today?: string
   split?: Split | null
+  /** The plan in jobs, as the server gathers it; none by default. */
+  jobs?: Playbook['jobs']
 }
 
 /** The playbook from these facts; budgets null means no pay schedule is known. */
@@ -227,6 +229,7 @@ export function playbookOf({
   paydayEstimate = false,
   today = TODAY,
   split = null,
+  jobs = [],
 }: PlaybookFacts = {}): Playbook {
   return {
     today,
@@ -239,5 +242,6 @@ export function playbookOf({
     suggestions: ideas,
     plan,
     split,
+    jobs,
   }
 }

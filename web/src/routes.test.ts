@@ -169,6 +169,7 @@ describe("the server's links into the app", () => {
   it('are the same addresses the app builds', () => {
     expect(APP_PATHS.bills).toBe(paths.bills())
     expect(APP_PATHS.activity).toBe(paths.activity())
+    expect(APP_PATHS.plan).toBe(paths.plan())
     expect(APP_PATHS.inbox).toBe(paths.inbox())
     expect(APP_PATHS.category('cat 1')).toBe(paths.category('cat 1'))
     expect(APP_PATHS.settings('banks')).toBe(settingsPath('banks'))

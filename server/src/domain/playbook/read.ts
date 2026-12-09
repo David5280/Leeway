@@ -22,6 +22,7 @@ import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
 import { readSuggestionFacts } from './facts.js'
+import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { readKeptSplit } from './keptPlans.js'
 import { planPaycheck, type PaycheckPlan } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
@@ -55,6 +56,8 @@ export interface Playbook {
    * spending history to plan from.
    */
   split: TrackedSplit | null
+  /** The split, or the plan without one, gathered into four jobs (jobs.ts). */
+  jobs: PaycheckJob[]
 }
 
 /** The close-out of the period that just closed, from what was spent in it. */
@@ -197,5 +200,6 @@ export async function readPlaybook(
     suggestions,
     plan,
     split,
+    jobs: paycheckJobs(split, plan),
   }
 }
