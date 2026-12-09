@@ -15,6 +15,7 @@ import { listBills } from '../bills.js'
 import { budgetSummary } from '../budgetReport.js'
 import { listConnections } from '../connections.js'
 import type { LeakReader } from '../leaks/leakSource.js'
+import type { HistoryReader } from '../recurring.js'
 import { getSettings, type Settings } from '../settings.js'
 import { readPaydayCandidates } from './payday.js'
 import type { NotificationSettings } from './settings.js'
@@ -79,14 +80,19 @@ function formatFor(settings: Settings): AlertFormat {
   }
 }
 
-/**
- * Every notification the data calls for now, for the kinds turned on. A given
- * `leaks` reader shares its read with the run's other alert lists (leakSource.ts).
- */
+/** Reads a notifier run shares, so the costly ones happen once (notifier.ts). */
+export interface SharedReads {
+  /** Shares its read with the run's other alert lists (leakSource.ts). */
+  leaks?: LeakReader
+  /** Shares the history behind the leaks with the budget's projection. */
+  history?: HistoryReader
+}
+
+/** Every notification the data calls for now, for the kinds turned on. */
 export async function gatherCandidates(
   ctx: AppContext,
   choices: NotificationSettings,
-  leaks?: LeakReader,
+  { leaks, history }: SharedReads = {},
 ): Promise<Candidate[]> {
   const { db } = ctx
   const now = ctx.now()
@@ -104,7 +110,7 @@ export async function gatherCandidates(
     found.push(accountCandidates(alerts.filter((alert) => on[alert.kind])))
   }
   if (on.over_budget) {
-    const budget = await budgetSummary(db, settings, now)
+    const budget = await budgetSummary(db, settings, now, 0, history)
     found.push(
       budgetCandidates(budget.categories, budget.period.start, choices.overBudgetPercent, format),
     )

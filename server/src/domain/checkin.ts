@@ -32,6 +32,7 @@ import { pensionsOf } from './retirement/pensionStore.js'
 import { bankSeenRate, countedNote, countsPayroll, type SavingsRate } from './savings/rate.js'
 import { planChoice } from './savings/planSettings.js'
 import { getSavingsGlance, type SavingsGlance } from './savings/report.js'
+import { historyReader } from './recurring.js'
 import type { Settings } from './settings.js'
 import { suggestionsOf, untrackedSeries } from './untrackedRecurring.js'
 
@@ -39,8 +40,9 @@ import { suggestionsOf, untrackedSeries } from './untrackedRecurring.js'
 export const NET_WORTH_DAYS = 30
 
 export async function getCheckin(db: Db, settings: Settings, now: Date, today: IsoDate) {
-  // One read of the repeating charges serves both the suggestions and the leak alerts.
-  const series = untrackedSeries(db, today)
+  // One read of the history serves the suggestions, the leak alerts and the budget's projection.
+  const history = historyReader(db, today)
+  const series = untrackedSeries(db, today, history)
   const reading = goalReading(settings, today)
   const [
     report,
@@ -56,7 +58,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     { monthly, pay },
     paystub,
   ] = await Promise.all([
-    budgetReport(db, settings, now),
+    budgetReport(db, settings, now, 0, history),
     getCashFlow(db, settings, today),
     listBills(db, today),
     listGoals(db, reading),

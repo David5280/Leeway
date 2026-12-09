@@ -5,10 +5,12 @@ import { addDays, daysBetween, maxDate, todayIn, type IsoDate } from '../lib/dat
 import { periodContaining, shiftPeriod, type Period } from '../lib/periods.js'
 import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } from './budget.js'
 import { listCategories, type Category } from './categories.js'
+import { accountMasks } from './accounts.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
 import { listGoals } from './goals.js'
-import { RECENT_DAYS, type RecentSpending } from './projection.js'
+import { RECENT_DAYS, recentOf, type RecentSpending } from './projection.js'
+import { findSeries, historyReader, type HistoryReader } from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
 import { periodConfig, type Settings } from './settings.js'
@@ -48,13 +50,15 @@ export async function setAsides(db: Db, settings: Settings, today: IsoDate): Pro
 
 /**
  * Spending per category over the last RECENT_DAYS days through today, the
- * rate projections run on. A shorter history uses the days it has, from the
+ * rate projections run on, with repeating charges kept on their schedule
+ * instead (projection.ts). A shorter history uses the days it has, from the
  * first transaction that counts; with none yet there is nothing to go on (null).
  */
 export async function recentSpending(
   db: Db,
   settings: Settings,
   today: IsoDate,
+  readHistory: HistoryReader = historyReader(db, today),
 ): Promise<RecentSpending | null> {
   // The same filters as the totals: no excluded rows, no hidden accounts, pending only if counted.
   const { rows } = await db.query<{ first: IsoDate | null }>(
@@ -66,8 +70,12 @@ export async function recentSpending(
   const first = rows[0]?.first ?? null
   if (first === null) return null
   const start = maxDate(addDays(today, 1 - RECENT_DAYS), first)
-  const totals = await categoryTotals(db, start, addDays(today, 1), settings.includePending)
-  return { days: daysBetween(start, today) + 1, totals }
+  const [totals, history, masks] = await Promise.all([
+    categoryTotals(db, start, addDays(today, 1), settings.includePending),
+    readHistory(),
+    accountMasks(db),
+  ])
+  return recentOf(totals, findSeries(history, today, masks), start, daysBetween(start, today) + 1)
 }
 
 /** The budget for one period, as computeBudget works it out from stored data. */
@@ -76,6 +84,7 @@ export async function budgetSummary(
   settings: Settings,
   now: Date,
   offset = 0,
+  history?: HistoryReader,
 ): Promise<BudgetSummary> {
   const { period, today } = currentPeriod(settings, now, offset)
   const categories = await listCategories(db)
@@ -84,7 +93,7 @@ export async function budgetSummary(
     categoryTotals(db, period.start, period.end, settings.includePending),
     rolloverCarries(db, categories, period, periodConfig(settings), settings.includePending),
     offset === 0 ? setAsides(db, settings, today) : [],
-    offset === 0 ? recentSpending(db, settings, today) : null,
+    offset === 0 ? recentSpending(db, settings, today, history) : null,
   ])
   return computeBudget({
     categories,
@@ -132,8 +141,9 @@ export async function budgetReport(
   settings: Settings,
   now: Date,
   offset = 0,
+  history?: HistoryReader,
 ): Promise<BudgetReport> {
-  const summary = await budgetSummary(db, settings, now, offset)
+  const summary = await budgetSummary(db, settings, now, offset, history)
   const config = periodConfig(settings)
   const { period } = currentPeriod(settings, now, offset)
   const previous = shiftPeriod(period, -1, config)
