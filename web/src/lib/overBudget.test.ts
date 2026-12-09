@@ -47,6 +47,14 @@ describe('overBudget', () => {
     })
   })
 
+  it('never names a bills category as spending with no budget', () => {
+    const budget = budgetFor([food, insurance], [{ categoryId: insurance.id, amountCents: 30000 }])
+    const categories = budget.categories.map((row) =>
+      row.categoryId === insurance.id ? { ...row, status: 'bills' as const } : row,
+    )
+    expect(overBudget({ ...budget, categories }).topNoBudget).toEqual([])
+  })
+
   it('counts spending not sorted yet as spending with no budget', () => {
     const budget = budgetFor(
       [food],
