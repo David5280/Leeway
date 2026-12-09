@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addCadence,
   cadenceOf,
+  convertBudget,
   convertCadence,
   periodContaining,
   shiftPeriod,
@@ -90,6 +91,14 @@ describe('budget periods', () => {
     // $600 a month is about $138 a week.
     expect(convertCadence(60000, 'month', 'week')).toBe(13799)
     expect(convertCadence(10000, 'week', 'month')).toBe(43482)
+  })
+
+  it('converts budgets to whole dollars', () => {
+    // $160 a month is $73.59 every two weeks, budgeted as $74.
+    expect(convertBudget(16000, 'month', 'biweek')).toBe(7400)
+    expect(convertBudget(60000, 'month', 'week')).toBe(13800)
+    // The same cadence keeps the owner's own cents.
+    expect(convertBudget(7359, 'month', 'month')).toBe(7359)
   })
 
   it('advances due dates by cadence', () => {

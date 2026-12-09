@@ -1,7 +1,7 @@
 // One category's numbers for a budget period, and the alert it raises. Pure, no database.
 
 import { formatCents } from '../lib/money.js'
-import { cadenceOf, convertCadence, type Period } from '../lib/periods.js'
+import { cadenceOf, convertBudget, type Period } from '../lib/periods.js'
 import type { Category } from './categories.js'
 import { projectSpending } from './projection.js'
 import { periodConfig, type Settings } from './settings.js'
@@ -94,7 +94,7 @@ function budgetParts(category: Category, settings: Settings, carries: Map<string
   const base =
     category.budgetCents === null
       ? null
-      : convertCadence(
+      : convertBudget(
           category.budgetCents,
           category.budgetCadence,
           cadenceOf(periodConfig(settings)),

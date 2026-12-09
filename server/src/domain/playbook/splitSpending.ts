@@ -8,7 +8,7 @@
 // choice; the rest make fun money. Without budgets, essentials is what is
 // usually spent beyond the bills and there is no fun money line.
 
-import { convertCadence, type Cadence } from '../../lib/periods.js'
+import { convertBudget, convertCadence, type Cadence } from '../../lib/periods.js'
 import type { Bill } from '../bills.js'
 import type { Category } from '../categories.js'
 import { isFlexible } from './closeOut.js'
@@ -60,7 +60,7 @@ export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
     fromBudgets: true,
   }
   for (const category of flexible) {
-    const budget = convertCadence(category.budgetCents!, category.budgetCadence, inputs.payCadence)
+    const budget = convertBudget(category.budgetCents!, category.budgetCadence, inputs.payCadence)
     const cents = Math.max(0, budget - (shares.get(category.id) ?? 0))
     const essential = inputs.essentialIds === null || inputs.essentialIds.has(category.id)
     if (essential || isFees(category)) {

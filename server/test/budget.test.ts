@@ -204,7 +204,7 @@ describe('computeBudget', () => {
       categories: [category('coffee', { budgetCents: 2500, budgetCadence: 'week' })],
       totals: [],
     })
-    expect(result.categories[0]!.budgetCents).toBe(10871)
+    expect(result.categories[0]!.budgetCents).toBe(10900)
   })
 })
 

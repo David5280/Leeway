@@ -4,7 +4,7 @@
 import type { Db } from '../db/pool.js'
 import {
   cadenceOf,
-  convertCadence,
+  convertBudget,
   periodContaining,
   type Period,
   type PeriodConfig,
@@ -86,7 +86,7 @@ export async function rolloverCarries(
           includePending,
         )
   for (const category of rolling) {
-    const budget = convertCadence(category.budgetCents!, category.budgetCadence, cadenceOf(config))
+    const budget = convertBudget(category.budgetCents!, category.budgetCadence, cadenceOf(config))
     const spending = periodsOf
       .get(category.id)!
       .map((p) => spent.get(`${category.id}|${p.start}`) ?? 0)

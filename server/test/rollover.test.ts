@@ -176,8 +176,8 @@ describe('rollover budgets', () => {
   it('converts the budget to the period, and ignores rollover without a budget', async () => {
     await call('update_category', { id: diningId, budgetCents: 2500, budgetCadence: 'week' })
     await rolloverFrom(diningId, '2026-10-01')
-    // $25 a week is about $108.71 a month.
-    expect((await diningRow()).carriedCents).toBe(10871)
+    // $25 a week is budgeted as $109 a month.
+    expect((await diningRow()).carriedCents).toBe(10900)
     await call('update_category', { id: diningId, budgetCents: null })
     expect(await diningRow()).toMatchObject({ rollover: true, carriedCents: null })
   })
