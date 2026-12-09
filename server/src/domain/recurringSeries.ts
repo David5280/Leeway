@@ -108,6 +108,22 @@ const BILL_CODES = /^(LOAN_PAYMENTS|RENT_AND_UTILITIES|GENERAL_SERVICES_INSURANC
 /** Bank categories that are a subscription even when tax nudges the amount: streaming video and music. */
 const SUBSCRIPTION_CODES = /^(ENTERTAINMENT_TV_AND_MOVIES|ENTERTAINMENT_MUSIC_AND_AUDIO)/
 
+/** The bank's category most of a series' charges carry, finest first; '' with none. */
+function bankCodeOf(charges: PastTransaction[]): string {
+  const codes = charges.map((c) => c.providerCategoryDetailed ?? c.providerCategoryPrimary ?? null)
+  return mostCommon(codes) ?? ''
+}
+
+/**
+ * Whether the bank itself files a series' charges as a bill: a loan, rent, a
+ * utility or insurance. Never a card payment, which the card's own statement
+ * holds (cardPayments in bills).
+ */
+export function billByBankCode(charges: PastTransaction[]): boolean {
+  const code = bankCodeOf(charges)
+  return BILL_CODES.test(code) && !code.startsWith('LOAN_PAYMENTS_CREDIT_CARD')
+}
+
 /**
  * Bill or subscription. The bank's usual category for the charges decides
  * when it is sure; otherwise a steady monthly or yearly charge reads as a
@@ -118,10 +134,7 @@ function kindOfSeries(
   cadence: Cadence,
   amountVaries: boolean,
 ): RecurringSeries['suggestedKind'] {
-  const code =
-    mostCommon(
-      charges.map((c) => c.providerCategoryDetailed ?? c.providerCategoryPrimary ?? null),
-    ) ?? ''
+  const code = bankCodeOf(charges)
   if (BILL_CODES.test(code)) return 'bill'
   if (SUBSCRIPTION_CODES.test(code)) return 'subscription'
   return !amountVaries && (cadence === 'month' || cadence === 'year') ? 'subscription' : 'bill'
