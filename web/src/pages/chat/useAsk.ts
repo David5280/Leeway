@@ -37,7 +37,8 @@ export interface Asking {
 
 /**
  * Sends questions one at a time. A failed question is handed back through
- * onFailed, so the owner can send it again without typing it twice.
+ * onFailed, with the conversation it was asked in, so the owner can send it
+ * again there without typing it twice.
  *
  * Leaving the page stops reading the answer, but the server still finishes
  * and keeps it. A question asked while that one is still being answered is
@@ -49,7 +50,7 @@ export interface Asking {
  * it is kept, so the owner stays in that conversation.
  */
 export function useAsk(
-  onFailed: (question: string) => void,
+  onFailed: (question: string, topic: TopicChoice) => void,
   onStarted: (topicId: string) => void,
 ): Asking {
   const client = useQueryClient()
@@ -61,21 +62,23 @@ export function useAsk(
 
   const refresh = () => void client.invalidateQueries({ queryKey: EVERY_CHAT })
 
-  const fail = (question: string, message: string, limit = false) => {
+  const fail = (question: string, topic: TopicChoice, message: string, limit = false) => {
     setPending(null)
     setError({ message, limit })
-    onFailed(question)
+    onFailed(question, topic)
   }
 
-  const refused = (question: string, failure: unknown) => {
-    if (failure instanceof ApiError && failure.code === 'conflict') {
+  const refused = (question: string, topic: TopicChoice, failure: unknown) => {
+    const code = failure instanceof ApiError ? failure.code : null
+    if (code === 'conflict') {
       setPending(null)
-      onFailed(question)
+      onFailed(question, topic)
       refresh()
       return
     }
-    const limit = failure instanceof ApiError && failure.code === 'ai_limit'
-    fail(question, (failure as Error).message, limit)
+    fail(question, topic, (failure as Error).message, code === 'ai_limit')
+    // A topic deleted elsewhere: read again, so its conversation closes.
+    if (code === 'not_found') refresh()
   }
 
   const handle = (question: string, topic: TopicChoice, event: ChatEvent) => {
@@ -84,7 +87,7 @@ export function useAsk(
     } else if (event.type === 'tool') {
       setPending((now) => now && { ...now, tool: event.title })
     } else if (event.type === 'error') {
-      fail(question, event.message, event.limit === true)
+      fail(question, topic, event.message, event.limit === true)
     } else if (event.type === 'cleared') {
       // Its conversation was deleted while this was answered: nothing was kept.
       setPending(null)
@@ -112,7 +115,7 @@ export function useAsk(
     const onEvent = (event: ChatEvent) => handle(question, topic, event)
     const where = { context, topic: topicField(topic) }
     askChat(question, onEvent, controller.signal, where).catch((failure: unknown) =>
-      refused(question, failure),
+      refused(question, topic, failure),
     )
   }
 

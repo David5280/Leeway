@@ -6,6 +6,7 @@
 import type pg from 'pg'
 import { withTransaction } from '../../db/pool.js'
 import { AppError, notFound } from '../../errors.js'
+import { attachChanges } from './changeStore.js'
 import { createTopic, topicTitle, type TopicChoice } from './topics.js'
 
 export interface ChatMessage {
@@ -63,6 +64,8 @@ export interface Keeping {
   topic?: TopicChoice
   /** The newest message where it was asked, as it was asked; none when not given. */
   latestId?: string | null
+  /** The changes offered while answering, tied to the answer as it is kept. */
+  offered?: string[]
 }
 
 /** A question and its answer, as kept, with the topic they are in (null for a quick question). */
@@ -97,11 +100,13 @@ export async function saveExchange(db: pg.Pool, keeping: Keeping): Promise<Excha
       )
       return { ...rows[0]!, createdAt: at.toISOString() }
     }
-    return {
+    const kept = {
       question: await insert('user', question),
       answer: await insert('assistant', answer),
-      topicId,
     }
+    // In the same transaction, so a delete can't take the answer away first.
+    await attachChanges(client, keeping.offered ?? [], kept.answer.id)
+    return { ...kept, topicId }
   })
 }
 

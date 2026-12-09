@@ -150,7 +150,12 @@ export function AskProvider({ children }: { children: ReactNode }) {
     (id: string) => setTopic((open) => (open === 'new' ? { id } : open)),
     [],
   )
-  const { ask: send, ...asking } = useAsk(setDraft, started)
+  // A question that failed comes back to its field, in the conversation it was asked in.
+  const failed = useCallback((question: string, asked: TopicChoice) => {
+    setDraft(question)
+    setTopic(asked)
+  }, [])
+  const { ask: send, ...asking } = useAsk(failed, started)
 
   // A new build waits while a question is drafted or answered (lib/update/pageBusy.ts).
   useReloadHold(draft.trim() !== '' || asking.pending !== null)

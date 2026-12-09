@@ -161,6 +161,42 @@ describe('Chat topics', () => {
     expect(screen.queryByText('Flights?')).not.toBeInTheDocument()
   })
 
+  it('hands a failed question back in the conversation it was asked in', async () => {
+    const stream = liveStream()
+    renderChat(topicServer({ topics: [topic(TRIP_ID, 'Trip to Lisbon')], quick: [] }), {
+      '/api/chat': stream.response,
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Trip to Lisbon' }))
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your question' }),
+      'Flights?{Enter}',
+    )
+    await user.click(chip('Quick questions'))
+    stream.send({ type: 'error', message: 'Chat is busy right now.' })
+    stream.end()
+    expect(await screen.findByText('Chat is busy right now.')).toBeVisible()
+    expect(chip('Trip to Lisbon')).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Flights?')
+  })
+
+  it('closes a topic deleted elsewhere once a question in it is refused', async () => {
+    const kept = { topics: [topic(TRIP_ID, 'Trip to Lisbon')], quick: [] }
+    renderChat(topicServer(kept), {
+      '/api/chat': () =>
+        Response.json({ error: 'not_found', message: 'That topic not found.' }, { status: 404 }),
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Trip to Lisbon' }))
+    kept.topics = []
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your question' }),
+      'Flights?{Enter}',
+    )
+    await waitFor(() => expect(chip('Quick questions')).toHaveAttribute('aria-current', 'true'))
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Flights?')
+  })
+
   it('pins, renames and deletes the open topic', async () => {
     const kept = { topics: [topic(TRIP_ID, 'Trip to Lisbon')], quick: [] }
     const server = renderChat(topicServer(kept))

@@ -15,7 +15,7 @@ import type { AppContext } from '../context.js'
 import type { AiGateway } from '../domain/ai/gateway.js'
 import { AiLimitError } from '../domain/ai/limit.js'
 import { allowanceMessage, chatAllowance } from '../domain/chat/allowance.js'
-import { attachChanges, dropUnattached } from '../domain/chat/changeStore.js'
+import { dropUnattached } from '../domain/chat/changeStore.js'
 import { claimAnswering, releaseAnswering } from '../domain/chat/answering.js'
 import { paymentPeople, type PaymentPeople } from '../domain/chat/people.js'
 import { listFacts, listMessages, saveExchange, type ChatMessage } from '../domain/chat/store.js'
@@ -187,8 +187,8 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
     at: ctx.now(),
     topic,
     latestId,
+    offered: turn.offered,
   })
-  if (saved) await attachChanges(ctx.db, turn.offered, saved.answer.id)
   emit(saved ? { type: 'done', ...saved } : { type: 'cleared' })
 }
 
