@@ -8,6 +8,7 @@ import {
   budgetFor,
   category,
   fakeServer,
+  holdRequest,
   renderSignedIn,
 } from '../test/fake'
 import { homeAlertHandlers, homeList } from '../test/homeAlerts'
@@ -84,6 +85,8 @@ function billChange(amountCents: number, name: string) {
 
 describe('AlertsWidget', () => {
   const region = () => screen.getByRole('region', { name: 'Heads up' })
+  /** The card, once every source has answered and it shows. */
+  const shown = () => screen.findByRole('region', { name: 'Heads up' })
 
   it('takes no room at all when nothing needs the owner', async () => {
     const server = fakeServer({
@@ -199,11 +202,11 @@ describe('AlertsWidget', () => {
     ).toBeVisible()
   })
 
-  it('uses the singular for one transaction that needs a category', () => {
+  it('uses the singular for one transaction that needs a category', async () => {
     fakeServer({ list_connections: () => [] })
     const budget = budgetFor(categories, [{ categoryId: null, amountCents: 4500 }])
     renderSignedIn(<AlertsWidget budget={budget} />)
-    expect(region()).toHaveTextContent('1 transaction ($45) needs a category.')
+    expect(await shown()).toHaveTextContent('1 transaction ($45) needs a category.')
   })
 
   it('puts account alerts before everything else, each opening its account', async () => {
@@ -382,12 +385,35 @@ describe('AlertsWidget', () => {
     renderSignedIn(<AlertsWidget budget={budget} />)
     // The banks, the account alerts and AI usage are each asked for; none answers.
     await waitFor(() => expect(server.calls).toHaveLength(3))
-    expect(region()).toHaveTextContent('Dining out is over budget by $40')
+    expect(await shown()).toHaveTextContent('Dining out is over budget by $40')
+  })
+
+  it('shows nothing until it knows which rows were hidden today', async () => {
+    const server = fakeServer({
+      list_connections: () => [],
+      get_ai_usage: () => ({ alert: null }),
+      list_home_alerts: () => homeList([], 0, [`${dining.id}-over`]),
+    })
+    const release = holdRequest('/api/actions/list_home_alerts')
+    const budget = budgetFor(categories, [
+      { categoryId: dining.id, amountCents: 24000 },
+      { categoryId: null, amountCents: 4500 },
+    ])
+    renderSignedIn(<AlertsWidget budget={budget} />)
+    // The banks and AI usage answer; the home list is still on its way, and
+    // showing now would flash the row hidden today: so nothing shows.
+    await waitFor(() => expect(server.calls).toHaveLength(2))
+    expect(screen.queryByRole('region', { name: 'Heads up' })).not.toBeInTheDocument()
+    release()
+    expect(await shown()).toHaveTextContent('1 transaction ($45) needs a category.')
+    expect(region()).not.toHaveTextContent('Dining out')
   })
 })
 
 describe('AlertsWidget and the AI spending alert', () => {
   const region = () => screen.getByRole('region', { name: 'Heads up' })
+  /** The card, once every source has answered and it shows. */
+  const shown = () => screen.findByRole('region', { name: 'Heads up' })
   const limit = {
     level: 'limit',
     message: "This month's AI limit of $5.00 is reached.",
@@ -420,7 +446,7 @@ describe('AlertsWidget and the AI spending alert', () => {
     serveAlert({ level: 'warning', message: "AI has spent $4.10 of this month's $5.00 limit." })
     const budget = budgetFor(categories, [{ categoryId: dining.id, amountCents: 24000 }])
     renderSignedIn(<AlertsWidget budget={budget} />)
-    const warning = await within(region()).findByText(/AI has spent/)
+    const warning = await within(await shown()).findByText(/AI has spent/)
     expect(region().textContent!.indexOf('Dining out')).toBeLessThan(
       region().textContent!.indexOf('AI has spent'),
     )
@@ -438,7 +464,7 @@ describe('AlertsWidget and the AI spending alert', () => {
       {},
     )
     renderSignedIn(<AlertsWidget budget={budget} />)
-    expect(await within(region()).findByText('1 more alert.')).toBeInTheDocument()
+    expect(await within(await shown()).findByText('1 more alert.')).toBeInTheDocument()
     expect(region()).not.toHaveTextContent('AI limit')
   })
 
