@@ -150,9 +150,9 @@ function AccountChip({ filters }: { filters: ActivityFilters }) {
   )
 }
 
-/** The tag filter: every tag in use, most spent first, shown once any transaction has one. */
+/** The tag filter: every tag in use, most used first, shown once any transaction has one. */
 function TagChip({ filters }: { filters: ActivityFilters }) {
-  const tags = useAction('get_tag_totals', {}).data ?? []
+  const tags = useAction('list_tags', {}).data ?? []
   if (tags.length === 0 && !filters.tag) return null
   return (
     <Menu
@@ -172,7 +172,7 @@ function TagChip({ filters }: { filters: ActivityFilters }) {
           checked: !filters.tag,
           onSelect: () => filters.setTag(null),
         },
-        ...tags.map(({ tag }) => ({
+        ...tags.map((tag) => ({
           key: tag,
           label: tag,
           checked: tag === filters.tag,

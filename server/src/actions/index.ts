@@ -152,7 +152,7 @@ import {
   splitTransactionAction,
   updateTransactionAction,
 } from './transactions.js'
-import { getTagTotalsAction, setTagsAction } from './tags.js'
+import { getTagTotalsAction, listTagsAction, tagTransactionAction } from './tags.js'
 
 /**
  * Every action in Leeway. The HTTP API and the MCP endpoint are both built
@@ -197,7 +197,8 @@ export const actionList = [
   listTransactionsAction,
   updateTransactionAction,
   splitTransactionAction,
-  setTagsAction,
+  tagTransactionAction,
+  listTagsAction,
   getTagTotalsAction,
   categorizeTransactionsAction,
   fileAsOwnMoneyAction,

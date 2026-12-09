@@ -13,15 +13,14 @@ import { ErrorNote, Icon } from '../../components/ui'
 export const MAX_TAGS = 10
 
 export function TagEditor({ tx }: { tx: Pick<Transaction, 'id' | 'tags'> }) {
-  const save = useActionMutation('set_tags')
-  const inUse = useAction('get_tag_totals', {}).data ?? []
+  const save = useActionMutation('tag_transaction')
+  const inUse = useAction('list_tags', {}).data ?? []
   const [draft, setDraft] = useState('')
-  const offered = inUse.map(({ tag }) => tag).filter((tag) => !tx.tags.includes(tag))
-  const saveTags = (tags: string[]) => save.mutate({ id: tx.id, tags })
+  const offered = inUse.filter((tag) => !tx.tags.includes(tag))
 
   const add = () => {
     if (!draft.trim()) return
-    saveTags([...tx.tags, draft])
+    save.mutate({ id: tx.id, addTags: [draft] })
     setDraft('')
   }
 
@@ -39,7 +38,7 @@ export function TagEditor({ tx }: { tx: Pick<Transaction, 'id' | 'tags'> }) {
                 className="tag-chip-remove"
                 aria-label={`Remove the tag ${tag}`}
                 disabled={save.isPending}
-                onClick={() => saveTags(tx.tags.filter((other) => other !== tag))}
+                onClick={() => save.mutate({ id: tx.id, removeTags: [tag] })}
               >
                 <Icon name="close" size={12} />
               </button>

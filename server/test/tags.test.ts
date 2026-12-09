@@ -23,6 +23,9 @@ beforeEach(async () => {
   await resetData(ctx.db)
 })
 
+/** A day and name for a charge whose amount is all a test needs. */
+const DINNER = { date: '2026-11-10', name: 'Dinner' }
+
 /** A charge on a bank account: positive cents are money out. */
 async function charge(name: string, amountCents: number, date = '2026-11-10') {
   const { accountId } = await insertBankAccount(ctx.db)
@@ -32,7 +35,10 @@ async function charge(name: string, amountCents: number, date = '2026-11-10') {
 describe('tagging a transaction', () => {
   it('keeps tags in lower case, once each, without a leading #', async () => {
     const id = await charge('Hotel', 24000)
-    const tagged = await call('set_tags', { id, tags: ['#Vacation ', 'vacation', 'Beach  Trip'] })
+    const tagged = await call('tag_transaction', {
+      id,
+      addTags: ['#Vacation ', 'vacation', 'Beach  Trip'],
+    })
     expect(tagged.tags).toEqual(['vacation', 'beach trip'])
     expect((await call('list_transactions', {})).transactions[0]?.tags).toEqual([
       'vacation',
@@ -40,30 +46,41 @@ describe('tagging a transaction', () => {
     ])
   })
 
-  it('replaces the tags it had, and an empty list clears them', async () => {
+  it('adds and takes off only the tags named, keeping the rest in order', async () => {
     const id = await charge('Hotel', 24000)
-    await call('set_tags', { id, tags: ['vacation'] })
-    expect((await call('set_tags', { id, tags: ['work'] })).tags).toEqual(['work'])
-    expect((await call('set_tags', { id, tags: [] })).tags).toEqual([])
+    await call('tag_transaction', { id, addTags: ['vacation', 'work'] })
+    const changed = await call('tag_transaction', {
+      id,
+      addTags: ['travel', 'vacation'],
+      removeTags: ['work', 'not there'],
+    })
+    expect(changed.tags).toEqual(['vacation', 'travel'])
+    expect((await call('tag_transaction', { id })).tags).toEqual(['vacation', 'travel'])
   })
 
   it('refuses an empty or long tag, too many tags and an unknown transaction', async () => {
     const id = await charge('Hotel', 24000)
-    expect(await callError('set_tags', { id, tags: ['#'] })).toMatchObject({ status: 400 })
-    expect(await callError('set_tags', { id, tags: ['x'.repeat(31)] })).toMatchObject({
+    expect(await callError('tag_transaction', { id, addTags: ['#'] })).toMatchObject({
       status: 400,
     })
-    const eleven = Array.from({ length: 11 }, (_, n) => `tag ${n}`)
-    expect(await callError('set_tags', { id, tags: eleven })).toMatchObject({ status: 400 })
+    expect(await callError('tag_transaction', { id, addTags: ['x'.repeat(31)] })).toMatchObject({
+      status: 400,
+    })
+    const nine = Array.from({ length: 9 }, (_, n) => `tag ${n}`)
+    await call('tag_transaction', { id, addTags: nine })
+    expect(await callError('tag_transaction', { id, addTags: ['one', 'two'] })).toMatchObject({
+      status: 400,
+      message: 'A transaction can have at most 10 tags',
+    })
     expect(
-      await callError('set_tags', { id: crypto.randomUUID(), tags: ['vacation'] }),
+      await callError('tag_transaction', { id: crypto.randomUUID(), addTags: ['vacation'] }),
     ).toMatchObject({ status: 404 })
   })
 
   it('finds the transactions with a tag, however it is typed', async () => {
     const hotel = await charge('Hotel', 24000)
     await charge('Groceries', 6000)
-    await call('set_tags', { id: hotel, tags: ['vacation', 'travel'] })
+    await call('tag_transaction', { id: hotel, addTags: ['vacation', 'travel'] })
     const found = await call('list_transactions', { tag: '#Vacation' })
     expect(found.transactions.map((tx) => tx.id)).toEqual([hotel])
     expect(found.total).toBe(1)
@@ -76,10 +93,10 @@ describe('what each tag came to', () => {
     const hotel = await charge('Hotel', 24000, '2026-10-04')
     const refund = await charge('Hotel', -5000, '2026-10-20')
     const gift = await charge('Gift shop', 3000, '2026-11-15')
-    await call('set_tags', { id: flight, tags: ['vacation'] })
-    await call('set_tags', { id: hotel, tags: ['vacation'] })
-    await call('set_tags', { id: refund, tags: ['vacation'] })
-    await call('set_tags', { id: gift, tags: ['wedding', 'vacation'] })
+    await call('tag_transaction', { id: flight, addTags: ['vacation'] })
+    await call('tag_transaction', { id: hotel, addTags: ['vacation'] })
+    await call('tag_transaction', { id: refund, addTags: ['vacation'] })
+    await call('tag_transaction', { id: gift, addTags: ['wedding', 'vacation'] })
 
     expect(await call('get_tag_totals', {})).toEqual([
       {
@@ -110,9 +127,31 @@ describe('what each tag came to', () => {
     const transfer = await call('create_category', { name: 'Moves', kind: 'transfer' })
     await call('update_transaction', { id: moved, categoryId: transfer.id })
     await call('update_transaction', { id: hidden, excluded: true })
-    for (const id of [moved, hidden, kept]) await call('set_tags', { id, tags: ['party'] })
+    for (const id of [moved, hidden, kept])
+      await call('tag_transaction', { id, addTags: ['party'] })
     const [party] = await call('get_tag_totals', {})
     expect(party).toMatchObject({ tag: 'party', spentCents: 4000, count: 1 })
+  })
+
+  it('counts pending charges only when the owner does, and nothing on a hidden account', async () => {
+    const { accountId } = await insertBankAccount(ctx.db)
+    const { accountId: hiddenAccount } = await insertBankAccount(ctx.db, { hidden: true })
+    const posted = await insertBankTransaction(ctx.db, accountId, { ...DINNER, amountCents: 4000 })
+    const pending = await insertBankTransaction(ctx.db, accountId, {
+      ...DINNER,
+      amountCents: 20000,
+      pending: true,
+    })
+    const elsewhere = await insertBankTransaction(ctx.db, hiddenAccount, {
+      ...DINNER,
+      amountCents: 900,
+    })
+    for (const id of [posted, pending, elsewhere]) {
+      await call('tag_transaction', { id, addTags: ['trip'] })
+    }
+    expect((await call('get_tag_totals', {}))[0]?.spentCents).toBe(24000)
+    await call('update_settings', { includePending: false })
+    expect((await call('get_tag_totals', {}))[0]?.spentCents).toBe(4000)
   })
 
   it('counts a split transaction in full under its tag', async () => {
@@ -122,25 +161,36 @@ describe('what each tag came to', () => {
       id,
       parts: [{ categoryId: household.id, amountCents: 1500 }],
     })
-    await call('set_tags', { id, tags: ['party'] })
+    await call('tag_transaction', { id, addTags: ['party'] })
     expect((await call('get_tag_totals', {}))[0]?.spentCents).toBe(6000)
   })
 })
 
+describe('the tags in use', () => {
+  it('lists every tag, the most used first, counting transactions left out of totals', async () => {
+    const hotel = await charge('Hotel', 24000)
+    const lunch = await charge('Lunch', 1500)
+    const left = await charge('Work dinner', 9000)
+    await call('update_transaction', { id: left, excluded: true })
+    await call('tag_transaction', { id: hotel, addTags: ['vacation'] })
+    await call('tag_transaction', { id: lunch, addTags: ['vacation', 'food'] })
+    await call('tag_transaction', { id: left, addTags: ['reimbursable'] })
+    expect(await call('list_tags', {})).toEqual(['vacation', 'food', 'reimbursable'])
+  })
+})
+
 describe('offering tags in Chat', () => {
-  it('names the transaction and lists the tags, or None to clear them', async () => {
+  it('names the transaction and the tags it adds, leaving out an empty list', async () => {
     const id = await charge('Hotel', 24000)
     const tagging = await changeLines(
       ctx.db,
-      'set_tags',
-      { id, tags: ['vacation', 'travel'] },
+      'tag_transaction',
+      { id, addTags: ['vacation', 'travel'], removeTags: [] },
       formatCents,
     )
     expect(tagging).toEqual([
       { label: 'Transaction', value: 'Hotel, Nov 10' },
-      { label: 'Tags', value: 'vacation, travel' },
+      { label: 'Add tags', value: 'vacation, travel' },
     ])
-    const clearing = await changeLines(ctx.db, 'set_tags', { id, tags: [] }, formatCents)
-    expect(clearing[1]).toEqual({ label: 'Tags', value: 'None' })
   })
 })

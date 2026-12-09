@@ -23,7 +23,7 @@ import {
   splitTransactionAction,
   updateTransactionAction,
 } from '../actions/transactions.js'
-import { setTagsAction } from '../actions/tags.js'
+import { tagTransactionAction } from '../actions/tags.js'
 import type { AiTool, AiToolCall, AiToolResult } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import { insertChange } from '../domain/chat/changeStore.js'
@@ -37,7 +37,7 @@ export const CHANGE_ACTIONS: readonly AnyAction[] = [
   updateCategoryAction,
   updateTransactionAction,
   splitTransactionAction,
-  setTagsAction,
+  tagTransactionAction,
   categorizeTransactionsAction,
   createRuleAction,
   createBillAction,

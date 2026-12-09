@@ -50,14 +50,16 @@ afterEach(() => {
 })
 
 /** A server holding one transaction whose tags it keeps as the real one does. */
-function serve(tx: Transaction, inUse: TagTotal[] = [total('date night', 8400)]) {
+function serve(tx: Transaction, inUse: string[] = ['date night']) {
   let current = tx
+  const clean = (tags: unknown) => ((tags ?? []) as string[]).map((tag) => tag.trim().toLowerCase())
   return fakeServer({
     list_transactions: () => ({ transactions: [current], total: 1 }),
-    get_tag_totals: () => inUse,
-    set_tags: (input) => {
-      const tags = (input.tags as string[]).map((tag) => tag.trim().toLowerCase())
-      current = { ...current, tags: [...new Set(tags)] }
+    list_tags: () => inUse,
+    tag_transaction: (input) => {
+      const removed = clean(input.removeTags)
+      const kept = current.tags.filter((tag) => !removed.includes(tag))
+      current = { ...current, tags: [...new Set([...kept, ...clean(input.addTags)])] }
       return current
     },
   })
@@ -78,19 +80,20 @@ describe('tags in a transaction’s sheet', () => {
     expect(sheet.getByText('date night')).toBeVisible()
 
     await user.type(sheet.getByLabelText('Add a tag'), ' Anniversary {Enter}')
-    expect(server.actions('set_tags')).toEqual([
-      { id: 't1', tags: ['date night', ' Anniversary '] },
-    ])
+    expect(server.actions('tag_transaction')).toEqual([{ id: 't1', addTags: [' Anniversary '] }])
     expect(await sheet.findByText('anniversary')).toBeVisible()
     expect(sheet.getByLabelText('Add a tag')).toHaveValue('')
 
     await user.click(sheet.getByRole('button', { name: 'Remove the tag date night' }))
-    expect(server.actions('set_tags').at(-1)).toEqual({ id: 't1', tags: ['anniversary'] })
+    expect(server.actions('tag_transaction').at(-1)).toEqual({
+      id: 't1',
+      removeTags: ['date night'],
+    })
     await waitFor(() => expect(sheet.queryByText('date night')).not.toBeInTheDocument())
   })
 
   it('offers the tags in use that it does not have yet, and adds nothing blank', async () => {
-    const server = serve(dinner, [total('date night', 8400), total('vacation', 50000)])
+    const server = serve(dinner, ['date night', 'vacation'])
     const sheet = renderSheet(dinner)
     const user = userEvent.setup()
     const box = sheet.getByLabelText('Add a tag')
@@ -100,7 +103,7 @@ describe('tags in a transaction’s sheet', () => {
     )
     expect(sheet.getByRole('button', { name: 'Add' })).toBeDisabled()
     await user.type(box, '   {Enter}')
-    expect(server.actions('set_tags')).toEqual([])
+    expect(server.actions('tag_transaction')).toEqual([])
   })
 
   it('hides the box once a transaction has every tag it may', () => {
@@ -115,9 +118,9 @@ describe('tags in a transaction’s sheet', () => {
     fakeServer(
       {
         list_transactions: () => ({ transactions: [dinner], total: 1 }),
-        get_tag_totals: () => [],
+        list_tags: () => [],
       },
-      { '/api/actions/set_tags': failing('Keep a tag to 30 characters') },
+      { '/api/actions/tag_transaction': failing('Keep a tag to 30 characters') },
     )
     const sheet = renderSheet(dinner)
     await userEvent.type(sheet.getByLabelText('Add a tag'), 'x{Enter}')
@@ -155,20 +158,20 @@ function renderActivity(route = '/spending/activity?range=all') {
 }
 
 /** The Activity screen's server: one tagged dinner and the tags in use. */
-function serveActivity(inUse: TagTotal[], listed: Transaction[] = [dinner]) {
+function serveActivity(inUse: string[], listed: Transaction[] = [dinner]) {
   return fakeServer({
     get_budget: () => budgetFor(categories, []),
     list_categories: () => categories,
     list_rules: () => [],
     list_accounts: () => [],
     list_transactions: () => ({ transactions: listed, total: listed.length }),
-    get_tag_totals: () => inUse,
+    list_tags: () => inUse,
   })
 }
 
 describe('tags in Activity', () => {
   it('shows a row’s tags and filters the list to a tag picked from its chip', async () => {
-    const server = serveActivity([total('date night', 8400), total('vacation', 50000)])
+    const server = serveActivity(['date night', 'vacation'])
     renderActivity()
     const user = userEvent.setup()
     expect(await screen.findByRole('button', { name: /Bistro.*tagged date night/ })).toBeVisible()

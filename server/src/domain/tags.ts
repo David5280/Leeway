@@ -5,25 +5,65 @@
 
 import { z } from 'zod'
 import type { Db } from '../db/pool.js'
+import { AppError } from '../errors.js'
+import { addDays } from '../lib/dates.js'
 import { isoDateSchema, tagSchema } from '../lib/schemas.js'
+import { rangeParams, WHOLE_IN_RANGES_SQL } from './categoryTotals.js'
 import { countedSql } from './counted.js'
 import { getTransaction, type Transaction } from './transactions.js'
 
 /** At most this many tags on one transaction: labels, not a description. */
 export const MAX_TAGS = 10
 
-/** A transaction's tags, each once, in the order given. */
-export const tagsSchema = z
+/** Some tags, each once, in the order given. */
+const tagListSchema = z
   .array(tagSchema)
   .max(MAX_TAGS)
   .transform((tags) => [...new Set(tags)])
 
-/** Replaces a transaction's tags; none clears them. */
-export async function setTags(db: Db, id: string, tags: readonly string[]): Promise<Transaction> {
-  // Read first, so an unknown id is a not found rather than a silent no-op.
-  await getTransaction(db, id)
+/**
+ * Tags to put on one transaction and tags to take off it. A change names
+ * only what moves, never the whole list, so a caller that cannot read every
+ * tag (Chat, whose view of names is softened) never drops one by accident.
+ */
+export const tagChangeSchema = z.object({
+  id: z.uuid(),
+  addTags: tagListSchema.default([]),
+  removeTags: tagListSchema.default([]),
+})
+
+/** Adds and removes a transaction's tags, keeping the ones left in their order. */
+export async function changeTags(
+  db: Db,
+  { id, addTags, removeTags }: z.infer<typeof tagChangeSchema>,
+): Promise<Transaction> {
+  // Locked, so two changes at once both land rather than one undoing the other.
+  const { rows } = await db.query<{ tags: string[] }>(
+    'SELECT tags FROM transactions WHERE id = $1 FOR UPDATE',
+    [id],
+  )
+  // Read through getTransaction for its not found when the id is unknown.
+  if (!rows[0]) return getTransaction(db, id)
+  const kept = rows[0].tags.filter((tag) => !removeTags.includes(tag))
+  const tags = [...kept, ...addTags.filter((tag) => !kept.includes(tag))]
+  if (tags.length > MAX_TAGS) {
+    throw new AppError('invalid_input', `A transaction can have at most ${MAX_TAGS} tags`)
+  }
   await db.query('UPDATE transactions SET tags = $2, updated_at = now() WHERE id = $1', [id, tags])
   return getTransaction(db, id)
+}
+
+/**
+ * Every tag on any transaction, the most used first: what the tag filter
+ * offers and the tag box suggests. Unlike tagTotals it counts transactions
+ * left out of totals too, since Activity lists those as well.
+ */
+export async function tagsInUse(db: Db): Promise<string[]> {
+  const { rows } = await db.query<{ tag: string }>(
+    `SELECT tag FROM transactions t CROSS JOIN LATERAL unnest(t.tags) AS tag
+     GROUP BY tag ORDER BY count(*) DESC, tag`,
+  )
+  return rows.map((row) => row.tag)
 }
 
 export const tagTotalsInputSchema = z.object({
@@ -44,30 +84,34 @@ export interface TagTotal {
   lastDate: string
 }
 
+/** The days tagTotals reads with no dates given: every transaction there could be. */
+const ALL_TIME = { start: '1900-01-01', end: '9999-12-31' }
+
 /**
  * Every tag in use between two dates (all time without them), with what its
- * transactions came to, the most spent first. A tag labels a whole
- * transaction, so a split one counts in full. Transfers between the owner's
- * accounts and transactions left out of totals count toward nothing.
+ * transactions came to, the most spent first. It counts what every other
+ * total counts (categoryTotals.ts): no transfers between the owner's
+ * accounts, nothing left out of totals or on a hidden account, and pending
+ * charges only when the owner counts them. A tag labels a whole transaction,
+ * so a split one counts in full.
  */
 export async function tagTotals(
   db: Db,
   { start, end }: z.infer<typeof tagTotalsInputSchema>,
+  includePending: boolean,
 ): Promise<TagTotal[]> {
+  const range = { start: start ?? ALL_TIME.start, end: end ? addDays(end, 1) : ALL_TIME.end }
   const { rows } = await db.query<TagTotal>(
     `SELECT tag,
        coalesce(sum(t.amount_cents) FILTER (WHERE t.amount_cents > 0), 0)::bigint AS "spentCents",
        coalesce(-sum(t.amount_cents) FILTER (WHERE t.amount_cents < 0), 0)::bigint AS "receivedCents",
        count(*)::int AS count,
        min(t.date) AS "firstDate", max(t.date) AS "lastDate"
-     FROM transactions t
+     FROM (SELECT t.tags, t.amount_cents, t.date ${WHOLE_IN_RANGES_SQL} AND ${countedSql()}) t
      CROSS JOIN LATERAL unnest(t.tags) AS tag
-     LEFT JOIN categories c ON c.id = t.category_id
-     WHERE NOT t.excluded AND ${countedSql()}
-       AND ($1::date IS NULL OR t.date >= $1) AND ($2::date IS NULL OR t.date <= $2)
      GROUP BY tag
      ORDER BY "spentCents" DESC, tag`,
-    [start ?? null, end ?? null],
+    rangeParams([range], includePending),
   )
   return rows
 }

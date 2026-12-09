@@ -36,13 +36,16 @@ const SUBJECTS: Partial<Record<string, { key: string; kind: Kind }>> = {
   update_category: { key: 'id', kind: 'category' },
   update_transaction: { key: 'id', kind: 'transaction' },
   split_transaction: { key: 'id', kind: 'transaction' },
-  set_tags: { key: 'id', kind: 'transaction' },
+  tag_transaction: { key: 'id', kind: 'transaction' },
   update_bill: { key: 'id', kind: 'bill' },
   mark_bill_paid: { key: 'id', kind: 'bill' },
   update_goal: { key: 'id', kind: 'goal' },
   add_to_goal: { key: 'id', kind: 'goal' },
   update_pension: { key: 'accountId', kind: 'account' },
 }
+
+/** Lists of what a change moves: empty, they move nothing, so they get no line. */
+const ONLY_WHEN_SET = new Set(['addTags', 'removeTags'])
 
 /** Fields that point at something else, by name, wherever they appear. */
 const REFERENCES: Partial<Record<string, Kind>> = {
@@ -142,6 +145,7 @@ export async function changeLines(
   // One at a time: db may be a transaction's client, which runs one query at once.
   for (const [key, value] of Object.entries(input)) {
     if (key === subject?.key || value === undefined) continue
+    if (ONLY_WHEN_SET.has(key) && Array.isArray(value) && value.length === 0) continue
     lines.push(await lineOf(db, key, value, money))
   }
   return lines
