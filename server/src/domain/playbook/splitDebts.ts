@@ -17,10 +17,13 @@
 // date whenever one is owed, so the plan shows every card, due or not.
 // A loan's payment is usually a tracked bill or counted spending already, so
 // only cards have a minimum here, as on the cash flow (liabilities/cardDue.ts).
+// What each costs a month in interest is its whole balance at its rate, the
+// one card interest figure (cardInterest.ts), so every screen says the same.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { listAccounts, type Account } from '../accounts.js'
+import { interestOnBalance } from '../cardInterest.js'
 import { listDebts } from '../debts.js'
 import { bankPaidSinceStatement, paidSinceStatements } from '../liabilities/cardDue.js'
 import type { SplitDebt } from './split.js'
@@ -78,17 +81,23 @@ export function debtTerms(
   return { paydownCents: statementCents, statementCents, ...minimum }
 }
 
-/** Every counted card and loan owed, with its rate when known (listDebts owns which count). */
+/**
+ * Every counted card and loan owed, with its rate when known (listDebts owns
+ * which count), and what it costs a month in interest: its whole balance at
+ * that rate, as the card interest figure counts it, unless the bank says it
+ * charges none (nothing worth paying down early).
+ */
 export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promise<SplitDebt[]> {
   const { debts, needsDetails } = await listDebts(db)
   const rates = new Map(debts.map((debt) => [debt.id, debt.aprBps]))
   const owed = new Set([...debts.map((debt) => debt.id), ...needsDetails.map((gap) => gap.id)])
   const accounts = (await listAccounts(db, false)).filter((account) => owed.has(account.id))
   const paid = await paidSinceStatements(db, accounts)
-  return accounts.map((account) => ({
-    accountId: account.id,
-    name: account.name,
-    aprBps: rates.get(account.id) ?? null,
-    ...debtTerms(account, paid.get(account.id) ?? 0, start, payday),
-  }))
+  return accounts.map((account) => {
+    const aprBps = rates.get(account.id) ?? null
+    const terms = debtTerms(account, paid.get(account.id) ?? 0, start, payday)
+    const balance = Math.max(0, account.balanceCents ?? 0)
+    const interestCents = terms.paydownCents > 0 ? interestOnBalance(balance, aprBps) : 0
+    return { accountId: account.id, name: account.name, aprBps, interestCents, ...terms }
+  })
 }

@@ -53,7 +53,7 @@ describe("Every dollar's job", () => {
     const split = await card()
     const callout = split.querySelector<HTMLElement>('.split-interest')!
     expect(callout).toHaveTextContent(
-      "Your cards cost about $40 a month in interest. This paycheck's extra saves about $3 of it.",
+      "Carrying these balances costs about $40 a month in interest. This paycheck's extra saves about $3 of it.",
     )
     // $3 of $40 is about 8%.
     expect(callout.querySelector<HTMLElement>('.split-fill')!.style.width).toBe('8%')

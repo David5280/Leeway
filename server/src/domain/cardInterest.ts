@@ -51,14 +51,21 @@ export interface CardInterestTotal {
   missingApr: number
 }
 
-/** Interest a month on `balanceCents` at `aprPercent` a year, to the cent. */
+/**
+ * Interest a month on `balanceCents` at `aprBps` a year (24.99% is 2499), to
+ * the cent: the one place every figure, plan and payoff gets it from. In
+ * whole numbers, as 120000 is 100 for the percent times 100 for the basis
+ * points times 12 months: float math (24.99 / 100 / 12) lands a hair under an
+ * exact half cent and rounds it down, while integers keep the half and round
+ * it up, as a bank would. An unknown rate costs nothing here.
+ */
+export function interestOnBalance(balanceCents: number, aprBps: number | null): number {
+  return Math.round((balanceCents * (aprBps ?? 0)) / 120_000)
+}
+
+/** Interest a month on `balanceCents` at `aprPercent` a year, to the cent (interestOnBalance). */
 export function monthlyInterest(balanceCents: number, aprPercent: number): number {
-  // In whole numbers: the APR in basis points (24.99% is 2499), and 120000 is
-  // 100 for the percent times 100 for the basis points times 12 months. Float
-  // math (24.99 / 100 / 12) lands a hair under an exact half cent and rounds
-  // it down; integers keep the half and round it up, as a bank would.
-  const aprBasisPoints = Math.round(aprPercent * 100)
-  return Math.round((balanceCents * aprBasisPoints) / 120_000)
+  return interestOnBalance(balanceCents, Math.round(aprPercent * 100))
 }
 
 /**

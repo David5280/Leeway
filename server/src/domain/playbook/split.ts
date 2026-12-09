@@ -29,7 +29,7 @@ import { line, Purse, total } from './splitLine.js'
  * The shape kept splits are in (4: bank fees and card interest count as
  * essentials); a kept split of another version is planned again.
  */
-export const SPLIT_VERSION = 4
+export const SPLIT_VERSION = 5
 
 /** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
 export const LOW_RATE_BPS = 600
@@ -64,7 +64,7 @@ export interface SplitLine {
   minimumCents: number
   /** For a debt line, about how much interest a month its extra saves; 0 otherwise. */
   interestSavedCents: number
-  /** For a debt line, about how much interest a month the debt carried costs before this paycheck; 0 otherwise. */
+  /** For a debt line, about how much interest a month the debt costs before this paycheck (SplitDebt); 0 otherwise. */
   interestCents: number
 }
 
@@ -101,6 +101,11 @@ export interface SplitDebt {
   statementCents: number
   /** Yearly rate in basis points; null when unknown, which leaves it to its minimum. */
   aprBps: number | null
+  /**
+   * What the debt costs a month in interest now: its whole balance at its
+   * rate, the same figure get_card_interest gives; 0 when it charges none.
+   */
+  interestCents: number
   /** What is left of the next minimum, due this pay period or later; 0 when none is owed. */
   minimumCents: number
   /** The part of it due before the next payday; 0 when none is. */

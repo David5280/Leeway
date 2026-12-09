@@ -187,6 +187,8 @@ describe('splitDebts', () => {
         accountId,
         name: 'Test Acme Card',
         aprBps: 2499,
+        // The whole $1,200 balance at 24.99%, as the card interest figure counts it.
+        interestCents: 2_499,
         paydownCents: 87_000,
         statementCents: 87_000,
         minimumCents: 1_000,
@@ -194,5 +196,21 @@ describe('splitDebts', () => {
         dueDate: '2026-11-20',
       },
     ])
+  })
+
+  it('counts no interest for a card the bank says charged none', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, {
+      name: 'Paid Card',
+      type: 'credit',
+      balanceCents: 50_000,
+    })
+    await ctx.db.query(
+      `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date, minimum_payment_cents,
+         last_statement_balance_cents, last_statement_date, interest_charged_cents, apr_bps)
+       VALUES ($1, 'credit', '2026-11-20', 2500, 40000, '2026-11-01', 0, 2499)`,
+      [accountId],
+    )
+    const [card] = await splitDebts(ctx.db, START, PAYDAY)
+    expect(card).toMatchObject({ paydownCents: 0, interestCents: 0 })
   })
 })

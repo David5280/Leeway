@@ -2,6 +2,8 @@
 // what it costs in interest, under the avalanche or snowball strategy.
 // Pure math, no I/O. It plans payments; it never makes them.
 
+import { interestOnBalance } from './cardInterest.js'
+
 export interface Debt {
   id: string
   name: string
@@ -50,10 +52,6 @@ export const MAX_MONTHS = 600
 
 const CARD_MINIMUM_FLOOR_CENTS = 2500
 
-function monthlyInterest(balanceCents: number, aprBps: number): number {
-  return Math.round((balanceCents * aprBps) / 10_000 / 12)
-}
-
 /**
  * The minimum due in `month` (1 is this one), for a balance that already
  * includes that month's interest. A card's stated minimum is only this
@@ -91,7 +89,7 @@ export function carriedDebt(
 /** The first month's minimums: what someone already has to pay. */
 export function startingMinimums(debts: Debt[]): number {
   return debts.reduce((sum, debt) => {
-    const interest = monthlyInterest(debt.balanceCents, debt.aprBps)
+    const interest = interestOnBalance(debt.balanceCents, debt.aprBps)
     return sum + minimumDue(debt, debt.balanceCents + interest, interest, 1)
   }, 0)
 }
@@ -125,7 +123,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
     for (const debt of order) {
       const owed = balances.get(debt.id)!
       if (owed <= 0) continue
-      const charge = monthlyInterest(owed, debt.aprBps)
+      const charge = interestOnBalance(owed, debt.aprBps)
       interest.set(debt.id, interest.get(debt.id)! + charge)
       const payment = minimumDue(debt, owed + charge, charge, month)
       balances.set(debt.id, owed + charge - payment)

@@ -128,13 +128,13 @@ describe('cardInterest and cardInterestWords', () => {
     const interest = cardInterest(SPLIT)
     expect(interest).toEqual({ costCents: 4_000, savedCents: 300 })
     expect(cardInterestWords(interest, money)).toBe(
-      "Your cards cost about $40 a month in interest. This paycheck's extra saves about $3 of it.",
+      "Carrying these balances costs about $40 a month in interest. This paycheck's extra saves about $3 of it.",
     )
   })
 
   it('says what brings it down when the paycheck pays only minimums', () => {
     expect(cardInterestWords({ costCents: 16_400, savedCents: 0 }, money)).toBe(
-      'Your cards cost about $164 a month in interest. Anything past the minimums brings that down.',
+      'Carrying these balances costs about $164 a month in interest. Anything past the minimums brings that down.',
     )
   })
 })
