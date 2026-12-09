@@ -49,12 +49,15 @@ export interface BudgetSummary {
     /**
      * Spending outside the budgets: categories without one, and what is not
      * sorted yet. Unsorted money in (a paycheck not yet filed as income)
-     * takes nothing off it.
+     * takes nothing off it. Bills are not in it (billsSpentCents).
      */
     unbudgetedSpentCents: number
+    /** Spending in categories with no budget that tracked bills are filed under (status 'bills'). */
+    billsSpentCents: number
     /**
-     * What the budgets hold, less all spending. Spending outside them comes
-     * out of the same money, so it counts too.
+     * What the budgets hold, less all spending but bills. Spending outside
+     * them comes out of the same money, so it counts too; a bill with no
+     * budget of its own is paid from pay, held by safe to spend, so it does not.
      */
     leftCents: number
     /** What goals hold back this period (see setAsides). */
@@ -114,6 +117,8 @@ export function computeBudget(input: {
   carries?: Map<string, number>
   setAsides?: SetAside[]
   recent?: RecentSpending | null
+  /** Categories tracked bills are filed under (kind bill). */
+  billCategories?: ReadonlySet<string>
 }): BudgetSummary {
   const { categories, totals, period, today, settings } = input
   const setAsides = input.setAsides ?? []
@@ -142,6 +147,7 @@ export function computeBudget(input: {
         input.carries ?? new Map(),
       ),
     )
+    .map((row) => asBills(row, input.billCategories))
   const alerts = rows
     .map((row) => alertFor(row, isCurrent, settings))
     .filter((alert) => alert !== null)
@@ -160,8 +166,9 @@ export function computeBudget(input: {
   const uncategorizedCents = uncategorized?.amountCents ?? 0
   const spentCents = sum(expenses.map((r) => r.spentCents)) + uncategorizedCents
   const unbudgetedSpentCents =
-    sum(expenses.filter((r) => r.budgetCents === null).map((r) => r.spentCents)) +
+    sum(expenses.filter((r) => r.status === 'no_budget').map((r) => r.spentCents)) +
     Math.max(0, uncategorizedCents)
+  const billsSpentCents = sum(expenses.filter((r) => r.status === 'bills').map((r) => r.spentCents))
   const leftCents = budgetedCents - budgetedSpentCents - unbudgetedSpentCents
   const setAsideCents = sum(setAsides.map((s) => s.amountCents))
   const leewayCents = leftCents - setAsideCents
@@ -184,6 +191,7 @@ export function computeBudget(input: {
       budgetedSpentCents,
       spentCents,
       unbudgetedSpentCents,
+      billsSpentCents,
       leftCents,
       setAsideCents,
       leewayCents,
@@ -207,6 +215,12 @@ export function computeBudget(input: {
     setAsides,
     alerts,
   }
+}
+
+/** A category with no budget reads as bills when a tracked bill is filed under it. */
+function asBills(row: CategoryBudget, bills: ReadonlySet<string> = new Set()): CategoryBudget {
+  const isBills = row.kind === 'expense' && row.budgetCents === null && bills.has(row.categoryId)
+  return isBills ? { ...row, status: 'bills' } : row
 }
 
 /** Spending in amounts by category, counted as spentCents is: expense categories plus uncategorized. */

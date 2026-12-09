@@ -6,7 +6,12 @@ import type { Category } from './categories.js'
 import { projectSpending } from './projection.js'
 import { periodConfig, type Settings } from './settings.js'
 
-export type BudgetStatus = 'no_budget' | 'ok' | 'warning' | 'over'
+/**
+ * How a category stands against its budget. 'bills' is a category with no
+ * budget that a tracked bill is filed under: its spending is a bill, which
+ * safe to spend holds, so it stays out of the budgets' room (budget.ts).
+ */
+export type BudgetStatus = 'no_budget' | 'bills' | 'ok' | 'warning' | 'over'
 export type Pace = 'under' | 'on' | 'over'
 
 export interface CategoryBudget {

@@ -41,7 +41,7 @@ export function overBudget(budget: Budget): OverBudget {
       cents: category.spentCents - category.budgetCents!,
     }))
   const noBudget = expenses
-    .filter((category) => category.budgetCents === null && category.spentCents > 0)
+    .filter((category) => category.status === 'no_budget' && category.spentCents > 0)
     .map((category) => ({ name: category.name, cents: category.spentCents }))
   // Unsorted spending counts as spending with no budget, as the totals count it.
   if (budget.totals.uncategorizedCents > 0) {

@@ -5,6 +5,7 @@ import type { CategoryBudget } from '../api/client'
 
 /** How a category is doing, in words, with the color to say it in. */
 export function categoryStatus(row: CategoryBudget, money: (cents: number) => string) {
+  if (row.status === 'bills') return { text: 'Bills, held from pay', className: 'muted' }
   if (row.budgetCents === null) return { text: 'No budget, tracking only', className: 'muted' }
   const pct = row.percentUsed ?? 0
   if (row.status === 'over')

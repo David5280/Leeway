@@ -15,6 +15,10 @@ describe('categoryStatus', () => {
       text: 'No budget, tracking only',
       className: 'muted',
     })
+    expect(categoryStatus(row({ budgetCents: null, status: 'bills' }), money)).toEqual({
+      text: 'Bills, held from pay',
+      className: 'muted',
+    })
     expect(categoryStatus(row({ status: 'over', leftCents: -4000 }), money)).toEqual({
       text: 'Over by $40',
       className: 'over strong',

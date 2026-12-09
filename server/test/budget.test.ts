@@ -113,6 +113,40 @@ describe('computeBudget', () => {
     expect(unsortedPay.totals).toMatchObject({ unbudgetedSpentCents: 0, leftCents: 35000 })
   })
 
+  it('keeps bills with no budget of their own out of what is left', () => {
+    // A car payment is a bill paid from pay, which safe to spend holds.
+    const withBills = computeBudget({
+      settings,
+      period,
+      offset: 0,
+      today: '2026-11-15',
+      categories: [
+        category('groceries', { budgetCents: 60000 }),
+        category('car', { budgetCents: null }),
+        category('fun', { budgetCents: 10000 }),
+        category('gifts'),
+      ],
+      totals: [
+        { categoryId: 'groceries', amountCents: 25000, count: 5 },
+        { categoryId: 'car', amountCents: 42565, count: 1 },
+        { categoryId: 'fun', amountCents: 2000, count: 1 },
+        { categoryId: 'gifts', amountCents: 3000, count: 1 },
+      ],
+      // A bill with a budget of its own stays in the budgets.
+      billCategories: new Set(['car', 'fun']),
+    })
+    const car = withBills.categories.find((c) => c.categoryId === 'car')!
+    const fun = withBills.categories.find((c) => c.categoryId === 'fun')!
+    expect(car).toMatchObject({ status: 'bills', budgetCents: null, spentCents: 42565 })
+    expect(fun.status).toBe('ok')
+    expect(withBills.totals).toMatchObject({
+      spentCents: 25000 + 42565 + 2000 + 3000,
+      unbudgetedSpentCents: 3000,
+      billsSpentCents: 42565,
+      leftCents: 70000 - 27000 - 3000,
+    })
+  })
+
   it('projects budgeted spending at the current rate, leaving out unbudgeted spending', () => {
     // Day 15 of 30: each budgeted category doubles; gifts and uncategorized are left out.
     expect(summary.totals.projectedBudgetedCents).toBe(50000 + 48000 + 17000)

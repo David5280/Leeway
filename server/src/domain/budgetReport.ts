@@ -118,6 +118,14 @@ async function periodTotals(
   return withMoneyIn(totals, moneyIn, categories)
 }
 
+/** The categories tracked bills (not subscriptions) are filed under. */
+async function billCategoryIds(db: Db): Promise<Set<string>> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT DISTINCT category_id AS id FROM bills WHERE kind = 'bill' AND category_id IS NOT NULL`,
+  )
+  return new Set(rows.map((row) => row.id))
+}
+
 /** The budget for one period, as computeBudget works it out from stored data. */
 export async function budgetSummary(
   db: Db,
@@ -129,11 +137,12 @@ export async function budgetSummary(
   const { period, today } = currentPeriod(settings, now, offset)
   const categories = await listCategories(db)
   // Only the current period holds anything back or has days left to project.
-  const [totals, carries, held, recent] = await Promise.all([
+  const [totals, carries, held, recent, billCategories] = await Promise.all([
     periodTotals(db, settings, period, categories, today),
     rolloverCarries(db, categories, period, periodConfig(settings), settings.includePending),
     offset === 0 ? setAsides(db, settings, today) : [],
     offset === 0 ? recentSpending(db, settings, today, history) : null,
+    billCategoryIds(db),
   ])
   return computeBudget({
     categories,
@@ -145,6 +154,7 @@ export async function budgetSummary(
     carries,
     setAsides: held,
     recent,
+    billCategories,
   })
 }
 
