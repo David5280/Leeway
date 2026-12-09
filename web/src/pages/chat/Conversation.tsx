@@ -1,12 +1,14 @@
 // The conversation in Chat: the owner's questions on the right, Leeway's
 // answers on the left (their links to screens made real, AnswerText.tsx),
-// and the answer still arriving at the end. The log is marked busy while an
+// each with any change it offered under it (ChangeCard.tsx), and the answer
+// still arriving at the end. The log is marked busy while an
 // answer streams; the finished answer is announced once, from Chat's own
 // live region, not word by word from here.
 
 import type { Output } from '../../api/client'
 import { Helm } from '../../components/design/Helm'
 import { AnswerText } from './AnswerText'
+import { ChangeCard, type Change } from './ChangeCard'
 import type { Pending } from './useAsk'
 
 type Message = Output<'get_chat'>['messages'][number]
@@ -19,12 +21,17 @@ function Question({ text }: { text: string }) {
   )
 }
 
-function Answer({ text }: { text: string }) {
+function Answer({ text, changes = [] }: { text: string; changes?: readonly Change[] }) {
   return (
     <li className="chat-line from-leeway">
-      <p className="chat-answer">
-        <AnswerText text={text} />
-      </p>
+      <div className="stack-sm">
+        <p className="chat-answer">
+          <AnswerText text={text} />
+        </p>
+        {changes.map((change) => (
+          <ChangeCard key={change.id} change={change} />
+        ))}
+      </div>
     </li>
   )
 }
@@ -43,18 +50,21 @@ function Working({ tool }: { tool: string | null }) {
 
 export function Conversation({
   messages,
+  changes,
   pending,
 }: {
   messages: readonly Message[]
+  changes: readonly Change[]
   pending: Pending | null
 }) {
+  const offeredIn = (id: string) => changes.filter((change) => change.messageId === id)
   return (
     <ol className="chat-log" aria-label="Conversation" aria-busy={pending !== null}>
       {messages.map((message) =>
         message.role === 'user' ? (
           <Question key={message.id} text={message.text} />
         ) : (
-          <Answer key={message.id} text={message.text} />
+          <Answer key={message.id} text={message.text} changes={offeredIn(message.id)} />
         ),
       )}
       {pending && (

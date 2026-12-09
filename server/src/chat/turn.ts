@@ -6,13 +6,15 @@
 // before a question starts (domain/chat/allowance.ts), and here, at most
 // MAX_STEPS calls of at most STEP_MAX_TOKENS output each, one question at a
 // time. Each step resends only the question's history, never the tool calls
-// of earlier questions.
+// of earlier questions. A change the model offers (changes.ts) is kept with
+// the answer it was offered in, or dropped when that answer is not kept.
 
 import { AiProviderError, type AiFailure, type AiMessage } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import type { AiGateway } from '../domain/ai/gateway.js'
 import { AiLimitError } from '../domain/ai/limit.js'
 import { allowanceMessage, chatAllowance } from '../domain/chat/allowance.js'
+import { attachChanges, dropUnattached } from '../domain/chat/changeStore.js'
 import { claimAnswering, releaseAnswering } from '../domain/chat/answering.js'
 import { paymentPeople, type PaymentPeople } from '../domain/chat/people.js'
 import { listFacts, listMessages, saveExchange, type ChatMessage } from '../domain/chat/store.js'
@@ -20,6 +22,7 @@ import { getSettings, type Settings } from '../domain/settings.js'
 import { AppError } from '../errors.js'
 import { todayIn } from '../lib/dates.js'
 import { chatEnding, forKeeping, historyFor, joinSteps, TOO_MANY_STEPS } from './answer.js'
+import { isChangeTool, offerChange } from './changes.js'
 import { CHAT_SYSTEM, chatContext } from './prompt.js'
 import { withAskedFrom, type ScreenContext } from './screen.js'
 import { chatSnapshot } from './snapshotCache.js'
@@ -107,10 +110,12 @@ export async function openTurn(
   return {
     run: async (emit) => {
       try {
-        await answer({ ctx, ai, settings, onError, askedFrom }, question, emit)
+        await answer({ ctx, ai, settings, onError, askedFrom, offered: [] }, question, emit)
       } catch (error) {
         emit(failureEvent(error, onError))
       } finally {
+        // A change offered in an answer that was not kept has nothing to show it under.
+        await dropUnattached(ctx.db).catch(onError)
         releaseAnswering(ctx.db)
       }
     },
@@ -123,6 +128,8 @@ interface Turn {
   settings: Settings
   onError: (error: unknown) => void
   askedFrom: ScreenContext | undefined
+  /** The changes this answer has offered so far, by id. */
+  offered: string[]
 }
 
 async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
@@ -151,6 +158,7 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
   const text = forKeeping(ending ?? chatEnding('cut_off', joinSteps(steps), TOO_MANY_STEPS))
   // Kept only if the conversation it was asked in is still there (saveExchange).
   const saved = await saveExchange(ctx.db, question, text, ctx.now(), past.at(-1)?.id ?? null)
+  if (saved) await attachChanges(ctx.db, turn.offered, saved.answer.id)
   emit(saved ? { type: 'done', ...saved } : { type: 'cleared' })
 }
 
@@ -193,6 +201,10 @@ async function takeStep(turn: Turn, talk: Conversation, emit: Emit): Promise<str
   talk.messages.push({ role: 'assistant', turn: reply.turn })
   const results = []
   for (const call of reply.toolCalls) {
+    if (isChangeTool(call.name)) {
+      results.push(await offerChange(ctx, call, turn.offered))
+      continue
+    }
     const title = toolTitle(call.name)
     if (title) emit({ type: 'tool', title })
     results.push(await runChatTool(ctx, call, talk.people, onError))

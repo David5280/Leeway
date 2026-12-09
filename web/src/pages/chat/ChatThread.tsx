@@ -178,7 +178,7 @@ export function ChatThread({
       {messages.length === 0 && !pending ? (
         <Starters ask={send} busy={busy} />
       ) : (
-        <Conversation messages={messages} pending={pending} />
+        <Conversation messages={messages} changes={chat.data.changes} pending={pending} />
       )}
       <Notes elsewhere={elsewhere} error={error} />
     </>

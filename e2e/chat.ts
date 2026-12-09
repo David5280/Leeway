@@ -59,6 +59,7 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
         available: true,
         answering: false,
         messages,
+        changes: [],
         facts,
         allowance: { usedTokens: 12_000, limitTokens: 600_000, resetsOn: '2026-12-01' },
       }),

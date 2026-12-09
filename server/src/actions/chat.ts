@@ -1,16 +1,19 @@
 // Actions for Chat: whether it is on, the conversation and what Leeway was
-// told to remember, starting over, and forgetting a fact. The questions
-// themselves stream over their own route (http/chat.ts).
+// told to remember, starting over, forgetting a fact, and making or turning
+// down a change Chat offered. The questions themselves stream over their own
+// route (http/chat.ts).
 //
 // All are app-only: Chat sends the owner's words to Anthropic, and what it
 // keeps is theirs to see and delete, never an assistant's.
 
 import { z } from 'zod'
+import { changeAction } from '../chat/changes.js'
+import { listChanges, reopenChange, settleChange } from '../domain/chat/changeStore.js'
 import { chatAllowance } from '../domain/chat/allowance.js'
 import { isAnswering } from '../domain/chat/answering.js'
 import { clearMessages, deleteFact, listFacts, listMessages } from '../domain/chat/store.js'
 import { getSettings } from '../domain/settings.js'
-import { defineAction } from './action.js'
+import { defineAction, runAction } from './action.js'
 
 export const getChatStatusAction = defineAction({
   name: 'get_chat_status',
@@ -27,14 +30,15 @@ export const getChatAction = defineAction({
   name: 'get_chat',
   title: 'Chat',
   description:
-    "The conversation in Chat, oldest first, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins the conversation once done).",
+    "The conversation in Chat, oldest first, the changes its answers offered, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins the conversation once done).",
   input: z.object({}),
   scope: 'read',
   surface: 'app',
   run: async (ctx) => {
     const settings = await getSettings(ctx.db)
-    const [messages, facts, allowance] = await Promise.all([
+    const [messages, changes, facts, allowance] = await Promise.all([
       listMessages(ctx.db),
+      listChanges(ctx.db),
       listFacts(ctx.db),
       chatAllowance(ctx.db, settings, ctx.now()),
     ])
@@ -42,6 +46,7 @@ export const getChatAction = defineAction({
       available: ctx.ai !== null,
       answering: isAnswering(ctx.db),
       messages,
+      changes,
       facts,
       allowance,
     }
@@ -74,3 +79,47 @@ export const forgetFactAction = defineAction({
     return { forgotten: id }
   },
 })
+
+export const makeChatChangeAction = defineAction({
+  name: 'make_chat_change',
+  title: 'Make a change Chat offered',
+  description:
+    'Makes one change Chat offered under an answer, exactly as it was shown. A change already made or turned down is refused, so it never runs twice; one that fails is offered again.',
+  input: z.object({ id: z.uuid() }),
+  scope: 'write',
+  surface: 'app',
+  run: async (ctx, { id }) => {
+    const change = await settleChange(ctx.db, id, 'made', ctx.now())
+    try {
+      // Run as the owner, through the action's own checks, as if they made it themselves.
+      await runAction(ctx, changeAction(change.action)!, change.input)
+    } catch (error) {
+      await reopenChange(ctx.db, id)
+      throw error
+    }
+    return { made: id }
+  },
+})
+
+export const declineChatChangeAction = defineAction({
+  name: 'decline_chat_change',
+  title: 'Turn down a change Chat offered',
+  description: 'Leaves a change Chat offered unmade, and stops offering it.',
+  input: z.object({ id: z.uuid() }),
+  scope: 'write',
+  surface: 'app',
+  run: async (ctx, { id }) => {
+    await settleChange(ctx.db, id, 'declined', ctx.now())
+    return { declined: id }
+  },
+})
+
+/** Chat's actions, in the order the action list keeps them. */
+export const chatActions = [
+  getChatStatusAction,
+  getChatAction,
+  clearChatAction,
+  makeChatChangeAction,
+  declineChatChangeAction,
+  forgetFactAction,
+]

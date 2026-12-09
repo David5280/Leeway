@@ -9,6 +9,7 @@ import { AiProviderError, type AiMessage } from '../src/ai/provider.js'
 import { clearChatAction, getChatAction } from '../src/actions/chat.js'
 import { CUT_OFF, DECLINED, TOO_MANY_STEPS } from '../src/chat/answer.js'
 import { CHAT_SYSTEM } from '../src/chat/prompt.js'
+import { CHANGE_ACTIONS } from '../src/chat/changes.js'
 import { CHAT_TOOLS } from '../src/chat/tools.js'
 import { MAX_STEPS, openTurn, type ChatEvent } from '../src/chat/turn.js'
 import { CHAT_DAILY_TOKENS } from '../src/domain/chat/allowance.js'
@@ -118,7 +119,9 @@ describe('answering a question', () => {
       { role: 'assistant', text: 'Yes, $300 under budget.' },
       { role: 'user', text: 'And next month?' },
     ])
-    expect(sent.tools.map((tool) => tool.name)).toEqual(CHAT_TOOLS.map((tool) => tool.name))
+    expect(sent.tools.map((tool) => tool.name)).toEqual(
+      [...CHAT_TOOLS, ...CHANGE_ACTIONS].map((tool) => tool.name),
+    )
   })
 
   it('uses the model the owner picked for Chat', async () => {
@@ -247,14 +250,14 @@ describe('answering a question', () => {
   it('tells the model a tool it cannot use, or input it got wrong, and carries on', async () => {
     provider.steps = [
       calls([
-        { id: 'a', name: 'update_category', input: { id: 'x', name: 'Fun' } },
+        { id: 'a', name: 'delete_category', input: { id: 'x' } },
         { id: 'b', name: 'get_budget', input: { offset: 'last' } },
       ]),
-      says('I can only look, not change anything.'),
+      says('I can only offer a change, not delete one.'),
     ]
-    const events = await ask('Rename my Fun category.')
+    const events = await ask('Delete my Fun category.')
     const [unknown, wrong] = toolResults(0)
-    expect(unknown).toEqual({ id: 'a', content: 'Unknown tool update_category', isError: true })
+    expect(unknown).toEqual({ id: 'a', content: 'Unknown tool delete_category', isError: true })
     expect(wrong).toMatchObject({ id: 'b', isError: true })
     expect(wrong!.content).toMatch(/^offset:/)
     expect(lastOf(events).type).toBe('done')

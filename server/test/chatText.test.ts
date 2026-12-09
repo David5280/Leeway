@@ -16,6 +16,7 @@ import {
   NO_ANSWER,
 } from '../src/chat/answer.js'
 import { CHAT_SYSTEM, chatContext, SNAPSHOT_UNAVAILABLE } from '../src/chat/prompt.js'
+import { CHANGE_ACTIONS } from '../src/chat/changes.js'
 import { CHAT_TOOLS, chatToolList, toolTitle } from '../src/chat/tools.js'
 import { withoutAbsentTools } from '../src/chat/toolWords.js'
 import { estimateChatTokens, FRAMING_TOKENS, type AiChatAsk } from '../src/domain/ai/limit.js'
@@ -50,7 +51,10 @@ describe("Chat's tools", () => {
 
   it('describes each tool with a JSON schema of its input, in a fixed order', () => {
     const list = chatToolList()
-    expect(list.map((tool) => tool.name)).toEqual(CHAT_TOOLS.map((tool) => tool.name))
+    // The read tools, then the changes Chat may only offer.
+    expect(list.map((tool) => tool.name)).toEqual(
+      [...CHAT_TOOLS, ...CHANGE_ACTIONS].map((tool) => tool.name),
+    )
     const purchase = list.find((tool) => tool.name === 'check_purchase')!
     expect(purchase.inputSchema).toMatchObject({
       type: 'object',
@@ -66,14 +70,16 @@ describe("Chat's tools", () => {
   })
 
   it('never points the model at a tool Chat lacks', () => {
-    const chat = new Set(CHAT_TOOLS.map((tool) => tool.name))
+    const chat = new Set([...CHAT_TOOLS, ...CHANGE_ACTIONS].map((tool) => tool.name))
     const absent = actionList.map((action) => action.name).filter((name) => !chat.has(name))
     for (const tool of chatToolList()) {
       for (const name of absent) expect(tool.description).not.toMatch(new RegExp(`\\b${name}\\b`))
     }
     const described = (name: string) => chatToolList().find((tool) => tool.name === name)!
     // What the tools say about their own data stays.
-    expect(described('find_recurring').description).toMatch(/a suggested kind\.$/)
+    expect(described('find_recurring').description).toContain('a suggested kind.')
+    // A change Chat may offer is a tool it has, so a pointer at one stays.
+    expect(described('find_recurring').description).toMatch(/call track_recurring with its key\.$/)
     expect(described('plan_debt_payoff').description).toContain('listed under needsDetails')
     expect(described('project_retirement').description).toContain('nothing is saved: birthYear')
   })
