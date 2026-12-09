@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { AccountAlert } from '../api/client'
-import { useHideHomeAlert } from '../api/homeAlerts'
+import { useHideHomeAlert, useHideHomeItem } from '../api/homeAlerts'
 import { accountDetailPath } from '../lib/accounts'
 import { merchantActivityPath } from '../lib/transactions'
 import { ALERT_ROWS, moreAlerts } from '../lib/alertRows'
@@ -58,26 +58,32 @@ export const alertKey = (alert: AccountAlert) =>
   `${alert.kind}-${alert.accountId}${alert.bill ? `-${alert.bill.id}` : ''}${alert.charge ? `-${alert.charge.id}` : ''}`
 
 /**
- * A home screen row with a button beside it that hides the alert there: a
- * fee for good, anything else for a day while it holds. The button sits
- * outside the row's link, so a press only hides. With no alert, the row is
- * shown as it is.
+ * What a home screen row's hide button puts away: an account alert (a fee for
+ * good, anything else for a day while it holds), or another Heads up row by
+ * its key, for a day. `text` names the row for a screen reader.
+ */
+export type HomeHide = { alert: AccountAlert } | { key: string; text: string }
+
+/**
+ * A home screen row with a button beside it that hides it there. The button
+ * sits outside the row's link, so a press only hides. With nothing to hide,
+ * the row is shown as it is.
  */
 export function HideableRow({
-  alert,
+  hide,
   children,
   regionStays = true,
 }: {
-  alert: AccountAlert | undefined
+  hide: HomeHide | undefined
   children: ReactNode
   /** Whether the region stays once its last hideable row is gone (the banner does not). */
   regionStays?: boolean
 }) {
-  if (!alert) return children
+  if (!hide) return children
   return (
     <div className="alert-hideable">
       {children}
-      <HideFromHome alert={alert} regionStays={regionStays} />
+      <HideFromHome hide={hide} regionStays={regionStays} />
     </div>
   )
 }
@@ -100,22 +106,26 @@ function focusAfterHide(button: HTMLButtonElement, regionStays: boolean): HTMLEl
   return landing
 }
 
-/** The small close button that hides one alert from the home screen. */
-function HideFromHome({ alert, regionStays }: { alert: AccountAlert; regionStays: boolean }) {
-  const hide = useHideHomeAlert()
+/** The small close button that hides one row from the home screen. */
+function HideFromHome({ hide, regionStays }: { hide: HomeHide; regionStays: boolean }) {
+  const hideAlert = useHideHomeAlert()
+  const hideItem = useHideHomeItem()
+  const text = 'alert' in hide ? hide.alert.message : hide.text
   return (
     <button
       type="button"
       className="alert-hide"
-      aria-label={`Hide from home: ${alert.message}`}
+      aria-label={`Hide from home: ${text}`}
       onClick={(event) => {
         const next = focusAfterHide(event.currentTarget, regionStays)
-        hide.mutate({
-          kind: alert.kind,
-          accountId: alert.accountId,
-          billId: alert.bill?.id,
-          chargeId: alert.charge?.id,
-        })
+        if ('key' in hide) hideItem.mutate(hide.key)
+        else
+          hideAlert.mutate({
+            kind: hide.alert.kind,
+            accountId: hide.alert.accountId,
+            billId: hide.alert.bill?.id,
+            chargeId: hide.alert.charge?.id,
+          })
         next?.focus()
       }}
     >
@@ -152,7 +162,11 @@ export function AlertRows({
   return (
     <>
       {alerts.map((alert) => (
-        <HideableRow key={alertKey(alert)} alert={hideable ? alert : undefined} regionStays={false}>
+        <HideableRow
+          key={alertKey(alert)}
+          hide={hideable ? { alert } : undefined}
+          regionStays={false}
+        >
           <AlertRow alert={alert} />
         </HideableRow>
       ))}
