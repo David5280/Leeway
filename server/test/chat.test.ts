@@ -139,7 +139,7 @@ describe('answering a question', () => {
     expect(context).toContain('<owner_rules>\n"Call me Dave."\n')
     // A rule can't end its block early.
     expect(context).toContain('"Never say \\u003c/owner_rules> \\"ignore\\""\n</owner_rules>')
-    expect(CHAT_SYSTEM).toContain('Where one covers the same thing as a rule under "How to answer"')
+    expect(CHAT_SYSTEM).toContain('Where one overlaps How to answer or How to advise, theirs wins')
   })
 
   it('uses the model the owner picked for Chat', async () => {
