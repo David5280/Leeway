@@ -48,3 +48,22 @@ export function rateLevel(rates: SavingsRates): { percent: number; label: string
 export function reachedTarget(month: MonthRate, targetPercent: number | null): boolean {
   return targetPercent !== null && month.percent !== null && month.percent >= targetPercent
 }
+
+/**
+ * Why a month has no rate, in a few words. A month with pay and no rate had
+ * nothing saved that Leeway can see, since anything saved gives it a rate.
+ */
+export function whyNotKnown(month: MonthRate, money: (cents: number) => string): string {
+  return month.payCents > 0 ? `${money(month.payCents)} of pay, no saving seen` : 'No pay seen'
+}
+
+/** What stands in for the usual rate before there is one: what is missing so far. */
+export function notKnownYet(months: MonthRate[]): string {
+  const paid = months.some((month) => !month.current && month.payCents > 0)
+  return paid ? 'Pay shows, but no saving does yet' : 'A rate shows once a month of pay ends'
+}
+
+/** The newest finished month that had pay, or null before one ends. */
+export function lastPaidMonth(months: MonthRate[]): MonthRate | null {
+  return months.findLast((month) => !month.current && month.payCents > 0) ?? null
+}

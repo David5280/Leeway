@@ -10,7 +10,7 @@
 import { useApp } from '../../lib/app'
 import { axisIndices, niceTicks, textWidth, RUNNING_FILL_OPACITY } from '../../lib/chartScale'
 import { monthYear } from '../../lib/format'
-import { reachedTarget, type MonthRate } from '../../lib/rates'
+import { reachedTarget, whyNotKnown, type MonthRate } from '../../lib/rates'
 import { useWidth } from '../../lib/useWidth'
 import { Money } from '../design/Money'
 import { monthLabel } from './FlowBars'
@@ -34,7 +34,7 @@ export function RateBars({
   targetPercent: number | null
   label: string
 }) {
-  const { settings } = useApp()
+  const { money, settings } = useApp()
   const [measure, width] = useWidth<HTMLDivElement>(540)
   const values = months.map((month) => Math.min(FULL, month.percent ?? 0))
   const axis = niceTicks(0, Math.min(FULL, Math.max(level?.percent ?? 0, 10, ...values) * 1.1), 4)
@@ -69,7 +69,7 @@ export function RateBars({
             x={positions[pointer.active]!}
             chartWidth={width}
             title={monthYear(hovered.start, settings.locale)}
-            lines={rateLines(hovered)}
+            lines={rateLines(hovered, money)}
           />
         )
       }
@@ -152,8 +152,8 @@ export function RateBars({
 }
 
 /** A tapped month in words: its rate and the money behind it, or why it has none. */
-function rateLines(month: MonthRate) {
-  if (month.percent === null) return ['Not known yet: no pay or saving seen']
+function rateLines(month: MonthRate, money: (cents: number) => string) {
+  if (month.percent === null) return [`Not known yet: ${whyNotKnown(month, money)}`]
   return [
     `${month.percent}% of pay saved${month.current ? ' so far' : ''}`,
     <>

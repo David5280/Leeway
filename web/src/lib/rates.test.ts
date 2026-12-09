@@ -1,7 +1,16 @@
 // What a usual month saves, and the level the savings rate chart reads against.
 
 import { describe, expect, it } from 'vitest'
-import { fromFirstMonth, reachedTarget, rateLevel, usualRate, type MonthRate } from './rates'
+import {
+  fromFirstMonth,
+  lastPaidMonth,
+  notKnownYet,
+  reachedTarget,
+  rateLevel,
+  usualRate,
+  whyNotKnown,
+  type MonthRate,
+} from './rates'
 
 const rate = (start: string, percent: number | null, current = false): MonthRate => ({
   start,
@@ -66,5 +75,37 @@ describe('rateLevel', () => {
     expect(rateLevel({ months: [], targetPercent: null, note: '', payEstimated: false })).toBeNull()
     expect(reachedTarget(rate('2026-10-01', 90), null)).toBe(false)
     expect(reachedTarget(rate('2026-10-01', null), 5)).toBe(false)
+  })
+})
+
+describe('before a rate is known', () => {
+  const money = (cents: number) => `$${cents / 100}`
+  const paid = (start: string, current = false): MonthRate => ({
+    ...rate(start, null, current),
+    payCents: 400_000,
+  })
+
+  it('says a month with pay had no saving seen, and one without had no pay', () => {
+    expect(whyNotKnown(paid('2026-10-01'), money)).toBe('$4000 of pay, no saving seen')
+    expect(whyNotKnown(rate('2026-10-01', null), money)).toBe('No pay seen')
+  })
+
+  it('names what is missing: saving once a month of pay ended, otherwise the pay', () => {
+    expect(notKnownYet([paid('2026-10-01')])).toBe('Pay shows, but no saving does yet')
+    // Pay in the month still running is not a finished month of pay.
+    expect(notKnownYet([rate('2026-10-01', null), paid('2026-11-01', true)])).toBe(
+      'A rate shows once a month of pay ends',
+    )
+  })
+
+  it('finds the newest finished month with pay', () => {
+    const months = [
+      paid('2026-09-01'),
+      paid('2026-10-01'),
+      rate('2026-11-01', null),
+      paid('2026-12-01', true),
+    ]
+    expect(lastPaidMonth(months)?.start).toBe('2026-10-01')
+    expect(lastPaidMonth([paid('2026-12-01', true)])).toBeNull()
   })
 })

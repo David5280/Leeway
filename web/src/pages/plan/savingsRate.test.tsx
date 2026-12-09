@@ -90,12 +90,12 @@ describe('SavingsRateCard', () => {
     fireEvent.pointerMove(hit, { clientX: 60 })
     expect(readout()).toHaveTextContent('Sep 202620% of pay saved$800 of $4,000')
     fireEvent.pointerMove(hit, { clientX: 270 })
-    expect(readout()).toHaveTextContent('Not known yet: no pay or saving seen')
+    expect(readout()).toHaveTextContent('Not known yet: $4,000 of pay, no saving seen')
     fireEvent.pointerMove(hit, { clientX: 500 })
     expect(readout()).toHaveTextContent('5% of pay saved so far')
   })
 
-  it('waits for a finished month before it answers', async () => {
+  it('waits for a finished month of pay before it answers', async () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-11-01', null, true)],
@@ -105,10 +105,34 @@ describe('SavingsRateCard', () => {
       }),
     })
     renderSignedIn(<SavingsRateCard />)
-    expect(
-      await screen.findByText('A rate shows here once a month with pay and saving ends.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('A rate shows once a month of pay ends.')).toBeInTheDocument()
     expect(within(region()).queryByText('Usual')).not.toBeInTheDocument()
+    // No finished month had pay, so there is no month to describe.
+    expect(region().querySelector('.row-between')).toBeNull()
+  })
+
+  it('shows the pay it saw and how to add saving, instead of empty bars', async () => {
+    fakeServer({
+      get_savings_rates: () => ({
+        months: [
+          rate('2026-10-01', null),
+          rate('2026-11-01', null),
+          rate('2026-12-01', null, true),
+        ],
+        targetPercent: null,
+        note: NOTE,
+        payEstimated: false,
+      }),
+    })
+    renderSignedIn(<SavingsRateCard />)
+    expect(await screen.findByText('Pay shows, but no saving does yet.')).toBeInTheDocument()
+    expect(region()).toHaveTextContent('Not known yet')
+    // The newest finished month with pay, not the month still running.
+    expect(region()).toHaveTextContent('Nov 2026$4,000 of pay, no saving seen')
+    expect(region().querySelector('svg.chart-svg')).toBeNull()
+    expect(
+      within(region()).getByRole('link', { name: 'Add money taken from pay' }),
+    ).toHaveAttribute('href', '/wealth/retirement')
   })
 
   it('keeps huge amounts and rates on the chart', async () => {

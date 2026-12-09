@@ -8,7 +8,7 @@ import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { Sparkline } from '../../components/design/Sparkline'
 import { Progress } from '../../components/ui'
-import { fromFirstMonth, usualRate } from '../../lib/rates'
+import { fromFirstMonth, notKnownYet, usualRate } from '../../lib/rates'
 import { paths } from '../../routes'
 import { TabCard, TabCardWaiting } from '../../widgets/TabCard'
 import { shareOf } from '../../widgets/TabVisuals'
@@ -32,9 +32,7 @@ export function SavingGlance() {
       visual={<Sparkline values={known} area />}
     >
       <span className="muted">
-        {usual === null
-          ? 'A rate shows once a month with pay and saving ends'
-          : 'of pay, in a usual month'}
+        {usual === null ? notKnownYet(months) : 'of pay, in a usual month'}
         {target !== null && `, aiming for ${target}%`}
       </span>
     </TabCard>

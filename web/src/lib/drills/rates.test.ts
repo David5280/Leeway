@@ -47,7 +47,7 @@ describe('savingsRateDrill', () => {
     expect(drill.items!.rows.map((row) => [row.label, row.detail, row.value])).toEqual([
       ['2026-11, so far', '$200 of $4,000', { text: '5%', tone: undefined }],
       ['2026-10', '$800 of $4,000', { text: '20%', tone: 'in' }],
-      ['2026-09', 'No pay or saving seen', { text: 'Not known', tone: undefined }],
+      ['2026-09', 'No pay seen', { text: 'Not known', tone: undefined }],
       ['2026-08', '$360 of $4,000', { text: '9%', tone: undefined }],
     ])
     expect(drill.more).toEqual({ to: '/wealth/retirement', label: 'Add money taken from pay' })
