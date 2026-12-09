@@ -25,6 +25,7 @@ export function madeUpTransaction(fields: Partial<Transaction> = {}): Transactio
     source: 'bank',
     person: null,
     transfer: null,
+    splits: [],
     ...fields,
   }
 }

@@ -263,10 +263,28 @@ async function upsertTransactions(
  * sync. Before it goes, what the owner set on it (a category picked by hand,
  * a note, leaving it out of totals) carries over to the posted one. The match
  * is by the bank's ids, never by date or amount, so a posted charge whose
- * date or amount changed still carries over and is never doubled.
+ * date or amount changed still carries over and is never doubled. A split
+ * moves over whole, its parts kept as they were (splits.ts).
  */
 async function carryOverPendingEdits(db: pg.PoolClient, touched: string[]): Promise<void> {
   if (touched.length === 0) return
+  await db.query(
+    `DELETE FROM transaction_splits s
+     USING transactions posted JOIN transactions pending
+       ON pending.account_id = posted.account_id
+       AND pending.provider_transaction_id = posted.pending_provider_transaction_id
+     WHERE posted.id = ANY($1::uuid[]) AND s.transaction_id = posted.id
+       AND EXISTS (SELECT 1 FROM transaction_splits p WHERE p.transaction_id = pending.id)`,
+    [touched],
+  )
+  await db.query(
+    `UPDATE transaction_splits s SET transaction_id = posted.id
+     FROM transactions posted JOIN transactions pending
+       ON pending.account_id = posted.account_id
+       AND pending.provider_transaction_id = posted.pending_provider_transaction_id
+     WHERE posted.id = ANY($1::uuid[]) AND s.transaction_id = pending.id`,
+    [touched],
+  )
   await db.query(
     `UPDATE transactions posted SET
        category_id = CASE WHEN pending.category_source = 'manual' THEN pending.category_id ELSE posted.category_id END,

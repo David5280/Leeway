@@ -123,8 +123,11 @@ interface Flows {
   inCents: number
 }
 
-/** An unfiled transaction, or a filed transfer leg read only so its other side can pair. */
-type FlowLeg = PairCandidate & { filedTransfer: boolean }
+/**
+ * An unfiled line, or a filed transfer leg read only so its other side can
+ * pair; `split` when it is only a share of a split transaction.
+ */
+type FlowLeg = PairCandidate & { filedTransfer: boolean; split: boolean }
 
 /**
  * The unfiled transactions of each range, split by sign, in the ranges'
@@ -148,14 +151,15 @@ async function unfiledFlows(
     `SELECT t.id, t.account_id AS "accountId", t.date, t.name, t.merchant_name AS "merchantName",
        t.amount_cents AS "amountCents", t.provider_category_primary AS "providerCategoryPrimary",
        t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType",
-       t.category_id IS NOT NULL AS "filedTransfer"
+       t.category_id IS NOT NULL AS "filedTransfer", t.split
      ${IN_RANGES_SQL}
        AND (t.category_id IS NULL OR c.kind = 'transfer')`,
     rangeParams([span], includePending),
   )
   // The owner filed a transfer leg as one, so it may pair whatever its line says.
+  // A share of a split transaction is never a leg: only a whole charge pairs.
   const paired = pairTransfers(
-    rows,
+    rows.filter((tx) => !tx.split),
     filedOrUnfiledLeg((tx) => tx.filedTransfer),
   )
   const flows = ranges.map((): Flows => ({ outCents: 0, inCents: 0 }))

@@ -29,7 +29,7 @@ export async function essentialCodedByRange(
 ): Promise<CategoryTotal[][]> {
   const { rows } = await db.query<CategoryTotal & { range: number }>(
     `SELECT r.n::int AS range, t.category_id AS "categoryId",
-       sum(t.amount_cents)::bigint AS "amountCents", count(*)::int AS count
+       sum(t.amount_cents)::bigint AS "amountCents", count(DISTINCT t.id)::int AS count
      ${COUNTED_IN_RANGES_SQL}${ESSENTIAL_CODE_SQL}
      GROUP BY r.n, t.category_id
      ORDER BY r.n, t.category_id NULLS LAST`,

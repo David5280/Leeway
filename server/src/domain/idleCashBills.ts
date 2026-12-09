@@ -21,7 +21,8 @@ import { addDays, type IsoDate } from '../lib/dates.js'
 import type { Cadence } from '../lib/periods.js'
 import { occurrences } from '../lib/schedule.js'
 import { isAmountChange } from './billAmountChange.js'
-import { COUNTED_IN_RANGES_SQL, rangeParams, type DateRange } from './categoryTotals.js'
+import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
+import { countedSql } from './counted.js'
 
 /** A bill that finds its payments by a pattern in the bank's text. */
 export interface PatternBill {
@@ -62,7 +63,7 @@ async function patternPayments(
     `SELECT t.id, b.id AS "billId", t.date, t.amount_cents AS "amountCents"
      FROM (
        SELECT t.id, t.date, t.amount_cents, t.name, t.merchant_name
-       ${COUNTED_IN_RANGES_SQL}
+       ${WHOLE_IN_RANGES_SQL} AND ${countedSql()}
          AND c.kind = 'expense' AND t.amount_cents > 0
      ) t
      JOIN bills b ON b.match_pattern IS NOT NULL AND b.reads = 'bank_text'

@@ -271,6 +271,7 @@ export function transaction(
       { masks: [] },
     ),
     transfer: null,
+    splits: [],
     accountId: 'acct',
     accountName: 'Checking',
     merchantName: null,

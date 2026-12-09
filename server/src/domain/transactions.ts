@@ -53,6 +53,14 @@ export interface Transaction {
   person: PersonPayment | null
   /** For a transfer between two of the owner's accounts, the other side (see transferPairs.ts). */
   transfer: TransferPartner | null
+  /** Parts filed under other categories, in order; the rest stays under categoryId (splits.ts). */
+  splits: TransactionSplit[]
+}
+
+/** A part of a split transaction, in the transaction's own sign. */
+export interface TransactionSplit {
+  categoryId: string | null
+  amountCents: number
 }
 
 /**
@@ -167,7 +175,11 @@ const SELECT = `
       WHEN t.import_id IS NOT NULL THEN 'import' ELSE 'manual' END AS source,
     t.provider_category_primary AS "providerCategoryPrimary",
     t.provider_category_detailed AS "providerCategoryDetailed",
-    c.name AS "categoryName", c.kind AS "categoryKind"
+    c.name AS "categoryName", c.kind AS "categoryKind",
+    coalesce((
+      SELECT json_agg(json_build_object('categoryId', s.category_id, 'amountCents', s.amount_cents)
+        ORDER BY s.position)
+      FROM fitting_splits s WHERE s.transaction_id = t.id), '[]'::json) AS splits
   FROM transactions t LEFT JOIN categories c ON c.id = t.category_id`
 
 /**
@@ -218,8 +230,16 @@ function filterSql(filter: TransactionFilter, withSearch = true) {
   }
   if (filter.start) add('t.date >= ?', filter.start)
   if (filter.end) add('t.date <= ?', filter.end)
-  if (filter.categoryId === 'uncategorized') where.push('t.category_id IS NULL')
-  else if (filter.categoryId) add('t.category_id = ?', filter.categoryId)
+  // A category matches a transaction filed under it, whole or in part (splits.ts).
+  const inPart = 'EXISTS (SELECT 1 FROM transaction_splits s WHERE s.transaction_id = t.id AND'
+  if (filter.categoryId === 'uncategorized') {
+    where.push(`(t.category_id IS NULL OR ${inPart} s.category_id IS NULL))`)
+  } else if (filter.categoryId) {
+    add(
+      `(t.category_id = ? OR ${inPart} s.category_id = $${params.length + 1}))`,
+      filter.categoryId,
+    )
+  }
   if (filter.accountId) add('t.account_id = ?', filter.accountId)
   if (filter.accountIds) add('t.account_id = ANY(?::uuid[])', filter.accountIds)
   if (filter.search && withSearch) {

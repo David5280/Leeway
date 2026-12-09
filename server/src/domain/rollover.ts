@@ -50,7 +50,7 @@ async function spendingByPeriod(
   const { rows } = await db.query<{ categoryId: string; start: string; amountCents: number }>(
     `SELECT t.category_id AS "categoryId", p.start, sum(t.amount_cents)::bigint AS "amountCents"
      FROM unnest($1::date[], $2::date[]) AS p(start, finish)
-     JOIN transactions t ON t.date >= p.start AND t.date < p.finish
+     JOIN transaction_lines t ON t.date >= p.start AND t.date < p.finish
      JOIN accounts a ON a.id = t.account_id
      WHERE t.category_id = ANY($3::uuid[]) AND NOT t.excluded AND NOT a.hidden
        AND ($4 OR NOT t.pending)
