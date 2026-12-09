@@ -35,6 +35,7 @@ function jobsListed(view: PayView, pay: PayInUse) {
   const employers = (view.found?.employers ?? []).map((employer, rank) => ({
     ...employer,
     label: employerLabel(employer, rank),
+    main: rank === 0,
   }))
   return pay.source === 'yours' ? employers.filter((employer) => !employer.replaced) : employers
 }
@@ -55,13 +56,23 @@ function monthTerms(view: PayView, pay: PayInUse): MathTerm[] {
   }))
 }
 
+/**
+ * Each job paying now. The main job's next payday is the one in use, the
+ * pay period's, as the subtitle says it: the paychecks' own reading can be a
+ * cautious later day while their schedule is unconfirmed, and one drill never
+ * names two next paydays for one job. With pay the owner entered, every job
+ * listed keeps its own reading, as theirs stands in for the main one.
+ */
 function employerRows(view: PayView, pay: PayInUse, date: (iso: string) => string): DrillItem[] {
-  return jobsListed(view, pay).map((employer) => ({
-    key: employer.id,
-    label: employer.label,
-    detail: `Paid ${PAY_CADENCE_WORDS[employer.cadence]}, next ${date(employer.nextPayday)}`,
-    value: { cents: employer.paycheckCents },
-  }))
+  return jobsListed(view, pay).map((employer) => {
+    const next = employer.main && pay.source !== 'yours' ? pay.nextPayday : employer.nextPayday
+    return {
+      key: employer.id,
+      label: employer.label,
+      detail: `Paid ${PAY_CADENCE_WORDS[employer.cadence]}, next ${date(next)}`,
+      value: { cents: employer.paycheckCents },
+    }
+  })
 }
 
 /** Pay in use: the paycheck, and what it comes to in a month. */
