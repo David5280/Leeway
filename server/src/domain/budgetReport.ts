@@ -8,6 +8,8 @@ import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
+import { readCurrentPay } from './pay/source.js'
+import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
 import { RECENT_DAYS, recentOf, type RecentSpending } from './projection.js'
 import { findSeries, historyReader, type HistoryReader } from './recurring.js'
@@ -78,6 +80,44 @@ export async function recentSpending(
   return recentOf(totals, findSeries(history, today, masks), start, daysBetween(start, today) + 1)
 }
 
+/**
+ * Totals for each income category from `moneyIn`, every other one from
+ * `totals`: what a budget period's rows read when its paychecks are counted
+ * over other days than its spending. Pure.
+ */
+export function withMoneyIn(
+  totals: CategoryTotal[],
+  moneyIn: CategoryTotal[],
+  categories: Pick<Category, 'id' | 'kind'>[],
+): CategoryTotal[] {
+  const income = new Set(categories.filter((c) => c.kind === 'income').map((c) => c.id))
+  const isIncome = (total: CategoryTotal) =>
+    total.categoryId !== null && income.has(total.categoryId)
+  return [...totals.filter((total) => !isIncome(total)), ...moneyIn.filter(isIncome)]
+}
+
+/**
+ * A period's totals by category. In a paycheck period, pay counts from the
+ * day its paycheck landed (moneyInWindow), so one paid a day early, as one
+ * was before Thanksgiving, counts in the period it pays for, never the one
+ * before. Spending keeps the period's own days.
+ */
+async function periodTotals(
+  db: Db,
+  settings: Settings,
+  period: Period,
+  categories: Category[],
+  today: IsoDate,
+): Promise<CategoryTotal[]> {
+  const totals = await categoryTotals(db, period.start, period.end, settings.includePending)
+  if (periodConfig(settings).kind !== 'paycheck') return totals
+  const pay = await readCurrentPay(db, settings, today)
+  const window = moneyInWindow(period, pay.employer?.projection.paydays ?? [])
+  if (window.start === period.start && window.end === period.end) return totals
+  const moneyIn = await categoryTotals(db, window.start, window.end, settings.includePending)
+  return withMoneyIn(totals, moneyIn, categories)
+}
+
 /** The budget for one period, as computeBudget works it out from stored data. */
 export async function budgetSummary(
   db: Db,
@@ -90,7 +130,7 @@ export async function budgetSummary(
   const categories = await listCategories(db)
   // Only the current period holds anything back or has days left to project.
   const [totals, carries, held, recent] = await Promise.all([
-    categoryTotals(db, period.start, period.end, settings.includePending),
+    periodTotals(db, settings, period, categories, today),
     rolloverCarries(db, categories, period, periodConfig(settings), settings.includePending),
     offset === 0 ? setAsides(db, settings, today) : [],
     offset === 0 ? recentSpending(db, settings, today, history) : null,
