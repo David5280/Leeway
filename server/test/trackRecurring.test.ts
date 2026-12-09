@@ -149,10 +149,10 @@ describe('a key an assistant was given before names were read more closely', () 
   // Shown as "To Wilhelmina Ashcombe" now, and "To Wilhelmina Ashcombe via Zelle" before.
   const EARLIER = 'to wilhelmina ashcombe via zelle'
 
-  /** $25 to a friend through Zelle on the 5th of the last three months. */
+  /** $25 to a friend through Zelle on the 15th of the last three months. */
   async function zelleHistory(): Promise<void> {
     const { accountId } = await insertBankAccount(ctx.db, { name: 'Everyday', mask: '4417' })
-    for (const date of ['2026-08-05', '2026-09-05', '2026-10-05']) {
+    for (const date of ['2026-08-15', '2026-09-15', '2026-10-15']) {
       await insertBankTransaction(ctx.db, accountId, {
         date,
         name: 'Payment to Wilhelmina Ashcombe via Zelle',
@@ -181,7 +181,7 @@ describe('a key an assistant was given before names were read more closely', () 
       kind: 'bill',
       amountCents: 2000,
       cadence: 'month',
-      anchorDate: '2026-11-05',
+      anchorDate: '2026-11-15',
       matchPattern: 'To Wilhelmina Ashcombe via Zelle',
     })
     expect(await assistant.call('find_recurring')).toEqual([])
@@ -189,9 +189,9 @@ describe('a key an assistant was given before names were read more closely', () 
     const {
       bills: [listed],
     } = await owner.call('list_bills', {})
-    expect(listed).toMatchObject({ lastPaidDate: '2026-10-05', lastPaidCents: 2500 })
+    expect(listed).toMatchObject({ lastPaidDate: '2026-10-15', lastPaidCents: 2500 })
     await ctx.db.query(`UPDATE bills SET created_at = '2026-09-01' WHERE id = $1`, [bill.id])
-    expect(await listBillChanges(ctx.db, 'UTC', '2026-10-20')).toMatchObject([
+    expect(await listBillChanges(ctx.db, 'UTC', '2026-10-25')).toMatchObject([
       { kind: 'settled', amountCents: 2500 },
     ])
 

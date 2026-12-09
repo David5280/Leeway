@@ -127,6 +127,16 @@ function kindOfSeries(
   return !amountVaries && (cadence === 'month' || cadence === 'year') ? 'subscription' : 'bill'
 }
 
+/**
+ * Whether a series is still running on `today`: its next charge is not more
+ * than its cadence's grace days overdue. The one test of a series being
+ * active, so everything built on found series (suggestions, subscriptions,
+ * the check-in) drops a cancelled charge at the same time.
+ */
+export function stillRunning(nextDate: IsoDate, today: IsoDate, band: CadenceBand): boolean {
+  return daysBetween(nextDate, today) <= band.graceDays
+}
+
 /** Reads one merchant's charges (same direction, oldest first) as a series, if they repeat. */
 function seriesOf(
   key: string,
@@ -143,8 +153,7 @@ function seriesOf(
 
   const last = charges.at(-1)!
   const nextDate = addCadence(last.date, band.cadence)
-  // A series that missed more than half a cycle past its next date has stopped.
-  if (daysBetween(nextDate, today) > band.max / 2) return null
+  if (!stillRunning(nextDate, today, band)) return null
 
   const amounts = charges.map((c) => Math.abs(c.amountCents))
   const typical = currentAmount(amounts)

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { bankTextKey, merchantKey, textKey } from '../src/domain/merchantKey.js'
-import { fitsCadence } from '../src/domain/cadenceBands.js'
+import { CADENCE_BANDS, fitsCadence } from '../src/domain/cadenceBands.js'
 import { detectRecurring, type PastTransaction } from '../src/domain/recurring.js'
-import { currentAmount } from '../src/domain/recurringSeries.js'
+import { currentAmount, stillRunning } from '../src/domain/recurringSeries.js'
 
 /** No accounts with masks: names are only cleaned (see safeName.ts). */
 const NO_MASKS: string[] = []
@@ -66,6 +66,31 @@ describe('fitsCadence', () => {
 
   it('fits nothing to a cadence detection never finds', () => {
     expect(fitsCadence(15, 'semimonth')).toBe(false)
+  })
+})
+
+describe('stillRunning', () => {
+  it('keeps each cadence through its grace days past the next date, and not a day more', () => {
+    const next = '2026-11-01'
+    const graces = CADENCE_BANDS.map((band) => {
+      const lastDay = `2026-11-${String(1 + band.graceDays).padStart(2, '0')}`
+      const dayAfter = `2026-11-${String(2 + band.graceDays).padStart(2, '0')}`
+      expect(stillRunning(next, lastDay, band)).toBe(true)
+      expect(stillRunning(next, dayAfter, band)).toBe(false)
+      return [band.cadence, band.graceDays]
+    })
+    // The grace grows with the cadence.
+    expect(graces).toEqual([
+      ['week', 3],
+      ['biweek', 4],
+      ['month', 5],
+      ['quarter', 10],
+      ['year', 14],
+    ])
+  })
+
+  it('counts a next date still ahead as running', () => {
+    expect(stillRunning('2026-12-01', '2026-11-17', CADENCE_BANDS[0]!)).toBe(true)
   })
 })
 
@@ -243,6 +268,21 @@ describe('detectRecurring', () => {
     expect(detectRecurring(charges('Old gym', dates, 4000), TODAY, NO_MASKS)).toEqual([])
   })
 
+  it('drops a monthly charge once it is more than five days past its next date', () => {
+    const dates = ['2026-08-10', '2026-09-10', '2026-10-10']
+    const series = (today: string) =>
+      detectRecurring(charges('Code site', dates, 2900), today, NO_MASKS)
+    expect(series('2026-11-15')).toHaveLength(1)
+    expect(series('2026-11-16')).toEqual([])
+  })
+
+  it('finds a stopped series again once a new charge posts', () => {
+    const dates = ['2026-08-10', '2026-09-10', '2026-10-10']
+    expect(detectRecurring(charges('Records site', dates, 1999), TODAY, NO_MASKS)).toEqual([])
+    const resumed = charges('Records site', [...dates, '2026-11-12'], 1999)
+    expect(detectRecurring(resumed, TODAY, NO_MASKS)).toMatchObject([{ nextDate: '2026-12-12' }])
+  })
+
   it('ignores spending that is frequent but not regular', () => {
     const dates = ['2026-10-01', '2026-10-04', '2026-10-15', '2026-10-17', '2026-11-09']
     expect(detectRecurring(charges('Coffee shop', dates, 550), TODAY, NO_MASKS)).toEqual([])
@@ -275,8 +315,8 @@ describe('detectRecurring', () => {
       [
         ...charges('1234', ['2026-08-03', '2026-09-03', '2026-10-03'], 500),
         ...charges('Zero', ['2026-08-03', '2026-09-03', '2026-10-03'], 0),
-        ...charges('Gas', ['2026-08-10', '2026-09-10'], 3000, 'auto'),
-        ...charges('Gas', ['2026-10-10'], 3000, 'travel'),
+        ...charges('Gas', ['2026-08-15', '2026-09-15'], 3000, 'auto'),
+        ...charges('Gas', ['2026-10-15'], 3000, 'travel'),
       ],
       TODAY,
       NO_MASKS,
