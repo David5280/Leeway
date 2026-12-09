@@ -10,6 +10,7 @@ import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import { accountMasks } from '../accounts.js'
 import { countedSql } from '../counted.js'
 import type { StoredTransaction } from '../recurring.js'
+import type { HistoryReader } from '../recurring.js'
 import { untrackedSeries, type UntrackedSeries } from '../untrackedRecurring.js'
 import {
   DUPLICATE_HISTORY_DAYS,
@@ -145,9 +146,9 @@ export type LeakReader = () => Promise<Leaks>
  * A LeakReader for one request or one notifier run, so the alerts it lists
  * more than once (each reads about 400 days of history) share a single read.
  */
-export function leakReader(db: Db, today: IsoDate): LeakReader {
+export function leakReader(db: Db, today: IsoDate, history: HistoryReader): LeakReader {
   let read: Promise<Leaks> | undefined
-  return () => (read ??= listLeaks(db, today))
+  return () => (read ??= listLeaks(db, today, untrackedSeries(db, today, history)))
 }
 
 /**

@@ -13,7 +13,7 @@ import {
 } from './budgetCategory.js'
 import type { Category } from './categories.js'
 import { countsTowardTotals } from './counted.js'
-import { projectSpending, type RecentSpending } from './projection.js'
+import { projectSpending, scheduledBefore, type RecentSpending } from './projection.js'
 import type { Settings } from './settings.js'
 
 export type { BudgetAlert, BudgetStatus, CategoryBudget, Pace } from './budgetCategory.js'
@@ -125,6 +125,7 @@ export function computeBudget(input: {
     recent: recent && {
       days: recent.days,
       byCategory: new Map(recent.totals.map((t) => [t.categoryId, t.amountCents])),
+      scheduled: scheduledBefore(recent.scheduled, period.end),
     },
   }
   const { daysElapsed, isCurrent } = position
@@ -195,8 +196,9 @@ export function computeBudget(input: {
             spentCents,
             daysElapsed,
             periodDays: period.days,
-            recentCents: recent && spendingIn(recent.totals, rows),
+            recentCents: position.recent && spendingIn(position.recent.byCategory, rows),
             recentDays: recent?.days ?? 0,
+            scheduledCents: position.recent ? spendingIn(position.recent.scheduled, rows) : 0,
           })
         : spentCents,
       projectedBudgetedCents,
@@ -207,13 +209,13 @@ export function computeBudget(input: {
   }
 }
 
-/** Spending in a set of totals, counted as spentCents is: expense categories plus uncategorized. */
-function spendingIn(totals: CategoryTotal[], rows: CategoryBudget[]): number {
+/** Spending in amounts by category, counted as spentCents is: expense categories plus uncategorized. */
+function spendingIn(byCategory: Map<string | null, number>, rows: CategoryBudget[]): number {
   const expenses = new Set(rows.filter((r) => r.kind === 'expense').map((r) => r.categoryId))
   return sum(
-    totals
-      .filter((t) => t.categoryId === null || expenses.has(t.categoryId))
-      .map((t) => t.amountCents),
+    [...byCategory]
+      .filter(([categoryId]) => categoryId === null || expenses.has(categoryId))
+      .map(([, cents]) => cents),
   )
 }
 

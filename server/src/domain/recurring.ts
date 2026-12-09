@@ -48,3 +48,16 @@ export async function recentHistory(db: Db, today: IsoDate): Promise<StoredTrans
   )
   return rows
 }
+
+/** Reads the history once, on the first call, and hands every later call the same read. */
+export type HistoryReader = () => Promise<StoredTransaction[]>
+
+/**
+ * A HistoryReader for one request or one notifier run, so everything there
+ * that looks at the repeating charges (suggestions, leaks, the budget's
+ * projection) shares a single read of about 400 days of transactions.
+ */
+export function historyReader(db: Db, today: IsoDate): HistoryReader {
+  let read: Promise<StoredTransaction[]> | undefined
+  return () => (read ??= recentHistory(db, today))
+}

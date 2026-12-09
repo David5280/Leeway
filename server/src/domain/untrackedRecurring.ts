@@ -19,7 +19,8 @@ import { neutralLabel } from './modelLabels.js'
 import { shopsIn } from './peopleContext.js'
 import {
   findSeries,
-  recentHistory,
+  historyReader,
+  type HistoryReader,
   type PastTransaction,
   type RecurringSeries,
   type StoredTransaction,
@@ -109,9 +110,13 @@ async function dismissedKeys(db: Db): Promise<Set<string>> {
  * the one read of the history behind both, so a caller that needs the
  * suggestions and the leaks reads it once (suggestionsOf).
  */
-export async function untrackedSeries(db: Db, today: IsoDate): Promise<UntrackedSeries[]> {
+export async function untrackedSeries(
+  db: Db,
+  today: IsoDate,
+  readHistory: HistoryReader = historyReader(db, today),
+): Promise<UntrackedSeries[]> {
   const [history, dismissed, bills, masks] = await Promise.all([
-    recentHistory(db, today),
+    readHistory(),
     dismissedKeys(db),
     listBills(db, today),
     accountMasks(db),
