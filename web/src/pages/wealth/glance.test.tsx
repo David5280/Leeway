@@ -58,13 +58,11 @@ describe('Saving', () => {
     expect(region).toHaveTextContent('10%of pay, in a usual month, aiming for 15%')
   })
 
-  it('says when a rate will show before any month has one', async () => {
+  it('says what is missing before any month has a rate', async () => {
     fakeServer({ get_savings_rates: () => rates([null, null], 20) })
     renderSignedIn(<SavingGlance />)
     const region = await card('Saving')
-    expect(region).toHaveTextContent(
-      'Not yetA rate shows once a month with pay and saving ends, aiming for 20%',
-    )
+    expect(region).toHaveTextContent('Not yetPay shows, but no saving does yet, aiming for 20%')
     // Nothing to draw yet, so the picture takes no space.
     expect(region.querySelector('.tab-visual svg')).toBeNull()
   })

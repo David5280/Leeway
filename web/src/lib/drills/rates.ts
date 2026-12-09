@@ -3,7 +3,7 @@
 // picked), what was counted, then each month, newest first. Pure.
 
 import type { DrillDown, MathTerm } from '../drill'
-import { reachedTarget, usualRate, type MonthRate, type SavingsRates } from '../rates'
+import { reachedTarget, usualRate, whyNotKnown, type MonthRate, type SavingsRates } from '../rates'
 import { paths } from '../../routes'
 
 /** What the usual month is made of, in a few words. */
@@ -60,7 +60,7 @@ export function savingsRateDrill(
         label: one.current ? `${month(one.start)}, so far` : month(one.start),
         detail:
           one.percent === null
-            ? 'No pay or saving seen'
+            ? whyNotKnown(one, money)
             : `${money(one.savedCents)} of ${money(one.payCents)}`,
         value: {
           text: one.percent === null ? 'Not known' : `${one.percent}%`,
