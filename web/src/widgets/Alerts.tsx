@@ -21,12 +21,19 @@ import type { WidgetProps } from './types'
 /**
  * What Heads up lists for this budget, worst first (headsUpItems), as the
  * server last said, less what the owner hid from Home, and how many that is.
+ * `ready` once the banks and the home list have answered (or failed), so a
+ * row the owner hid never shows for a moment while the page loads.
  */
-function useHeadsUpItems(budget: HeadsUpBudget): { items: HeadsUpItem[]; away: number } {
+function useHeadsUpItems(budget: HeadsUpBudget): {
+  items: HeadsUpItem[]
+  away: number
+  ready: boolean
+} {
   const { money } = useApp()
   const connections = useAction('list_connections')
   // The home list: every account alert less those put away, and the other rows hidden today.
-  const home = useHomeAlerts().data
+  const homeList = useHomeAlerts()
+  const home = homeList.data
   const hiddenItems = new Set(home?.hiddenItems)
   const every = headsUpItems({
     accountAlerts: home?.alerts ?? [],
@@ -35,15 +42,19 @@ function useHeadsUpItems(budget: HeadsUpBudget): { items: HeadsUpItem[]; away: n
     money,
   })
   const items = every.filter((item) => !hiddenItems.has(item.key))
-  return { items, away: (home?.hidden ?? 0) + every.length - items.length }
+  const ready = !connections.isPending && !homeList.isPending
+  return { items, away: (home?.hidden ?? 0) + every.length - items.length, ready }
 }
 
 export function AlertsWidget({ budget }: WidgetProps) {
-  const aiAlert = useAction('get_ai_usage').data?.alert
-  const { items, away } = useHeadsUpItems(budget)
+  const aiUsage = useAction('get_ai_usage')
+  const aiAlert = aiUsage.data?.alert
+  const { items, away, ready } = useHeadsUpItems(budget)
   const total = items.length + (aiAlert ? 1 : 0)
-  // Nothing to say is said by saying nothing: no card until something needs the owner.
-  if (total === 0) return null
+  // Nothing to say is said by saying nothing: no card until something needs
+  // the owner, and none until every source has answered, so rows never flash
+  // in and out as the page loads.
+  if (!ready || aiUsage.isPending || total === 0) return null
   const foot = headsUpFoot(total - ALERT_ROWS, away)
   return (
     <Card static="list" label="Heads up" className={`tight ${headsUpTint(items)}`}>
