@@ -11,9 +11,10 @@
 // Debts at a low rate (split.ts's LOW_RATE_BPS) are left out: every plan
 // pays them on schedule, so they change nothing between the three.
 
-import { addMonths, type IsoDate } from '../../lib/dates.js'
+import type { IsoDate } from '../../lib/dates.js'
 import {
   carriedDebt,
+  payoffMonth,
   planPayoff,
   startingMinimums,
   type Debt,
@@ -104,8 +105,7 @@ export function cardOutlooks(facts: OutlookFacts): CardOutlook[] {
       strategy,
     ),
   }
-  const dateIn = (months: number | null) =>
-    months === null ? null : addMonths(facts.today, months)
+  const dateIn = (months: number | null) => payoffMonth(facts.today, months)
   return (['minimums', 'statement', 'fastest'] as const).map((cardPlan) => {
     const plan = plans[cardPlan]
     return {

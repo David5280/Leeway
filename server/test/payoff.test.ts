@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_MONTHS, planPayoff, startingMinimums, type Debt } from '../src/domain/payoff.js'
+import {
+  MAX_MONTHS,
+  payoffMonth,
+  planPayoff,
+  startingMinimums,
+  type Debt,
+} from '../src/domain/payoff.js'
 
 // Expected figures were worked out separately with a plain month-by-month loop.
 // Two loans: each payment stays the same every month.
@@ -140,5 +146,16 @@ describe('planPayoff', () => {
       totalInterestCents: 0,
       debts: [],
     })
+  })
+})
+
+describe('payoffMonth', () => {
+  it('names the month a plan finishes in by its first day', () => {
+    expect(payoffMonth('2026-12-09', 16)).toBe('2028-04-01')
+    expect(payoffMonth('2026-01-31', 1)).toBe('2026-02-01')
+  })
+
+  it('is null for a plan that never finishes', () => {
+    expect(payoffMonth('2026-12-09', null)).toBeNull()
   })
 })
