@@ -39,6 +39,7 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     label: 'Large charges',
     hint: 'A single charge of at least the amount below',
   },
+  payday: { label: 'Payday', hint: 'A new paycheck in, with the plan for it' },
   bank_login: { label: 'Bank sign-in', hint: 'A bank that needs you to sign in again' },
   ai_limit: { label: 'AI limit', hint: "This month's AI spending nearing or reaching its limit" },
 }

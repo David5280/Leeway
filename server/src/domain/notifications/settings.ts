@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
   'duplicate_charge',
   'price_rise',
   'large_transaction',
+  'payday',
   'bank_login',
   'ai_limit',
 ] as const

@@ -9,6 +9,8 @@ export const APP_PATHS = {
   bills: '/spending/bills',
   /** All activity, under Spending. */
   activity: '/spending/activity',
+  /** Plan, where the payday playbook is. */
+  plan: '/plan',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
   inbox: '/inbox',
   /** One category's own page, under Spending. */
@@ -33,7 +35,7 @@ export const LINKABLE_SCREENS = {
   'Bills and subscriptions': APP_PATHS.bills,
   Subscriptions: '/spending/subscriptions',
   Forecast: '/spending/forecast',
-  Plan: '/plan',
+  Plan: APP_PATHS.plan,
   'Your pay': '/plan/pay',
   'Paying off your cards': '/plan/cards',
   'Six weeks ahead': '/plan/six-weeks',

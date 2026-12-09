@@ -1,5 +1,6 @@
 // Where notifications come from: the alerts, budgets, bills, charges and
-// banks Leeway already tracks, read once per check for the kinds turned on.
+// banks Leeway already tracks, and a new paycheck (payday.ts), read once per
+// check for the kinds turned on.
 
 import type { AppContext } from '../../context.js'
 import type { Db } from '../../db/pool.js'
@@ -15,6 +16,7 @@ import { budgetSummary } from '../budgetReport.js'
 import { listConnections } from '../connections.js'
 import type { LeakReader } from '../leaks/leakSource.js'
 import { getSettings, type Settings } from '../settings.js'
+import { readPaydayCandidates } from './payday.js'
 import type { NotificationSettings } from './settings.js'
 import {
   accountCandidates,
@@ -113,6 +115,7 @@ export async function gatherCandidates(
   if (on.large_transaction) {
     found.push(await largeCandidates(db, choices.largeTransactionCents, today, now, format))
   }
+  if (on.payday) found.push(await readPaydayCandidates(db, settings, today, now, format))
   if (on.bank_login) found.push(bankLoginCandidates(await listConnections(db)))
   return found.flat()
 }
