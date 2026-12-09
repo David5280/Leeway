@@ -38,10 +38,11 @@ test.describe('on the narrowest phone', () => {
 
     await page.getByRole('button', { name: /^Music app, spent/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Music app' })
-    const name = sheet.locator('.sheet-choice-name')
+    const choice = sheet.getByRole('button', { name: /Streaming and apps/ })
+    const name = choice.locator('.sheet-choice-name')
     await expect(name).toHaveText('Streaming and apps')
     expect(await lineFit(name)).toMatchObject({ textOverflow: 'ellipsis', whiteSpace: 'nowrap' })
-    const box = await sheet.getByRole('button', { name: /Streaming and apps/ }).boundingBox()
+    const box = await choice.boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(NARROWEST.viewport.width)
     expect(await overflow(page)).toBeLessThanOrEqual(0)
 
