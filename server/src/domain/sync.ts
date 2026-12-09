@@ -261,7 +261,7 @@ async function upsertTransactions(
  * When a pending charge posts, the bank sends the posted one as a new
  * transaction naming the pending one, and removes the pending one in the same
  * sync. Before it goes, what the owner set on it (a category picked by hand,
- * a note, leaving it out of totals) carries over to the posted one. The match
+ * a note, tags, leaving it out of totals) carries over to the posted one. The match
  * is by the bank's ids, never by date or amount, so a posted charge whose
  * date or amount changed still carries over and is never doubled. A split
  * moves over whole, its parts kept as they were (splits.ts).
@@ -290,6 +290,7 @@ async function carryOverPendingEdits(db: pg.PoolClient, touched: string[]): Prom
        category_id = CASE WHEN pending.category_source = 'manual' THEN pending.category_id ELSE posted.category_id END,
        category_source = CASE WHEN pending.category_source = 'manual' THEN 'manual' ELSE posted.category_source END,
        note = coalesce(posted.note, pending.note),
+       tags = CASE WHEN posted.tags = '{}' THEN pending.tags ELSE posted.tags END,
        excluded = posted.excluded OR pending.excluded
      FROM transactions pending
      WHERE posted.id = ANY($1::uuid[])

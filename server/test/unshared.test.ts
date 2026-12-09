@@ -447,7 +447,10 @@ describe('history after an account comes back', () => {
     const drinks = await createCategory(ctx.db, categoryInputSchema.parse({ name: 'Drinks' }))
     const { charges } = await pendingThenBack([posted('n-posted', '2026-11-17')], async (id) => {
       await setCategory(ctx.db, [id], fuel.id)
-      await ctx.db.query(`UPDATE transactions SET note = 'Road trip' WHERE id = $1`, [id])
+      await ctx.db.query(
+        `UPDATE transactions SET note = 'Road trip', tags = '{trip,fuel}' WHERE id = $1`,
+        [id],
+      )
       await splitTransaction(ctx.db, id, [
         { categoryId: snacks.id, amountCents: 1200 },
         { categoryId: drinks.id, amountCents: 300 },
@@ -459,6 +462,7 @@ describe('history after an account comes back', () => {
         categoryId: fuel.id,
         categorySource: 'manual',
         note: 'Road trip',
+        tags: ['trip', 'fuel'],
         splits: [
           { categoryId: snacks.id, amountCents: 1200 },
           { categoryId: drinks.id, amountCents: 300 },
@@ -984,6 +988,7 @@ describe('pairHeldCharges', () => {
     note: 'Fuel',
     excluded: false,
     splits: [],
+    tags: [],
     subject: 'p-1',
     heldAt,
     ...fields,

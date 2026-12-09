@@ -6,6 +6,15 @@ import { isIsoDate } from './dates.js'
 /** A real calendar day written as YYYY-MM-DD, the one date format actions take. */
 export const isoDateSchema = z.string().refine(isIsoDate, 'Use a real date as YYYY-MM-DD')
 
+/**
+ * One tag on a transaction as it is kept (domain/tags.ts): lower case, single
+ * spaces, no leading "#", so "#Vacation " and "vacation" are the same tag.
+ */
+export const tagSchema = z
+  .string()
+  .transform((text) => text.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase())
+  .pipe(z.string().min(1, 'A tag needs a word').max(30, 'Keep a tag to 30 characters'))
+
 /** Each field of S made optional, with any default removed. */
 type PatchShape<S extends z.ZodRawShape> = {
   [K in keyof S]: z.ZodOptional<S[K] extends z.ZodDefault<infer Inner> ? Inner : S[K]>

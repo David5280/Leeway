@@ -272,6 +272,7 @@ export function transaction(
     ),
     transfer: null,
     splits: [],
+    tags: [],
     accountId: 'acct',
     accountName: 'Checking',
     merchantName: null,

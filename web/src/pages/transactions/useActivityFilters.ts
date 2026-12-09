@@ -1,6 +1,6 @@
 // What the transaction list is narrowed to: a search, a date range, a
-// category, an account and a merchant. All but the search live in the
-// address (?range=, ?category=, ?account=, ?merchant=), so other screens can
+// category, an account, a tag and a merchant. All but the search live in the
+// address (?range=, ?category=, ?account=, ?tag=, ?merchant=), so other screens can
 // link straight to them and a reload or Back keeps them. A leak alert links
 // to one merchant's charges that way: ?merchant= is one of its charges, and
 // ?merchantName= the name its chip shows. A search looks back over all time
@@ -21,7 +21,7 @@ export const MAX_SHOWN = 500
 export const UNCATEGORIZED = 'uncategorized'
 
 /** The filters kept in the address, and the merchant's name for its chip. */
-type AddressFilter = 'category' | 'account' | 'range' | 'merchant' | 'merchantName'
+type AddressFilter = 'category' | 'account' | 'tag' | 'range' | 'merchant' | 'merchantName'
 
 /**
  * Filters kept in the address, replaced in place so Back leaves the screen.
@@ -46,6 +46,7 @@ function useAddressFilters() {
   return {
     category: params.get('category'),
     account: params.get('account'),
+    tag: params.get('tag'),
     range: parseRange(range),
     /** Whether the address names a range it knows, rather than leaving the default. */
     rangePicked: parseRange(range) === range,
@@ -67,6 +68,7 @@ export function useActivityFilters({
   const address = useAddressFilters()
   const categoryId = address.category
   const accountId = address.account
+  const tag = address.tag
   const merchantId = address.merchant
   const [limit, setLimit] = useState(PAGE)
   const query = useDebounced(search.trim())
@@ -85,6 +87,7 @@ export function useActivityFilters({
     search: query || undefined,
     categoryId: categoryId ?? undefined,
     accountId: accountId ?? undefined,
+    tag: tag ?? undefined,
     sameMerchantAs: merchantId ?? undefined,
     start: rangeStart(range, periodStart, timeZone),
     // Transactions left out of totals are still listed, marked, so they can be put back.
@@ -97,6 +100,7 @@ export function useActivityFilters({
     range,
     categoryId,
     accountId,
+    tag,
     /** The merchant the list is narrowed to, by one of its charges, and the name it shows as. */
     merchant: merchantId ? { id: merchantId, name: address.merchantName } : null,
     limit,
@@ -104,7 +108,7 @@ export function useActivityFilters({
     /** "This period" cannot be asked for until the period's start is known. */
     ready: range !== 'period' || periodStart !== undefined,
     /** Whether anything narrows the list, so an empty list says "Nothing matches". */
-    filtered: Boolean(query || categoryId || accountId || merchantId || range !== 'all'),
+    filtered: Boolean(query || categoryId || accountId || tag || merchantId || range !== 'all'),
     setSearch: restart(setSearchText),
     // This period picked during a search is written out, so the search narrows to it.
     setRange: restart((value: Range) =>
@@ -112,6 +116,7 @@ export function useActivityFilters({
     ),
     setCategoryId: restart((category: string | null) => address.set({ category })),
     setAccountId: restart((account: string | null) => address.set({ account })),
+    setTag: restart((tag: string | null) => address.set({ tag })),
     clearMerchant: restart<void>(() => address.set({ merchant: null, merchantName: null })),
     showMore: () => setLimit((shown) => Math.min(MAX_SHOWN, shown + PAGE)),
     clear: () => {
@@ -119,6 +124,7 @@ export function useActivityFilters({
       address.set({
         category: null,
         account: null,
+        tag: null,
         merchant: null,
         merchantName: null,
         range: rangeParam('all'),

@@ -2,7 +2,8 @@
 // budgets this period against them, with what is left (the lead), then the
 // flexible spending pace, bills and subscriptions (this period only: they are
 // about what is due now), the latest few transactions, then spending over the
-// last few periods and the top merchants, each drawn in place (TrendCards.tsx).
+// last few periods, the top merchants and what each tag came to, each drawn
+// in place (TrendCards.tsx, TagsCard.tsx).
 // The arrows by the title step back to earlier periods, and the sections that
 // show a period (Budgets, Over time, Merchants) follow them. Every section is
 // a sub-tab: each category's budget lives under Budgets, every transaction
@@ -21,6 +22,7 @@ import { useSpendingSections } from './spending/sections'
 import { WhereItWent } from './spending/WhereItWent'
 import { SpendingHeader } from './spending/SpendingHeader'
 import { SpendingLead } from './spending/SpendingLead'
+import { TagsCard } from './spending/TagsCard'
 import { MerchantsCard, SpendingTrendCard } from './spending/TrendCards'
 
 export function Spending() {
@@ -45,6 +47,7 @@ export function Spending() {
           <LatestTransactions budget={budget.data} />
           <SpendingTrendCard period={period} budget={budget.data} />
           <MerchantsCard period={period} budget={budget.data} />
+          <TagsCard budget={budget.data} />
         </>
       )}
     </Shell>

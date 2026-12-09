@@ -7,6 +7,7 @@ import type { Category, Transaction } from '../../api/client'
 import { CategoryIcon } from '../../components/design/CategoryIcon'
 import { Money } from '../../components/design/Money'
 import { StatusPill } from '../../components/design/StatusPill'
+import { Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { isoDaysAgo } from '../../lib/dates'
 import { relativeDay } from '../../lib/format'
@@ -108,6 +109,12 @@ export function ActivityRow({
           <span className="act-row-name">{tx.displayName}</span>
           <span className="act-row-sub">
             <span className="act-row-account">{tx.accountName}</span>
+            {tx.tags.length > 0 && (
+              <span className="act-row-tags">
+                <Icon name="tag" size={12} />
+                {tx.tags.join(', ')}
+              </span>
+            )}
             {tx.pending && <StatusPill status="quiet" label="Pending" />}
             {tx.excluded && <StatusPill status="quiet" label="Not counted" />}
           </span>

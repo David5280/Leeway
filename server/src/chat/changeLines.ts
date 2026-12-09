@@ -36,6 +36,7 @@ const SUBJECTS: Partial<Record<string, { key: string; kind: Kind }>> = {
   update_category: { key: 'id', kind: 'category' },
   update_transaction: { key: 'id', kind: 'transaction' },
   split_transaction: { key: 'id', kind: 'transaction' },
+  set_tags: { key: 'id', kind: 'transaction' },
   update_bill: { key: 'id', kind: 'bill' },
   mark_bill_paid: { key: 'id', kind: 'bill' },
   update_goal: { key: 'id', kind: 'goal' },
@@ -80,7 +81,7 @@ export function valueOf(key: string, value: unknown, money: (cents: number) => s
     if (key.endsWith('Cents')) return money(value)
     return /percent/i.test(key) ? `${value}%` : String(value)
   }
-  if (Array.isArray(value)) return value.map(String).join(', ')
+  if (Array.isArray(value)) return value.length > 0 ? value.map(String).join(', ') : 'None'
   if (typeof value === 'object' && isContribution(value)) {
     return value.kind === 'percent' ? `${value.percent}% of pay` : money(value.cents)
   }

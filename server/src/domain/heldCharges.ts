@@ -39,6 +39,7 @@ export interface HeldCharge extends Omit<CurrentCharge, 'createdAt'> {
   /** The category, only when the owner picked it by hand. */
   categoryId: string | null
   note: string | null
+  tags: string[]
   excluded: boolean
   /** Its split across categories, if the owner split it (splits.ts). */
   splits: TransactionSplit[]
@@ -66,14 +67,14 @@ export async function holdPendingCharges(
        DELETE FROM transactions t WHERE t.account_id = ANY($1::uuid[]) AND t.pending
        RETURNING t.account_id, t.date, t.amount_cents, t.name, t.merchant_name,
          CASE WHEN t.category_source = 'manual' THEN t.category_id END AS category_id,
-         t.note, t.excluded, ${CHARGE_SUBJECT} AS subject,
+         t.note, t.tags, t.excluded, ${CHARGE_SUBJECT} AS subject,
          (SELECT coalesce(jsonb_agg(jsonb_build_object('categoryId', s.category_id,
              'amountCents', s.amount_cents) ORDER BY s.position), '[]'::jsonb)
           FROM transaction_splits s WHERE s.transaction_id = t.id) AS splits
      )
      INSERT INTO held_charges (account_id, date, amount_cents, name, merchant_name,
-       category_id, note, excluded, subject, splits, held_at, held_until)
-     SELECT account_id, date, amount_cents, name, merchant_name, category_id, note, excluded,
+       category_id, note, tags, excluded, subject, splits, held_at, held_until)
+     SELECT account_id, date, amount_cents, name, merchant_name, category_id, note, tags, excluded,
        subject, splits, now(), now() + make_interval(days => $2)
      FROM gone`,
     [accountIds, days],
@@ -134,7 +135,7 @@ export async function settleHeldCharges(
   connectionId: string,
 ): Promise<{ id: string; subject: string }[]> {
   const { rows: held } = await db.query<HeldCharge>(
-    `SELECT ${CHARGE_COLUMNS}, category_id AS "categoryId", note, excluded, subject, splits,
+    `SELECT ${CHARGE_COLUMNS}, category_id AS "categoryId", note, tags, excluded, subject, splits,
        held_at AS "heldAt"
      FROM held_charges h
      WHERE h.held_until > now()
@@ -171,7 +172,7 @@ const earliest = (held: HeldCharge[]) =>
 
 /**
  * What the owner set on each pending charge, onto the charge it became, as
- * when one posts (sync.ts): its category, note and split. A split's part
+ * when one posts (sync.ts): its category, note, tags and split. A split's part
  * whose category was deleted meanwhile is left unfiled, as deleting does.
  */
 async function carryEdits(db: pg.PoolClient, carried: (HeldCharge & { to: string })[]) {
@@ -181,15 +182,18 @@ async function carryEdits(db: pg.PoolClient, carried: (HeldCharge & { to: string
        category_id = coalesce(c.category_id, t.category_id),
        category_source = CASE WHEN c.category_id IS NULL THEN t.category_source ELSE 'manual' END,
        note = coalesce(t.note, c.note),
+       tags = CASE WHEN t.tags = '{}' THEN ARRAY(SELECT jsonb_array_elements_text(c.tags)) ELSE t.tags END,
        excluded = t.excluded OR c.excluded
-     FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::boolean[])
-       AS c(id, category_id, note, excluded)
+     FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::boolean[], $5::jsonb[])
+       AS c(id, category_id, note, excluded, tags)
      WHERE t.id = c.id`,
     [
       carried.map((row) => row.to),
       carried.map((row) => row.categoryId),
       carried.map((row) => row.note),
       carried.map((row) => row.excluded),
+      // As JSON, since a list of lists of differing lengths is no Postgres array.
+      carried.map((row) => JSON.stringify(row.tags)),
     ],
   )
   await db.query(
