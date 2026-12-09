@@ -6,6 +6,7 @@ import { todayIn } from '../../lib/dates.js'
 import { SECOND_MS } from '../../lib/time.js'
 import { settleBillChanges } from '../billChangeSource.js'
 import { leakReader } from '../leaks/leakSource.js'
+import { historyReader } from '../recurring.js'
 import { getSettings } from '../settings.js'
 import { deliverPushes, type DeliveryResult } from './delivery.js'
 import { currentAlerts, trackHomeHides } from './homeAlerts.js'
@@ -37,12 +38,14 @@ export async function refreshInbox(ctx: AppContext): Promise<NotificationSetting
   const { timeZone } = await getSettings(ctx.db)
   const today = todayIn(timeZone, now)
   await settleBillChanges(ctx.db, timeZone, today)
-  // The candidates and every current alert both list alerts: they share one read of the leaks.
-  const leaks = leakReader(ctx.db, today)
+  // The candidates and every current alert both list alerts: they share one read of the leaks,
+  // and the leaks and the budget's projection share one read of the history.
+  const history = historyReader(ctx.db, today)
+  const leaks = leakReader(ctx.db, today, history)
   const alerts = await currentAlerts(ctx.db, now, { leaks })
   // Before anything is recorded, so a rise told under its old subject is not news again.
   await followRiseSubjects(ctx.db, alerts)
-  const candidates = await gatherCandidates(ctx, choices, leaks)
+  const candidates = await gatherCandidates(ctx, choices, { leaks, history })
   await recordCandidates(ctx.db, candidates, now)
   const on = kindsOn(choices)
   await resolveCleared(ctx.db, on, candidates, now)

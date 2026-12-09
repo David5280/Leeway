@@ -50,8 +50,16 @@ export interface PeriodPosition {
   period: Period
   daysElapsed: number
   isCurrent: boolean
-  /** Net amount per category over the recent days, and how many days; null without history. */
-  recent: { days: number; byCategory: Map<string | null, number> } | null
+  /**
+   * Net amount per category over the recent days, repeating charges taken
+   * out, how many days, and what the repeating charges still come to before
+   * the period ends; null without history.
+   */
+  recent: {
+    days: number
+    byCategory: Map<string | null, number>
+    scheduled: Map<string | null, number>
+  } | null
 }
 
 /** The margin (a share of the budget) keeps a few dollars early on from reading as "over pace". */
@@ -113,6 +121,7 @@ export function categoryRow(
         periodDays: period.days,
         recentCents: recentNet,
         recentDays: recent?.days ?? 0,
+        scheduledCents: asShown(recent?.scheduled.get(category.id) ?? 0),
       })
     : spent
 
