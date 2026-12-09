@@ -28,6 +28,15 @@ describe('payDrill', () => {
     ])
   })
 
+  it('names one next payday for the main job: the pay period’s, over a cautious later reading', () => {
+    const view = payView()
+    // The paychecks fit two schedules, so their own reading is the later payday.
+    view.found!.employers[0]!.nextPayday = '2026-11-30'
+    const drill = drillOf(view)
+    expect(drill.subtitle).toBe('Next payday 2026-11-27')
+    expect(drill.items?.rows[0]!.detail).toBe('Paid every 2 weeks, next 2026-11-27')
+  })
+
   it('adds up each job’s month when there are two', () => {
     const drill = drillOf(
       payView([{}, { name: 'GIG PAYOUT', cents: 40_000, every: 7, last: '2026-11-16' }]),
