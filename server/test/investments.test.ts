@@ -14,9 +14,12 @@ import { linkBank, listConnections, reconnected } from '../src/domain/connection
 import { loadInvestments } from '../src/domain/investments/read.js'
 import { tradeWindow } from '../src/domain/investments/store.js'
 import {
+  assetClass,
   gainOf,
+  investmentMix,
   investmentsTotals,
   yearActivity,
+  type Holding,
   type InvestmentActivity,
 } from '../src/domain/investments/summary.js'
 import { profileDigest } from '../src/domain/profile/digest.js'
@@ -152,7 +155,97 @@ describe('adding them up', () => {
       { name: 'Total Market Index', ticker: 'VTI', percent: 80 },
       { name: 'Bond Fund', ticker: 'BND', percent: 20 },
     ])
+    expect(
+      totals?.mix.map(({ assetClass, percent, holdings }) => [assetClass, percent, holdings]),
+    ).toEqual([
+      ['us_stocks', 80, 2],
+      ['bonds', 20, 1],
+    ])
     expect(investmentsTotals([])).toBeNull()
+  })
+
+  it('sorts each holding into a kind of asset by its type and what its name says it tracks', () => {
+    const kind = (securityType: string | null, name = 'Fund') => assetClass({ securityType, name })
+    expect([
+      kind('mutual fund', 'Fidelity Total Market Index Fund'),
+      kind('etf', 'Vanguard Total International Stock ETF'),
+      kind('mutual fund', 'Fidelity Freedom 2050 Fund'),
+      kind('mutual fund', 'BlackRock LifePath Index 2050 Fund'),
+      kind('etf', 'iShares Core MSCI EAFE ETF'),
+      kind('mutual fund', 'Fidelity Total International Index ex-U.S. Fund'),
+      kind('mutual fund', 'Vanguard Short-Term Inflation-Protected Securities'),
+      kind('mutual fund', 'Schwab Value Advantage Money Fund'),
+      kind('etf', 'iShares Core US Aggregate Bond ETF'),
+      kind('mutual fund', 'Fidelity Government Money Market Fund'),
+      kind('cash'),
+      kind('equity', 'Apple Inc'),
+      kind('fixed income', 'US Treasury Note'),
+      kind('cryptocurrency', 'Bitcoin'),
+      kind('derivative', 'Call option'),
+      kind(null),
+    ]).toEqual([
+      'us_stocks',
+      'international_stocks',
+      'mixed',
+      'mixed',
+      'international_stocks',
+      'international_stocks',
+      'bonds',
+      'cash',
+      'bonds',
+      'cash',
+      'cash',
+      'single_stocks',
+      'bonds',
+      'crypto',
+      'other',
+      'other',
+    ])
+  })
+
+  it('adds the mix up largest first, with the gain on each kind, and leaves out kinds worth nothing', () => {
+    const held = (fields: Partial<Holding>): Holding => ({
+      securityId: fields.name ?? 'x',
+      name: 'Fund',
+      ticker: null,
+      securityType: 'mutual fund',
+      quantity: 1,
+      valueCents: 0,
+      costBasisCents: null,
+      gainCents: null,
+      ...fields,
+    })
+    const mix = investmentMix([
+      held({ name: 'Total Market Index', valueCents: 69_000 }),
+      held({ name: 'Total International Index', valueCents: 29_000 }),
+      held({ name: 'Nokia', securityType: 'equity', valueCents: 1_000, costBasisCents: 500 }),
+      held({ name: 'Apple', securityType: 'equity', valueCents: 1_000, costBasisCents: 3_500 }),
+      held({ name: 'Money Market', valueCents: 0 }),
+    ])
+    expect(mix).toEqual([
+      { assetClass: 'us_stocks', valueCents: 69_000, percent: 69, holdings: 1, gain: null },
+      {
+        assetClass: 'international_stocks',
+        valueCents: 29_000,
+        percent: 29,
+        holdings: 1,
+        gain: null,
+      },
+      {
+        assetClass: 'single_stocks',
+        valueCents: 2_000,
+        percent: 2,
+        holdings: 2,
+        gain: { gainCents: -2_000, costBasisCents: 4_000, percent: -50, unknownCost: 0 },
+      },
+    ])
+    expect(investmentMix([held({ valueCents: 0 })])).toEqual([])
+    // A margin balance owed is left out, so shares never pass 100%.
+    const margin = investmentMix([
+      held({ name: 'S&P 500 Index', valueCents: 10_000 }),
+      held({ name: 'Cash', securityType: 'cash', valueCents: -2_000 }),
+    ])
+    expect(margin.map((part) => [part.assetClass, part.percent])).toEqual([['us_stocks', 100]])
   })
 
   it('gives Ask Leeway one line, saying trades are not spending or income', () => {
@@ -164,12 +257,23 @@ describe('adding them up', () => {
           gain: { gainCents: 50_000, costBasisCents: 250_000, percent: 20, unknownCost: 0 },
           year: { incomeCents: 4_500, addedCents: 40_000, feesCents: 400 },
           largest: [{ name: 'Total Market Index', ticker: 'VTI', percent: 100 }],
+          mix: [
+            { assetClass: 'us_stocks', valueCents: 290_000, percent: 97, holdings: 1, gain: null },
+            {
+              assetClass: 'single_stocks',
+              valueCents: 10_000,
+              percent: 3,
+              holdings: 1,
+              gain: { gainCents: -3_000, costBasisCents: 13_000, percent: -23.1, unknownCost: 0 },
+            },
+            { assetClass: 'cash', valueCents: 100, percent: 0, holdings: 1, gain: null },
+          ],
         },
       }),
       dollars,
     )
     expect(digest).toContain(
-      'Investments (1 account with holdings): $3,000 held, up $500 (20%) on what was paid. Largest: VTI 100%. Last 12 months: $45 dividends and interest, $400 put in, $4 fees. Trades and dividends are not spending or income.',
+      'Investments (1 account with holdings): $3,000 held, up $500 (20%) on what was paid. Largest: VTI 100%. Mix: US stock funds 97%, single stocks 3% (down 23.1% on what was paid), cash under 1% (funds sorted by what their names say they track). Last 12 months: $45 dividends and interest, $400 put in, $4 fees. Trades and dividends are not spending or income.',
     )
   })
 })
