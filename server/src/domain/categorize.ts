@@ -4,10 +4,12 @@ import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
 import { createCategory, listCategories, type Category } from './categories.js'
+import { getSettings } from './settings.js'
+import { isOwnPayment, ownNameKeys } from './ownNames.js'
 import { withShownNames } from './ruleText.js'
 import { listRules, ruleMatches, type Rule, type RuleSubject } from './rules.js'
 import { TRANSFER_STARTER } from './starters.js'
-import { loadTransferPairs, PAIR_WINDOW_DAYS, type PairCandidate } from './transferPairs.js'
+import { loadTransferPairs, PAIR_WINDOW_DAYS } from './transferPairs.js'
 import { isTransfer, NO_ACCOUNTS, type Movement, type OwnAccounts } from './transfers.js'
 
 /** The fields of a transaction that decide its category. */
@@ -32,7 +34,8 @@ function byDirection(claimants: Category[], tx: Categorizable): Category | undef
  *
  * 1. Rules win (first match, in order).
  * 2. One side of a transfer paired with another of the owner's accounts
- *    (see transferPairs.ts) goes to a transfer category: one claiming either
+ *    (see transferPairs.ts), or a payment to or from the owner's own name
+ *    (ownNames.ts), goes to a transfer category: one claiming either
  *    bank code, or else the first transfer category. With none at all it is
  *    left uncategorized, never filed as spending or income (recategorize
  *    makes one first, so this only happens to a caller that does not).
@@ -50,7 +53,7 @@ export function chooseCategory(
   rules: Rule[],
   categories: Category[],
   accounts: OwnAccounts = NO_ACCOUNTS,
-  paired = false,
+  ownMoney = false,
 ): CategoryChoice | null {
   const rule = rules.find((r) => ruleMatches(r, tx))
   if (rule) return { categoryId: rule.categoryId, source: 'rule' }
@@ -61,7 +64,7 @@ export function chooseCategory(
   const claimantsOf = (code: string) =>
     categories.filter((c) => c.providerCategories.includes(code))
 
-  if (paired) {
+  if (ownMoney) {
     const transfers = categories.filter((c) => c.kind === 'transfer')
     const claiming = transfers.find((c) =>
       codes.some((code) => c.providerCategories.includes(code)),
@@ -115,7 +118,7 @@ export async function recategorize(db: Db, transactionIds?: string[]): Promise<n
   const around = await datesAround(db, transactionIds)
   if (!around) return 0 // no transactions to look at
   const partners = await loadTransferPairs(db, around.first, around.last)
-  const categories = await withTransferCategory(db, partners)
+  const ownNames = ownNameKeys((await getSettings(db)).yourNames)
   const { rows } = await db.query<
     Categorizable & { id: string; categoryId: string | null; categorySource: string | null }
   >(
@@ -133,8 +136,15 @@ export async function recategorize(db: Db, transactionIds?: string[]): Promise<n
   const ids: string[] = []
   const categoryIds: (string | null)[] = []
   const sources: (string | null)[] = []
+  // Paired with another account, or paid to or from the owner: their own money either way.
+  const ownMoney = new Set(
+    rows
+      .filter((tx) => partners.has(tx.id) || isOwnPayment(tx, ownNames, masks))
+      .map((tx) => tx.id),
+  )
+  const categories = await withTransferCategory(db, ownMoney.size > 0)
   for (const tx of withShownNames(rows, rules, masks)) {
-    const choice = chooseCategory(tx, rules, categories, accounts, partners.has(tx.id))
+    const choice = chooseCategory(tx, rules, categories, accounts, ownMoney.has(tx.id))
     const categoryId = choice?.categoryId ?? null
     const source = choice?.source ?? null
     if (categoryId === tx.categoryId && source === tx.categorySource) continue
@@ -177,16 +187,13 @@ async function datesAround(
 const TRANSFER_CATEGORY_NAMES = [TRANSFER_STARTER.name, 'Transfers between accounts']
 
 /**
- * The categories, with a transfer category made (makeTransferCategory) when a
- * transfer has paired and the owner has none, so a paired transfer is never
- * filed as spending or income.
+ * The categories, with a transfer category made (makeTransferCategory) when
+ * some of the owner's own money moved (`needed`) and they have none, so it is
+ * never filed as spending or income.
  */
-async function withTransferCategory(
-  db: Db,
-  partners: ReadonlyMap<string, PairCandidate>,
-): Promise<Category[]> {
+async function withTransferCategory(db: Db, needed: boolean): Promise<Category[]> {
   const categories = await listCategories(db)
-  if (partners.size === 0) return categories
+  if (!needed) return categories
   const made = await makeTransferCategory(db, categories)
   return made && !categories.includes(made) ? [...categories, made] : categories
 }
@@ -197,10 +204,7 @@ async function withTransferCategory(
  * kind gets a plainer one; with every name taken there is none (null), and
  * transfers are left for the owner to file.
  */
-export async function makeTransferCategory(
-  db: Db,
-  categories: Category[],
-): Promise<Category | null> {
+async function makeTransferCategory(db: Db, categories: Category[]): Promise<Category | null> {
   const existing = categories.find((category) => category.kind === 'transfer')
   if (existing) return existing
   const taken = new Set(categories.map((category) => category.name.toLowerCase()))
