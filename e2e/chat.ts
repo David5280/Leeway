@@ -59,6 +59,7 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
         available: true,
         answering: false,
         messages,
+        topics: [],
         changes: [],
         facts,
         allowance: { usedTokens: 12_000, limitTokens: 600_000, resetsOn: '2026-12-01' },
@@ -84,7 +85,7 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
       body: [
         event({ type: 'tool', title: 'Checking the purchase' }),
         event({ type: 'text', text: ANSWER }),
-        event({ type: 'done', question, answer }),
+        event({ type: 'done', question, answer, topicId: null }),
       ].join(''),
     })
   })
