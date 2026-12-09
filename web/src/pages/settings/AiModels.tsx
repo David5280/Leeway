@@ -46,7 +46,7 @@ function AiModels({ usage }: { usage: AiUsage }) {
       <span className="small muted">
         Costs are worked out from Anthropic&apos;s list prices as each call is made, so your
         Anthropic bill is the final word. The usage record keeps only the token counts and the cost
-        of each call. Chat keeps its conversation on your server until you start over.
+        of each call. Chat keeps your questions and topics on your server until you delete them.
       </span>
     </div>
   )

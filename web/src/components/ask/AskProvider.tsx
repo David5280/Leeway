@@ -8,6 +8,9 @@
 // change rarely and are read by every card; the talk (the draft, the answer
 // streaming) changes with each key and is read only by the conversation.
 //
+// Which conversation is open, the quick questions or a topic, is kept here
+// too, so the box and the Chat page show the same one.
+//
 // Each page draws its own frame, so the button and box are drawn anew on
 // every tab. What must outlast that is kept here: whether the box is open,
 // how far it was scrolled, and whether focus goes back to the button.
@@ -26,6 +29,7 @@ import {
 } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useChatAvailable, type ScreenContext } from '../../api/chat'
+import type { TopicChoice } from '../../pages/chat/topics'
 import { useAsk, type Asking } from '../../pages/chat/useAsk'
 import { useReloadHold } from '../../lib/update/useReloadHold'
 import { paths } from '../../routes'
@@ -69,8 +73,12 @@ export interface AskTalk extends Omit<Asking, 'ask'> {
   about: CardAbout | null
   /** Asks about the screen alone, letting the card go. */
   forgetAbout: () => void
-  /** Sends a question with the screen (and card) it was asked from. */
+  /** Sends a question with the screen (and card) it was asked from, in the open conversation. */
   ask: (question: string) => void
+  /** The open conversation: the quick questions, a topic about to start, or a kept topic. */
+  topic: TopicChoice
+  /** Opens another conversation. */
+  setTopic: (topic: TopicChoice) => void
   /** Whether the question field should take focus once it is on screen. */
   wantsFocus: boolean
   /** Called by the field once it has taken focus. */
@@ -136,7 +144,13 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState('')
   const [about, setAbout] = useState<CardAbout | null>(null)
   const [wantsFocus, setWantsFocus] = useState(false)
-  const { ask: send, ...asking } = useAsk(setDraft)
+  const [topic, setTopic] = useState<TopicChoice>('quick')
+  // A topic started by its first question stays open, unless the owner already moved on.
+  const started = useCallback(
+    (id: string) => setTopic((open) => (open === 'new' ? { id } : open)),
+    [],
+  )
+  const { ask: send, ...asking } = useAsk(setDraft, started)
 
   // A new build waits while a question is drafted or answered (lib/update/pageBusy.ts).
   useReloadHold(draft.trim() !== '' || asking.pending !== null)
@@ -179,9 +193,11 @@ export function AskProvider({ children }: { children: ReactNode }) {
     about,
     forgetAbout: () => setAbout(null),
     ask: (question) => {
-      send(question, context)
+      send(question, context, topic)
       setAbout(null)
     },
+    topic,
+    setTopic,
     wantsFocus,
     focused: () => setWantsFocus(false),
   }

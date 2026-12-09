@@ -12,6 +12,7 @@ import { AiModelsSection } from './AiModels'
 import { BanksSection } from './Banks'
 import { BudgetingSection } from './Budgeting'
 import { CalendarSection } from './Calendar'
+import { ChatRulesSection } from './ChatRules'
 import { DataSection } from './Data'
 import { EmailSection } from './Email'
 import { LayoutSection } from './Layout'
@@ -186,6 +187,14 @@ export const SETTINGS_GROUPS = [
     area: 'ai',
     icon: 'sparkle',
     sections: [AiModelsSection],
+  },
+  {
+    id: 'ask-leeway',
+    title: 'Ask Leeway',
+    description: 'Your own rules for how Ask Leeway answers you.',
+    area: 'ai',
+    icon: 'sliders',
+    sections: [ChatRulesSection],
   },
 ] as const satisfies readonly SettingsGroup[]
 

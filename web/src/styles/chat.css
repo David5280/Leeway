@@ -222,3 +222,87 @@
 .chat-change-actions {
   gap: var(--space-2);
 }
+
+/* Your rules for Ask Leeway (settings/ChatRules.tsx): the field takes the
+   row's room, its buttons beside it or, when narrow, under it; a long rule
+   wraps rather than pushing its buttons off the card. */
+.chat-rules-form .input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.chat-rules li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Topics (pages/chat/Topics.tsx): one row of chips that scrolls sideways
+   rather than wrapping, the open one filled with the accent. A long topic
+   name ends in an ellipsis so one topic can't crowd out the rest. */
+.topic-bar {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.topic-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 14rem;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 14px var(--font-ui);
+  cursor: pointer;
+}
+
+.topic-chip[aria-current='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.topic-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .topic-chip:not([aria-current='true']):hover {
+    border-color: var(--accent);
+  }
+}
+
+.topic-tools {
+  gap: var(--space-2);
+}
+
+.topic-title {
+  min-width: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.topic-rename {
+  flex: 1 1 100%;
+  gap: var(--space-2);
+}
+
+.topic-rename .input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.chat-follow-up {
+  align-self: flex-start;
+  gap: var(--space-1);
+}

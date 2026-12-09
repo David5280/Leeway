@@ -3,97 +3,28 @@
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { askChat, readEvents, STOPPED, type ChatEvent } from '../api/chat'
-import type { Output } from '../api/client'
 import { Shell } from '../components/Shell'
+import {
+  AT,
+  chatHandlers,
+  chatView,
+  liveStream,
+  message,
+  renderChat,
+  sse,
+  type ChatView,
+} from '../test/chat'
 import { fakeServer, renderSignedIn, type Handlers } from '../test/fake'
-import { ChatPage, STILL_ANSWERING } from './Chat'
+import { STILL_ANSWERING } from './Chat'
 
 afterEach(() => vi.unstubAllGlobals())
-
-type ChatView = Output<'get_chat'>
-type Message = ChatView['messages'][number]
-
-const AT = '2026-11-20T18:00:00.000Z'
-const message = (id: string, role: Message['role'], text: string): Message => ({
-  id,
-  role,
-  text,
-  createdAt: AT,
-})
 
 const FACT = {
   id: '7b1f5d1e-2f56-4a8e-9a43-3f1c2a8f0b11',
   text: 'Saving for a trip',
   createdAt: AT,
-}
-
-function chatView(fields: Partial<ChatView> = {}): ChatView {
-  return {
-    available: true,
-    answering: false,
-    messages: [],
-    changes: [],
-    facts: [],
-    allowance: { usedTokens: 0, limitTokens: 600_000, resetsOn: '2026-11-21' },
-    ...fields,
-  }
-}
-
-/** What the fake server keeps between requests. */
-interface Kept {
-  view: ChatView
-}
-
-/** Handlers for Chat's actions, keeping the conversation and facts as the server would. */
-function chatHandlers(initial: ChatView = chatView(), available = true, kept?: Kept): Handlers {
-  const state = kept ?? { view: initial }
-  return {
-    get_chat_status: () => ({ available }),
-    get_chat: () => state.view,
-    clear_chat: () => {
-      state.view = { ...state.view, messages: [] }
-      return { cleared: true }
-    },
-    forget_fact: ({ id }) => {
-      state.view = { ...state.view, facts: state.view.facts.filter((fact) => fact.id !== id) }
-      return { forgotten: id }
-    },
-  }
-}
-
-const sse = (event: ChatEvent) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`
-
-/** A stream the test feeds an event at a time. */
-function liveStream() {
-  let push: (text: string) => void = () => {}
-  let end: () => void = () => {}
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      const encoder = new TextEncoder()
-      push = (text) => controller.enqueue(encoder.encode(text))
-      end = () => controller.close()
-    },
-  })
-  return {
-    response: () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
-    send: (event: ChatEvent) => push(sse(event)),
-    end: () => end(),
-  }
-}
-
-function renderChat(handlers: Handlers, routes: Record<string, () => Response> = {}) {
-  const server = fakeServer(handlers, routes)
-  renderSignedIn(
-    <Routes>
-      <Route path="/chat" element={<ChatPage />} />
-      <Route path="/" element={<p>Overview page</p>} />
-    </Routes>,
-    { route: '/chat' },
-  )
-  return server
 }
 
 describe('Chat without an AI key', () => {
@@ -161,7 +92,7 @@ describe('Chat with an AI key', () => {
     const question = message('1', 'user', 'Can I afford a PS5 Pro right now?')
     const answer = message('2', 'assistant', 'Yes, it fits.')
     kept.view = { ...kept.view, messages: [question, answer] }
-    stream.send({ type: 'done', question, answer })
+    stream.send({ type: 'done', question, answer, topicId: null })
     stream.end()
     expect(await screen.findByRole('button', { name: 'Start over' })).toBeVisible()
     expect(within(log).getAllByText('Yes, it fits.')).toHaveLength(1)
@@ -358,7 +289,7 @@ describe('Chat for every reader', () => {
     const question = message('1', 'user', 'What bills are coming up?')
     const answer = message('2', 'assistant', 'Rent is due Friday.')
     kept.view = { ...kept.view, messages: [question, answer] }
-    stream.send({ type: 'done', question, answer })
+    stream.send({ type: 'done', question, answer, topicId: null })
     stream.end()
     await waitFor(() => expect(live).toHaveTextContent('Rent is due Friday.'))
     expect(log).toHaveAttribute('aria-busy', 'false')

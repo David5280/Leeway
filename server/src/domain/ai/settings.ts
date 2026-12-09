@@ -1,10 +1,12 @@
-// The owner's AI choices: a model for each job and a monthly spending limit.
+// The owner's AI choices: a model for each job, a monthly spending limit, and
+// their own rules for how Chat answers.
 // Kept in the settings document, but only the owner changes them, in the app
 // (actions/ai.ts), so they are left out of settingsPatchSchema.
 
 import { z } from 'zod'
 import { JOB_INFO, type AiJob } from '../../ai/jobs.js'
 import { MODEL_IDS } from '../../ai/models.js'
+import { CHAT_RULE_MAX_LENGTH, CHAT_RULES_MAX } from '../chat/limits.js'
 
 /**
  * A limit that covers years of the summary and paystubs, and a few questions
@@ -30,6 +32,17 @@ export const monthlyCapSchema = z
   .min(0, 'Use $0 or more')
   .max(MAX_MONTHLY_CAP_CENTS, 'Use $1,000 or less')
 
+/** The owner's own rules for how Chat answers, in their words, oldest first. */
+export const chatRulesSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, 'Write the rule first')
+      .max(CHAT_RULE_MAX_LENGTH, `Keep a rule to ${CHAT_RULE_MAX_LENGTH} characters`),
+  )
+  .max(CHAT_RULES_MAX, `Keep to ${CHAT_RULES_MAX} rules`)
+
 export const aiSettingsSchema = z.object({
   models: z
     .object({
@@ -41,6 +54,7 @@ export const aiSettingsSchema = z.object({
   monthlyCapCents: monthlyCapSchema
     .catch(DEFAULT_MONTHLY_CAP_CENTS)
     .default(DEFAULT_MONTHLY_CAP_CENTS),
+  chatRules: chatRulesSchema.catch([]).default([]),
 })
 
 export type AiSettings = z.infer<typeof aiSettingsSchema>

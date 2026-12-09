@@ -1,7 +1,8 @@
-// Actions for Chat: whether it is on, the conversation and what Leeway was
-// told to remember, starting over, forgetting a fact, and making or turning
-// down a change Chat offered. The questions themselves stream over their own
-// route (http/chat.ts).
+// Actions for Chat: whether it is on, a conversation and what Leeway was
+// told to remember, clearing the quick questions, forgetting a fact, and
+// making or turning down a change Chat offered. Topics have their own
+// (chatTopics.ts); the questions themselves stream over their own route
+// (http/chat.ts).
 //
 // All are app-only: Chat sends the owner's words to Anthropic, and what it
 // keeps is theirs to see and delete, never an assistant's.
@@ -12,8 +13,10 @@ import { listChanges, reopenChange, settleChange } from '../domain/chat/changeSt
 import { chatAllowance } from '../domain/chat/allowance.js'
 import { isAnswering } from '../domain/chat/answering.js'
 import { clearMessages, deleteFact, listFacts, listMessages } from '../domain/chat/store.js'
+import { getTopic, listTopics } from '../domain/chat/topics.js'
 import { getSettings } from '../domain/settings.js'
 import { defineAction, runAction } from './action.js'
+import { chatTopicActions } from './chatTopics.js'
 
 export const getChatStatusAction = defineAction({
   name: 'get_chat_status',
@@ -30,14 +33,17 @@ export const getChatAction = defineAction({
   name: 'get_chat',
   title: 'Chat',
   description:
-    "The conversation in Chat, oldest first, the changes its answers offered, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins the conversation once done).",
-  input: z.object({}),
+    "One conversation in Chat, oldest first: a topic's, or the quick questions' when no topic is given. With it, every topic (pinned first, then the most recently used), the changes answers offered, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins its conversation once done).",
+  input: z.object({ topicId: z.uuid().optional() }),
   scope: 'read',
   surface: 'app',
-  run: async (ctx) => {
+  run: async (ctx, { topicId }) => {
+    // A topic deleted elsewhere is not found, rather than shown empty.
+    if (topicId) await getTopic(ctx.db, topicId)
     const settings = await getSettings(ctx.db)
-    const [messages, changes, facts, allowance] = await Promise.all([
-      listMessages(ctx.db),
+    const [messages, topics, changes, facts, allowance] = await Promise.all([
+      listMessages(ctx.db, topicId ?? null),
+      listTopics(ctx.db),
       listChanges(ctx.db),
       listFacts(ctx.db),
       chatAllowance(ctx.db, settings, ctx.now()),
@@ -46,6 +52,7 @@ export const getChatAction = defineAction({
       available: ctx.ai !== null,
       answering: isAnswering(ctx.db),
       messages,
+      topics,
       changes,
       facts,
       allowance,
@@ -55,9 +62,9 @@ export const getChatAction = defineAction({
 
 export const clearChatAction = defineAction({
   name: 'clear_chat',
-  title: 'Start Chat over',
+  title: 'Clear quick questions',
   description:
-    'Deletes the conversation in Chat. An answer still on its way is not added back. What Leeway was told to remember stays.',
+    'Deletes the quick questions in Chat, the ones asked outside any topic. An answer still on its way is not added back. Topics, and what Leeway was told to remember, stay.',
   input: z.object({}),
   scope: 'write',
   surface: 'app',
@@ -122,4 +129,5 @@ export const chatActions = [
   makeChatChangeAction,
   declineChatChangeAction,
   forgetFactAction,
+  ...chatTopicActions,
 ]

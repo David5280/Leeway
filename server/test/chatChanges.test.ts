@@ -176,7 +176,7 @@ describe('offering a change', () => {
   it('drops what an answer offered when that answer is not kept', async () => {
     const category = await dining()
     // A conversation to start over from, so the answer has none to join.
-    await saveExchange(ctx.db, 'Am I on track?', 'Yes.', ctx.now())
+    await saveExchange(ctx.db, { question: 'Am I on track?', answer: 'Yes.', at: ctx.now() })
     let release = () => {}
     provider.gate = new Promise((resolve) => (release = resolve))
     provider.steps = [

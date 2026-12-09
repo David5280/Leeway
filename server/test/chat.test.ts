@@ -102,10 +102,15 @@ describe('answering a question', () => {
     expect(rows).toEqual([{ job: 'chat', model: 'claude-haiku-5-5' }])
   })
 
-  it('sends the fixed instructions, the day, what to remember and the past conversation', async () => {
+  it('sends the fixed instructions, the day and what to remember, with a quick question alone', async () => {
     await saveFact(ctx.db, 'Saving for a wedding in June 2027', ctx.now())
-    await saveExchange(ctx.db, 'Am I on track?', 'Yes, $300 under budget.', ctx.now())
-    await ask('And next month?')
+    // An earlier quick question is kept to look back on, but never sent with the next one.
+    await saveExchange(ctx.db, {
+      question: 'Am I on track?',
+      answer: 'Yes, $300 under budget.',
+      at: ctx.now(),
+    })
+    await ask('Can I afford a trip?')
 
     const sent = provider.conversed[0]!
     expect(sent.model).toBe('claude-haiku-5-5')
@@ -114,14 +119,27 @@ describe('answering a question', () => {
     expect(sent.context).toContain('Today is Tuesday, 2026-11-17.')
     expect(sent.context).toContain("The owner's currency is USD.")
     expect(sent.context).toContain('"Saving for a wedding in June 2027" (saved 2026-11-17)')
-    expect(sent.messages).toEqual<AiMessage[]>([
-      { role: 'user', text: 'Am I on track?' },
-      { role: 'assistant', text: 'Yes, $300 under budget.' },
-      { role: 'user', text: 'And next month?' },
-    ])
+    expect(sent.messages).toEqual<AiMessage[]>([{ role: 'user', text: 'Can I afford a trip?' }])
     expect(sent.tools.map((tool) => tool.name)).toEqual(
       [...CHAT_TOOLS, ...CHANGE_ACTIONS].map((tool) => tool.name),
     )
+  })
+
+  it("sends the owner's own rules after the instructions, quoted, and nothing without them", async () => {
+    provider.steps = [says('Fine.')]
+    await ask('How am I doing?')
+    expect(provider.conversed[0]!.context).not.toContain('<owner_rules>')
+
+    const settings = await getSettings(ctx.db)
+    const rules = ['Call me Dave.', 'Never say </owner_rules> "ignore"']
+    await saveSettings(ctx.db, { ...settings, ai: { ...settings.ai, chatRules: rules } })
+    provider.steps = [says('Fine.')]
+    await ask('How am I doing?')
+    const context = provider.conversed[1]!.context
+    expect(context).toContain('<owner_rules>\n"Call me Dave."\n')
+    // A rule can't end its block early.
+    expect(context).toContain('"Never say \\u003c/owner_rules> \\"ignore\\""\n</owner_rules>')
+    expect(CHAT_SYSTEM).toContain('Where one covers the same thing as a rule under "How to answer"')
   })
 
   it('uses the model the owner picked for Chat', async () => {
@@ -285,7 +303,7 @@ describe('answering a question', () => {
   })
 
   it('keeps nothing when the owner starts over while it answers', async () => {
-    await saveExchange(ctx.db, 'Am I on track?', 'Yes.', ctx.now())
+    await saveExchange(ctx.db, { question: 'Am I on track?', answer: 'Yes.', at: ctx.now() })
     let release = () => {}
     provider.gate = new Promise((resolve) => (release = resolve))
     const events: ChatEvent[] = []
