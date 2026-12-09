@@ -165,6 +165,18 @@ describe('Paying off your cards', () => {
     ])
   })
 
+  it("shows how each card's months and interest are worked out", async () => {
+    const { user } = show()
+    await lead()
+    await user.click(within(timeline()).getByRole('button'))
+    const sheet = await screen.findByRole('dialog')
+    expect(sheet).toHaveTextContent('Cards and a safety fund')
+    expect(sheet).toHaveTextContent('Acme Card interest')
+    expect(sheet).toHaveTextContent('Interest under Cards and a safety fund')
+    expect(sheet).toHaveTextContent('gets at least its minimum payment')
+    expect(sheet).toHaveTextContent('Acme CardClear May 2027')
+  })
+
   it('says when a card is never cleared, by the plan or by Minimums only', async () => {
     const plan = slowMinimums()
     const [fastest, minimums] = [plan.options[2]!, plan.options[0]!]
@@ -215,6 +227,18 @@ describe('Paying off your cards', () => {
     )
     const chart = within(card).getByRole('img', { name: 'Card interest by month' })
     expect(chart).toHaveAccessibleDescription(/Oct \$90, Nov \$120\. Average \$18\./)
+  })
+
+  it('shows how the average a month is worked out, apart from what the cards cost now', async () => {
+    show(undefined, interestPaid())
+    const card = await screen.findByRole('region', { name: "Interest you've paid" })
+    await userEvent.setup().click(within(card).getByRole('button'))
+    const sheet = await screen.findByRole('dialog')
+    expect(sheet).toHaveTextContent('The past 12 months')
+    expect(sheet).toHaveTextContent('Charged $210 divided by Months 12')
+    expect(sheet).toHaveTextContent(
+      "At today's balances and APRs, the cards cost about $85 a month.",
+    )
   })
 
   it('leaves out what the cards cost now when they carry no interest today', async () => {
