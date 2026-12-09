@@ -232,9 +232,42 @@ describe('set_ai_limit', () => {
   })
 })
 
+describe('set_chat_rules', () => {
+  it("replaces the owner's rules for Chat, trimmed, keeping the rest of the settings", async () => {
+    await call('update_settings', { timeZone: 'America/Denver' })
+    const rules = ['  Keep answers under 80 words. ', 'Call me Dave.']
+    expect(await call('set_chat_rules', { rules })).toEqual({
+      rules: ['Keep answers under 80 words.', 'Call me Dave.'],
+    })
+    expect(await call('set_chat_rules', { rules: ['Call me Dave.'] })).toEqual({
+      rules: ['Call me Dave.'],
+    })
+    const settings = await call('get_settings')
+    expect(settings.ai.chatRules).toEqual(['Call me Dave.'])
+    expect(settings.timeZone).toBe('America/Denver')
+  })
+
+  it('refuses an empty rule, a long one, or too many', async () => {
+    for (const rules of [
+      ['  '],
+      ['x'.repeat(201)],
+      Array.from({ length: 11 }, () => 'Be brief.'),
+    ]) {
+      expect((await callError('set_chat_rules', { rules })).code).toBe('invalid_input')
+    }
+    expect((await call('get_settings')).ai.chatRules).toEqual([])
+  })
+})
+
 describe('the AI actions and agents', () => {
   it('are all app-only, so no agent can see or change them', () => {
-    const names = ['get_ai_usage', 'set_ai_model', 'set_ai_limit', 'dismiss_ai_alert']
+    const names = [
+      'get_ai_usage',
+      'set_ai_model',
+      'set_ai_limit',
+      'set_chat_rules',
+      'dismiss_ai_alert',
+    ]
     for (const name of names) expect(findAction(name)).toMatchObject({ surface: 'app' })
     const tools = agentTools('write').map((tool) => tool.name)
     expect(tools.filter((name) => names.includes(name))).toEqual([])
@@ -246,6 +279,7 @@ describe('the AI actions and agents', () => {
     expect((await call('get_settings')).ai).toEqual({
       models: { summary: null, paystub: 'claude-sonnet-5-5', chat: null },
       monthlyCapCents: 500,
+      chatRules: [],
     })
   })
 

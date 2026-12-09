@@ -1,8 +1,13 @@
-// What Chat keeps: the conversation's words and the facts the owner told it
-// to remember. One conversation per install, since an install has one owner.
+// What Chat keeps: the words of each question and answer, and the facts the
+// owner told it to remember. A message belongs to a topic (topics.ts), or to
+// none: then it is a quick question, kept to look back on but never sent
+// with the next one.
 
 import type pg from 'pg'
+import { withTransaction } from '../../db/pool.js'
 import { AppError, notFound } from '../../errors.js'
+import { attachChanges } from './changeStore.js'
+import { createTopic, topicTitle, type TopicChoice } from './topics.js'
 
 export interface ChatMessage {
   id: string
@@ -31,13 +36,18 @@ type Db = pg.Pool | pg.PoolClient
 
 const MESSAGE_COLUMNS = `id::text, role, text, created_at AS "createdAt"`
 
-/** The latest messages, oldest first. */
-export async function listMessages(db: Db, limit = SHOWN_MESSAGES): Promise<ChatMessage[]> {
+/** A topic's latest messages, or the quick questions' (topic null), oldest first. */
+export async function listMessages(
+  db: Db,
+  topicId: string | null = null,
+  limit = SHOWN_MESSAGES,
+): Promise<ChatMessage[]> {
   const { rows } = await db.query<ChatMessage>(
     `SELECT ${MESSAGE_COLUMNS} FROM (
-       SELECT * FROM chat_messages ORDER BY id DESC LIMIT $1
+       SELECT * FROM chat_messages WHERE topic_id IS NOT DISTINCT FROM $1
+       ORDER BY id DESC LIMIT $2
      ) latest ORDER BY latest.id`,
-    [limit],
+    [topicId, limit],
   )
   return rows.map((row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString() }))
 }
@@ -45,64 +55,82 @@ export async function listMessages(db: Db, limit = SHOWN_MESSAGES): Promise<Chat
 /** The longest message kept, in characters, as migration 025 allows. */
 export const MESSAGE_MAX_LENGTH = 20_000
 
-/** A question and its answer, as kept. */
+/** A question with its answer, and where to keep them. */
+export interface Keeping {
+  question: string
+  answer: string
+  at: Date
+  /** Where it was asked; a quick question when not given. */
+  topic?: TopicChoice
+  /** The newest message where it was asked, as it was asked; none when not given. */
+  latestId?: string | null
+  /** The changes offered while answering, tied to the answer as it is kept. */
+  offered?: string[]
+}
+
+/** A question and its answer, as kept, with the topic they are in (null for a quick question). */
 export interface Exchange {
   question: ChatMessage
   answer: ChatMessage
+  topicId: string | null
 }
 
 /**
  * Keeps a question with its answer, both or neither, so the conversation
  * never holds a question whose answer failed: the owner just asks again.
+ * A question that starts a topic starts it here, titled after the question.
  *
- * `latestId` is the newest message when the question was asked (null for an
- * empty conversation). If that message is gone, the owner started over while
- * it was answered, so nothing is kept and null comes back: a deleted
- * conversation never gets an answer added back to it.
+ * If the newest message it was asked after is gone, or its topic is, the
+ * owner deleted that conversation while it was answered: nothing is kept
+ * and null comes back, so a deleted conversation never gets an answer added
+ * back to it.
  */
-export async function saveExchange(
-  db: pg.Pool,
-  question: string,
-  answer: string,
-  at: Date,
-  latestId: string | null = null,
-): Promise<Exchange | null> {
-  const client = await db.connect()
-  try {
-    await client.query('BEGIN')
-    // Waits for a start-over under way, and holds the next one off until this commits.
+export async function saveExchange(db: pg.Pool, keeping: Keeping): Promise<Exchange | null> {
+  const { question, answer, at } = keeping
+  return withTransaction(db, async (client) => {
+    // Waits for a delete under way, and holds the next one off until this commits.
     await client.query('LOCK TABLE chat_messages IN SHARE ROW EXCLUSIVE MODE')
-    if (latestId !== null && !(await messageExists(client, latestId))) {
-      await client.query('ROLLBACK')
-      return null
-    }
-    const insert = (role: ChatMessage['role'], text: string) =>
-      client.query<ChatMessage>(
-        `INSERT INTO chat_messages (role, text, created_at) VALUES ($1, $2, $3)
+    if (!(await stillThere(client, keeping))) return null
+    const topicId = await keptIn(client, keeping)
+    const insert = async (role: ChatMessage['role'], text: string) => {
+      const { rows } = await client.query<ChatMessage>(
+        `INSERT INTO chat_messages (role, text, created_at, topic_id) VALUES ($1, $2, $3, $4)
          RETURNING ${MESSAGE_COLUMNS}`,
-        [role, text, at],
+        [role, text, at, topicId],
       )
-    const asked = (await insert('user', question)).rows[0]!
-    const answered = (await insert('assistant', answer)).rows[0]!
-    await client.query('COMMIT')
-    const iso = (message: ChatMessage) => ({ ...message, createdAt: at.toISOString() })
-    return { question: iso(asked), answer: iso(answered) }
-  } catch (error) {
-    await client.query('ROLLBACK')
-    throw error
-  } finally {
-    client.release()
-  }
+      return { ...rows[0]!, createdAt: at.toISOString() }
+    }
+    const kept = {
+      question: await insert('user', question),
+      answer: await insert('assistant', answer),
+    }
+    // In the same transaction, so a delete can't take the answer away first.
+    await attachChanges(client, keeping.offered ?? [], kept.answer.id)
+    return { ...kept, topicId }
+  })
 }
 
-async function messageExists(db: Db, id: string): Promise<boolean> {
-  const { rowCount } = await db.query('SELECT 1 FROM chat_messages WHERE id = $1', [id])
+/** The topic an exchange is kept in: none, the one it starts, or the one it was asked in. */
+async function keptIn(db: Db, { topic = 'quick', question, at }: Keeping): Promise<string | null> {
+  if (topic === 'quick') return null
+  if (topic === 'new') return (await createTopic(db, topicTitle(question), at)).id
+  return topic.id
+}
+
+/** Whether the conversation a question was asked in is still there to keep it. */
+async function stillThere(db: Db, { topic, latestId = null }: Keeping): Promise<boolean> {
+  if (typeof topic === 'object' && !(await exists(db, 'chat_topics', topic.id))) return false
+  return latestId === null || exists(db, 'chat_messages', latestId)
+}
+
+async function exists(db: Db, table: 'chat_topics' | 'chat_messages', id: string) {
+  const { rowCount } = await db.query(`SELECT 1 FROM ${table} WHERE id = $1`, [id])
   return rowCount !== 0
 }
 
-/** Starts the conversation over. The remembered facts stay. */
+/** Deletes the quick questions. Topics, and the remembered facts, stay. */
 export async function clearMessages(db: Db): Promise<void> {
-  await db.query('DELETE FROM chat_messages')
+  await db.query('DELETE FROM chat_messages WHERE topic_id IS NULL')
 }
 
 export async function listFacts(db: Db): Promise<CoachFact[]> {

@@ -300,6 +300,7 @@ describe('AiGateway: the monthly limit', () => {
     expect((await getSettings(ctx.db)).ai).toEqual({
       models: { summary: null, paystub: null, chat: null },
       monthlyCapCents: 500,
+      chatRules: [],
     })
   })
 
@@ -530,7 +531,11 @@ describe('limitMessage', () => {
   it("speaks the owner's language", () => {
     const settings = {
       locale: 'de-DE',
-      ai: { models: { summary: null, paystub: null, chat: null }, monthlyCapCents: 500 },
+      ai: {
+        models: { summary: null, paystub: null, chat: null },
+        monthlyCapCents: 500,
+        chatRules: [],
+      },
     }
     expect(limitMessage(settings, 500 * MICROS_PER_CENT, 1, '2026-12-01')).toMatch(
       /^This month's AI limit of 5\s\$ is reached\. It resets on 1\. Dez\./,

@@ -21,6 +21,7 @@ export function chatView(messages: Message[] = []): ChatView {
     available: true,
     answering: false,
     messages,
+    topics: [],
     changes: [],
     facts: [],
     allowance: { usedTokens: 0, limitTokens: 600_000, resetsOn: '2026-11-21' },
@@ -38,6 +39,7 @@ export function answered(question: string, answer: string): Response {
     type: 'done',
     question: message('q', 'user', question),
     answer: message('a', 'assistant', answer),
+    topicId: null,
   }
   return new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`)
 }
@@ -60,6 +62,7 @@ export function answerStream() {
           type: 'done',
           question: message('q', 'user', question),
           answer: message('a', 'assistant', answer),
+          topicId: null,
         })
         controller.close()
       }),

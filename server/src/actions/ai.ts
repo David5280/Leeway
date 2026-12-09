@@ -1,12 +1,13 @@
 // Actions for the owner's AI choices: the model each job uses, the monthly
-// spending limit, and this month's usage.
+// spending limit, this month's usage, and the owner's own rules for Chat.
 //
 // All are app-only. Picking a model or the limit decides what is spent on the
 // owner's own Anthropic account, which is theirs to decide, never an agent's.
 // Reading usage would be harmless for an agent, as it holds counts and costs
 // only, but nothing an assistant does for the owner needs it, so it stays in
 // the app with the controls it explains. An agent still sees the chosen
-// models and the limit in get_settings.
+// models and the limit in get_settings. Chat's rules shape what it says, so
+// only the owner sets them too.
 
 import { z } from 'zod'
 import { AI_JOBS } from '../ai/jobs.js'
@@ -14,7 +15,7 @@ import { MODEL_IDS } from '../ai/models.js'
 import { clearSpendAlerts, dismissSpendAlerts } from '../domain/ai/alerts.js'
 import { aiMonth } from '../domain/ai/month.js'
 import { aiUsageReport } from '../domain/ai/report.js'
-import { monthlyCapSchema } from '../domain/ai/settings.js'
+import { chatRulesSchema, monthlyCapSchema } from '../domain/ai/settings.js'
 import { getSettings, saveSettings } from '../domain/settings.js'
 import { defineAction } from './action.js'
 
@@ -61,6 +62,21 @@ export const setAiLimitAction = defineAction({
   },
 })
 
+export const setChatRulesAction = defineAction({
+  name: 'set_chat_rules',
+  title: "Set Chat's rules",
+  description:
+    "Replaces the owner's own rules for how Chat answers, oldest first. Where one covers the same thing as one of Chat's built-in rules, the owner's wins.",
+  input: z.object({ rules: chatRulesSchema }),
+  scope: 'write',
+  surface: 'app',
+  run: async (ctx, { rules }) => {
+    const settings = await getSettings(ctx.db)
+    await saveSettings(ctx.db, { ...settings, ai: { ...settings.ai, chatRules: rules } })
+    return { rules }
+  },
+})
+
 export const dismissAiAlertAction = defineAction({
   name: 'dismiss_ai_alert',
   title: 'Dismiss the AI spending alert',
@@ -75,3 +91,12 @@ export const dismissAiAlertAction = defineAction({
     return { dismissed: true }
   },
 })
+
+/** The AI settings' actions, in the order MCP lists them. */
+export const aiActions = [
+  getAiUsageAction,
+  setAiModelAction,
+  setAiLimitAction,
+  setChatRulesAction,
+  dismissAiAlertAction,
+]

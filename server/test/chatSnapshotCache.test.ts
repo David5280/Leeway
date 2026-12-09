@@ -61,7 +61,7 @@ describe('while nothing changes', () => {
 
   it("is not rebuilt by Chat's own writes: messages, notes and AI usage", async () => {
     await snapshotOn()
-    await saveExchange(ctx.db, 'How am I doing?', 'Well.', ctx.now())
+    await saveExchange(ctx.db, { question: 'How am I doing?', answer: 'Well.', at: ctx.now() })
     await saveFact(ctx.db, 'Saving for a wedding', ctx.now())
     await ctx.db.query(
       `INSERT INTO ai_usage (job, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_micros)

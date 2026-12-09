@@ -6,6 +6,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { listMessages } from '../src/domain/chat/store.js'
+import { listTopics } from '../src/domain/chat/topics.js'
 import { CHAT_SYSTEM, chatContext } from '../src/chat/prompt.js'
 import {
   askedFromLine,
@@ -178,9 +179,10 @@ describe('POST /api/chat with a screen', () => {
     })
   })
 
-  it('sends the same instructions, context and history from any screen', async () => {
-    await ask({ message: 'Why so low?', context: { screen: 'Payday' } })
-    await ask({ message: 'And this?', context: { screen: 'Goals' } })
+  it("sends the same instructions, context and a topic's history from any screen", async () => {
+    await ask({ message: 'Why so low?', context: { screen: 'Payday' }, topic: 'new' })
+    const [topic] = await listTopics(ctx.db)
+    await ask({ message: 'And this?', context: { screen: 'Goals' }, topic: topic!.id })
     const [first, second] = provider.conversed
     expect(second!.system).toBe(first!.system)
     expect(second!.context).toBe(first!.context)

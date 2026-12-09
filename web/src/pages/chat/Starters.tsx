@@ -13,8 +13,8 @@ export function Starters({ ask, busy }: { ask: (question: string) => void; busy:
     <section className="card soft chat-empty" aria-labelledby="chat-empty-title">
       <h2 id="chat-empty-title">Ask anything about your money</h2>
       <p className="muted">
-        Leeway looks at your accounts, budgets, bills and goals to answer. It can read everything
-        and change nothing.
+        Leeway looks at your accounts, budgets, bills and goals to answer. It can read everything,
+        and changes nothing without your tap.
       </p>
       <div className="chat-starters">
         {STARTERS.map((question) => (

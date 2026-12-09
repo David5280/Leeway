@@ -6,18 +6,20 @@
 // before a question starts (domain/chat/allowance.ts), and here, at most
 // MAX_STEPS calls of at most STEP_MAX_TOKENS output each, one question at a
 // time. Each step resends only the question's history, never the tool calls
-// of earlier questions. A change the model offers (changes.ts) is kept with
-// the answer it was offered in, or dropped when that answer is not kept.
+// of earlier questions; a quick question has none, only one in a topic does.
+// A change the model offers (changes.ts) is kept with the answer it was
+// offered in, or dropped when that answer is not kept.
 
 import { AiProviderError, type AiFailure, type AiMessage } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import type { AiGateway } from '../domain/ai/gateway.js'
 import { AiLimitError } from '../domain/ai/limit.js'
 import { allowanceMessage, chatAllowance } from '../domain/chat/allowance.js'
-import { attachChanges, dropUnattached } from '../domain/chat/changeStore.js'
+import { dropUnattached } from '../domain/chat/changeStore.js'
 import { claimAnswering, releaseAnswering } from '../domain/chat/answering.js'
 import { paymentPeople, type PaymentPeople } from '../domain/chat/people.js'
 import { listFacts, listMessages, saveExchange, type ChatMessage } from '../domain/chat/store.js'
+import { getTopic, type TopicChoice } from '../domain/chat/topics.js'
 import { getSettings, type Settings } from '../domain/settings.js'
 import { AppError } from '../errors.js'
 import { todayIn } from '../lib/dates.js'
@@ -38,7 +40,7 @@ export const STEP_MAX_TOKENS = 4000
 /** The longest question, in characters. */
 export const QUESTION_MAX_LENGTH = 2000
 
-/** The past messages a question is sent with, before the size limit in historyFor. */
+/** The past messages a topic's question is sent with, before the size limit in historyFor. */
 const HISTORY_MESSAGES = 20
 
 /** What the owner sees while Chat answers, as the server streams it. */
@@ -46,8 +48,9 @@ export type ChatEvent =
   | { type: 'text'; text: string }
   /** A tool is running, by its title, like "Money check-in". */
   | { type: 'tool'; title: string }
-  | { type: 'done'; question: ChatMessage; answer: ChatMessage }
-  /** The owner started over while this was answered, so the exchange was not kept. */
+  /** Kept, in its topic (null for a quick question): one a question started is new here. */
+  | { type: 'done'; question: ChatMessage; answer: ChatMessage; topicId: string | null }
+  /** The owner deleted its conversation while this was answered, so the exchange was not kept. */
   | { type: 'cleared' }
   /** `limit` marks a spending limit reached: a pause the owner waits out, not a problem. */
   | { type: 'error'; message: string; limit?: true }
@@ -77,17 +80,23 @@ export interface ChatTurn {
   run(emit: Emit): Promise<void>
 }
 
+/** Where a question was asked: the screen (already checked, screen.ts), and its topic if any. */
+export interface AskedIn {
+  screen?: ScreenContext
+  topic?: TopicChoice
+}
+
 /**
  * Lets a question through, or refuses it with an AppError before anything
- * is sent: no key, an empty or overlong question, another still being
- * answered, or the day's allowance used up. The caller must then run it.
- * `askedFrom`, already checked (screen.ts), says where it was asked.
+ * is sent: no key, an empty or overlong question, a topic since deleted,
+ * another still being answered, or the day's allowance used up. The caller
+ * must then run it.
  */
 export async function openTurn(
   ctx: AppContext,
   text: string,
   onError: (error: unknown) => void,
-  askedFrom?: ScreenContext,
+  { screen: askedFrom, topic = 'quick' }: AskedIn = {},
 ): Promise<ChatTurn> {
   const ai = ctx.ai
   if (!ai) throw new AppError('not_configured', NOT_CONFIGURED)
@@ -101,6 +110,7 @@ export async function openTurn(
   let settings: Settings
   try {
     settings = await getSettings(ctx.db)
+    if (typeof topic === 'object') await getTopic(ctx.db, topic.id)
     const limit = allowanceMessage(await chatAllowance(ctx.db, settings, ctx.now()))
     if (limit) throw new AppError('ai_limit', limit)
   } catch (error) {
@@ -110,7 +120,7 @@ export async function openTurn(
   return {
     run: async (emit) => {
       try {
-        await answer({ ctx, ai, settings, onError, askedFrom, offered: [] }, question, emit)
+        await answer({ ctx, ai, settings, onError, askedFrom, topic, offered: [] }, question, emit)
       } catch (error) {
         emit(failureEvent(error, onError))
       } finally {
@@ -128,28 +138,41 @@ interface Turn {
   settings: Settings
   onError: (error: unknown) => void
   askedFrom: ScreenContext | undefined
+  topic: TopicChoice
   /** The changes this answer has offered so far, by id. */
   offered: string[]
 }
 
+/**
+ * What a question is sent after: a topic's latest messages. A quick question
+ * is sent alone, so no earlier answer can steer it, but its newest message is
+ * still read, to tell whether the owner clears them while it is answered.
+ */
+async function pastOf(ctx: AppContext, topic: TopicChoice): Promise<ChatMessage[]> {
+  if (topic === 'new') return []
+  if (topic === 'quick') return listMessages(ctx.db, null, 1)
+  return listMessages(ctx.db, topic.id, HISTORY_MESSAGES)
+}
+
 async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
-  const { ctx, settings, askedFrom } = turn
+  const { ctx, settings, askedFrom, topic } = turn
   const [past, facts, people] = await Promise.all([
-    listMessages(ctx.db, HISTORY_MESSAGES),
+    pastOf(ctx, topic),
     listFacts(ctx.db),
     paymentPeople(ctx.db),
   ])
   const today = todayIn(settings.timeZone, ctx.now())
   // The whole picture, read before every answer; null (never a refusal) when it can't be built.
   const snapshot = await chatSnapshot(ctx, settings, today, people, turn.onError)
-  const context = chatContext(today, settings.currency, facts, snapshot)
+  const context = chatContext(today, settings.currency, facts, snapshot, settings.ai.chatRules)
   // The screen opens this question's message only; the question alone is kept (saveExchange).
   // Its screen and card names are the owner's labels, so names in them are hidden as in a tool result.
   const asked: AiMessage = {
     role: 'user',
     text: withAskedFrom(question, chatScreen(askedFrom, people)),
   }
-  const messages: AiMessage[] = [...historyFor(past), asked]
+  const history = topic === 'quick' ? [] : historyFor(past)
+  const messages: AiMessage[] = [...history, asked]
   const steps: string[] = []
   let ending: string | null = null
   for (let step = 0; step < MAX_STEPS && ending === null; step++) {
@@ -157,8 +180,15 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
   }
   const text = forKeeping(ending ?? chatEnding('cut_off', joinSteps(steps), TOO_MANY_STEPS))
   // Kept only if the conversation it was asked in is still there (saveExchange).
-  const saved = await saveExchange(ctx.db, question, text, ctx.now(), past.at(-1)?.id ?? null)
-  if (saved) await attachChanges(ctx.db, turn.offered, saved.answer.id)
+  const latestId = past.at(-1)?.id ?? null
+  const saved = await saveExchange(ctx.db, {
+    question,
+    answer: text,
+    at: ctx.now(),
+    topic,
+    latestId,
+    offered: turn.offered,
+  })
   emit(saved ? { type: 'done', ...saved } : { type: 'cleared' })
 }
 

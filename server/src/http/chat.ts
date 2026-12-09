@@ -1,7 +1,7 @@
 // POST /api/chat: one question in Chat, answered as a stream of server-sent
 // events, so its words show as they are written. A question refused before
-// anything is sent (no key, already answering, the day's allowance used up)
-// gets a plain JSON error like any action.
+// anything is sent (no key, a deleted topic, already answering, the day's
+// allowance used up) gets a plain JSON error like any action.
 
 import { PassThrough } from 'node:stream'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
@@ -30,13 +30,9 @@ export function registerChatRoutes(
     async (request, reply) => {
       const body = chatBody.safeParse(request.body)
       if (!body.success) throw new AppError('invalid_input', refusal(body.error))
-      const { message, context } = body.data
-      const turn = await openTurn(
-        ctx,
-        message,
-        (err) => request.log.error({ err }, 'Chat failed'),
-        context,
-      )
+      const { message, context, topic } = body.data
+      const onError = (err: unknown) => request.log.error({ err }, 'Chat failed')
+      const turn = await openTurn(ctx, message, onError, { screen: context, topic })
       const events = new PassThrough()
       void turn.run((event) => events.write(serverSentEvent(event))).finally(() => events.end())
       return (

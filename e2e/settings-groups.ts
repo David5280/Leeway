@@ -19,4 +19,5 @@ export const SETTINGS_GROUPS = [
   'email',
   'assistant',
   'ai',
+  'ask-leeway',
 ]

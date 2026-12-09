@@ -74,8 +74,11 @@ export function fakeServer(
       const action = path.match(/^\/api\/actions\/(.+)$/)?.[1]
       if (action && handlers[action]) {
         // Awaited, so a handler can answer later, or never (a pending promise
-        // keeps the request in flight, as a slow server would).
-        return Response.json({ result: (await handlers[action](body ?? {})) ?? null })
+        // keeps the request in flight, as a slow server would). A Response it
+        // returns is sent as it is, for a refusal that depends on the input.
+        const result = await handlers[action](body ?? {})
+        if (result instanceof Response) return result
+        return Response.json({ result: result ?? null })
       }
       return Response.json({ error: 'not_found', message: `No fake for ${path}` }, { status: 404 })
     }),

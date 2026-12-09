@@ -1,14 +1,15 @@
 // The conversation with Leeway, wherever it is shown: the full Chat page, or
 // Ask Leeway's box in the corner of any screen. Its state lives in
-// AskProvider, so both are the same conversation and a question keeps
-// streaming while the box is closed or the owner moves between screens.
+// AskProvider, so both show the same conversation (the quick questions or a
+// topic) and a question keeps streaming while the box is closed or the owner
+// moves between screens.
 //
 // Laid out two ways: on the page, one column with the question field under
 // the conversation; docked in the box, the conversation scrolls on its own
 // with the field (and the card asked about) held at the bottom.
 
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import type { Output } from '../../api/client'
+import { ApiError, type Output } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { useAskTalk, type AskTalk } from '../../components/ask/AskProvider'
 import { ErrorNote, Icon, LoadingOrError } from '../../components/ui'
@@ -17,6 +18,8 @@ import { Conversation } from './Conversation'
 import { Remembered } from './Remembered'
 import { Starters } from './Starters'
 import { StartOver } from './StartOver'
+import { FollowUp, TopicBar, TopicTools } from './Topics'
+import { chatInput, sameTopic } from './topics'
 import type { Unanswered } from './useAsk'
 import { useFollowEnd } from './useFollowEnd'
 import { useKeptScroll } from './useKeptScroll'
@@ -42,14 +45,23 @@ export const STILL_ANSWERING =
 type ChatView = Output<'get_chat'>
 
 /**
- * The conversation, read again every ANSWER_POLL_MS while the server is
- * still answering a question this page is not streaming, until it lands.
+ * The open conversation (a new topic shows the quick questions' read, for
+ * the topics and the allowance), read again every ANSWER_POLL_MS while the
+ * server is still answering a question this page is not streaming, until it
+ * lands. A topic deleted elsewhere closes, back to the quick questions.
+ * With it, the question streaming here, if it was asked in this conversation.
  */
-function useConversation() {
-  return useAction('get_chat', undefined, {
+function useConversation({ topic, setTopic, pending }: AskTalk) {
+  const chat = useAction('get_chat', chatInput(topic), {
     staleTime: CONVERSATION_FRESH_MS,
     refetchInterval: (query) => (query.state.data?.answering ? ANSWER_POLL_MS : false),
   })
+  const gone = chat.error instanceof ApiError && chat.error.code === 'not_found'
+  useEffect(() => {
+    if (gone) setTopic('quick')
+  }, [gone, setTopic])
+  const here = pending && sameTopic(pending.topic, topic) ? pending : null
+  return { chat, pending: here }
 }
 
 /** Moves focus to the question field when asked to (the "/" key, the button or a card), once it is drawn. */
@@ -110,21 +122,48 @@ function AboutCard({ talk }: { talk: AskTalk }) {
   )
 }
 
-/** The page's heading, if any, and the way to start over once there is something to clear. */
+/**
+ * The page's heading, if any, the way to start over once there are quick
+ * questions to clear, the conversations to move between, and the open
+ * topic's name and tools.
+ */
 function Head({
   heading,
+  talk,
+  topics,
   canStartOver,
   onCleared,
 }: {
   heading?: ReactNode
+  talk: AskTalk
+  topics: ChatView['topics']
   canStartOver: boolean
   onCleared: () => void
 }) {
-  if (!heading && !canStartOver) return null
+  const { topic, setTopic } = talk
+  const open = typeof topic === 'object' ? topics.find(({ id }) => id === topic.id) : undefined
+  const startOver = canStartOver && topic === 'quick'
   return (
-    <header className="row-between chat-head">
-      {heading ?? <span />}
-      {canStartOver && <StartOver onCleared={onCleared} />}
+    <header className="chat-head stack-sm">
+      {(heading || startOver) && (
+        <div className="row-between">
+          {heading ?? <span />}
+          {startOver && <StartOver onCleared={onCleared} />}
+        </div>
+      )}
+      <TopicBar topics={topics} topic={topic} choose={setTopic} />
+      {open && (
+        <TopicTools
+          topic={open}
+          onDeleted={() => {
+            setTopic('quick')
+            onCleared()
+          }}
+        />
+      )}
+      {topic === 'new' && (
+        <p className="small muted">Your first question starts this topic and names it.</p>
+      )}
     </header>
   )
 }
@@ -144,9 +183,10 @@ export function ChatThread({
   /** Where the docked conversation's scroll is kept between drawings (AskProvider). */
   keptScroll?: RefObject<number | null>
 }) {
-  const chat = useConversation()
   const talk = useAskTalk()
-  const { draft, setDraft, pending, error, finished, ask } = talk
+  const { draft, setDraft, error, finished, ask, topic, setTopic } = talk
+  // A question asked in another conversation streams there, not here.
+  const { chat, pending } = useConversation(talk)
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const drawn = chat.data !== undefined
@@ -158,11 +198,15 @@ export function ChatThread({
   const scroll = useKeptScroll(keptScroll, drawn)
 
   if (!chat.data) return <LoadingOrError error={chat.error} />
-  const { messages, facts, allowance } = chat.data
+  const { facts, allowance, topics } = chat.data
+  const messages = topic === 'new' ? [] : chat.data.messages
   // An answer the server is writing that this page is not streaming.
-  const elsewhere = chat.data.answering && !pending
-  const busy = pending !== null || chat.data.answering
+  const elsewhere = chat.data.answering && !talk.pending
+  const busy = talk.pending !== null || chat.data.answering
   const canStartOver = messages.length > 0 && !busy
+  const followUp = topic === 'quick' && !busy && (
+    <FollowUp last={messages.at(-1)} onStarted={(id) => setTopic({ id })} />
+  )
   const send = (question: string) => {
     setDraft('')
     ask(question)
@@ -172,13 +216,20 @@ export function ChatThread({
     <>
       <Head
         heading={heading}
+        talk={talk}
+        topics={topics}
         canStartOver={canStartOver}
         onCleared={() => input.current?.focus()}
       />
       {messages.length === 0 && !pending ? (
         <Starters ask={send} busy={busy} />
       ) : (
-        <Conversation messages={messages} changes={chat.data.changes} pending={pending} />
+        <Conversation
+          messages={messages}
+          changes={chat.data.changes}
+          pending={pending}
+          after={followUp}
+        />
       )}
       <Notes elsewhere={elsewhere} error={error} />
     </>
