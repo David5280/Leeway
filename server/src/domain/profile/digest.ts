@@ -73,14 +73,17 @@ const ASSET_CLASS_WORDS: Record<AssetClass, string> = {
   other: 'other',
 }
 
-/** "US stock funds 69%, single stocks 2% (down 23%)", or null with no mix. */
+/** "US stock funds 69%, single stocks 2% (down 23% on what was paid)", or null with no mix. */
 function mixWords(mix: MixPart[]): string | null {
   if (mix.length === 0) return null
   return mix
     .map((part) => {
       const gain = part.gain?.percent
-      const change = gain ? ` (${gain < 0 ? 'down' : 'up'} ${Math.abs(gain)}%)` : ''
-      return `${ASSET_CLASS_WORDS[part.assetClass]} ${part.percent}%${change}`
+      const way = gain && gain < 0 ? 'down' : 'up'
+      const change = gain ? ` (${way} ${Math.abs(gain)}% on what was paid)` : ''
+      // A share that rounds to nothing still holds something.
+      const share = part.percent === 0 ? 'under 1%' : `${part.percent}%`
+      return `${ASSET_CLASS_WORDS[part.assetClass]} ${share}${change}`
     })
     .join(', ')
 }

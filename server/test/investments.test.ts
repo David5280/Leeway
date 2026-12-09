@@ -170,6 +170,11 @@ describe('adding them up', () => {
       kind('mutual fund', 'Fidelity Total Market Index Fund'),
       kind('etf', 'Vanguard Total International Stock ETF'),
       kind('mutual fund', 'Fidelity Freedom 2050 Fund'),
+      kind('mutual fund', 'BlackRock LifePath Index 2050 Fund'),
+      kind('etf', 'iShares Core MSCI EAFE ETF'),
+      kind('mutual fund', 'Fidelity Total International Index ex-U.S. Fund'),
+      kind('mutual fund', 'Vanguard Short-Term Inflation-Protected Securities'),
+      kind('mutual fund', 'Schwab Value Advantage Money Fund'),
       kind('etf', 'iShares Core US Aggregate Bond ETF'),
       kind('mutual fund', 'Fidelity Government Money Market Fund'),
       kind('cash'),
@@ -182,6 +187,11 @@ describe('adding them up', () => {
       'us_stocks',
       'international_stocks',
       'mixed',
+      'mixed',
+      'international_stocks',
+      'international_stocks',
+      'bonds',
+      'cash',
       'bonds',
       'cash',
       'cash',
@@ -230,6 +240,12 @@ describe('adding them up', () => {
       },
     ])
     expect(investmentMix([held({ valueCents: 0 })])).toEqual([])
+    // A margin balance owed is left out, so shares never pass 100%.
+    const margin = investmentMix([
+      held({ name: 'S&P 500 Index', valueCents: 10_000 }),
+      held({ name: 'Cash', securityType: 'cash', valueCents: -2_000 }),
+    ])
+    expect(margin.map((part) => [part.assetClass, part.percent])).toEqual([['us_stocks', 100]])
   })
 
   it('gives Ask Leeway one line, saying trades are not spending or income', () => {
@@ -250,13 +266,14 @@ describe('adding them up', () => {
               holdings: 1,
               gain: { gainCents: -3_000, costBasisCents: 13_000, percent: -23.1, unknownCost: 0 },
             },
+            { assetClass: 'cash', valueCents: 100, percent: 0, holdings: 1, gain: null },
           ],
         },
       }),
       dollars,
     )
     expect(digest).toContain(
-      'Investments (1 account with holdings): $3,000 held, up $500 (20%) on what was paid. Largest: VTI 100%. Mix: US stock funds 97%, single stocks 3% (down 23.1%) (funds sorted by what their names say they track). Last 12 months: $45 dividends and interest, $400 put in, $4 fees. Trades and dividends are not spending or income.',
+      'Investments (1 account with holdings): $3,000 held, up $500 (20%) on what was paid. Largest: VTI 100%. Mix: US stock funds 97%, single stocks 3% (down 23.1% on what was paid), cash under 1% (funds sorted by what their names say they track). Last 12 months: $45 dividends and interest, $400 put in, $4 fees. Trades and dividends are not spending or income.',
     )
   })
 })

@@ -219,10 +219,13 @@ export interface MixPart {
 
 // Words in a fund's name, checked in this order: a target-date fund holds
 // stocks and bonds both, and an international bond fund is still bonds.
-const MIXED = /\b(target|retirement 20\d\d|freedom|lifecycle|balanced|allocation)\b/i
-const BONDS = /\b(bonds?|treasury|treasuries|fixed income|municipal|tips|aggregate)\b/i
-const CASH = /\bmoney market\b/i
-const INTERNATIONAL = /\b(international|intl|ex[- ]us|developed|emerging|foreign)\b/i
+const MIXED =
+  /\b(target|retirement 20\d\d|freedom|lifecycle|lifepath|lifestrategy|balanced|allocation|wellington|wellesley)\b/i
+const BONDS =
+  /\b(bonds?|treasury|treasuries|fixed income|municipal|tips|aggregate|inflation[- ]protected|gnma)\b/i
+const CASH = /\b(money market|money fund|cash reserves)\b/i
+const INTERNATIONAL =
+  /\b(international|intl|ex[- ]u\.?s\b|developed|emerging|foreign|eafe|europe|pacific)/i
 
 /** The kind of asset a holding is, from its bank's type and its name. */
 export function assetClass({
@@ -241,26 +244,28 @@ export function assetClass({
   return INTERNATIONAL.test(name) ? 'international_stocks' : 'us_stocks'
 }
 
-/** Every holding's kind added up, largest first; kinds worth nothing are left out. */
+/**
+ * Every holding's kind added up, largest first. Kinds worth nothing or less
+ * (a margin balance) are left out, and shares are of what is left, so they
+ * never pass 100%.
+ */
 export function investmentMix(holdings: Holding[]): MixPart[] {
-  const totalCents = holdings.reduce((sum, h) => sum + h.valueCents, 0)
-  if (totalCents <= 0) return []
   const byClass = new Map<AssetClass, Holding[]>()
   for (const holding of holdings) {
     const kind = assetClass(holding)
     byClass.set(kind, [...(byClass.get(kind) ?? []), holding])
   }
-  return [...byClass]
-    .map(([kind, held]) => {
-      const valueCents = held.reduce((sum, h) => sum + h.valueCents, 0)
-      return {
-        assetClass: kind,
-        valueCents,
-        percent: Math.round((valueCents / totalCents) * 100),
-        holdings: held.length,
-        gain: gainOf(held),
-      }
-    })
-    .filter((part) => part.valueCents > 0)
+  const kinds = [...byClass]
+    .map(([kind, held]) => ({ kind, held, cents: held.reduce((sum, h) => sum + h.valueCents, 0) }))
+    .filter(({ cents }) => cents > 0)
+  const totalCents = kinds.reduce((sum, { cents }) => sum + cents, 0)
+  return kinds
+    .map(({ kind, held, cents }) => ({
+      assetClass: kind,
+      valueCents: cents,
+      percent: Math.round((cents / totalCents) * 100),
+      holdings: held.length,
+      gain: gainOf(held),
+    }))
     .sort((a, b) => b.valueCents - a.valueCents)
 }

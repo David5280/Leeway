@@ -1,6 +1,7 @@
 // The Wealth tab's overview: am I getting ahead? Net worth and its trend
 // lead, then what it is made of, what you own and owe by kind of account,
-// and what investments hold by kind of asset, then a card each for saving, debt payoff and idle cash (wealth/Glance.tsx).
+// and what investments hold by kind of asset, then a card each for saving,
+// debt payoff and idle cash (wealth/Glance.tsx).
 // How much you save, debts, retirement, things entered by hand and cash
 // that could earn more are its other sections (wealth/sections.ts). Every
 // account, with its own page and Compare accounts, is on Home, the first

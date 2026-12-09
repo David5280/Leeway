@@ -4,6 +4,7 @@
 
 import type { Output } from '../../api/client'
 import type { StripPart } from '../../components/charts/ShareStrip'
+import { shareText } from '../../lib/money'
 import { CATEGORY_COLORS } from '../../lib/theme'
 
 export type MixPart = NonNullable<Output<'get_investments'>['totals']>['mix'][number]
@@ -43,11 +44,14 @@ export function mixParts(mix: readonly MixPart[]): StripPart[] {
   }))
 }
 
+/** A part's share in words; one that rounds to nothing reads "<1%", as its row does. */
+const share = (part: MixPart) => shareText(part.percent / 100)
+
 /** Where most of it sits, and the next biggest kind when there is one. */
 export function mixLead(mix: readonly MixPart[]): string {
   const [first, second] = mix
-  const lead = `${first!.percent}% in ${KINDS[first!.assetClass].phrase}`
-  return second ? `${lead} and ${second.percent}% in ${KINDS[second.assetClass].phrase}` : lead
+  const lead = `${share(first!)} in ${KINDS[first!.assetClass].phrase}`
+  return second ? `${lead} and ${share(second)} in ${KINDS[second.assetClass].phrase}` : lead
 }
 
 /**
@@ -59,7 +63,7 @@ export function mixNote(mix: readonly MixPart[]): string | null {
   const change = single?.gain?.percent
   if (single && change) {
     const way = change < 0 ? 'down' : 'up'
-    return `Single stocks are ${single.percent}% of it, ${way} ${Math.abs(change)}% on what you paid.`
+    return `Single stocks are ${share(single)} of it, ${way} ${Math.abs(change)}% on what you paid.`
   }
   if (mix.every((part) => STOCKS.includes(part.assetClass))) {
     return 'All of it is in stocks, with none in bonds or cash.'

@@ -68,6 +68,12 @@ describe('what the mix says', () => {
     expect(mixNote(mix)).toBe('All of it is in stocks, with none in bonds or cash.')
   })
 
+  it('says a share that rounds to nothing is under 1%, as its row does', () => {
+    const mix = [part('us_stocks', 100), part('single_stocks', 0, 40)]
+    expect(mixLead(mix)).toBe('100% in US stock funds and <1% in single stocks')
+    expect(mixNote(mix)).toBe('Single stocks are <1% of it, up 40% on what you paid.')
+  })
+
   it('says single stocks are up, and nothing more for a mix with bonds or cash', () => {
     expect(mixNote([part('us_stocks', 90), part('single_stocks', 10, 4.5)])).toBe(
       'Single stocks are 10% of it, up 4.5% on what you paid.',
