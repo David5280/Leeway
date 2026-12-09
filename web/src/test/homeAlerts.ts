@@ -1,11 +1,15 @@
-// Fakes for the home screen's account alerts: list_home_alerts and
-// hide_home_alert as the server answers them, keeping what was hidden.
+// Fakes for what the home screen hides: list_home_alerts, hide_home_alert and
+// hide_home_item as the server answers them, keeping what was hidden.
 
 import type { AccountAlert } from '../api/client'
 import type { Handlers } from './fake'
 
-/** The home list as list_home_alerts answers: these alerts shown, `hidden` put away. */
-export const homeList = (alerts: AccountAlert[], hidden = 0) => ({ alerts, hidden })
+/** The home list as list_home_alerts answers: these alerts shown, `hidden` put away, `hiddenItems` hidden today. */
+export const homeList = (alerts: AccountAlert[], hidden = 0, hiddenItems: string[] = []) => ({
+  alerts,
+  hidden,
+  hiddenItems,
+})
 
 /** An alert, or a request naming one, as the fake server reads it. */
 type Target = {
@@ -24,6 +28,7 @@ type Target = {
  */
 export function homeAlertHandlers(alerts: AccountAlert[]) {
   const hidden = new Set<string>()
+  const hiddenItems: string[] = []
   /** One alert per kind and account, per bill for a bill's change and per charge for a leak, as the server keys a hide. */
   const keyOf = ({ kind, accountId, billId, bill, chargeId, charge }: Target) =>
     [kind, accountId, billId ?? bill?.id ?? '', chargeId ?? charge?.id ?? ''].map(String).join(':')
@@ -31,9 +36,10 @@ export function homeAlertHandlers(alerts: AccountAlert[]) {
   const handlers: Handlers = {
     list_home_alerts: () => {
       const shown = alerts.filter((alert) => !hidden.has(keyOf(alert)))
-      return homeList(shown, alerts.length - shown.length)
+      return homeList(shown, alerts.length - shown.length, [...hiddenItems])
     },
     hide_home_alert: (target) => (hide(target), { hidden: true }),
+    hide_home_item: ({ key }) => (hiddenItems.push(String(key)), { hidden: true }),
   }
   return { handlers, hide }
 }

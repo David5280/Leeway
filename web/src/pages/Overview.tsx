@@ -1,8 +1,8 @@
 // Home: "Am I OK right now?" It reads top to bottom as the map has it:
-// Leeway (what you can spend), Heads up (only when something needs the
-// owner), a payday nudge in the days after one, then the cards the owner
+// Heads up (only when something needs the owner, so it comes first), Leeway
+// (what you can spend and the money behind it), a payday nudge in the days after one, then the cards the owner
 // arranges, by default every account, the bills due by payday,
-// the latest activity and a row with each tab's summary. Leeway and Heads up
+// the latest activity and a row with each tab's summary. Heads up and Leeway
 // are drawn here, fixed, so nothing urgent can be hidden or moved down; the
 // rest can be added, hidden, resized and reordered. Home is always now:
 // looking back at an earlier period is Spending's job.
@@ -68,8 +68,8 @@ function Home() {
         <Loading />
       ) : (
         <>
-          <LeewayWidget budget={budget.data} />
           <AlertsWidget budget={budget.data} />
+          <LeewayWidget budget={budget.data} />
           {!editing && <PaydayNotice />}
           {editing && <EditingNote reset={() => saveWidgets(DEFAULT_LAYOUT)} />}
           <Board
@@ -91,7 +91,7 @@ function EditingNote({ reset }: { reset: () => void }) {
   return (
     <div className="card soft stack-sm">
       <p className="small">
-        Move, resize or hide the cards below. Your leeway and Heads up stay at the top. Your layout
+        Move, resize or hide the cards below. Heads up and your leeway stay at the top. Your layout
         saves as you go.
       </p>
       <span className="row">
