@@ -248,6 +248,12 @@
   }
 }
 
+/* Each fact keeps to its own column: a .clickrow reaches 12px out each side,
+   which here ran it into the fact beside it. */
+.money-now .money-fact {
+  margin: 0;
+}
+
 .money-fact {
   display: flex;
   flex-direction: column;
