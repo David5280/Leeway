@@ -23,8 +23,8 @@ interface Limit {
 
 /**
  * The two limits, or null when there are not two to compare: no budget, no
- * checking balance, or a budget already overspent, which the figure says in
- * red on its own.
+ * checking balance, or a budget already overspent, where the card shows
+ * what overspent it instead (LeewayOver.tsx).
  */
 export function leewayLimits(spendable: Spendable | null | undefined): Limit[] | null {
   if (!spendable || !spendable.cashKnown) return null

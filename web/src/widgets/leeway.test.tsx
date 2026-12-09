@@ -88,6 +88,42 @@ describe('Your leeway', () => {
     )
   })
 
+  it('shows where the money went beside the figure once the budget is overspent', () => {
+    const fun = category('Fun')
+    const games = category('Games')
+    const over = budgetFor(
+      [...categories, fun, games],
+      [
+        { categoryId: groceries.id, amountCents: 70000 },
+        { categoryId: fun.id, amountCents: 15000 },
+        { categoryId: games.id, amountCents: 5000 },
+      ],
+    )
+    const { container } = renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
+    expect(region()).toHaveTextContent('Where the $900 went')
+    expect(region()).toHaveTextContent('In budgets$700 of $800')
+    expect(region()).toHaveTextContent('Over: Groceries $100')
+    expect(region()).toHaveTextContent('No budget set$200')
+    expect(region()).toHaveTextContent('Fun $150, Games $50')
+    // The two limits give way to it: past the budget, there is no room to compare.
+    expect(region()).not.toHaveTextContent('Left in budgets')
+    // $900 spent is the bar's whole: $700 in budgets, $200 with none, the budget's tick at $800.
+    const widths = [...container.querySelectorAll<HTMLElement>('.over-seg')].map(
+      (seg) => seg.style.width,
+    )
+    expect(widths.map(parseFloat).map(Math.round)).toEqual([78, 22])
+    expect(
+      Math.round(parseFloat(container.querySelector<HTMLElement>('.over-bar .tick')!.style.left)),
+    ).toBe(89)
+  })
+
+  it('leaves out the part with no budget when everything spent had one', () => {
+    const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
+    renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
+    expect(region()).toHaveTextContent('Over: Groceries $300')
+    expect(region()).not.toHaveTextContent('No budget set')
+  })
+
   it('says nothing is known yet, never $0, with neither a budget nor a checking balance', () => {
     renderSignedIn(<LeewayWidget budget={nothingKnown()} />)
     expect(region()).toHaveTextContent('Not known yet.')

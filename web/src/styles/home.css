@@ -229,6 +229,59 @@
   font-weight: 500;
 }
 
+/* Past the budget, where the money went (widgets/LeewayOver.tsx): one bar of
+   everything spent, in budgets then with no budget, a tick at the budget's
+   total, and each part's biggest pieces under it. */
+.leeway-over {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.over-bar {
+  position: relative;
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.over-seg {
+  height: 100%;
+}
+
+.over-seg:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.over-seg:nth-child(2) {
+  border-radius: 0 999px 999px 0;
+}
+
+.over-seg.in,
+.over-dot.in {
+  background: var(--accent);
+}
+
+.over-seg.none,
+.over-dot.none {
+  background: var(--warn-fill);
+}
+
+.over-part {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.over-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
 /* The rest of the picture under the lead (widgets/MoneyNow.tsx): two
    figures a row on a phone, all four in one row once the card is wide. A
    hairline above sets it apart from the figure it explains. */
