@@ -10,6 +10,8 @@ export const CARD: SplitDebt = {
   paydownCents: 200_000,
   statementCents: 200_000,
   aprBps: 2499,
+  // $2,000 at 24.99% over 12 months.
+  interestCents: 4_165,
   minimumCents: 5_000,
   minimumDueCents: 5_000,
   dueDate: '2026-11-20',
@@ -22,6 +24,8 @@ export const STORE_CARD: SplitDebt = {
   paydownCents: 80_000,
   statementCents: 80_000,
   aprBps: 2999,
+  // $800 at 29.99% over 12 months.
+  interestCents: 1_999,
   minimumCents: 3_000,
   minimumDueCents: 0,
   dueDate: '2026-12-02',

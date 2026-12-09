@@ -12,6 +12,7 @@
 // Debts below LOW_RATE_BPS are left to their minimums, since saving or
 // investing earns about as much. Every card owed shows, $0 when nothing is due.
 
+import { interestOnBalance } from '../cardInterest.js'
 import type { PayoffOrder } from '../savings/planSettings.js'
 import { LOW_RATE_BPS, type SplitDebt, type SplitFacts, type SplitLine } from './split.js'
 import { line, type Purse } from './splitLine.js'
@@ -43,10 +44,6 @@ export function payoffOrder(debts: SplitDebt[], order: PayoffOrder): SplitDebt[]
 
 /** A rate in basis points as words: 2499 is "24.99%". */
 export const rateWords = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, '')}%`
-
-/** About how much interest a month paying `cents` off a debt at that rate saves. */
-export const monthlyInterest = (cents: number, aprBps: number | null) =>
-  Math.round((cents * (aprBps ?? 0)) / 10_000 / 12)
 
 /**
  * What the cards and the starter cushion take from what is left after the
@@ -133,8 +130,8 @@ export function debtLines(debts: SplitDebt[], extras: CardExtras, order: PayoffO
         accountId: debt.accountId,
         dueDate: debt.dueDate,
         minimumCents: debt.minimumDueCents,
-        interestSavedCents: monthlyInterest(statementCents + extraCents, debt.aprBps),
-        interestCents: monthlyInterest(debt.paydownCents, debt.aprBps),
+        interestSavedCents: interestOnBalance(statementCents + extraCents, debt.aprBps),
+        interestCents: debt.interestCents,
       }),
     ]
   })

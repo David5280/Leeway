@@ -124,12 +124,16 @@ export function cardInterest(split: TrackedSplit): { costCents: number; savedCen
   }
 }
 
-/** The interest callout in words: "Your cards cost about $164 a month in interest. ..." */
+/**
+ * The interest callout in words, worded as on Accounts and Plan, Debts
+ * (CardsCostSentence) since it is the same figure: "Carrying these balances
+ * costs about $164 a month in interest. ..."
+ */
 export function cardInterestWords(
   interest: { costCents: number; savedCents: number },
   money: Money,
 ): string {
-  const cost = `Your cards cost about ${money(interest.costCents)} a month in interest.`
+  const cost = `Carrying these balances costs about ${money(interest.costCents)} a month in interest.`
   if (interest.savedCents === 0) return `${cost} Anything past the minimums brings that down.`
   return `${cost} This paycheck's extra saves about ${money(interest.savedCents)} of it.`
 }
