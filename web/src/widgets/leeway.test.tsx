@@ -66,9 +66,25 @@ describe('Your leeway', () => {
     const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
     renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
     expect(region()).toHaveTextContent('Over budget$100')
-    expect(region()).toHaveTextContent('Past your $800 budget')
+    expect(region()).toHaveTextContent('Spent $900 of $800 budgeted.')
     expect(screen.getByText('$100', { selector: '.hero-figure-number' })).toHaveClass(
       'money-problem',
+    )
+  })
+
+  it('says what overspent the budget, counting spending where no budget is set', () => {
+    const fun = category('Fun')
+    const over = budgetFor(
+      [...categories, fun],
+      [
+        { categoryId: groceries.id, amountCents: 50000 },
+        { categoryId: fun.id, amountCents: 40000 },
+      ],
+    )
+    renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
+    expect(region()).toHaveTextContent('Over budget$100')
+    expect(region()).toHaveTextContent(
+      'Spent $900 of $800 budgeted, $400 of it where no budget is set.',
     )
   })
 

@@ -229,6 +229,41 @@
   font-weight: 500;
 }
 
+/* The rest of the picture under the lead (widgets/MoneyNow.tsx): two
+   figures a row on a phone, all four in one row once the card is wide. A
+   hairline above sets it apart from the figure it explains. */
+.money-now {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+@container leeway (min-width: 620px) {
+  .money-now {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.money-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.money-fact-figure {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Latest activity ---------------------------------------------------------- */
 
 /* The rows past the first few (components/FitRows.tsx): they take only the

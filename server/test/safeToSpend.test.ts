@@ -166,6 +166,19 @@ describe('spendable', () => {
     })
   })
 
+  it('says what checking still allows once the budgets are overspent, without calling it a problem', () => {
+    expect(room(-6_192)).toMatchObject({
+      leadCents: -6_192,
+      limitedBy: 'budget',
+      perDayCents: 0,
+      note: 'Your budgets are $61.92 over, but you still have $178 you can safely spend before payday on Nov 30.',
+      problem: false,
+    })
+    // With nothing safe in checking either, the shortfall or the red figure says it.
+    const empty = safeToSpend([{ availableCents: 0, balanceCents: 0 }], [], payday(), TODAY)
+    expect(room(-6_192, empty).note).toBeNull()
+  })
+
   it('says what the money plan holds back, beside the budget or alone, and never as a problem', () => {
     const plan = [{ kind: 'debt' as const, label: 'Acme Card', amountCents: 5_000 }]
     const held = safeToSpend([everyday], [], payday(), TODAY, plan)

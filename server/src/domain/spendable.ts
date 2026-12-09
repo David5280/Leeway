@@ -45,8 +45,9 @@ export interface Spendable {
   paydayEstimate: boolean
   /**
    * One short line when the cash leads or falls short: the budget having
-   * more room than the cash, the bills outrunning it, or, with no budget to
-   * compare, an overdraft. Null when the budget leads and the cash covers it.
+   * more room than the cash, the bills outrunning it, the budgets overspent
+   * while checking still has room, or, with no budget to compare, an
+   * overdraft. Null when the budget leads and the cash covers it.
    */
   note: string | null
   /**
@@ -92,8 +93,8 @@ export type NoteFacts = Until &
 
 /**
  * The one line beside the lead figure: the cash falling short, the budget
- * having more room than the cash, or, with no budget, an overdraft; null
- * when none. Exported so a summary can write it again with its own money
+ * having more room than the cash, the budgets overspent while the cash still
+ * has room, or, with no budget, an overdraft; null when none. Exported so a summary can write it again with its own money
  * format.
  */
 export function spendableNote(facts: NoteFacts, money: Money, locale: string): string | null {
@@ -106,6 +107,11 @@ export function spendableNote(facts: NoteFacts, money: Money, locale: string): s
   }
   const overdraft = money(facts.overdraftCents)
   const after = afterWords(facts, money)
+  // Overspent budgets lead with a negative figure; the cash still left says
+  // whether that is a stretch or a real problem.
+  if (facts.budgetLeftCents !== null && facts.budgetLeftCents < 0 && facts.safeCents > 0) {
+    return `Your budgets are ${money(-facts.budgetLeftCents)} over, but you still have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
+  }
   if (facts.budgetLeftCents !== null && facts.budgetLeftCents > facts.safeCents) {
     const afterGoals = facts.afterGoals ? ' after goals' : ''
     return `Your budget has ${money(facts.budgetLeftCents)} left${afterGoals}, but you have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
