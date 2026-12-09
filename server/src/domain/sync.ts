@@ -15,6 +15,7 @@ import { loadOwnAccounts, recategorize } from './categorize.js'
 import { refreshInvestments } from './investments/store.js'
 import { refreshLiabilities } from './liabilities/store.js'
 import { getSettings } from './settings.js'
+import { trackSteadyBills } from './trackRecurring.js'
 import { sameOwnAccounts } from './transfers.js'
 import { adoptHistory, settleReturns } from './returnedHistory.js'
 import { markUnshared, reattachAccounts } from './unshared.js'
@@ -91,8 +92,10 @@ export async function syncConnection(ctx: AppContext, connectionId: string): Pro
     await withTransaction(ctx.db, (db) => applySync(db, connectionId, accounts, changes))
     // After the accounts are saved, so a card or fund new in this sync gets its details too.
     await refreshLiabilities(ctx.db, bank, token, connectionId)
-    const { timeZone } = await getSettings(ctx.db)
-    await refreshInvestments(ctx.db, bank, token, connectionId, todayIn(timeZone, ctx.now()))
+    const today = todayIn((await getSettings(ctx.db)).timeZone, ctx.now())
+    await refreshInvestments(ctx.db, bank, token, connectionId, today)
+    // Once its charges are in, so a steady bill is held by safe to spend without a tap.
+    await trackSteadyBills(ctx.db, today)
     return {
       connectionId,
       institutionName,

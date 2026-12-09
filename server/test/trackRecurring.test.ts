@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { listBillChanges } from '../src/domain/billChangeSource.js'
+import { trackSteadyBills } from '../src/domain/trackRecurring.js'
 import { actionCaller } from './actionCaller.js'
 import {
   createTestContext,
@@ -204,5 +205,38 @@ describe('a key an assistant was given before names were read more closely', () 
     await assistant.call('create_rule', { ...pattern, categoryId })
     const { transactions } = await owner.call('list_transactions', {})
     expect(transactions.map((tx) => tx.categoryId)).toEqual([categoryId, categoryId, categoryId])
+  })
+})
+
+describe('trackSteadyBills', () => {
+  /** Monthly charges on the 3rd up to Nov, under the bank's category `detailed`. */
+  async function monthly(name: string, amounts: number[], detailed: string): Promise<void> {
+    const { accountId } = await insertBankAccount(ctx.db, { name: `${name} card` })
+    for (const [i, amountCents] of amounts.entries()) {
+      const date = `2026-${String(12 - amounts.length + i).padStart(2, '0')}-03`
+      await insertBankTransaction(ctx.db, accountId, { date, name, amountCents, detailed })
+    }
+  }
+  const SIX = [32000, 32500, 33000, 32000, 32500, 33000]
+
+  it('tracks a steady bill unasked, once, and leaves subscriptions and short runs as suggestions', async () => {
+    await monthly('ACME INSURANCE', SIX, 'GENERAL_SERVICES_INSURANCE')
+    await monthly('ACME WATER', SIX.slice(1), 'RENT_AND_UTILITIES_WATER')
+    await monthly(
+      'ACME STREAMING',
+      [1500, 1500, 1500, 1500, 1500, 1500],
+      'ENTERTAINMENT_TV_AND_MOVIES',
+    )
+    await monthly('ACME BANK CARD', SIX, 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT')
+    const tracked = await trackSteadyBills(ctx.db, '2026-11-17')
+    expect(tracked.map(({ name, kind, cadence }) => [name, kind, cadence])).toEqual([
+      ['Acme Insurance', 'bill', 'month'],
+    ])
+    // Deleted, it stays gone: the next sync never tracks it again.
+    await owner.call('delete_bill', { id: tracked[0]!.id })
+    expect(await trackSteadyBills(ctx.db, '2026-11-17')).toEqual([])
+    const left = (await owner.call('find_recurring')).map((series) => series.name)
+    expect(left).toEqual(expect.arrayContaining(['Acme Water', 'Acme Streaming', 'Acme Bank']))
+    expect(left).not.toContain('Acme Insurance')
   })
 })
