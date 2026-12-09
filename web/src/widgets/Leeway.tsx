@@ -4,8 +4,11 @@
 // checking, and one line says which of the two sets it. Tapping it opens that
 // one's math (lib/drills/leeway.ts); the figure never waits on that math,
 // only the sheet does. Beside it, two bars show the two limits it is the
-// lesser of (LeewaySources.tsx). When neither a budget nor a checking
-// balance is known, it says so in words: nothing known is never $0.
+// lesser of (LeewaySources.tsx), and under it the rest of the picture:
+// checking, the next paycheck, what is owed and net worth (MoneyNow.tsx).
+// Past the budget, the caption says what overspent it. When neither a budget
+// nor a checking balance is known, it says so in words: nothing known is
+// never $0.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
@@ -20,6 +23,7 @@ import { leewayLead, type LeewayLead } from '../lib/leewayLead'
 import { settingsPath } from '../pages/settings/paths'
 import { paths } from '../routes'
 import { LeewaySources } from './LeewaySources'
+import { MoneyNow } from './MoneyNow'
 import type { WidgetProps } from './types'
 
 /** With neither a budget nor a checking balance, there is nothing to go on yet: say so. */
@@ -67,6 +71,25 @@ function PerDay({ lead }: { lead: LeewayLead }) {
 }
 
 /**
+ * Past the budget, what overspent it: everything spent against everything
+ * budgeted, and the part spent where no budget is set, which a budget
+ * category's own bar never shows.
+ */
+function OverCaption({ totals }: { totals: WidgetProps['budget']['totals'] }) {
+  return (
+    <>
+      Spent <Money cents={totals.spentCents} /> of <Money cents={totals.budgetedCents} /> budgeted
+      {totals.unbudgetedSpentCents > 0 && (
+        <>
+          , <Money cents={totals.unbudgetedSpentCents} /> of it where no budget is set
+        </>
+      )}
+      .
+    </>
+  )
+}
+
+/**
  * What sets the figure, in one line: the server's note when the cash sets it
  * or falls short (red only for a real problem), otherwise the budget, with
  * whether the cash was checked against it.
@@ -91,22 +114,14 @@ export function LeewayWidget({ budget }: WidgetProps) {
   // Past the budget, the room is negative: shown as how far over, in red.
   const over = lead.cents < 0
   return (
-    <Card drill={drill} label="Your leeway" className="hero leeway-hero">
+    <Card drill={drill} label="Your leeway" className="hero leeway-hero" below={<MoneyNow />}>
       <div className="leeway-body">
         <div className="stack">
           <HeroFigure
             label={over ? 'Over budget' : 'Your leeway today'}
             cents={Math.abs(lead.cents)}
             tone={over || lead.problem ? 'problem' : undefined}
-            caption={
-              over ? (
-                <>
-                  Past your <Money cents={budget.totals.budgetedCents} /> budget
-                </>
-              ) : (
-                <PerDay lead={lead} />
-              )
-            }
+            caption={over ? <OverCaption totals={budget.totals} /> : <PerDay lead={lead} />}
           />
           <SetByLine lead={lead} />
         </div>
