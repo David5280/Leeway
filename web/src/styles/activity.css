@@ -565,9 +565,12 @@ textarea.input.sheet-note {
   cursor: pointer;
 }
 
-.tag-chip-remove:hover {
-  background: var(--tone-action-soft);
-  color: var(--tone-action);
+/* Hover only where there is a pointer, so a tap doesn't leave it stuck. */
+@media (hover: hover) {
+  .tag-chip-remove:hover {
+    background: var(--tone-action-soft);
+    color: var(--tone-action);
+  }
 }
 
 .tag-add {
