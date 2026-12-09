@@ -18,6 +18,7 @@ import type pg from 'pg'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { sameMerchant } from './merchantKey.js'
 import { CHARGE_SUBJECT } from './notifications/sources.js'
+import type { TransactionSplit } from './transactions.js'
 
 /** How many days after a pending charge its posted charge may be dated and still be it. */
 export const POSTING_DAYS = 7
@@ -39,6 +40,8 @@ export interface HeldCharge extends Omit<CurrentCharge, 'createdAt'> {
   categoryId: string | null
   note: string | null
   excluded: boolean
+  /** Its split across categories, if the owner split it (splits.ts). */
+  splits: TransactionSplit[]
   /** Its large-charge notification's subject. */
   subject: string
   heldAt: Date
@@ -63,12 +66,15 @@ export async function holdPendingCharges(
        DELETE FROM transactions t WHERE t.account_id = ANY($1::uuid[]) AND t.pending
        RETURNING t.account_id, t.date, t.amount_cents, t.name, t.merchant_name,
          CASE WHEN t.category_source = 'manual' THEN t.category_id END AS category_id,
-         t.note, t.excluded, ${CHARGE_SUBJECT} AS subject
+         t.note, t.excluded, ${CHARGE_SUBJECT} AS subject,
+         (SELECT coalesce(jsonb_agg(jsonb_build_object('categoryId', s.category_id,
+             'amountCents', s.amount_cents) ORDER BY s.position), '[]'::jsonb)
+          FROM transaction_splits s WHERE s.transaction_id = t.id) AS splits
      )
      INSERT INTO held_charges (account_id, date, amount_cents, name, merchant_name,
-       category_id, note, excluded, subject, held_at, held_until)
+       category_id, note, excluded, subject, splits, held_at, held_until)
      SELECT account_id, date, amount_cents, name, merchant_name, category_id, note, excluded,
-       subject, now(), now() + make_interval(days => $2)
+       subject, splits, now(), now() + make_interval(days => $2)
      FROM gone`,
     [accountIds, days],
   )
@@ -128,7 +134,7 @@ export async function settleHeldCharges(
   connectionId: string,
 ): Promise<{ id: string; subject: string }[]> {
   const { rows: held } = await db.query<HeldCharge>(
-    `SELECT ${CHARGE_COLUMNS}, category_id AS "categoryId", note, excluded, subject,
+    `SELECT ${CHARGE_COLUMNS}, category_id AS "categoryId", note, excluded, subject, splits,
        held_at AS "heldAt"
      FROM held_charges h
      WHERE h.held_until > now()
@@ -165,7 +171,8 @@ const earliest = (held: HeldCharge[]) =>
 
 /**
  * What the owner set on each pending charge, onto the charge it became, as
- * when one posts (sync.ts).
+ * when one posts (sync.ts): its category, note and split. A split's part
+ * whose category was deleted meanwhile is left unfiled, as deleting does.
  */
 async function carryEdits(db: pg.PoolClient, carried: (HeldCharge & { to: string })[]) {
   if (carried.length === 0) return
@@ -184,5 +191,14 @@ async function carryEdits(db: pg.PoolClient, carried: (HeldCharge & { to: string
       carried.map((row) => row.note),
       carried.map((row) => row.excluded),
     ],
+  )
+  await db.query(
+    `INSERT INTO transaction_splits (transaction_id, category_id, amount_cents, position)
+     SELECT c.id, (SELECT id FROM categories WHERE id = (p.part->>'categoryId')::uuid),
+       (p.part->>'amountCents')::bigint, p.n - 1
+     FROM unnest($1::uuid[], $2::jsonb[]) AS c(id, splits)
+     CROSS JOIN LATERAL jsonb_array_elements(c.splits) WITH ORDINALITY AS p(part, n)
+     WHERE NOT EXISTS (SELECT 1 FROM transaction_splits s WHERE s.transaction_id = c.id)`,
+    [carried.map((row) => row.to), carried.map((row) => JSON.stringify(row.splits))],
   )
 }

@@ -23,9 +23,13 @@ export interface TaxExport {
   summary: TaxSummary
 }
 
-/** A counted transaction's id and category, as the year's query reads it. */
+/**
+ * A counted line's transaction id, amount and category, as the year's query
+ * reads it: a split transaction gives a line for each part (splits.ts).
+ */
 export interface CountedRow {
   id: string
+  amountCents: number
   category: TaxRowCategory | null
   /** On a credit card or loan account. */
   onDebtAccount: boolean
@@ -40,9 +44,11 @@ export interface CountedRow {
  */
 export function withTransactions(rows: CountedRow[], transactions: Transaction[]): TaxRow[] {
   const byId = new Map(transactions.map((tx) => [tx.id, tx]))
-  return rows.flatMap(({ id, category, onDebtAccount }) => {
-    const tx = byId.get(id)
-    if (!tx) return []
+  return rows.flatMap(({ id, amountCents, category, onDebtAccount }) => {
+    const whole = byId.get(id)
+    if (!whole) return []
+    // The line's own share: the whole amount unless the transaction is split.
+    const tx = { ...whole, amountCents }
     if (category === null && onDebtAccount && paysDownDebt(tx)) return []
     return [{ tx, category }]
   })
@@ -55,12 +61,12 @@ export function withTransactions(rows: CountedRow[], transactions: Transaction[]
  */
 async function countedRows(db: Db, start: string, end: string): Promise<CountedRow[]> {
   const { rows } = await db.query<CountedRow>(
-    `SELECT t.id,
+    `SELECT t.id, t.amount_cents::int AS "amountCents",
        CASE WHEN c.id IS NULL THEN NULL
          ELSE json_build_object('id', c.id, 'name', c.name, 'group', c.group_name, 'kind', c.kind)
        END AS category,
        a.type IN ('credit', 'loan') AS "onDebtAccount"
-     FROM transactions t JOIN accounts a ON a.id = t.account_id
+     FROM transaction_lines t JOIN accounts a ON a.id = t.account_id
        LEFT JOIN categories c ON c.id = t.category_id
      WHERE t.date BETWEEN $1 AND $2 AND NOT t.excluded AND NOT t.pending AND ${countedSql('c')}
      ORDER BY c.name NULLS LAST, t.date, t.id`,

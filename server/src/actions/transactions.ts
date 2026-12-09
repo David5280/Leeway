@@ -8,6 +8,7 @@ import {
   manualTransactionInputSchema,
 } from '../domain/manualTransactions.js'
 import { fileAsOwnMoney } from '../domain/ownMoney.js'
+import { MAX_PARTS, splitPartSchema, splitTransaction } from '../domain/splits.js'
 import {
   listTransactions,
   setCategory,
@@ -39,6 +40,17 @@ export const updateTransactionAction = defineAction({
   scope: 'write',
   surface: 'all',
   run: (ctx, { id, ...patch }) => withTransaction(ctx.db, (db) => updateTransaction(db, id, patch)),
+})
+
+export const splitTransactionAction = defineAction({
+  name: 'split_transaction',
+  title: 'Split a transaction',
+  description:
+    "File parts of one transaction under other categories, such as the household items in a grocery run. Each part is an amount in positive cents carved out of the whole; what is left stays under the transaction's own category, so the parts must add up to less than the whole. Replaces any split it had; no parts puts it back whole. Budgets, spending and reports all count each part under its category.",
+  input: z.object({ id: z.uuid(), parts: z.array(splitPartSchema).max(MAX_PARTS) }),
+  scope: 'write',
+  surface: 'all',
+  run: (ctx, { id, parts }) => withTransaction(ctx.db, (db) => splitTransaction(db, id, parts)),
 })
 
 export const categorizeTransactionsAction = defineAction({

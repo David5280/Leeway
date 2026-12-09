@@ -8,6 +8,7 @@ import {
   listConnections,
   removeConnection,
 } from '../src/domain/connections.js'
+import { splitTransaction } from '../src/domain/splits.js'
 import { latestOfEach, syncAll, syncConnection } from '../src/domain/sync.js'
 import { listTransactions, setCategory } from '../src/domain/transactions.js'
 import { account, bankTx, FakeBank, newLink, page } from './fakeBank.js'
@@ -102,7 +103,7 @@ describe('bank sync', () => {
     expect(txs.map((t) => [t.name, t.amountCents])).toEqual([['Coffee', 550]])
   })
 
-  it('carries a manual category and note from a pending charge to the posted one', async () => {
+  it('carries a manual category, note and split from a pending charge to the posted one', async () => {
     const dining = await createCategory(
       ctx.db,
       categoryInputSchema.parse({
@@ -122,6 +123,7 @@ describe('bank sync', () => {
     const [pendingRow] = await all()
     await setCategory(ctx.db, [pendingRow!.id], dining.id)
     await ctx.db.query(`UPDATE transactions SET note = 'date night'`)
+    await splitTransaction(ctx.db, pendingRow!.id, [{ categoryId: null, amountCents: 800 }])
 
     bank.pages = [
       page({
@@ -144,7 +146,31 @@ describe('bank sync', () => {
       categoryId: dining.id,
       categorySource: 'manual',
       note: 'date night',
+      splits: [{ categoryId: null, amountCents: 800 }],
     })
+  })
+
+  it('gives a posted charge that came in first the pending split in place of its own', async () => {
+    const pending = bankTx({ name: 'Hotel', amountCents: 20000, pending: true })
+    bank.pages = [page({ added: [pending] })]
+    const { connectionId } = await linkBank(ctx, newLink('public-split'))
+    // The posted charge arrives a sync before the bank lets go of the pending one.
+    const postedTx = bankTx({
+      name: 'Hotel',
+      amountCents: 20000,
+      pendingProviderTransactionId: pending.providerTransactionId,
+    })
+    bank.pages = [page({ added: [postedTx] })]
+    await syncConnection(ctx, connectionId)
+    const rows = await all()
+    const pendingRow = rows.find((t) => t.pending)!
+    const postedRow = rows.find((t) => !t.pending)!
+    await splitTransaction(ctx.db, postedRow.id, [{ categoryId: null, amountCents: 500 }])
+    await splitTransaction(ctx.db, pendingRow.id, [{ categoryId: null, amountCents: 7000 }])
+
+    bank.pages = [page({ modified: [postedTx], removed: [pending.providerTransactionId] })]
+    await syncConnection(ctx, connectionId)
+    expect((await all()).map((t) => t.splits)).toEqual([[{ categoryId: null, amountCents: 7000 }]])
   })
 
   it('marks a connection for re-login and keeps the old data when the bank refuses', async () => {

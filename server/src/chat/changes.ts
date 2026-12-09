@@ -18,7 +18,11 @@ import { updateCategoryAction } from '../actions/categories.js'
 import { addToGoalAction, createGoalAction, updateGoalAction } from '../actions/goals.js'
 import { createPensionAction, updatePensionAction } from '../actions/retirement.js'
 import { createRuleAction } from '../actions/rules.js'
-import { categorizeTransactionsAction, updateTransactionAction } from '../actions/transactions.js'
+import {
+  categorizeTransactionsAction,
+  splitTransactionAction,
+  updateTransactionAction,
+} from '../actions/transactions.js'
 import type { AiTool, AiToolCall, AiToolResult } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import { insertChange } from '../domain/chat/changeStore.js'
@@ -31,6 +35,7 @@ import { changeLines } from './changeLines.js'
 export const CHANGE_ACTIONS: readonly AnyAction[] = [
   updateCategoryAction,
   updateTransactionAction,
+  splitTransactionAction,
   categorizeTransactionsAction,
   createRuleAction,
   createBillAction,

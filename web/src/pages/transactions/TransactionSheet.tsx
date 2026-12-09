@@ -15,10 +15,11 @@ import { relativeDay } from '../../lib/format'
 import { byName } from '../../lib/sort'
 import { isMove, rulePattern } from '../../lib/transactions'
 import { CategoryPicker } from './CategoryPicker'
+import { SplitEditor } from './Split'
 import { TransactionDetails } from './TransactionDetails'
 import { useTransaction } from './useTransaction'
 
-type View = 'details' | 'category' | 'rule'
+type View = 'details' | 'category' | 'rule' | 'split'
 
 export function TransactionSheet({
   initial,
@@ -72,7 +73,9 @@ export function TransactionSheet({
         <TransactionDetails
           tx={tx}
           category={category}
+          categories={categories}
           onChangeCategory={() => setView('category')}
+          onSplit={() => setView('split')}
           onMakeRule={() => setView('rule')}
           onLetRulesDecide={letRulesDecide}
           onOpen={onOpen}
@@ -88,6 +91,12 @@ export function TransactionSheet({
             label={`Category for ${tx.displayName}`}
             onPick={pick}
           />
+        </>
+      )}
+      {view === 'split' && (
+        <>
+          <BackButton label="Back to details" onBack={() => setView('details')} />
+          <SplitEditor tx={tx} categories={categories} onDone={() => setView('details')} />
         </>
       )}
       {view === 'rule' && (

@@ -18,19 +18,27 @@ export interface DateRange {
 
 /**
  * The transactions in each of a set of ranges, transfers included, as `r.n`
- * (the range's place, from 1) beside `t` (the transaction), `a` (its
+ * (the range's place, from 1) beside `t` (the transaction, a line for each
+ * part of one split: transaction_lines in migration 050), `a` (its
  * account) and `c` (its category, if any). Its parameters: $1 the ranges'
  * starts, $2 their exclusive ends, $3 whether pending ones count, and $4 the
  * account ids, or null for every account not hidden from budgets.
  */
-export const IN_RANGES_SQL = `
+export const IN_RANGES_SQL = inRangesSql('transaction_lines')
+
+/** IN_RANGES_SQL over whole transactions, for a query that matches charges, never shares. */
+export const WHOLE_IN_RANGES_SQL = inRangesSql('transactions')
+
+function inRangesSql(source: 'transaction_lines' | 'transactions'): string {
+  return `
   FROM unnest($1::date[], $2::date[]) WITH ORDINALITY AS r(start_date, end_date, n)
-  JOIN transactions t ON t.date >= r.start_date AND t.date < r.end_date
+  JOIN ${source} t ON t.date >= r.start_date AND t.date < r.end_date
   JOIN accounts a ON a.id = t.account_id
   LEFT JOIN categories c ON c.id = t.category_id
   WHERE NOT t.excluded
     AND CASE WHEN $4::uuid[] IS NULL THEN NOT a.hidden ELSE a.id = ANY($4) END
     AND ($3 OR NOT t.pending)`
+}
 
 /** IN_RANGES_SQL less transfers: the transactions that count toward totals. */
 export const COUNTED_IN_RANGES_SQL = `${IN_RANGES_SQL}
@@ -96,7 +104,7 @@ export async function categoryTotalsByRange(
 ): Promise<CategoryTotal[][]> {
   const { rows } = await db.query<CategoryTotal & { range: number }>(
     `SELECT r.n::int AS range, t.category_id AS "categoryId",
-       sum(t.amount_cents)::bigint AS "amountCents", count(*)::int AS count
+       sum(t.amount_cents)::bigint AS "amountCents", count(DISTINCT t.id)::int AS count
      ${COUNTED_IN_RANGES_SQL}${CARD_PAYMENT_FILTER[cardPayments]}
      GROUP BY r.n, t.category_id
      ORDER BY r.n, t.category_id NULLS LAST`,

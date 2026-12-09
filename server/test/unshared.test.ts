@@ -11,6 +11,7 @@ import { linkBank, listConnections, reconnected } from '../src/domain/connection
 import { debtPlans } from '../src/domain/payoffPlans.js'
 import { getNetWorth } from '../src/domain/netWorth.js'
 import { getSettings } from '../src/domain/settings.js'
+import { splitTransaction } from '../src/domain/splits.js'
 import { syncConnection } from '../src/domain/sync.js'
 import { refreshInbox } from '../src/domain/notifications/notifier.js'
 import { listTransactions, setCategory, type Transaction } from '../src/domain/transactions.js'
@@ -442,9 +443,15 @@ describe('history after an account comes back', () => {
 
   it("carries the owner's edits on a dropped pending charge over to the one it became", async () => {
     const fuel = await createCategory(ctx.db, categoryInputSchema.parse({ name: 'Fuel' }))
+    const snacks = await createCategory(ctx.db, categoryInputSchema.parse({ name: 'Snacks' }))
+    const drinks = await createCategory(ctx.db, categoryInputSchema.parse({ name: 'Drinks' }))
     const { charges } = await pendingThenBack([posted('n-posted', '2026-11-17')], async (id) => {
       await setCategory(ctx.db, [id], fuel.id)
       await ctx.db.query(`UPDATE transactions SET note = 'Road trip' WHERE id = $1`, [id])
+      await splitTransaction(ctx.db, id, [
+        { categoryId: snacks.id, amountCents: 1200 },
+        { categoryId: drinks.id, amountCents: 300 },
+      ])
     })
     expect(await charges()).toEqual([
       expect.objectContaining({
@@ -452,7 +459,25 @@ describe('history after an account comes back', () => {
         categoryId: fuel.id,
         categorySource: 'manual',
         note: 'Road trip',
+        splits: [
+          { categoryId: snacks.id, amountCents: 1200 },
+          { categoryId: drinks.id, amountCents: 300 },
+        ],
       }),
+    ])
+  })
+
+  it('leaves a part unfiled when its category was deleted while the charge was set aside', async () => {
+    const snacks = await createCategory(ctx.db, categoryInputSchema.parse({ name: 'Snacks' }))
+    const { connectionId, charges } = await pendingThenBack([], async (id) => {
+      await splitTransaction(ctx.db, id, [{ categoryId: snacks.id, amountCents: 1200 }])
+    })
+    // Held charges keep their split as written; deleting the category leaves it naming nothing.
+    await ctx.db.query('DELETE FROM categories WHERE id = $1', [snacks.id])
+    bank.pages = [page({ added: [posted('n-posted', '2026-11-17')] })]
+    await syncConnection(ctx, connectionId)
+    expect((await charges()).map((t) => t.splits)).toEqual([
+      [{ categoryId: null, amountCents: 1200 }],
     ])
   })
 
@@ -958,6 +983,7 @@ describe('pairHeldCharges', () => {
     categoryId: null,
     note: 'Fuel',
     excluded: false,
+    splits: [],
     subject: 'p-1',
     heldAt,
     ...fields,

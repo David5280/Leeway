@@ -133,10 +133,23 @@ describe('joining the rows to their transactions', () => {
   it('skips a row whose transaction was deleted between the two reads', () => {
     const kept = transaction({ id: 'kept' })
     const rows = [
-      { id: 'gone', category: null, onDebtAccount: false },
-      { id: 'kept', category: income, onDebtAccount: false },
+      { id: 'gone', amountCents: 100, category: null, onDebtAccount: false },
+      { id: 'kept', amountCents: kept.amountCents, category: income, onDebtAccount: false },
     ]
     expect(withTransactions(rows, [kept])).toEqual([{ tx: kept, category: income }])
+  })
+
+  it('gives each line of a split transaction its own share', () => {
+    const groceries = transaction({ id: 'run', amountCents: 6000 })
+    const rows = [
+      { id: 'run', amountCents: 4500, category: null, onDebtAccount: false },
+      { id: 'run', amountCents: 1500, category: income, onDebtAccount: false },
+    ]
+    const joined = withTransactions(rows, [groceries])
+    expect(joined.map((row) => [row.tx.id, row.tx.amountCents])).toEqual([
+      ['run', 4500],
+      ['run', 1500],
+    ])
   })
 
   it('skips an unfiled payment into a card or loan, and nothing else on one', () => {
@@ -145,10 +158,10 @@ describe('joining the rows to their transactions', () => {
     const filedPayment = transaction({ id: 'filed', name: 'PAYMENT THANK YOU', amountCents: -5000 })
     const onChecking = transaction({ id: 'checking', name: 'ONLINE PAYMENT', amountCents: -5000 })
     const rows = [
-      { id: 'pay', category: null, onDebtAccount: true },
-      { id: 'refund', category: null, onDebtAccount: true },
-      { id: 'filed', category: income, onDebtAccount: true },
-      { id: 'checking', category: null, onDebtAccount: false },
+      { id: 'pay', amountCents: -5000, category: null, onDebtAccount: true },
+      { id: 'refund', amountCents: -5000, category: null, onDebtAccount: true },
+      { id: 'filed', amountCents: -5000, category: income, onDebtAccount: true },
+      { id: 'checking', amountCents: -5000, category: null, onDebtAccount: false },
     ]
     const joined = withTransactions(rows, [payment, refund, filedPayment, onChecking])
     expect(joined.map((row) => row.tx.id)).toEqual(['refund', 'filed', 'checking'])

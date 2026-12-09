@@ -203,7 +203,7 @@ export async function spendingPace(
   const categoryIds = [...budgets.keys()]
   const { rows } = await db.query<{ date: IsoDate; cents: number }>(
     `SELECT t.date, sum(t.amount_cents)::bigint AS cents
-     FROM transactions t
+     FROM transaction_lines t
      JOIN accounts a ON a.id = t.account_id
      WHERE t.date >= $1 AND t.date < $2 AND t.category_id = ANY($3::uuid[])
        AND NOT t.excluded AND NOT a.hidden AND ($4 OR NOT t.pending)

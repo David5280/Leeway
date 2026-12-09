@@ -70,7 +70,7 @@ export async function moneyInAndOut(
        coalesce(sum(-t.amount_cents) FILTER (WHERE t.amount_cents < 0), 0)::bigint AS "inCents",
        coalesce(sum(t.amount_cents) FILTER (WHERE t.amount_cents > 0), 0)::bigint AS "outCents"
      FROM unnest($1::date[], $2::date[]) WITH ORDINALITY AS r(start_date, end_date, n)
-     JOIN transactions t ON t.date >= r.start_date AND t.date < r.end_date
+     JOIN transaction_lines t ON t.date >= r.start_date AND t.date < r.end_date
      LEFT JOIN categories c ON c.id = t.category_id
      WHERE t.account_id = ANY($4::uuid[]) AND NOT t.excluded
        AND ($3 OR NOT t.pending)

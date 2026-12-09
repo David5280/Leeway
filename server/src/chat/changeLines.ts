@@ -35,6 +35,7 @@ const KIND_WORDS: Record<Kind, string> = {
 const SUBJECTS: Partial<Record<string, { key: string; kind: Kind }>> = {
   update_category: { key: 'id', kind: 'category' },
   update_transaction: { key: 'id', kind: 'transaction' },
+  split_transaction: { key: 'id', kind: 'transaction' },
   update_bill: { key: 'id', kind: 'bill' },
   mark_bill_paid: { key: 'id', kind: 'bill' },
   update_goal: { key: 'id', kind: 'goal' },
@@ -86,6 +87,20 @@ export function valueOf(key: string, value: unknown, money: (cents: number) => s
   return typeof value === 'object' ? JSON.stringify(value) : String(value).replace(/_/g, ' ')
 }
 
+/** A split's parts as one line, "Household $12.00; Gifts $8.00", or "None" to put it back whole. */
+async function partsLine(
+  db: Db,
+  parts: readonly { categoryId: string | null; amountCents: number }[],
+  money: (cents: number) => string,
+): Promise<ChangeLine> {
+  const words: string[] = []
+  for (const part of parts) {
+    const name = part.categoryId ? await nameOf(db, 'category', part.categoryId) : 'Uncategorized'
+    words.push(`${name} ${money(part.amountCents)}`)
+  }
+  return { label: 'Parts', value: words.length > 0 ? words.join('; ') : 'None' }
+}
+
 /** One field as a line, its id read as a name. */
 async function lineOf(
   db: Db,
@@ -102,6 +117,7 @@ async function lineOf(
     const more = value.length > 3 ? ` and ${value.length - 3} more` : ''
     return { label: 'Transactions', value: names.join('; ') + more }
   }
+  if (key === 'parts' && Array.isArray(value)) return partsLine(db, value, money)
   return { label: labelOf(key), value: valueOf(key, value, money) }
 }
 

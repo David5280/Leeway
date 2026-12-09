@@ -1,5 +1,6 @@
 // The details view of a transaction's sheet: its amount and facts, its
-// category and where that came from, a rule for ones like it, "this was me"
+// category and where that came from, its split across categories (Split.tsx),
+// a rule for ones like it, "this was me"
 // for a payment app moving the owner's own money, a note,
 // leaving it out of totals, and the bank's own text tucked away below.
 
@@ -14,6 +15,7 @@ import { useApp } from '../../lib/app'
 import { longDate, shortDate } from '../../lib/format'
 import { amountSign, isMove, movementTag } from '../../lib/transactions'
 import { TripFact } from './TripFact'
+import { SplitSummary } from './Split'
 import { useTransaction } from './useTransaction'
 
 /** How a transaction got its category, in words. */
@@ -28,7 +30,9 @@ export function sourceText(tx: Pick<Transaction, 'categorySource' | 'transfer'>)
 export function TransactionDetails({
   tx,
   category,
+  categories,
   onChangeCategory,
+  onSplit,
   onMakeRule,
   onLetRulesDecide,
   onOpen,
@@ -36,7 +40,9 @@ export function TransactionDetails({
 }: {
   tx: Transaction
   category: Category | undefined
+  categories: readonly Category[]
   onChangeCategory: () => void
+  onSplit: () => void
   onMakeRule: () => void
   onLetRulesDecide: () => void
   onOpen: (tx: Transaction) => void
@@ -70,6 +76,9 @@ export function TransactionDetails({
           <button type="button" className="linkbtn small" onClick={onLetRulesDecide}>
             Let rules decide again
           </button>
+        )}
+        {!moved && tx.amountCents !== 0 && (
+          <SplitSummary tx={tx} categories={categories} onEdit={onSplit} />
         )}
         {!moved && (
           <button type="button" className="btn sheet-rule" onClick={onMakeRule}>

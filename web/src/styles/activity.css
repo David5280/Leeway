@@ -471,3 +471,49 @@ textarea.input.sheet-note {
     min-height: var(--tap);
   }
 }
+
+/* A split: the whole as one strip, then each category's share (Split.tsx). */
+.split-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.split-summary .linkbtn {
+  align-self: flex-start;
+}
+
+.split-editor {
+  gap: var(--space-3);
+}
+
+.split-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The category takes the room; the amount stays wide enough for thousands. */
+.split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.split-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-actions {
+  display: flex;
+  gap: var(--space-2);
+}

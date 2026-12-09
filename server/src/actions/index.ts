@@ -149,6 +149,7 @@ import {
   createTransactionAction,
   deleteTransactionAction,
   listTransactionsAction,
+  splitTransactionAction,
   updateTransactionAction,
 } from './transactions.js'
 
@@ -194,6 +195,7 @@ export const actionList = [
   previewRuleAction,
   listTransactionsAction,
   updateTransactionAction,
+  splitTransactionAction,
   categorizeTransactionsAction,
   fileAsOwnMoneyAction,
   createTransactionAction,
