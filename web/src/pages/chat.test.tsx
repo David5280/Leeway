@@ -35,6 +35,7 @@ function chatView(fields: Partial<ChatView> = {}): ChatView {
     available: true,
     answering: false,
     messages: [],
+    changes: [],
     facts: [],
     allowance: { usedTokens: 0, limitTokens: 600_000, resetsOn: '2026-11-21' },
     ...fields,

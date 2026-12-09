@@ -190,3 +190,35 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* A change Leeway offered under its answer, made with a tap. */
+.chat-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.chat-change-title {
+  font-weight: 600;
+}
+
+.chat-change-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.chat-change-lines dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.chat-change-actions {
+  gap: var(--space-2);
+}

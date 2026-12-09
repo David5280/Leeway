@@ -1,7 +1,8 @@
 // The tools Chat's model may use: every action an assistant with a read-only
-// key may use over MCP, so Chat can look at anything and change nothing,
-// plus Chat's own: one purchase check (afford.ts) and remembering what the
-// owner said (memory.ts). Nothing here can move money or change a budget.
+// key may use over MCP, so Chat can look at anything, plus Chat's own: one
+// purchase check (afford.ts), remembering what the owner said (memory.ts),
+// and a few everyday edits it may only offer, made when the owner taps
+// (changes.ts, run by turn.ts). Nothing here can move money.
 
 import { z } from 'zod'
 import { runAction, type AnyAction } from '../actions/action.js'
@@ -12,6 +13,7 @@ import type { PaymentPeople } from '../domain/chat/people.js'
 import { AppError } from '../errors.js'
 import { agentTools, UNEXPECTED_TOOL_ERROR } from '../mcp/server.js'
 import { checkPurchaseTool } from './afford.js'
+import { changeTools, isChangeTool } from './changes.js'
 import { listRememberedTool, rememberTool } from './memory.js'
 import { byLabel } from './sameLabel.js'
 import { refusedSearch } from './searchGuard.js'
@@ -34,15 +36,24 @@ const BY_NAME = new Map(CHAT_TOOLS.map((tool) => [tool.name, tool]))
 /** Whether Chat has a tool by this name. */
 export const isChatTool = (name: string): boolean => BY_NAME.has(name)
 
-/** Every action Chat lacks, like track_recurring, which some read-only tools point at. */
-const ABSENT = actionList.map((action) => action.name).filter((name) => !BY_NAME.has(name))
+/** Every action Chat lacks, like delete_bill, which some read-only tools point at. */
+const ABSENT = actionList
+  .map((action) => action.name)
+  .filter((name) => !BY_NAME.has(name) && !isChangeTool(name))
 
 /** The tools as the model reads them, with no word of a tool it lacks (toolWords.ts). */
 export function chatToolList(): AiTool[] {
-  return CHAT_TOOLS.map((action) => ({
-    name: action.name,
-    description: withoutAbsentTools(action.description, ABSENT),
-    inputSchema: z.toJSONSchema(action.input, { io: 'input' }) as Record<string, unknown>,
+  const tools = [
+    ...CHAT_TOOLS.map((action) => ({
+      name: action.name,
+      description: action.description,
+      inputSchema: z.toJSONSchema(action.input, { io: 'input' }) as Record<string, unknown>,
+    })),
+    ...changeTools(),
+  ]
+  return tools.map((tool) => ({
+    ...tool,
+    description: withoutAbsentTools(tool.description, ABSENT),
   }))
 }
 
