@@ -4,7 +4,8 @@
 // checking, and one line says which of the two sets it. Tapping it opens that
 // one's math (lib/drills/leeway.ts); the figure never waits on that math,
 // only the sheet does. Beside it, two bars show the two limits it is the
-// lesser of (LeewaySources.tsx), and under it the rest of the picture:
+// lesser of (LeewaySources.tsx), or once the budget is overspent, where the
+// money went (LeewayOver.tsx); and under it the rest of the picture:
 // checking, the next paycheck, what is owed and net worth (MoneyNow.tsx).
 // Past the budget, the caption says what overspent it. When neither a budget
 // nor a checking balance is known, it says so in words: nothing known is
@@ -22,6 +23,7 @@ import { dayLabel } from '../lib/format'
 import { leewayLead, type LeewayLead } from '../lib/leewayLead'
 import { settingsPath } from '../pages/settings/paths'
 import { paths } from '../routes'
+import { LeewayOver } from './LeewayOver'
 import { LeewaySources } from './LeewaySources'
 import { MoneyNow } from './MoneyNow'
 import type { WidgetProps } from './types'
@@ -125,7 +127,7 @@ export function LeewayWidget({ budget }: WidgetProps) {
           />
           <SetByLine lead={lead} />
         </div>
-        <LeewaySources spendable={budget.spendable} />
+        {over ? <LeewayOver budget={budget} /> : <LeewaySources spendable={budget.spendable} />}
       </div>
     </Card>
   )
