@@ -55,6 +55,15 @@ describe('account names', () => {
     expect(await nameOf(accountId)).toBe('Test Checking')
     expect(await nameOf(added)).toBe('Test Checking (Second Bank Account)')
   })
+
+  it("names a card by the bank's official name for it", async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { name: 'CREDIT CARD' })
+    await ctx.db.query(`UPDATE accounts SET official_name = 'Sapphire Preferred' WHERE id = $1`, [
+      accountId,
+    ])
+    const [account] = await call('list_accounts')
+    expect(account!.name).toBe('Test Sapphire Preferred')
+  })
 })
 
 describe('account edge cases', () => {

@@ -48,6 +48,8 @@ export interface Account {
   nickname: string | null
   /** The account's name as the bank sends it, or as typed for one added by hand. */
   bankName: string
+  /** The product's official name as the bank sends it, or null (see accountName.ts). */
+  officialName: string | null
   mask: string | null
   type: AccountType
   subtype: string | null
@@ -100,7 +102,7 @@ export interface Account {
 
 const SELECT = `
   SELECT a.id, a.connection_id AS "connectionId", c.institution_name AS "institutionName",
-    a.display_name AS nickname, a.name AS "bankName", a.mask, a.type, a.subtype,
+    a.display_name AS nickname, a.name AS "bankName", a.official_name AS "officialName", a.mask, a.type, a.subtype,
     a.balance_cents AS "balanceCents", a.available_cents AS "availableCents",
     a.credit_limit_cents AS "creditLimitCents", a.currency, a.hidden,
     a.connection_id IS NULL AS manual, a.balance_updated_at AS "balanceUpdatedAt",

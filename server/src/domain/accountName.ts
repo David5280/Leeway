@@ -4,6 +4,9 @@
 // The owner's own name for an account wins. Otherwise banks send names like
 // "TOTAL CHECKING" from "BOK Financial - Online Banking", which read better as
 // "BOK Total Checking": the bank's short name, then the account in plain case.
+// Where the bank also sends the product's official name and it says more,
+// like "Chase Sapphire Preferred" for a card it calls "CREDIT CARD", that is
+// the name used.
 // Names leave the app (the weekly email, the AI writer), so a name built from
 // the bank's text never shows the account's mask, nor another account's mask
 // of digits, as carriesMask defines it: see accountNumber.ts.
@@ -24,6 +27,8 @@ export interface AccountNameParts {
   nickname: string | null
   /** The account's name as the bank sends it, or as typed for one added by hand. */
   bankName: string
+  /** The product's official name, if the bank sends one: "Chase Sapphire Preferred". */
+  officialName?: string | null
   institutionName: string | null
   /** Added by hand: its name is the owner's own, so it is shown as typed. */
   manual: boolean
@@ -96,7 +101,8 @@ export function accountDisplayName(
 
   const institution = parts.institutionName?.trim() ?? ''
   const acronyms = bankAcronyms(institution)
-  const account = readableCase(withoutAccountNumber(parts.bankName, parts.mask), { acronyms })
+  const bankName = namedBy(parts.bankName, parts.officialName, institution)
+  const account = readableCase(withoutAccountNumber(bankName, parts.mask), { acronyms })
   const bank = institution ? shortBankName(institution) : ''
   // The guarantee: a name that still shows a mask (see carriesMask), however
   // the bank wrote it, gives way to one made only of the bank and the kind of
@@ -112,6 +118,29 @@ export function accountDisplayName(
     ...LAST_RESORTS,
   ]
   return names.find((name) => name && showsNoMask(name, parts.mask, otherMasks))!
+}
+
+/** Words that say only what kind of account it is, which make no name more specific. */
+const KIND_WORDS = new Set(['account', 'card', 'credit', 'checking', 'savings', 'the', 'and'])
+
+/** A name's words in small letters, for comparing two names. */
+const wordsOf = (name: string): string[] => name.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/**
+ * The name to build from: the bank's official name for the product when it
+ * has a word that neither the account's name, the bank's name nor the kind of
+ * account already says, so "Chase Sapphire Preferred" wins over "CREDIT CARD"
+ * but "Chase Credit Card" does not. Otherwise the account's name.
+ */
+export function namedBy(
+  bankName: string,
+  officialName: string | null | undefined,
+  institution: string,
+): string {
+  const official = officialName?.trim()
+  if (!official) return bankName
+  const known = new Set([...wordsOf(bankName), ...wordsOf(institution), ...KIND_WORDS])
+  return wordsOf(official).some((word) => !known.has(word)) ? official : bankName
 }
 
 /** Whether a name shows neither the account's own mask nor another's. */

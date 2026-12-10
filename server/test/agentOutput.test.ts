@@ -21,7 +21,7 @@ describe('agentJson', () => {
       accounts: [{ id: 'a', name: 'Chase Total Checking', nested: { kept: 1 } }],
       imports: [{ id: 'i', rows: 3 }],
     })
-    expect(OWNER_ONLY_FIELDS).toEqual(new Set(['mask', 'bankName', 'fileName']))
+    expect(OWNER_ONLY_FIELDS).toEqual(new Set(['mask', 'bankName', 'officialName', 'fileName']))
   })
 
   it('leaves sentences as they were built', () => {
