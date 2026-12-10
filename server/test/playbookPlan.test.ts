@@ -39,6 +39,7 @@ const FACTS: PlanFacts = {
   periodCadence: 'biweek',
   payCadence: 'biweek',
   safeToSpendCents: 80_000,
+  safePerDayCents: 8_000,
 }
 
 describe('planPaycheck', () => {
@@ -84,7 +85,7 @@ describe('planPaycheck', () => {
   })
 
   it('quotes safe to spend as it is, without taking the set-asides out again', () => {
-    expect(planPaycheck(FACTS).safeToSpendCents).toBe(80_000)
+    expect(planPaycheck(FACTS)).toMatchObject({ safeToSpendCents: 80_000, safePerDayCents: 8_000 })
   })
 
   it('goes negative when the bills and set-asides outrun the paycheck', () => {

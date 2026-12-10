@@ -20,6 +20,7 @@ import { readCurrentPay } from '../pay/source.js'
 import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { closeOut, type CloseOut } from './closeOut.js'
+import type { Spendable } from '../spendable.js'
 import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { readKeptSplit } from './keptPlans.js'
@@ -84,7 +85,7 @@ async function readPlan(
   settings: Settings,
   today: IsoDate,
   flow: CashFlow,
-  spendableCents: number,
+  spendable: Pick<Spendable, 'leadCents' | 'perDayCents'>,
   period: ClosedPeriod | null,
   held: SetAside[],
 ): Promise<PaycheckPlan> {
@@ -99,7 +100,8 @@ async function readPlan(
     setAsides: held,
     periodCadence: cadenceOf(periodConfig(settings)),
     payCadence: period?.cadence ?? null,
-    safeToSpendCents: spendableCents,
+    safeToSpendCents: spendable.leadCents,
+    safePerDayCents: spendable.perDayCents,
   })
 }
 
@@ -184,10 +186,10 @@ export async function readPlaybook(
   // The same read get_cash_flow makes, so the plan quotes the figure it leads with.
   const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   // Always there for the current period; safe to spend alone only if it ever is not.
-  const spendableCents = budget.spendable?.leadCents ?? flow.safeCents
+  const spendable = budget.spendable ?? { leadCents: flow.safeCents, perDayCents: flow.perDayCents }
   const lastPayday = period?.end ?? null
   const held = await setAsides(db, settings, today)
-  const plan = await readPlan(db, settings, today, flow, spendableCents, period, held)
+  const plan = await readPlan(db, settings, today, flow, spendable, period, held)
   const split = period
     ? await readSplit(db, settings, today, {
         plan,

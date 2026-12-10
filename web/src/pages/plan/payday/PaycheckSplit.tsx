@@ -1,7 +1,7 @@
 // The paycheck split on Payday: every dollar of this paycheck given a job
 // (bills as one line, each card, essentials, fun money, saving; each bill
-// itself is listed under Spending), drawn as one bar split
-// by job, then each step with a checkmark once the banks show it done, and
+// itself is listed under Spending), each step with a checkmark once the
+// banks show it done (This paycheck, just above, draws the jobs as one bar), and
 // the switch for how cards are paid (CardPlanSwitch.tsx). The amounts are
 // the ones kept on payday, so they hold still while the owner follows them.
 // Essentials and fun money are limits, so they show what is left, and that
@@ -27,8 +27,6 @@ import {
   isOver,
   isStep,
   JOB_OF,
-  JOB_WORDS,
-  jobTotals,
   lineReason,
   progressPercent,
   progressWords,
@@ -38,34 +36,6 @@ import {
   type TrackedSplit,
   withBillsAsOne,
 } from './splitText'
-
-/** The paycheck as one bar, a segment per job, with a key naming each. */
-function JobBar({ split }: { split: TrackedSplit }) {
-  const totals = jobTotals(split)
-  const whole = totals.reduce((sum, total) => sum + total.cents, 0)
-  return (
-    <span className="split-jobs">
-      {/* The key below says the same in words, so the bar itself stays out of screen readers. */}
-      <span className="split-bar" aria-hidden="true">
-        {totals.map((total) => (
-          <span
-            key={total.job}
-            className={`split-seg job-${total.job}`}
-            style={{ flexGrow: total.cents / whole }}
-          />
-        ))}
-      </span>
-      <span className="split-key">
-        {totals.map((total) => (
-          <span key={total.job} className="split-key-item small">
-            <span className={`split-dot job-${total.job}`} aria-hidden="true" />
-            {JOB_WORDS[total.job]} <Money cents={total.cents} />
-          </span>
-        ))}
-      </span>
-    </span>
-  )
-}
 
 /**
  * What the cards cost a month in interest, with a bar showing how much of it
@@ -158,7 +128,6 @@ export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; 
           ) : undefined
         }
       />
-      <JobBar split={split} />
       {split.shortCents > 0 && (
         <span className="small split-short">{shortWords(split.shortCents, money)}</span>
       )}

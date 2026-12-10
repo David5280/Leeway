@@ -21,7 +21,10 @@ const JOB_WORDS: Record<JobKind, string> = {
 }
 
 /** "$1,240 to bills, $300 to cards and loans and $560 to spend". */
-export function jobsLine(jobs: readonly PaycheckJob[], format: Pick<AlertFormat, 'money'>): string {
+export function jobsLine(
+  jobs: readonly Pick<PaycheckJob, 'kind' | 'cents'>[],
+  format: Pick<AlertFormat, 'money'>,
+): string {
   const parts = jobs.map((job) => `${format.money(job.cents)} ${JOB_WORDS[job.kind]}`)
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!
 }

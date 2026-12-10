@@ -31,10 +31,10 @@ describe('PaydayNotice', () => {
 
   it("draws the new paycheck's plan as a strip of its jobs, each named with its share", async () => {
     const jobs = [
-      { kind: 'bills', cents: 120_000 },
-      { kind: 'debt', cents: 30_000 },
-      { kind: 'saving', cents: 20_000 },
-      { kind: 'spending', cents: 30_000 },
+      { kind: 'bills', cents: 120_000, doneCents: 0 },
+      { kind: 'debt', cents: 30_000, doneCents: 0 },
+      { kind: 'saving', cents: 20_000, doneCents: 0 },
+      { kind: 'spending', cents: 30_000, doneCents: 0 },
     ] as const
     show(playbookOf({ justPaid: true, today: LAST_PAYDAY, jobs: [...jobs] }))
     const card = await screen.findByRole('region', { name: 'Payday' })

@@ -51,6 +51,8 @@ export interface PaycheckPlan {
    * the budget's room after set-asides and cash safe to spend (spendable.ts).
    */
   safeToSpendCents: number
+  /** That figure a day until payday, as every screen gives it (spendable.ts). */
+  safePerDayCents: number
 }
 
 export interface PlanFacts {
@@ -65,6 +67,7 @@ export interface PlanFacts {
   /** How often pay comes; null when not known. */
   payCadence: Cadence | null
   safeToSpendCents: number
+  safePerDayCents: number
 }
 
 const total = (lines: PlanLine[]) => lines.reduce((sum, line) => sum + line.amountCents, 0)
@@ -143,5 +146,6 @@ export function planPaycheck(facts: PlanFacts): PaycheckPlan {
     everydayCents:
       facts.paycheckCents === null ? null : facts.paycheckCents - billsCents - setAsideCents,
     safeToSpendCents: facts.safeToSpendCents,
+    safePerDayCents: facts.safePerDayCents,
   }
 }
