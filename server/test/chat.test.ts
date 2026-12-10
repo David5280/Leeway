@@ -310,6 +310,8 @@ describe('answering a question', () => {
     const running = (await openTurn(ctx, 'And next month?', () => {})).run((event) =>
       events.push(event),
     )
+    // Clears once the model is asked, so the turn has read the conversation it answers in.
+    await vi.waitFor(() => expect(provider.conversed).toHaveLength(1))
     await runAction(ctx, clearChatAction, {})
     release()
     await running
