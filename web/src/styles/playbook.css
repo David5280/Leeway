@@ -120,7 +120,7 @@
   color: var(--tone-warn);
 }
 
-.playbook-rows .list-row.split-row {
+.playbook-rows .list-row.job-row {
   align-items: flex-start;
   gap: 12px;
 }
@@ -148,7 +148,7 @@
   border-color: transparent;
 }
 
-.split-row.is-done .playbook-row-name {
+.job-row.is-done .playbook-row-name {
   color: var(--muted);
 }
 
@@ -172,7 +172,7 @@
   color: var(--muted);
 }
 
-.split-row.is-done .split-progress {
+.job-row.is-done .split-progress {
   color: var(--tone-in);
 }
 
