@@ -3,7 +3,9 @@
 //
 // Everyday spending is the flexible budgets: expense categories with a
 // budget that track pace. Fixed bills (pace off) are paid whatever happens,
-// so they belong to the new paycheck's plan, not to what was left over.
+// so they belong to the new paycheck's plan, not to what was left over. A
+// category that rolls over keeps its own balance, carried into the next
+// period, so it is never part of the leftover either.
 // Transfers between the owner's own accounts are never spending: the totals
 // come in already without them (categoryTotals.ts). Plaid's sign holds, so
 // money out is positive and a refund takes spending down.
@@ -43,6 +45,9 @@ export interface CloseOut {
 export const isFlexible = (category: Category): boolean =>
   category.kind === 'expense' && category.budgetCents !== null && category.trackPace
 
+/** Whether what a category leaves unspent is leftover: flexible, and not carried forward. */
+const leavesLeftover = (category: Category): boolean => isFlexible(category) && !category.rollover
+
 /**
  * The close-out of a pay period. Each budget counts one pay period's share
  * whatever the period's length, so a payday moved a day or two early by a
@@ -54,7 +59,7 @@ export function closeOut(
   period: ClosedPeriod,
 ): CloseOut {
   const spent = new Map(totals.map((total) => [total.categoryId, total.amountCents]))
-  const rows = categories.filter(isFlexible).map((category): CloseOutRow => {
+  const rows = categories.filter(leavesLeftover).map((category): CloseOutRow => {
     const budgetCents = convertBudget(category.budgetCents!, category.budgetCadence, period.cadence)
     const spentCents = spent.get(category.id) ?? 0
     return {

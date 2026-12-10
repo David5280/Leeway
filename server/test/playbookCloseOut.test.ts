@@ -94,6 +94,25 @@ describe('closeOut', () => {
     expect(result).toMatchObject({ budgetedCents: 26_000, spentCents: 0, leftoverCents: 26_000 })
   })
 
+  it('leaves out a category that rolls over, whose balance carries forward', () => {
+    const health = category({
+      id: 'cat-health',
+      name: 'Health',
+      budgetCents: 9_000,
+      budgetCadence: 'biweek',
+      rollover: true,
+      rolloverSince: '2026-08-01',
+    })
+    const result = closeOut(
+      [groceries, health],
+      [{ categoryId: health.id, amountCents: 26_400, count: 1 }],
+      PERIOD,
+    )
+    // The quarterly charge drew on what Health carried; it takes nothing from the leftover.
+    expect(result.categories.map((row) => row.name)).toEqual(['Groceries'])
+    expect(result.leftoverCents).toBe(26_000)
+  })
+
   it('measures a holiday-shortened period against a whole period of budget', () => {
     const short: ClosedPeriod = { start: '2026-12-11', end: '2026-12-24', cadence: 'biweek' }
     const result = closeOut(

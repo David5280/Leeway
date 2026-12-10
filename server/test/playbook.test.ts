@@ -80,6 +80,18 @@ describe('get_payday_playbook', () => {
     })
   })
 
+  it('leaves a quarterly charge out of the leftover, since its budget saved for it', async () => {
+    const accountId = await paidChecking()
+    await groceries()
+    const health = await call('create_category', { name: 'Health', budgetCents: 10_000 })
+    for (const date of ['2026-02-05', '2026-05-05', '2026-08-05', '2026-11-05']) {
+      await spend(accountId, health.id, date, 26_400)
+    }
+    const playbook = await call('get_payday_playbook')
+    expect(playbook.closeOut?.categories.map((row) => row.name)).toEqual(['Groceries'])
+    expect(playbook.closeOut?.leftoverCents).toBe(GROCERIES_A_PAYCHECK)
+  })
+
   it('greets a paycheck that just landed', async () => {
     await paidChecking()
     ctx.setNow(new Date('2026-11-14T18:00:00Z'))
