@@ -10,13 +10,19 @@
 /**
  * Fields an agent never gets. An account mask is the last digits of an
  * account number, and the bank's own name for an account sometimes ends with
- * them. Both help the owner match an account to a statement on screen, give
- * an assistant nothing to coach with, and should not leave the app. The
+ * them, and so may the product's official name. All three help the owner
+ * match an account to a statement on screen, give an assistant nothing to
+ * coach with, and should not leave the app. The
  * clean `name` beside them says which account it is. An import's file name
  * goes too: banks name their exports by account number, as in
  * "Chase4417_Activity20261119.CSV".
  */
-export const OWNER_ONLY_FIELDS: ReadonlySet<string> = new Set(['mask', 'bankName', 'fileName'])
+export const OWNER_ONLY_FIELDS: ReadonlySet<string> = new Set([
+  'mask',
+  'bankName',
+  'officialName',
+  'fileName',
+])
 
 /**
  * A tool's result as JSON for an agent, with every owner-only field left

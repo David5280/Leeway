@@ -51,6 +51,44 @@ describe('accountDisplayName', () => {
     ).toBe('HOUSE')
   })
 
+  it("uses the card's official name when the bank sends one that says more", () => {
+    const card = { bankName: 'CREDIT CARD', type: 'credit', subtype: 'credit card' } as const
+    expect(accountDisplayName(parts({ ...card, officialName: 'CHASE SAPPHIRE PREFERRED' }))).toBe(
+      'Chase Sapphire Preferred',
+    )
+    expect(accountDisplayName(parts({ ...card, officialName: 'Freedom Unlimited' }))).toBe(
+      'Chase Freedom Unlimited',
+    )
+    // An official name of only the bank and the kind of account says nothing more.
+    expect(accountDisplayName(parts({ ...card, officialName: 'Chase Credit Card' }))).toBe(
+      'Chase Credit Card',
+    )
+    expect(accountDisplayName(parts({ ...card, officialName: '  ' }))).toBe('Chase Credit Card')
+    expect(accountDisplayName(parts({ ...card, officialName: null }))).toBe('Chase Credit Card')
+  })
+
+  it("keeps the owner's own name over the official one, and hides a mask in either", () => {
+    const card = { bankName: 'CREDIT CARD', officialName: 'Chase Sapphire Reserve' }
+    expect(accountDisplayName(parts({ ...card, nickname: 'Travel card' }))).toBe('Travel card')
+    expect(accountDisplayName(parts({ ...card, officialName: 'Sapphire Reserve 4417' }))).toBe(
+      'Chase Sapphire Reserve',
+    )
+  })
+
+  it('tells two cards apart by their official names, with no suffix', () => {
+    const card = {
+      bankName: 'CREDIT CARD',
+      type: 'credit',
+      subtype: 'credit card',
+      institutionName: 'Chase',
+    } as const
+    const names = distinctAccountNames([
+      { ...parts(card), id: 'a', mask: '1111', officialName: 'Chase Freedom Unlimited' },
+      { ...parts(card), id: 'b', mask: '2222', officialName: 'Chase Sapphire Preferred' },
+    ])
+    expect([...names.values()]).toEqual(['Chase Freedom Unlimited', 'Chase Sapphire Preferred'])
+  })
+
   it('does not say the bank twice', () => {
     expect(accountDisplayName(parts({ bankName: 'CHASE SAPPHIRE' }))).toBe('Chase Sapphire')
     expect(accountDisplayName(parts({ bankName: 'Chase Freedom' }))).toBe('Chase Freedom')
