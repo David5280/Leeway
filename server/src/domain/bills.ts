@@ -293,3 +293,11 @@ export async function deleteBill(db: Db, id: string): Promise<void> {
   const { rowCount } = await db.query('DELETE FROM bills WHERE id = $1', [id])
   if (!rowCount) throw notFound('Bill')
 }
+
+/** The categories tracked bills (not subscriptions) are filed under. */
+export async function billCategoryIds(db: Db): Promise<Set<string>> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT DISTINCT category_id AS id FROM bills WHERE kind = 'bill' AND category_id IS NOT NULL`,
+  )
+  return new Set(rows.map((row) => row.id))
+}

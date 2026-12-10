@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeBudget } from '../src/domain/budget.js'
+import { computeBudget, everydaySpentCents, isBillsCategory } from '../src/domain/budget.js'
 import type { Category } from '../src/domain/categories.js'
 import { settingsSchema } from '../src/domain/settings.js'
 import { periodContaining } from '../src/lib/periods.js'
@@ -315,5 +315,35 @@ describe('rollover and set-asides', () => {
       setAsides: [{ goalId: 'bike', name: 'Bike', color: '#5ccf8c', amountCents: 30000 }],
     })
     expect(summary.totals).toMatchObject({ leewayCents: -20000, safePerDayCents: 0 })
+  })
+})
+
+describe('everydaySpentCents', () => {
+  const food = category('food', { budgetCents: 40000 })
+  const loan = category('loan')
+  const gifts = category('gifts')
+  const salary = category('salary', { kind: 'income' })
+  const totals = [
+    { categoryId: 'food', amountCents: 12000 },
+    { categoryId: 'loan', amountCents: 30000 },
+    { categoryId: 'gifts', amountCents: 2500 },
+    { categoryId: 'salary', amountCents: -210000 },
+    { categoryId: null, amountCents: 800 },
+  ]
+
+  it('counts every expense category and unsorted spending, never income', () => {
+    expect(everydaySpentCents([food, loan, gifts, salary], totals)).toBe(12000 + 30000 + 2500 + 800)
+  })
+
+  it('leaves out a category with no budget that holds a tracked bill', () => {
+    const bills = new Set(['loan', 'food'])
+    expect(isBillsCategory(loan, bills)).toBe(true)
+    expect(isBillsCategory(food, bills)).toBe(false) // budgeted, so still everyday spending
+    expect(everydaySpentCents([food, loan, gifts], totals, bills)).toBe(12000 + 2500 + 800)
+  })
+
+  it('never lets money back into unsorted lower the total', () => {
+    const refund = [{ categoryId: null, amountCents: -5000 }]
+    expect(everydaySpentCents([food], refund)).toBe(0)
   })
 })

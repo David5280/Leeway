@@ -169,7 +169,7 @@ export function computeBudget(input: {
     sum(expenses.filter((r) => r.status === 'no_budget').map((r) => r.spentCents)) +
     Math.max(0, uncategorizedCents)
   const billsSpentCents = sum(expenses.filter((r) => r.status === 'bills').map((r) => r.spentCents))
-  const leftCents = budgetedCents - budgetedSpentCents - unbudgetedSpentCents
+  const leftCents = budgetedCents - everydaySpentCents(categories, totals, input.billCategories)
   const setAsideCents = sum(setAsides.map((s) => s.amountCents))
   const leewayCents = leftCents - setAsideCents
   const daysLeft = period.days - daysElapsed
@@ -217,10 +217,37 @@ export function computeBudget(input: {
   }
 }
 
+/**
+ * Whether a category's spending is held apart as bills: an expense category
+ * with no budget that a tracked bill is filed under. Safe to spend already
+ * holds back bills, so the budget's room leaves them out.
+ */
+export const isBillsCategory = (
+  category: Pick<Category, 'id' | 'kind' | 'budgetCents'>,
+  bills: ReadonlySet<string>,
+): boolean => category.kind === 'expense' && category.budgetCents === null && bills.has(category.id)
+
+/**
+ * Everyday spending in a set of totals: what the budget's room is spent by,
+ * and what the paycheck split's spending lines follow (playbook/progressFacts.ts).
+ * Every expense category counts, with a budget or without, except bills
+ * (isBillsCategory); unsorted spending counts once it outweighs its refunds.
+ */
+export function everydaySpentCents(
+  categories: Pick<Category, 'id' | 'kind' | 'budgetCents'>[],
+  totals: Pick<CategoryTotal, 'categoryId' | 'amountCents'>[],
+  bills: ReadonlySet<string> = new Set(),
+): number {
+  const byCategory = new Map(totals.map((total) => [total.categoryId, total.amountCents]))
+  const everyday = categories.filter((c) => c.kind === 'expense' && !isBillsCategory(c, bills))
+  const sortedCents = sum(everyday.map((category) => byCategory.get(category.id) ?? 0))
+  return sortedCents + Math.max(0, byCategory.get(null) ?? 0)
+}
+
 /** A category with no budget reads as bills when a tracked bill is filed under it. */
 function asBills(row: CategoryBudget, bills: ReadonlySet<string> = new Set()): CategoryBudget {
-  const isBills = row.kind === 'expense' && row.budgetCents === null && bills.has(row.categoryId)
-  return isBills ? { ...row, status: 'bills' } : row
+  const category = { id: row.categoryId, kind: row.kind, budgetCents: row.budgetCents }
+  return isBillsCategory(category, bills) ? { ...row, status: 'bills' } : row
 }
 
 /** Spending in amounts by category, counted as spentCents is: expense categories plus uncategorized. */
