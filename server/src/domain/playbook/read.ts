@@ -9,10 +9,9 @@ import { cadenceOf } from '../../lib/periods.js'
 import type { SetAside } from '../budget.js'
 import { listBills } from '../bills.js'
 import { readBillsFromCash } from '../cardBills.js'
-import { setAsides } from '../budgetReport.js'
+import { budgetCategories, setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import type { CashFlow } from '../cashFlow.js'
-import { listCategories } from '../categories.js'
 import { categoryTotals } from '../categoryTotals.js'
 import { paydayFrom } from '../pay/payday.js'
 import type { PaycheckPeriod } from '../pay/period.js'
@@ -60,9 +59,17 @@ export interface Playbook {
   jobs: PaycheckJob[]
 }
 
-/** The close-out of the period that just closed, from what was spent in it. */
-async function readCloseOut(db: Db, settings: Settings, period: ClosedPeriod): Promise<CloseOut> {
-  const categories = await listCategories(db)
+/**
+ * The close-out of the period that just closed, from what was spent in it,
+ * its categories read as the budget reads them, so one that rolls over is known.
+ */
+async function readCloseOut(
+  db: Db,
+  settings: Settings,
+  period: ClosedPeriod,
+  today: IsoDate,
+): Promise<CloseOut> {
+  const categories = await budgetCategories(db, settings, period.start, today)
   const totals = await categoryTotals(db, period.start, period.end, settings.includePending)
   return closeOut(categories, totals, period)
 }
@@ -165,7 +172,7 @@ export async function readPlaybook(
 ): Promise<Playbook> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const period = await readPayPeriod(db, settings, today)
-  const closed = period ? await readCloseOut(db, settings, period) : null
+  const closed = period ? await readCloseOut(db, settings, period, today) : null
   // The suggestions' reads are only worth making when something was left.
   const suggestions =
     period && closed && closed.leftoverCents > 0

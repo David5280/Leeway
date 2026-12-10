@@ -119,16 +119,22 @@ async function periodTotals(
   return withMoneyIn(totals, moneyIn, categories)
 }
 
-/** Where each category's quarterly or yearly charges start building again (lumpyCharges.ts). */
-async function lumpyCycles(
+/**
+ * The categories as every budget figure reads them, for a window starting on
+ * `start`: one holding a quarterly or yearly charge carries its unused
+ * budget from where its charges start building again (lumpyCharges.ts).
+ */
+export async function budgetCategories(
   db: Db,
   settings: Settings,
-  period: Period,
+  start: IsoDate,
   today: IsoDate,
-  readHistory: HistoryReader,
-): Promise<Map<string, IsoDate>> {
-  const [history, masks] = await Promise.all([readHistory(), accountMasks(db)])
-  return cycleStarts(findSeries(history, today, masks), period.start, periodConfig(settings))
+  readHistory: HistoryReader = historyReader(db, today),
+): Promise<Category[]> {
+  // One at a time: the payday playbook reads this inside a transaction.
+  const categories = await listCategories(db)
+  const found = findSeries(await readHistory(), today, await accountMasks(db))
+  return withCycleRollover(categories, cycleStarts(found, start, periodConfig(settings)))
 }
 
 /** The categories tracked bills (not subscriptions) are filed under. */
@@ -149,10 +155,7 @@ export async function budgetSummary(
 ): Promise<BudgetSummary> {
   const { period, today } = currentPeriod(settings, now, offset)
   const readHistory = history ?? historyReader(db, today)
-  const categories = withCycleRollover(
-    await listCategories(db),
-    await lumpyCycles(db, settings, period, today, readHistory),
-  )
+  const categories = await budgetCategories(db, settings, period.start, today, readHistory)
   // Only the current period holds anything back or has days left to project.
   const [totals, carries, held, recent, billCategories] = await Promise.all([
     periodTotals(db, settings, period, categories, today),
