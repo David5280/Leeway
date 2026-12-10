@@ -6,6 +6,7 @@ import { periodContaining, shiftPeriod, type Period } from '../lib/periods.js'
 import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
+import { billCategoryIds } from './bills.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
 import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
@@ -135,14 +136,6 @@ export async function budgetCategories(
   const categories = await listCategories(db)
   const found = findSeries(await readHistory(), today, await accountMasks(db))
   return withCycleRollover(categories, cycleStarts(found, start, periodConfig(settings)))
-}
-
-/** The categories tracked bills (not subscriptions) are filed under. */
-async function billCategoryIds(db: Db): Promise<Set<string>> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT DISTINCT category_id AS id FROM bills WHERE kind = 'bill' AND category_id IS NOT NULL`,
-  )
-  return new Set(rows.map((row) => row.id))
 }
 
 /** The budget for one period, as computeBudget works it out from stored data. */

@@ -1,15 +1,19 @@
 // What the banks show over a pay period, for following the paycheck split
 // (progress.ts): bills paid, how far each card and loan came down, money put
-// put by (savings, investments and wherever the emergency fund sits), and spending, with fun money's part of it. The same read serves the pay period
-// still running (up to today) and one that has closed (payday history).
+// by (savings, investments and wherever the emergency fund sits), and
+// spending as the budget's room counts it, with fun money's part of it. The
+// same read serves the pay period still running (up to today) and one that
+// has closed (payday history).
 
 import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import { isSavingsKind } from '../accountKinds.js'
 import { listAccounts, type Account } from '../accounts.js'
-import { covers, listBills, type Bill } from '../bills.js'
+import { billCategoryIds, covers, listBills, type Bill } from '../bills.js'
+import { everydaySpentCents, isBillsCategory } from '../budget.js'
+import { listCategories } from '../categories.js'
+import { categoryTotals } from '../categoryTotals.js'
 import { readFundHome } from '../emergencyGoal.js'
-import { spendingByRange } from '../monthlyTotals.js'
 import type { Settings } from '../settings.js'
 import { billKey, type ProgressFacts } from './progress.js'
 import type { PaycheckSplit, SplitLine } from './split.js'
@@ -129,13 +133,21 @@ export async function readProgressFacts(
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const saving = await putByAccountIds(db, settings, today, accounts)
-  const [spending] = await spendingByRange(db, [window])
-  // Bills are lines of their own, so spending leaves out every paid
-  // line of a bill paid in the window. A bill paid early, before payday, was
-  // never in this period's spending, so it is not taken off it.
+  // Spending as the budget's room counts it, so the split and the budget
+  // agree: pending charges as the owner chose, and bills kept apart.
+  const categories = await listCategories(db)
+  const billCategories = await billCategoryIds(db)
+  const totals = await categoryTotals(db, window.start, window.end, settings.includePending)
+  // A paid bill line is a line of its own, so its payment comes off the
+  // spending, unless its category is bills, which spending leaves out already.
+  // A bill paid early, before payday, was never in this period's spending.
+  const asBills = new Set(
+    categories.filter((c) => isBillsCategory(c, billCategories)).map((c) => c.id),
+  )
   const paidInWindow = new Set(
     bills
       .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= window.start)
+      .filter((bill) => bill.categoryId === null || !asBills.has(bill.categoryId))
       .map((bill) => bill.name),
   )
   const billsCents = paid
@@ -145,8 +157,8 @@ export async function readProgressFacts(
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
     paidByAccount: await paidDownBetween(db, ids(owing), balances),
     savedCents: await savedBetween(db, saving, balances),
-    spentCents: Math.max(0, spending!.spentCents - billsCents),
-    funSpentCents: funSpent(spending!.totals, split.funCategoryIds),
+    spentCents: Math.max(0, everydaySpentCents(categories, totals, billCategories) - billsCents),
+    funSpentCents: funSpent(totals, split.funCategoryIds),
   }
 }
 

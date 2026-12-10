@@ -242,4 +242,46 @@ describe('keepPaycheckPlan and the playbook', () => {
     })
     expect(split!.lines.find((line) => line.kind === 'essentials')?.doneCents).toBe(0)
   })
+
+  it('counts essentials the way the budget does: pending charges in, bills categories out', async () => {
+    const checking = await paidChecking()
+    const groceries = await call('create_category', { name: 'Groceries', budgetCents: 40_000 })
+    const car = await call('create_category', { name: 'Car' })
+    const phone = await call('create_category', { name: 'Phone', budgetCents: 9_000 })
+    await call('create_bill', {
+      name: 'Car Loan',
+      amountCents: 30_000,
+      cadence: 'month',
+      anchorDate: '2026-11-15',
+      matchPattern: 'ACME AUTO',
+      categoryId: car.id,
+    })
+    await call('create_bill', {
+      name: 'Phone Plan',
+      amountCents: 7_000,
+      cadence: 'month',
+      anchorDate: '2026-11-16',
+      matchPattern: 'ACME MOBILE',
+      categoryId: phone.id,
+    })
+    const charge = async (name: string, cents: number, categoryId: string, pending = false) => {
+      const id = await insertBankTransaction(ctx.db, checking, {
+        date: '2026-11-16',
+        name,
+        amountCents: cents,
+        pending,
+      })
+      await call('update_transaction', { id, categoryId })
+    }
+    await charge('ACME AUTO', 30_000, car.id) // a bills category: never everyday spending
+    await charge('ACME MOBILE', 7_000, phone.id) // a budgeted bill: its own line in the split
+    await charge('ACME GROCER', 5_000, groceries.id, true) // pending, as the budget counts it
+    expect(await keep()).toBe(true)
+
+    const { split } = await call('get_payday_playbook')
+    expect(split!.lines.find((line) => line.kind === 'essentials')?.doneCents).toBe(5_000)
+    await call('update_settings', { includePending: false })
+    const posted = (await call('get_payday_playbook')).split!
+    expect(posted.lines.find((line) => line.kind === 'essentials')?.doneCents).toBe(0)
+  })
 })
