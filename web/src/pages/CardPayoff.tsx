@@ -1,9 +1,9 @@
-// Paying off your cards, a section of Plan: the chosen card plan with the
-// month every card is clear and the interest it saves against Minimums only,
-// the three plans side by side as the picker, each card's timeline under the
-// chosen plan, the interest the cards actually charged this past year, and
-// which card extra goes to first. Settings keeps only the choice of plan;
-// this is where the plans are compared with real figures.
+// Paying off your cards, a section of Plan: what the cards cost a month in
+// interest, the three plans side by side as the picker (the chosen one
+// marked), when each card is paid off under the chosen plan, the interest the
+// cards actually charged this past year, and which card extra goes to first.
+// Settings keeps only the choice of plan; this is where the plans are
+// compared with real figures, in bars more than words.
 // Every debt, loans included, is under Wealth's Debts, linked after the plans.
 
 import { useAction } from '../api/hooks'
@@ -16,12 +16,13 @@ import { ErrorNote, LoadingOrError, Segmented, Setting } from '../components/ui'
 import { useApp } from '../lib/app'
 import { PLAN_SECTIONS } from './plan/sections'
 import { paths } from '../routes'
+import { CardCost } from './plan/cards/CardCost'
 import { CardTimeline } from './plan/cards/CardTimeline'
 import { InterestPaid } from './plan/cards/InterestPaid'
-import { PlanLead } from './plan/cards/PlanLead'
 import { PlanTiles } from './plan/cards/PlanTiles'
 import {
   optionOf,
+  OUTLOOK_NOTE,
   PAYOFF_ORDERS,
   type CardPlan,
   type MoneyPlan,
@@ -73,14 +74,15 @@ function Plans({ plan }: { plan: MoneyPlan }) {
   const option = optionOf(plan, cardPlan)
   return (
     <>
-      <PlanLead plan={plan} option={option} />
+      <CardCost />
       {/* A save that fails is put back, so say why rather than let it look ignored. */}
       <ErrorNote error={update.error} />
-      <Card static="form" label="Compare the plans" className="stack-sm">
-        <SectionHead icon="sliders" title="Compare the plans" />
+      <Card static="form" label="How to pay them" className="stack-sm">
+        <SectionHead icon="sliders" title="How to pay them" />
         <PlanTiles plan={plan} chosen={cardPlan} onPick={pick} />
+        <span className="small muted">{OUTLOOK_NOTE}</span>
       </Card>
-      <CardTimeline option={option} minimums={optionOf(plan, 'minimums')} />
+      <CardTimeline plan={plan} option={option} />
       <InterestPaid />
       <Card static="form" label="Extra goes first to" className="stack-sm">
         <Setting label="Extra goes first to" hint={order.about}>

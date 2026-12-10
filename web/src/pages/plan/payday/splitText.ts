@@ -5,7 +5,7 @@
 
 import type { Playbook } from '../../../api/client'
 import { daysBetween } from '../../../lib/dates'
-import { PLAN_ORDER, PLAN_WORDS } from '../cards/planText'
+import { PLAN_NAMES, PLAN_ORDER } from '../cards/planText'
 
 export type TrackedSplit = NonNullable<Playbook['split']>
 export type TrackedLine = TrackedSplit['lines'][number]
@@ -190,7 +190,7 @@ export const CHECKS_OFF =
 
 /** The card plans, as the switch names them, in the order the payoff page shows them. */
 export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_ORDER.map(
-  (value) => ({ value, label: PLAN_WORDS[value].label }),
+  (value) => ({ value, label: PLAN_NAMES[value] }),
 )
 
 /**
@@ -202,7 +202,7 @@ export function cardPlanWords(plan: CardPlan): string {
     case 'fastest':
       return "Until your safety fund is full, what's left is shared between it and your highest rate card. Then it all goes to cards, highest rate first."
     case 'statement':
-      return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Cards and a safety fund does.'
+      return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Split with savings does.'
     case 'minimums':
       return 'Cards get only their minimums, and the rest goes to your safety fund and saving.'
   }

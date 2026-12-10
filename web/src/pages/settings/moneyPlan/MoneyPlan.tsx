@@ -12,17 +12,21 @@ import { EssentialsLine } from '../../plan/goals/EmergencyFund'
 import { GoalAmount } from '../../plan/goals/GoalAmount'
 import { Section, useSave } from '../Section'
 import { CushionControls } from './CushionControls'
-import { PLAN_ORDER, PLAN_WORDS, type CardPlan } from '../../plan/cards/planText'
+import { PLAN_NAMES, PLAN_ORDER, planWords, type CardPlan } from '../../plan/cards/planText'
 
 /** The plans as a switch: the figures that compare them are on Paying off your cards. */
-const PLAN_OPTIONS = PLAN_ORDER.map((value) => ({ value, label: PLAN_WORDS[value].label }))
+const PLAN_OPTIONS = PLAN_ORDER.map((value) => ({ value, label: PLAN_NAMES[value] }))
 
 export function CardPaymentsSection() {
   const save = useSave()
-  const { cardPlan } = useApp().settings.savingsPlan
+  const { settings, money } = useApp()
+  const { cardPlan } = settings.savingsPlan
   return (
     <Section id="card-payments" title="Card payments">
-      <Setting label="How to pay your cards" hint={PLAN_WORDS[cardPlan].about}>
+      <Setting
+        label="How to pay your cards"
+        hint={planWords(cardPlan, settings.savingsPlan, money).about}
+      >
         <Segmented
           label="How to pay your cards"
           value={cardPlan}
@@ -42,7 +46,7 @@ export function CushionSection() {
     <Section
       id="cushion"
       title="Starter safety fund"
-      hint="While it fills, it takes its share of what is free. Once it is full, Cards and a safety fund sends every spare dollar to cards."
+      hint="While it fills, it takes its share of what is free. Once it is full, Split with savings sends every spare dollar to cards."
     >
       <CushionControls />
     </Section>

@@ -1,17 +1,17 @@
 // The card plans side by side: a tile for each plan that is also how it is
-// picked, with when it clears the cards, what it costs and a bar for how
-// long it takes against the slowest plan. Every figure is read from
-// get_money_plan, so the tiles show the owner's real cards and pay.
+// picked, with what it does in one line, a bar for how long it takes against
+// the slowest plan beside the month it ends the debt, and what it costs in
+// interest. Every figure is read from get_money_plan, so the tiles show the
+// owner's real cards and pay.
 
-import { Money } from '../../../components/design/Money'
 import { useApp } from '../../../lib/app'
 import {
   debtFreeWords,
   fullPayNote,
   fullPayShort,
-  outlookWords,
+  interestWords,
   PLAN_ORDER,
-  PLAN_WORDS,
+  planWords,
   timeShares,
   type CardPlan,
   type MoneyPlan,
@@ -34,7 +34,7 @@ function PlanTile({
   onPick: (cardPlan: CardPlan) => void
 }) {
   const { settings, money } = useApp()
-  const words = PLAN_WORDS[option.cardPlan]
+  const words = planWords(option.cardPlan, plan.choice, money)
   const short = fullPayShort(plan, option)
   const classes = ['tile', 'plan-tile', chosen && 'chosen', short && 'short'].filter(Boolean)
   return (
@@ -44,19 +44,18 @@ function PlanTile({
       aria-pressed={chosen}
       onClick={() => onPick(option.cardPlan)}
     >
-      <span className="plan-tile-name">{words.label}</span>
+      <span className="plan-tile-head">
+        <span className="plan-tile-name">{words.label}</span>
+        {chosen && <span className="badge">Your plan</span>}
+      </span>
       <span className="small muted">{words.about}</span>
-      <span className="plan-tile-date">{debtFreeWords(option, settings.locale)}</span>
-      <span className="small">{outlookWords(option, money)}</span>
       <span className="plan-tile-time">
-        <span className="small muted">Time to clear</span>
         <span className="plan-tile-bar" aria-hidden="true">
-          <span style={{ width: `${Math.round(share * 100)}%` }} />
+          <span style={{ width: `${Math.max(2, Math.round(share * 100))}%` }} />
         </span>
+        <span className="plan-tile-date">{debtFreeWords(option, settings.locale)}</span>
       </span>
-      <span className="small">
-        <Money cents={option.toCardsCents} /> to cards this paycheck
-      </span>
+      <span className="small">{interestWords(option, money)}</span>
       {short && <span className="small plan-tile-warn">{fullPayNote(plan, option, money)}</span>}
     </button>
   )

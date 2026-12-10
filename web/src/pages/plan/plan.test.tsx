@@ -428,7 +428,7 @@ describe('Debts', () => {
     serve([loan], debtPlans([stuck]))
     renderPlanning('/wealth/debts')
     const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
-    expect(await plan.findByRole('group', { name: 'Minimums only plan' })).toHaveTextContent(
+    expect(await plan.findByRole('group', { name: 'Minimum payments plan' })).toHaveTextContent(
       'NeverNever, at these payments',
     )
   })

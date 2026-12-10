@@ -1,5 +1,5 @@
-// The drill-down for when each card is clear under the chosen plan: each
-// card's interest until it is clear adds up to the plan's interest, and how
+// The drill-down for when each card is paid off under the chosen plan: each
+// card's interest until it is paid off adds up to the plan's interest, and how
 // the months are counted is said in words, since they come from paying the
 // cards month by month rather than from one sum. Pure: it takes what the card
 // payoff page already read, and its words for the plan and each card.
@@ -12,14 +12,14 @@ type Debt = Option['outlook']['debts'][number]
 
 /** The page's own words, so the sheet reads the same as the card. */
 interface Words {
-  /** The plan's name: "All in on cards". */
+  /** The plan's name: "Pay statements in full". */
   plan: string
   /** What the plan does with the money, from the page's plan list. */
   about: string
-  /** When every card is clear: "Jan 2028". */
+  /** When every card is paid off: "Debt free Jan 2028". */
   debtFree: string
-  /** When one card is clear: "Clear May 2027". */
-  clear: (debt: Debt) => string
+  /** When one card is paid off: "Paid off May 2027". */
+  paidOff: (debt: Debt) => string
 }
 
 /** How the months are counted, the same for every plan. */
@@ -34,7 +34,7 @@ export function cardTimelineDrill(option: Option, words: Words): DrillDown {
     ...(i > 0 && { op: 'plus' as const }),
   }))
   return {
-    title: 'When each card is clear',
+    title: 'When each card is paid off',
     subtitle: words.plan,
     figure: { text: words.debtFree },
     math: {
@@ -47,7 +47,7 @@ export function cardTimelineDrill(option: Option, words: Words): DrillDown {
       rows: debts.map((debt) => ({
         key: debt.id,
         label: debt.name,
-        detail: words.clear(debt),
+        detail: words.paidOff(debt),
         value: { cents: debt.interestCents },
       })),
     },
