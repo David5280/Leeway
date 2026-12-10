@@ -34,7 +34,7 @@ const STRATEGIES = [
     label: 'Snowball',
     about: 'Extra money goes to the smallest balance first, for quicker wins.',
   },
-  { value: 'minimumsOnly', label: 'Minimums only', about: 'Only the required payments.' },
+  { value: 'minimumsOnly', label: 'Minimum payments', about: 'Only the required payments.' },
 ] as const
 
 /** One strategy's result: when it is all paid off and the interest it costs. */

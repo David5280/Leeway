@@ -1,7 +1,7 @@
-// Paying off your cards (pages/CardPayoff.tsx): the chosen plan's lead with
-// what it saves against Minimums only and how that adds up, the plan tiles
-// that pick it, each card's timeline against Minimums only, and the payoff
-// order. The fixture's Cards and a safety fund clears both cards in 8 months.
+// Paying off your cards (pages/CardPayoff.tsx): what the cards cost a month
+// and how that adds up, the plan tiles that pick a plan, when each card is
+// paid off under it, the interest paid this past year, and the payoff order.
+// The fixture's Split with savings pays off both cards in 8 months.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -14,7 +14,7 @@ import type { MoneyPlan, PlanOption } from './planText'
 
 type Debt = PlanOption['outlook']['debts'][number]
 
-/** The fixture, with Minimums only taking 30 months for Acme Card and 48 for Beta Card. */
+/** The fixture, with Minimum payments taking 30 months for Acme Card and 48 for Beta Card. */
 function slowMinimums(): MoneyPlan {
   const plan = moneyPlan()
   const minimums = plan.options[0]!
@@ -29,6 +29,24 @@ function slowMinimums(): MoneyPlan {
   return plan
 }
 
+/** Two cards carrying balances: Acme at 28% and Beta with no APR yet. */
+const COST_CARDS = [
+  {
+    id: 'card-acme',
+    name: 'Acme Card',
+    balanceCents: 300_000,
+    aprPercent: 28,
+    monthlyInterestCents: 7_000,
+  },
+  {
+    id: 'card-beta',
+    name: 'Beta Card',
+    balanceCents: 100_000,
+    aprPercent: null,
+    monthlyInterestCents: null,
+  },
+]
+
 /** A year of card interest: nothing for ten months, then $90 and $120 (the running month). */
 function interestPaid(monthlyInterestCents = 8_500) {
   const months = Array.from({ length: 12 }, (_, i) => ({
@@ -38,9 +56,9 @@ function interestPaid(monthlyInterestCents = 8_500) {
   months[10]!.cents = 9_000
   months[11]!.cents = 12_000
   return {
-    cards: [],
+    cards: COST_CARDS,
     monthlyInterestCents,
-    missingApr: 0,
+    missingApr: 1,
     paid: { months, totalCents: 21_000 },
   }
 }
@@ -55,29 +73,45 @@ function show(plan: MoneyPlan | null = slowMinimums(), interest?: ReturnType<typ
   return { server, user: userEvent.setup() }
 }
 
-const lead = () => screen.findByRole('region', { name: 'Your card plan' })
 const tiles = async () =>
   within(await screen.findByRole('group', { name: 'How to pay your cards' }))
-const timeline = () => screen.getByRole('region', { name: 'When each card is clear' })
+const timeline = () => screen.findByRole('region', { name: 'When each card is paid off' })
+const cost = () => screen.findByRole('region', { name: 'What your cards cost' })
 
 describe('Paying off your cards', () => {
-  it('leads with the chosen plan, when the cards clear and what it saves', async () => {
-    show()
-    const card = await lead()
-    expect(card).toHaveTextContent('Cards and a safety fund')
-    expect(card).toHaveTextContent('Every card clear byAug 2027')
-    expect(card).toHaveTextContent(
-      '8 months, $310 interest. That is $1,200 less interest than Minimums only.',
+  it('leads with what the cards cost a month, each card drawn against what they all owe', async () => {
+    show(undefined, interestPaid(7_000))
+    const card = await cost()
+    expect(card).toHaveTextContent('Your cards cost you$70 a month in interest')
+    const rows = [...card.querySelectorAll('.cost-row')]
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Acme Card$3,00028% rate · $70 a month in interest',
+      'Beta Card$1,000Add its APR to see its interest',
+    ])
+    const widths = rows.map((row) =>
+      (row.querySelector('.payoff-fast') as HTMLElement).style.getPropertyValue('--w'),
     )
-    const strip = within(within(card).getByRole('group', { name: 'Your plan this paycheck' }))
-    expect(strip.getByText('$1,455')).toBeInTheDocument()
-    expect(strip.getAllByText('$591')).toHaveLength(2)
-    expect(card).toHaveTextContent(/Dates assume your pay, bills and budgets stay as they are/)
+    expect(widths).toEqual(['75%', '25%'])
     // A section of Plan, lit among its others.
     expect(screen.getByRole('link', { name: 'Cards', current: 'page' })).toHaveAttribute(
       'href',
       '/plan/cards',
     )
+  })
+
+  it("adds up each card's interest a month when tapped", async () => {
+    const { user } = show(undefined, interestPaid(7_000))
+    await user.click(within(await cost()).getByRole('button'))
+    const sheet = await screen.findByRole('dialog')
+    expect(sheet).toHaveTextContent('What your cards cost a month')
+    expect(sheet).toHaveTextContent('$3,000 owed at 28%')
+    expect(sheet).toHaveTextContent('One card has no APR yet, so it is left out.')
+  })
+
+  it('leaves the cost out when no card carries a balance', async () => {
+    show()
+    await tiles()
+    expect(screen.queryByRole('region', { name: 'What your cards cost' })).toBeNull()
   })
 
   it('opens every debt, loans included, under Wealth', async () => {
@@ -89,40 +123,44 @@ describe('Paying off your cards', () => {
     )
   })
 
-  it('shows how the interest saved adds up, card by card', async () => {
-    const { user } = show()
-    await user.click(within(await lead()).getByRole('button'))
-    const sheet = await screen.findByRole('dialog')
-    expect(sheet).toHaveTextContent('Cards and a safety fund against Minimums only')
-    expect(sheet).toHaveTextContent('Interest under Minimums only')
-    expect(sheet).toHaveTextContent('$1,510')
-    expect(sheet).toHaveTextContent('$1,200')
-    expect(sheet).toHaveTextContent('Acme CardClear May 2027')
+  it('names each plan plainly, marks yours, and says when it ends the debt and what it costs', async () => {
+    show()
+    const group = await tiles()
+    const split = group.getByRole('button', { name: /^Split with savings/ })
+    expect(split).toHaveAttribute('aria-pressed', 'true')
+    expect(split).toHaveTextContent(
+      'Split with savingsYour planUntil your $1,000 safety fund is full, 50% of spare money goes to it.Debt free Aug 2027$310 interest in all, $1,200 less than minimum payments',
+    )
+    const minimums = group.getByRole('button', { name: /^Minimum payments/ })
+    expect(minimums).toHaveTextContent('Debt free Dec 2030$1,510 interest in all')
+    expect(minimums).not.toHaveTextContent('Your plan')
+    const bars = ['Pay statements in full', 'Split with savings', 'Minimum payments'].map(
+      (name) =>
+        (
+          group
+            .getByRole('button', { name: new RegExp(`^${name}`) })
+            .querySelector('.plan-tile-bar > span') as HTMLElement
+        ).style.width,
+    )
+    expect(bars).toEqual(['13%', '17%', '100%'])
+    expect(screen.getByRole('region', { name: 'How to pay them' })).toHaveTextContent(
+      'Dates assume your pay, bills and budgets stay the same',
+    )
   })
 
-  it('picks a plan by its tile, and the lead follows it', async () => {
+  it('picks a plan by its tile, and the rest of the page follows it', async () => {
     const { server, user } = show()
-    const minimums = (await tiles()).getByRole('button', { name: /^Minimums only/ })
-    expect(minimums).toHaveTextContent('4 years, $1,510 interest')
-    expect(minimums).toHaveTextContent('Time to clear')
-    await user.click(minimums)
+    await user.click((await tiles()).getByRole('button', { name: /^Minimum payments/ }))
     await waitFor(() =>
       expect(server.actions('update_settings')).toEqual([
         { savingsPlan: { cardPlan: 'minimums' } },
       ]),
     )
     await waitFor(async () =>
-      expect(await lead()).toHaveTextContent(
-        '4 years, $1,510 interest. All in on cards would save $1,260 of that interest.',
-      ),
+      expect(await timeline()).toHaveTextContent('This paycheck sends $50 to cards and $1,132'),
     )
-    // Minimums only is what the others are measured against, so nothing reads as sooner.
-    expect(timeline()).toHaveTextContent('Under Minimums only, in the order each card is paid off.')
-    expect(timeline()).not.toHaveTextContent('sooner')
-    // Its sheet shows what the plan its line names would save, not Minimums only against itself.
-    await user.click(within(await lead()).getByRole('button'))
-    expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'All in on cards against Minimums only',
+    expect((await tiles()).getByRole('button', { name: /^Minimum payments/ })).toHaveTextContent(
+      'Your plan',
     )
   })
 
@@ -133,77 +171,65 @@ describe('Paying off your cards', () => {
     )
     renderPlanning(paths.cardPayoff())
     const user = userEvent.setup()
-    await user.click((await tiles()).getByRole('button', { name: /^Minimums only/ }))
+    await user.click((await tiles()).getByRole('button', { name: /^Minimum payments/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Settings are locked')
   })
 
   it('warns in amber when this paycheck cannot pay the statements in full', async () => {
     show()
-    const full = (await tiles()).getByRole('button', { name: /^All in on cards/ })
+    const full = (await tiles()).getByRole('button', { name: /^Pay statements in full/ })
     expect(full).toHaveClass('short')
     expect(full).toHaveTextContent(
       'Your statements come to $2,000, and this paycheck can put $1,182 toward them.',
     )
   })
 
-  it('draws each card against how long Minimums only would take', async () => {
+  it('lists when each card is paid off, its bar against the slowest card, and what this paycheck sends', async () => {
     show()
-    await lead()
-    const rows = [...timeline().querySelectorAll('.payoff-row')]
+    const card = await timeline()
+    const rows = [...card.querySelectorAll('.payoff-row')]
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Acme Card$210 interestClear May 2027, 2 years 1 month sooner than Minimums only',
-      'Beta Card$100 interestClear Aug 2027, 3 years 4 months sooner than Minimums only',
+      'Acme CardMay 2027$210 interest until then',
+      'Beta CardAug 2027$100 interest until then',
     ])
     const widths = rows.map((row) =>
-      ['.payoff-fast', '.payoff-slow'].map((part) =>
-        (row.querySelector(part) as HTMLElement).style.getPropertyValue('--w'),
-      ),
+      (row.querySelector('.payoff-fast') as HTMLElement).style.getPropertyValue('--w'),
     )
-    expect(widths).toEqual([
-      ['10.4%', '62.5%'],
-      ['16.7%', '100%'],
-    ])
+    expect(widths).toEqual(['62.5%', '100%'])
+    expect(card).toHaveTextContent(
+      'This paycheck sends $591 to cards and $591 to your safety fund.',
+    )
   })
 
   it("shows how each card's months and interest are worked out", async () => {
     const { user } = show()
-    await lead()
-    await user.click(within(timeline()).getByRole('button'))
+    await user.click(within(await timeline()).getByRole('button'))
     const sheet = await screen.findByRole('dialog')
-    expect(sheet).toHaveTextContent('Cards and a safety fund')
+    expect(sheet).toHaveTextContent('Split with savings')
     expect(sheet).toHaveTextContent('Acme Card interest')
-    expect(sheet).toHaveTextContent('Interest under Cards and a safety fund')
+    expect(sheet).toHaveTextContent('Interest under Split with savings')
     expect(sheet).toHaveTextContent('gets at least its minimum payment')
-    expect(sheet).toHaveTextContent('Acme CardClear May 2027')
+    expect(sheet).toHaveTextContent('Acme CardPaid off May 2027')
   })
 
-  it('says when a card is never cleared, by the plan or by Minimums only', async () => {
+  it('says when a card is never paid off under the plan', async () => {
     const plan = slowMinimums()
-    const [fastest, minimums] = [plan.options[2]!, plan.options[0]!]
+    const fastest = plan.options[2]!
     const [acme, beta] = fastest.outlook.debts as [Debt, Debt]
     fastest.outlook = {
       ...fastest.outlook,
       debts: [acme, { ...beta, months: null, paidOffDate: null }],
     }
-    minimums.outlook = {
-      ...minimums.outlook,
-      debts: [{ ...acme, months: null, paidOffDate: null }, minimums.outlook.debts[1]!],
-    }
     show(plan)
-    await lead()
-    expect(timeline()).toHaveTextContent('Clear May 2027, Minimums only never clears it')
-    expect(timeline()).toHaveTextContent('Beta Card$100 interestNot clear in 50 years')
+    expect(await timeline()).toHaveTextContent('Beta CardNot in 50 years$100 interest until then')
   })
 
-  it('has no timeline and says so when no card carries a balance to pay down', async () => {
+  it('has no timeline when no card carries a balance to pay down', async () => {
     const plan = moneyPlan()
     for (const option of plan.options) option.outlook = { ...option.outlook, months: 0, debts: [] }
     show(plan)
-    const card = await lead()
-    expect(card).toHaveTextContent('No card is carrying a balance worth paying down early.')
-    expect(card).not.toHaveTextContent('Every card clear by')
     expect((await tiles()).getAllByText('No card debt')).toHaveLength(3)
-    expect(screen.queryByRole('region', { name: 'When each card is clear' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'When each card is paid off' })).toBeNull()
   })
 
   it('saves which card extra goes to first, and says what it means', async () => {
@@ -219,12 +245,11 @@ describe('Paying off your cards', () => {
     expect(await screen.findByText(/a card is cleared sooner/)).toBeInTheDocument()
   })
 
-  it('charts the interest the cards charged each month this past year', async () => {
+  it('charts the interest the cards charged each month this past year, with no paragraph', async () => {
     show(undefined, interestPaid())
     const card = await screen.findByRole('region', { name: "Interest you've paid" })
-    expect(card).toHaveTextContent(
-      "Your cards charged $210 in interest over the past year, about $18 a month. At today's balances they cost about $85 a month.",
-    )
+    expect(card).toHaveTextContent('Interest paid, past year$210')
+    expect(card).not.toHaveTextContent('Your cards charged')
     const chart = within(card).getByRole('img', { name: 'Card interest by month' })
     expect(chart).toHaveAccessibleDescription(/Oct \$90, Nov \$120\. Average \$18\./)
   })
@@ -241,16 +266,9 @@ describe('Paying off your cards', () => {
     )
   })
 
-  it('leaves out what the cards cost now when they carry no interest today', async () => {
-    show(undefined, interestPaid(0))
-    const card = await screen.findByRole('region', { name: "Interest you've paid" })
-    expect(card).toHaveTextContent('about $18 a month.')
-    expect(card).not.toHaveTextContent("At today's balances")
-  })
-
   it('shows no interest chart when the cards charged none', async () => {
     show()
-    await lead()
+    await tiles()
     expect(screen.queryByRole('region', { name: "Interest you've paid" })).toBeNull()
   })
 

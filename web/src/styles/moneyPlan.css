@@ -1,23 +1,7 @@
-/* The card plans (pages/plan/cards), on Paying off your cards: the strip of
-   what the chosen plan does this paycheck, the three plan tiles that are also
-   the picker, and each card's timeline under the chosen plan. The chosen tile
-   carries the action color; amber marks a plan this paycheck cannot keep. */
-
-.plan-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--space-2);
-}
-
-.plan-strip-figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--tone-action);
-  border-radius: var(--radius-sm);
-  background: var(--tone-neutral-soft);
-}
+/* The card plans (pages/plan/cards), on Paying off your cards: what the
+   cards cost, the three plan tiles that are also the picker, and when each
+   card is paid off under the chosen plan. The chosen tile carries the action
+   color; amber marks a plan this paycheck cannot keep. */
 
 .plan-tiles {
   display: grid;
@@ -57,15 +41,23 @@
   background: var(--tone-warn-soft);
 }
 
+/* The plan's name, with "Your plan" at the far end on the chosen tile. */
+.plan-tile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
 .plan-tile-name {
   font-weight: 600;
 }
 
-/* The month the cards are clear: the tile's one large figure. */
+/* The month the debt ends, beside the bar it reads with. */
 .plan-tile-date {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight);
+  font-weight: 600;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -101,27 +93,21 @@
   accent-color: var(--tone-action);
 }
 
-/* A plan tile's bar with its label, so what the bar measures is said. */
+/* A plan tile's bar with the month it ends the debt, so what the bar measures is said. */
 .plan-tile-time {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
 }
 
-/* Paying off your cards (pages/CardPayoff.tsx): the lead's date, then each
-   card's timeline, its bar over a faint track for Minimums only. */
-.payoff-when {
+/* Paying off your cards (pages/CardPayoff.tsx): the lead's figure, then each
+   card's row with its bar, in the lead and in when each card is paid off. */
+.cost-lead {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-.payoff-date {
-  font-size: var(--text-figure);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight);
-  font-variant-numeric: tabular-nums;
 }
 
 .payoff-rows {
@@ -132,8 +118,9 @@
   list-style: none;
 }
 
-/* The card's name and interest on one line, the bar under them, then when it is clear. */
-.payoff-row {
+/* The card's name and its month or balance on one line, the bar under them, then the detail. */
+.payoff-row,
+.cost-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -145,7 +132,13 @@
   overflow-wrap: anywhere;
 }
 
-.payoff-row > :nth-child(n + 3) {
+.payoff-month {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.payoff-row > :nth-child(n + 3),
+.cost-row > :nth-child(n + 3) {
   grid-column: 1 / -1;
 }
 
@@ -157,25 +150,10 @@
   background: var(--surface-2);
 }
 
-.payoff-slow,
 .payoff-fast {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--w);
   border-radius: inherit;
-}
-
-/* How long Minimums only takes: a faint stretch behind the plan's own bar. */
-.payoff-slow {
-  background: var(--tone-neutral-soft);
-  box-sizing: border-box;
-  border: 1px dashed var(--line);
-}
-
-.payoff-fast {
   background: var(--tone-action);
-}
-
-.payoff-sooner {
-  color: var(--tone-in);
 }
