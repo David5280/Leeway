@@ -62,9 +62,9 @@ describe('closeOut', () => {
   })
 
   it('takes one pay period of a monthly budget', () => {
-    // $400 a month is 400 * 12 / 26.09 a paycheck, rounded to the cent.
+    // $400 a month is 400 * 12 / 26.09 = $183.98 a paycheck, budgeted as $184.
     const result = closeOut([category()], [], PERIOD)
-    expect(result.budgetedCents).toBe(Math.round((40_000 * 12) / (365.25 / 14)))
+    expect(result.budgetedCents).toBe(18_400)
     expect(result.leftoverCents).toBe(result.budgetedCents)
   })
 

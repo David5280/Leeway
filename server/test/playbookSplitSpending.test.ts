@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Category } from '../src/domain/categories.js'
 import { splitSpending, type SpendingInputs } from '../src/domain/playbook/splitSpending.js'
-import { convertCadence } from '../src/lib/periods.js'
+import { convertBudget, convertCadence } from '../src/lib/periods.js'
 
 /** A flexible monthly budget of that much. */
 const budget = (id: string, budgetCents: number | null, fields: Partial<Category> = {}) =>
@@ -19,7 +19,12 @@ const budget = (id: string, budgetCents: number | null, fields: Partial<Category
     ...fields,
   }) as Category
 
-const perPaycheck = (cents: number) => convertCadence(cents, 'month', 'biweek')
+/** A monthly budget per paycheck, to the whole dollar. */
+const perPaycheck = (cents: number) => convertBudget(cents, 'month', 'biweek')
+/** A monthly bill per paycheck, to the cent. */
+const billPerPaycheck = (cents: number) => convertCadence(cents, 'month', 'biweek')
+/** Home's two tracked bills, taken off its budget. */
+const homeBills = billPerPaycheck(9_000) + billPerPaycheck(1_000)
 
 const INPUTS: SpendingInputs = {
   categories: [
@@ -45,7 +50,7 @@ const INPUTS: SpendingInputs = {
 describe('splitSpending', () => {
   it('sorts flexible budgets into essentials and fun money, bills taken off', () => {
     expect(splitSpending(INPUTS)).toEqual({
-      essentialsCents: perPaycheck(40_000) + perPaycheck(30_000) - perPaycheck(10_000),
+      essentialsCents: perPaycheck(40_000) + perPaycheck(30_000) - homeBills,
       funCents: perPaycheck(20_000),
       funCategoryIds: ['dining', 'fun'],
       fromBudgets: true,
@@ -58,8 +63,7 @@ describe('splitSpending', () => {
     const mixed = budget('mixed', 5_000, { providerCategories: ['BANK_FEES', 'ENTERTAINMENT'] })
     const spending = splitSpending({ ...INPUTS, categories: [...INPUTS.categories, fees, mixed] })
     expect(spending).toMatchObject({
-      essentialsCents:
-        perPaycheck(40_000) + perPaycheck(30_000) - perPaycheck(10_000) + perPaycheck(16_000),
+      essentialsCents: perPaycheck(40_000) + perPaycheck(30_000) - homeBills + perPaycheck(16_000),
       funCategoryIds: ['dining', 'fun', 'mixed'],
     })
   })

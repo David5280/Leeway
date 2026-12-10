@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getSettings, periodConfig } from '../src/domain/settings.js'
-import { cadenceOf, convertCadence } from '../src/lib/periods.js'
+import { cadenceOf, convertBudget, convertCadence } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -31,8 +31,8 @@ beforeEach(async () => {
   ctx.setNow(new Date('2026-11-17T18:00:00Z'))
 })
 
-/** $400 a month of groceries is this much a paycheck. */
-const GROCERIES_A_PAYCHECK = convertCadence(40_000, 'month', 'biweek')
+/** $400 a month of groceries is this much a paycheck, to the whole dollar. */
+const GROCERIES_A_PAYCHECK = convertBudget(40_000, 'month', 'biweek')
 
 /** A checking account holding $3,000, paid $2,100 every two weeks; its id. */
 async function paidChecking(): Promise<string> {

@@ -9,7 +9,7 @@
 // money out is positive and a refund takes spending down.
 
 import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
-import { convertCadence } from '../../lib/periods.js'
+import { convertBudget } from '../../lib/periods.js'
 import type { CategoryTotal } from '../budget.js'
 import type { Category } from '../categories.js'
 import type { ClosedPeriod } from './window.js'
@@ -55,11 +55,7 @@ export function closeOut(
 ): CloseOut {
   const spent = new Map(totals.map((total) => [total.categoryId, total.amountCents]))
   const rows = categories.filter(isFlexible).map((category): CloseOutRow => {
-    const budgetCents = convertCadence(
-      category.budgetCents!,
-      category.budgetCadence,
-      period.cadence,
-    )
+    const budgetCents = convertBudget(category.budgetCents!, category.budgetCadence, period.cadence)
     const spentCents = spent.get(category.id) ?? 0
     return {
       categoryId: category.id,

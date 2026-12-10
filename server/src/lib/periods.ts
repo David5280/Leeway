@@ -135,6 +135,16 @@ export function convertCadence(cents: number, from: Cadence, to: Cadence): numbe
   return Math.round((cents * PER_YEAR[from]) / PER_YEAR[to])
 }
 
+/**
+ * A budget in another cadence, to the whole dollar once converted: budgets
+ * are set in whole amounts, so a monthly $160 reads as $74 every two weeks,
+ * never $73.59. The one conversion every budget figure goes through.
+ */
+export function convertBudget(cents: number, from: Cadence, to: Cadence): number {
+  if (from === to) return cents
+  return Math.round(convertCadence(cents, from, to) / 100) * 100
+}
+
 /** Moves a date forward by whole cadences, for things like a bill's next due date. */
 export function addCadence(
   date: IsoDate,
