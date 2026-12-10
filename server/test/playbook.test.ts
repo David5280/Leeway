@@ -223,6 +223,49 @@ describe('get_payday_playbook', () => {
     expect(flow.billsDue.map((bill) => bill.name)).not.toContain('Rent')
   })
 
+  it('shows where the next paycheck will go the day before it lands', async () => {
+    await paidChecking()
+    await groceries()
+    ctx.setNow(new Date('2026-11-26T18:00:00Z'))
+    const { ahead } = await call('get_payday_playbook')
+    expect(ahead).toMatchObject({ payday: '2026-11-27', paycheckCents: 210_000 })
+    expect(ahead?.jobs.length).toBeGreaterThan(0)
+  })
+
+  it('works the next paycheck out just as payday itself will', async () => {
+    await paidChecking()
+    await groceries()
+    ctx.setNow(new Date('2026-11-26T18:00:00Z'))
+    const { ahead } = await call('get_payday_playbook')
+    ctx.setNow(new Date('2026-11-27T18:00:00Z'))
+    const onPayday = await call('get_payday_playbook')
+    expect(ahead?.jobs).toEqual(onPayday.jobs)
+  })
+
+  it('looks ahead only in the last days before payday', async () => {
+    await paidChecking()
+    await groceries()
+    const playbook = await call('get_payday_playbook')
+    expect(playbook.ahead).toBeNull()
+  })
+
+  it('looks ahead at nothing while the payday is only a guess', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await insertPaychecks(ctx.db, accountId, ['2026-11-13'], 210_000)
+    await groceries()
+    ctx.setNow(new Date('2026-12-14T18:00:00Z'))
+    const playbook = await call('get_payday_playbook')
+    expect(playbook).toMatchObject({ paydayEstimate: true, nextPayday: '2026-12-15', ahead: null })
+  })
+
+  it('looks ahead at nothing while no paycheck is known', async () => {
+    await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await groceries()
+    ctx.setNow(new Date('2026-11-26T18:00:00Z'))
+    const playbook = await call('get_payday_playbook')
+    expect(playbook.ahead).toBeNull()
+  })
+
   it('shows no account number anywhere', async () => {
     await paidChecking()
     await groceries()

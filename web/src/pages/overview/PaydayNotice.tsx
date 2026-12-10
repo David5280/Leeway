@@ -1,8 +1,10 @@
-// The payday notice at the top of the dashboard: for the few days after a
-// payday (justPaid on the server), one card says a new paycheck is here,
-// with what was left of the last one and the new one's plan in four jobs
-// (paydayJobs.ts), and opens Plan, where the playbook is. Nothing at all
-// otherwise, and nothing if the playbook cannot be read: it is a nudge.
+// The payday notice at the top of the dashboard. In the last days before a
+// payday (ahead on the server), one card says the paycheck is coming and
+// where it will go. For the few days after it (justPaid), it says the
+// paycheck is here, with what was left of the last one and the new one's
+// plan. Either way the plan is four jobs (paydayJobs.ts) and the card opens
+// Plan, where the playbook is. Nothing at all otherwise, and nothing if the
+// playbook cannot be read: it is a nudge.
 
 import type { Playbook } from '../../api/client'
 import { usePaydayPlaybook } from '../../api/playbook'
@@ -16,6 +18,8 @@ import { weekdayName } from '../../lib/format'
 import { paths } from '../../routes'
 import { jobParts } from './paydayJobs'
 
+type Ahead = NonNullable<Playbook['ahead']>
+
 /** The title for the day it is: "It's payday", then "Payday was yesterday" or "Payday was Friday". */
 export function paydayTitle(playbook: Pick<Playbook, 'lastPayday' | 'today'>, locale: string) {
   const { lastPayday, today } = playbook
@@ -26,15 +30,27 @@ export function paydayTitle(playbook: Pick<Playbook, 'lastPayday' | 'today'>, lo
   return daysSince === 1 ? 'Payday was yesterday' : `Payday was ${weekdayName(lastPayday, locale)}`
 }
 
+/** When the next paycheck lands, in a word: "tomorrow", or its weekday two days out. */
+export function landsOn(today: string, payday: string, locale: string) {
+  // Ahead lasts only two days, so the weekday alone is never unclear.
+  return daysBetween(today, payday) <= 1 ? 'tomorrow' : weekdayName(payday, locale)
+}
+
 export function PaydayNotice() {
-  const { settings } = useApp()
   const data = usePaydayPlaybook().data
-  if (!data?.justPaid) return null
-  const left = data.closeOut?.leftoverCents ?? 0
-  const jobs = jobParts(data.jobs)
+  if (data?.justPaid) return <JustPaid playbook={data} />
+  if (data?.ahead) return <PaydayAhead today={data.today} ahead={data.ahead} />
+  return null
+}
+
+/** The paycheck that just landed: what was left of the last one, and this one's plan. */
+function JustPaid({ playbook }: { playbook: Playbook }) {
+  const { settings } = useApp()
+  const left = playbook.closeOut?.leftoverCents ?? 0
+  const jobs = jobParts(playbook.jobs)
   return (
     <Card to={paths.plan()} label="Payday" className="stack-xs">
-      <SectionHead icon="moneyIn" title={paydayTitle(data, settings.locale)} />
+      <SectionHead icon="moneyIn" title={paydayTitle(playbook, settings.locale)} />
       <p className="small">
         {left > 0 && (
           <>
@@ -47,12 +63,38 @@ export function PaydayNotice() {
         )}
         {jobs.length > 0 ? 'Here is the plan for this one.' : 'See what this one covers.'}
       </p>
-      {jobs.length > 0 && (
-        <>
-          <ShareStrip parts={jobs} />
-          <ShareRows parts={jobs} />
-        </>
-      )}
+      <JobShares jobs={playbook.jobs} />
     </Card>
+  )
+}
+
+/** The paycheck about to land, and where it will go once it does. */
+function PaydayAhead({ today, ahead }: { today: string; ahead: Ahead }) {
+  const { settings } = useApp()
+  const when = landsOn(today, ahead.payday, settings.locale)
+  return (
+    <Card to={paths.plan()} label="Payday" className="stack-xs">
+      <SectionHead icon="moneyIn" title={`Payday ${when}`} />
+      <p className="small">
+        Your{' '}
+        <b>
+          <Money cents={ahead.paycheckCents} tone="in" />
+        </b>{' '}
+        paycheck lands {when}. Here is where it will go.
+      </p>
+      <JobShares jobs={ahead.jobs} />
+    </Card>
+  )
+}
+
+/** The plan's jobs as one strip and a row for each; nothing when there are none. */
+function JobShares({ jobs }: { jobs: Playbook['jobs'] }) {
+  const parts = jobParts(jobs)
+  if (parts.length === 0) return null
+  return (
+    <>
+      <ShareStrip parts={parts} />
+      <ShareRows parts={parts} />
+    </>
   )
 }
