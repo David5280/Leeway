@@ -42,7 +42,7 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
   }
 }
 
-/** Cards and a safety fund in 8 months, All in on cards in 6 but short this paycheck, Minimums only in 4 years. */
+/** Split with savings in 8 months, Pay statements in full in 6 but short this paycheck, Minimum payments in 4 years. */
 export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
   const fastest = planOption('fastest')
   return {

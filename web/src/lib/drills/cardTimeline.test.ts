@@ -1,4 +1,4 @@
-// The drill-down behind when each card is clear: each card's interest adds up
+// The drill-down behind when each card is paid off: each card's interest adds up
 // to the plan's, the months are explained in words, and each card is listed
 // in the order it is paid off.
 
@@ -13,21 +13,21 @@ const money = (cents: number) => formatMoney(cents, { currency: 'USD', locale: '
 describe('cardTimelineDrill', () => {
   const option = moneyPlan().options[1]!
   const drill = cardTimelineDrill(option, {
-    plan: 'Cards and a safety fund',
+    plan: 'Split with savings',
     about: 'Every spare dollar goes to cards.',
-    debtFree: 'Aug 2027',
-    clear: (debt) => `Clear ${debt.paidOffDate}`,
+    debtFree: 'Debt free Aug 2027',
+    paidOff: (debt) => `Paid off ${debt.paidOffDate}`,
   })
 
-  it('answers with when every card is clear, under the plan', () => {
-    expect(drill.figure).toEqual({ text: 'Aug 2027' })
-    expect(drill.subtitle).toBe('Cards and a safety fund')
+  it('answers with when every card is paid off, under the plan', () => {
+    expect(drill.figure).toEqual({ text: 'Debt free Aug 2027' })
+    expect(drill.subtitle).toBe('Split with savings')
   })
 
   it("adds each card's interest up to the plan's", () => {
     const [first, second] = option.outlook.debts
     expect(mathSentence(drill.math, money)).toBe(
-      `Interest under Cards and a safety fund ${money(option.outlook.totalInterestCents)} = ` +
+      `Interest under Split with savings ${money(option.outlook.totalInterestCents)} = ` +
         `${first!.name} interest ${money(first!.interestCents)} plus ` +
         `${second!.name} interest ${money(second!.interestCents)}`,
     )
@@ -38,9 +38,9 @@ describe('cardTimelineDrill', () => {
     expect(drill.math.note).toMatch(/Every spare dollar goes to cards\.$/)
   })
 
-  it('lists each card with when it is clear', () => {
+  it('lists each card with when it is paid off', () => {
     expect(drill.items!.rows.map((row) => row.detail)).toEqual(
-      option.outlook.debts.map((debt) => `Clear ${debt.paidOffDate}`),
+      option.outlook.debts.map((debt) => `Paid off ${debt.paidOffDate}`),
     )
   })
 })

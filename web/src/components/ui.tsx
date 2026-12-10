@@ -67,11 +67,24 @@ const ONE_ROW_CHARACTERS = 26
  * How many columns a segmented control takes on a phone (styles.css), so its
  * options sit in even rows: all in one row when the labels fit, otherwise rows
  * of at most three, so four make two rows of two, never three and one alone.
+ * A label wraps inside its option, so fewer columns are taken while its
+ * longest word would not fit across one, down to one option a row.
  */
 export function phoneColumns(labels: readonly string[]): number {
   const characters = labels.reduce((sum, label) => sum + label.length, 0)
-  if (characters <= ONE_ROW_CHARACTERS) return labels.length
-  return Math.ceil(labels.length / Math.ceil(labels.length / 3))
+  const most =
+    characters <= ONE_ROW_CHARACTERS
+      ? labels.length
+      : Math.ceil(labels.length / Math.ceil(labels.length / 3))
+  const longestWord = Math.max(
+    0,
+    ...labels.flatMap((label) => label.split(/\s+/).map((word) => word.length)),
+  )
+  const fits = (columns: number) =>
+    columns === 1 || (labels.length % columns !== 1 && longestWord * columns <= ONE_ROW_CHARACTERS)
+  let columns = most
+  while (!fits(columns)) columns -= 1
+  return columns
 }
 
 export function Segmented<T extends string>({

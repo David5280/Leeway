@@ -24,11 +24,13 @@ describe('Card payments', () => {
     fakeServer(settingsHandlers())
     renderSignedIn(<CardPaymentsSection />)
     const plans = within(screen.getByRole('group', { name: 'How to pay your cards' }))
-    expect(plans.getByRole('button', { name: 'Cards and a safety fund' })).toHaveAttribute(
+    expect(plans.getByRole('button', { name: 'Split with savings' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    expect(screen.getByText(/shared between it and your cards/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/safety fund is full, 50% of spare money goes to it/),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Compare the plans' })).toHaveAttribute(
       'href',
       '/plan/cards',
@@ -41,7 +43,7 @@ describe('Card payments', () => {
     const server = fakeServer(settingsHandlers())
     renderSignedIn(<CardPaymentsSection />)
     const plans = within(screen.getByRole('group', { name: 'How to pay your cards' }))
-    await userEvent.setup().click(plans.getByRole('button', { name: 'All in on cards' }))
+    await userEvent.setup().click(plans.getByRole('button', { name: 'Pay statements in full' }))
     await waitFor(() =>
       expect(server.actions('update_settings')).toEqual([
         { savingsPlan: { cardPlan: 'statement' } },

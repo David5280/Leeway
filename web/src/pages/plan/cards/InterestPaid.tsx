@@ -1,8 +1,9 @@
 // The card interest the banks actually charged, month by month over the past
 // year: the cost the plans above are trying to bring down, made visible. Each
-// month is a bar against the year's average, with what the cards cost a month
-// at today's balances beside it. Tapping it opens the math behind the average
-// (lib/drills/interestPaid.ts). Left out when no interest was charged.
+// month is a bar against the year's average, so the bars say it without a
+// paragraph; what the cards cost a month now leads the page (CardCost.tsx).
+// Tapping it opens the math behind the average (lib/drills/interestPaid.ts).
+// Left out when no interest was charged.
 
 import { useAction } from '../../../api/hooks'
 import { PeriodBars } from '../../../components/charts/PeriodBars'
@@ -42,19 +43,9 @@ export function InterestPaid() {
     >
       <SectionHead
         icon="card"
-        title="Interest you've paid"
+        title="Interest paid, past year"
         aside={<Money cents={paid.totalCents} tone="warn" />}
       />
-      <p className="small">
-        Your cards charged <Money cents={paid.totalCents} /> in interest over the past year, about{' '}
-        <Money cents={averageCents} /> a month.
-        {nowCents > 0 && (
-          <>
-            {' '}
-            At today&apos;s balances they cost about <Money cents={nowCents} /> a month.
-          </>
-        )}
-      </p>
     </Card>
   )
 }
