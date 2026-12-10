@@ -109,7 +109,7 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
   // A bar only while there is something to fill: spending so far, or a step part way done.
   const bar = isLimit(line) || (!line.done && line.doneCents > 0)
   return (
-    <span className={`list-row split-row${line.done ? ' is-done' : ''}`}>
+    <span className={`list-row job-row${line.done ? ' is-done' : ''}`}>
       <StepMark line={line} />
       <span className="grow playbook-row-words">
         <span className="playbook-row-name">{line.label}</span>
@@ -153,7 +153,7 @@ export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; 
         aside={
           steps.of > 0 ? (
             <span className="small muted">
-              {steps.done} of {steps.of} done
+              {steps.done} of {steps.of} steps done
             </span>
           ) : undefined
         }

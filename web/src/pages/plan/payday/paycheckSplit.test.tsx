@@ -22,14 +22,14 @@ const card = () => screen.findByRole('region', { name: "Every dollar's job" })
 const rowOf = (inside: HTMLElement, label: string) =>
   within(inside)
     .getByText(label, { selector: '.playbook-row-name' })
-    .closest<HTMLElement>('.split-row')!
+    .closest<HTMLElement>('.job-row')!
 
 describe("Every dollar's job", () => {
   it('follows this paycheck, with how many steps are done', async () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
     // Bills (one paid of two), the card and the emergency fund: only the fund is done.
-    expect(split).toHaveTextContent('1 of 3 done')
+    expect(split).toHaveTextContent('1 of 3 steps done')
     const names = screen.getAllByRole('region').map((one) => one.getAttribute('aria-label'))
     expect(names.indexOf("Every dollar's job")).toBe(names.indexOf('This paycheck') + 1)
   })
