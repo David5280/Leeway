@@ -1,9 +1,10 @@
 // Plain words for This paycheck (ThisPaycheck.tsx), kept apart from the card
 // so they can be tested alone. The card reads differently as the pay period
-// moves: on payday it asks for the money to be moved, mid period it tells the
-// pace, in the last days what is left, and the day before payday that what
-// is left becomes the leftover. Every figure comes from the playbook as the
-// server worked it out (jobs, spendable); only the words are made here.
+// moves: on payday it asks for the money to be moved, mid period it compares
+// spending with the plan so far, in the last days it counts down, and the
+// day before payday it says what is left becomes the leftover. Every figure
+// comes from the playbook as the server worked it out (jobs, spendable);
+// only the words are made here.
 
 import type { Playbook } from '../../../api/client'
 import { daysBetween } from '../../../lib/dates'
@@ -18,7 +19,7 @@ export type Moment = 'payday' | 'middle' | 'lastDays' | 'eve'
 const LAST_DAYS = 3
 
 /**
- * Spending within this share of the planned pace reads as on pace: a day's
+ * Spending within this share of the planned pace reads as on plan: a day's
  * groceries either way is not news.
  */
 const ON_PACE_SHARE = 0.05
@@ -74,12 +75,12 @@ export function paceGapCents(
   return Math.round((spending.cents * gone) / length) - spending.doneCents
 }
 
-/** The pace in words: on pace, or how far under or over it. */
+/** The pace in words: on plan, or how far under or over what was planned by now. */
 export function paceWords(gapCents: number, plannedCents: number, money: Money): string {
-  if (Math.abs(gapCents) <= plannedCents * ON_PACE_SHARE) return "You're right on pace."
+  if (Math.abs(gapCents) <= plannedCents * ON_PACE_SHARE) return "You're right on plan."
   return gapCents > 0
-    ? `You're ${money(gapCents)} under pace.`
-    : `You're ${money(-gapCents)} over pace.`
+    ? `That's ${money(gapCents)} less than planned by now.`
+    : `That's ${money(-gapCents)} more than planned by now.`
 }
 
 /** The facts the caption is told from. */

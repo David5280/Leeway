@@ -28,7 +28,9 @@ describe('This paycheck', () => {
     const paycheck = await card()
     expect(paycheck).toHaveTextContent('Left to spend$450')
     // $310 spent with 5 of 14 days gone, where $179 would be on pace.
-    expect(paycheck).toHaveTextContent("$45 a day for 10 days. You're $131 over pace.")
+    expect(paycheck).toHaveTextContent(
+      "$45 a day for 10 days. That's $131 more than planned by now.",
+    )
     // The paycheck's math moves into its drill-down.
     expect(paycheck).not.toHaveTextContent('Left for everyday spending')
   })

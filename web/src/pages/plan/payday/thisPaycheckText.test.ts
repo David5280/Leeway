@@ -58,11 +58,11 @@ describe('the pace', () => {
     expect(paceGapCents(job('spending', 50_000, 50_000), PERIOD, '2026-12-01')).toBe(0)
   })
 
-  it('reads a small gap as on pace, else how far under or over', () => {
-    expect(paceWords(2_500, 50_000, money)).toBe("You're right on pace.")
-    expect(paceWords(-2_500, 50_000, money)).toBe("You're right on pace.")
-    expect(paceWords(7_857, 50_000, money)).toBe("You're $78.57 under pace.")
-    expect(paceWords(-9_000, 50_000, money)).toBe("You're $90 over pace.")
+  it('reads a small gap as on plan, else how far under or over', () => {
+    expect(paceWords(2_500, 50_000, money)).toBe("You're right on plan.")
+    expect(paceWords(-2_500, 50_000, money)).toBe("You're right on plan.")
+    expect(paceWords(7_857, 50_000, money)).toBe("That's $78.57 less than planned by now.")
+    expect(paceWords(-9_000, 50_000, money)).toBe("That's $90 more than planned by now.")
   })
 })
 
@@ -79,7 +79,9 @@ describe('captionWords', () => {
   })
 
   it('mid period gives the daily amount and the pace, or the amount alone with nothing to spend', () => {
-    expect(captionWords(facts({}), money)).toBe("$40 a day for 10 days. You're $78.57 under pace.")
+    expect(captionWords(facts({}), money)).toBe(
+      "$40 a day for 10 days. That's $78.57 less than planned by now.",
+    )
     expect(captionWords(facts({ jobs: [job('bills', 120_000)] }), money)).toBe(
       '$40 a day for 10 days.',
     )
