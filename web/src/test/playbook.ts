@@ -232,6 +232,8 @@ interface PlaybookFacts {
   split?: Split | null
   /** The plan in jobs, as the server gathers it; SPLIT's with a split, else none. */
   jobs?: Playbook['jobs']
+  /** The next paycheck's plan, read early in the last days before it lands. */
+  ahead?: Playbook['ahead']
 }
 
 /** The playbook from these facts; budgets null means no pay schedule is known. */
@@ -244,6 +246,7 @@ export function playbookOf({
   today = TODAY,
   split = null,
   jobs = split ? SPLIT_JOBS : [],
+  ahead = null,
 }: PlaybookFacts = {}): Playbook {
   return {
     today,
@@ -257,5 +260,6 @@ export function playbookOf({
     plan,
     split,
     jobs,
+    ahead,
   }
 }
