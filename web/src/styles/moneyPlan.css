@@ -189,10 +189,17 @@
   cursor: pointer;
 }
 
-.rename-btn:hover,
+/* Hover only where a pointer can hover, so a tap never leaves it lit. */
 .rename-btn:focus-visible {
   opacity: 1;
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .rename-btn:hover {
+    opacity: 1;
+    color: var(--ink);
+  }
 }
 
 /* A finger gets the name's line 44px tall and an invisible 45px hit area
