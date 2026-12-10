@@ -20,6 +20,8 @@ export type ForecastItem =
       name: string
       /** For a card: what is still owed toward its minimum. */
       amountCents: number
+      /** For a card: what is still owed toward its statement balance, which leaves no interest. */
+      statementCents?: number
       /** Its due day passed with no payment found. */
       overdue?: true
     }

@@ -1,6 +1,7 @@
 // Home's Paycheck by paycheck card (ComingUp.tsx): the days before payday,
 // then each paycheck with its bar, what it leaves and its bills by name, and
-// the line naming the tightest one. It opens Six weeks ahead.
+// the line naming the tightest one, then the next two weeks by day
+// (DueSoon.tsx). It opens Six weeks ahead.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -23,6 +24,16 @@ const bill = (name: string, date: string, amountCents: number, overdue = false):
   name,
   amountCents,
   ...(overdue && { overdue: true as const }),
+})
+/** A card's payment on Nov 19: $35 still owed toward its minimum, and its statement when given. */
+const visa = (statementCents?: number, name = 'Visa payment'): ForecastItem => ({
+  type: 'bill',
+  date: '2026-11-19',
+  billId: null,
+  accountId: 'card-1',
+  name,
+  amountCents: 3500,
+  ...(statementCents !== undefined && { statementCents }),
 })
 const birthday: ForecastItem = {
   type: 'event',
@@ -63,6 +74,9 @@ const loaded = () =>
 
 const rows = (card: HTMLElement) =>
   [...card.querySelectorAll('.paycheck-row')].map((row) => row.textContent)
+
+const dueRows = (card: HTMLElement) =>
+  [...card.querySelectorAll('.due-soon-row')].map((row) => row.textContent)
 
 describe('Paycheck by paycheck', () => {
   it('splits the weeks at each payday, names the tightest and opens Six weeks ahead', async () => {
@@ -151,6 +165,41 @@ describe('Paycheck by paycheck', () => {
       'Your next paycheck is Dec 20. The one after it falls past six weeks, so what it leaves shows closer to then.',
     )
     expect(rows(card)).toEqual(['Now$1,500due$1,500 due: Rent'])
+  })
+
+  it('lists the next two weeks by day, leaving the overdue to the rows above', async () => {
+    show(AHEAD)
+    const card = await loaded()
+    expect(dueRows(card)).toEqual(['Nov 25Rent$1,500', 'Nov 28Phone$60'])
+    expect(card.querySelector('.due-soon')).toHaveTextContent(/^Next two weeks/)
+  })
+
+  it("leads a card's payment with its statement, its minimum under the name", async () => {
+    show([visa(71064), payday('2026-11-20')])
+    expect(dueRows(await loaded())).toEqual([
+      'Nov 19Visa payment$711Full statement, or $35 minimum',
+    ])
+  })
+
+  it('shows only the minimum when no statement is known, or it is no more', async () => {
+    show([visa(), visa(3500, 'Store card payment'), payday('2026-11-20')])
+    expect(dueRows(await loaded())).toEqual([
+      'Nov 19Visa payment$35',
+      'Nov 19Store card payment$35',
+    ])
+  })
+
+  it('counts what is past five, and says when nothing is due', async () => {
+    const six = ['A', 'B', 'C', 'D', 'E', 'F'].map((name) => bill(name, '2026-11-21', 1000))
+    show([payday('2026-11-20'), ...six])
+    const card = await loaded()
+    expect(dueRows(card)).toHaveLength(5)
+    expect(card).toHaveTextContent('1 more in the weeks ahead')
+  })
+
+  it('says when nothing is due in the next two weeks', async () => {
+    show([payday('2026-11-20'), bill('Car', '2026-12-10', 42500)])
+    expect(await loaded()).toHaveTextContent('Next two weeksNothing due')
   })
 
   it('offers to set up pay, in one calm line, before any payday is known', async () => {

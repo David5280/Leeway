@@ -1,7 +1,8 @@
 // Home's Paycheck by paycheck card: the six weeks ahead as the days before
 // the next payday, then each paycheck, with a bar for what it brings against
 // what is due before the next one, what is left, and the bills by name. A
-// line on top names the tightest paycheck. The whole card opens Six weeks
+// line on top names the tightest paycheck, and the next two weeks' bills and
+// card payments follow by day (DueSoon.tsx). The whole card opens Six weeks
 // ahead, where each week's bills and events are listed. Before pay is set up
 // there is no payday to split at, so one calm line opens Your pay instead.
 
@@ -14,6 +15,7 @@ import { LoadingOrError } from '../components/ui'
 import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
 import { paths } from '../routes'
+import { DueSoon } from './DueSoon'
 import { PaycheckBar } from './PaycheckBar'
 import {
   barScale,
@@ -60,6 +62,7 @@ export function ComingUpWidget() {
           <StretchRow key={one.payday ?? 'before'} stretch={one} scale={scale} />
         ))}
       </span>
+      <DueSoon forecast={forecast.data} />
     </Card>
   )
 }
