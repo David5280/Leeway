@@ -39,6 +39,12 @@ describe('phoneColumns', () => {
     expect(phoneColumns(Array.from({ length: 6 }, () => 'A long option'))).toBe(3)
   })
 
+  it('takes fewer columns while a word would not fit across one, never leaving one alone', () => {
+    const plans = ['Split with savings', 'Pay statements in full', 'Minimum payments']
+    expect(phoneColumns(plans)).toBe(1)
+    expect(phoneColumns(['Everything', 'Statements', 'Somewhere', 'Elsewhere'])).toBe(2)
+  })
+
   it('gives a lone option its own column', () => {
     expect(phoneColumns(['Only one option with a very long label'])).toBe(1)
   })
