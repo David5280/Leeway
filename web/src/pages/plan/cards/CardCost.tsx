@@ -1,6 +1,7 @@
 // The card payoff page's lead: what carrying the cards costs a month in
 // interest, then each card with its balance drawn against all the cards owe,
-// its rate and its own interest a month. Every figure is the server's own
+// its rate and its own interest a month. A pencil by each name renames the
+// card in place (CardName.tsx). Every figure is the server's own
 // (get_card_interest), the same the Accounts screen and Plan, Debts use.
 // Tapping it opens the interest added up card by card (lib/drills/cardInterest.ts).
 
@@ -11,15 +12,16 @@ import { Money } from '../../../components/design/Money'
 import { useApp } from '../../../lib/app'
 import { cardsCostDrill } from '../../../lib/drills/cardInterest'
 import { percentText } from '../../../lib/money'
+import { CardName } from './CardName'
 import { balanceShares, type CostCard } from './planText'
 
-/** One card: its name and balance, a bar for its share of what the cards owe, then its rate and interest. */
+/** One card: its name (renamed in place) and balance, a bar for its share of what the cards owe, then its rate and interest. */
 function CostRow({ card, share }: { card: CostCard; share: number }) {
   const { settings } = useApp()
   const width = { '--w': `${Math.round(share * 1000) / 10}%` } as CSSProperties
   return (
     <li className="cost-row">
-      <span className="payoff-name">{card.name}</span>
+      <CardName id={card.id} name={card.name} />
       <Money cents={card.balanceCents} tone="neutral" />
       <span className="payoff-track" aria-hidden="true">
         <span className="payoff-fast" style={width} />

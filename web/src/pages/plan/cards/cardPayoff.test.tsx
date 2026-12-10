@@ -68,6 +68,7 @@ function show(plan: MoneyPlan | null = slowMinimums(), interest?: ReturnType<typ
     ...settingsHandlers(),
     get_money_plan: () => plan,
     ...(interest && { get_card_interest: () => interest }),
+    update_account: () => ({}),
   })
   renderPlanning(paths.cardPayoff())
   return { server, user: userEvent.setup() }
@@ -101,11 +102,85 @@ describe('Paying off your cards', () => {
 
   it("adds up each card's interest a month when tapped", async () => {
     const { user } = show(undefined, interestPaid(7_000))
-    await user.click(within(await cost()).getByRole('button'))
+    await user.click(within(await cost()).getByRole('button', { name: /Your cards cost you/ }))
     const sheet = await screen.findByRole('dialog')
     expect(sheet).toHaveTextContent('What your cards cost a month')
     expect(sheet).toHaveTextContent('$3,000 owed at 28%')
     expect(sheet).toHaveTextContent('One card has no APR yet, so it is left out.')
+  })
+
+  it('renames a card in place from the pencil by its name', async () => {
+    const { server, user } = show(undefined, interestPaid(7_000))
+    await user.click(within(await cost()).getByRole('button', { name: 'Rename Acme Card' }))
+    const field = screen.getByRole('textbox', { name: 'Card name' })
+    expect(field).toHaveFocus()
+    await user.clear(field)
+    await user.type(field, '  Sapphire Reserve {Enter}')
+    await waitFor(() =>
+      expect(server.actions('update_account')).toEqual([
+        { id: 'card-acme', displayName: 'Sapphire Reserve' },
+      ]),
+    )
+    // Saved, the field closes and the pencil is back by the card's name.
+    expect(
+      await within(await cost()).findByRole('button', { name: 'Rename Acme Card' }),
+    ).toBeVisible()
+  })
+
+  it("gives a card the bank's name back when its field is emptied", async () => {
+    const { server, user } = show(undefined, interestPaid(7_000))
+    await user.click(within(await cost()).getByRole('button', { name: 'Rename Beta Card' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Card name' }))
+    await user.tab()
+    await waitFor(() =>
+      expect(server.actions('update_account')).toEqual([{ id: 'card-beta', displayName: null }]),
+    )
+  })
+
+  it('keeps the name as it was on Escape, or when it was left unchanged', async () => {
+    const { server, user } = show(undefined, interestPaid(7_000))
+    const card = await cost()
+    await user.click(within(card).getByRole('button', { name: 'Rename Acme Card' }))
+    await user.type(screen.getByRole('textbox', { name: 'Card name' }), ' Gold{Escape}')
+    expect(screen.queryByRole('textbox', { name: 'Card name' })).toBeNull()
+    await user.click(within(card).getByRole('button', { name: 'Rename Acme Card' }))
+    await user.tab()
+    expect(screen.queryByRole('textbox', { name: 'Card name' })).toBeNull()
+    expect(server.actions('update_account')).toEqual([])
+  })
+
+  it('saves a rename once, though the field is left while it saves', async () => {
+    const server = planServer({
+      ...settingsHandlers(),
+      get_money_plan: () => slowMinimums(),
+      get_card_interest: () => interestPaid(7_000),
+      // Never answers, so the rename is still saving when the field is left.
+      update_account: () => new Promise(() => {}),
+    })
+    renderPlanning(paths.cardPayoff())
+    const user = userEvent.setup()
+    await user.click(within(await cost()).getByRole('button', { name: 'Rename Acme Card' }))
+    await user.type(screen.getByRole('textbox', { name: 'Card name' }), ' Gold{Enter}')
+    await user.tab()
+    expect(server.actions('update_account')).toEqual([
+      { id: 'card-acme', displayName: 'Acme Card Gold' },
+    ])
+  })
+
+  it('keeps the field open with the reason when a rename fails', async () => {
+    const server = planServer({
+      ...settingsHandlers(),
+      get_money_plan: () => slowMinimums(),
+      get_card_interest: () => interestPaid(7_000),
+      update_account: failing('That name is too long'),
+    })
+    renderPlanning(paths.cardPayoff())
+    const user = userEvent.setup()
+    await user.click(within(await cost()).getByRole('button', { name: 'Rename Acme Card' }))
+    await user.type(screen.getByRole('textbox', { name: 'Card name' }), ' Gold{Enter}')
+    expect(await screen.findByText('That name is too long')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Card name' })).toHaveValue('Acme Card Gold')
+    expect(server.actions('update_account')).toHaveLength(1)
   })
 
   it('leaves the cost out when no card carries a balance', async () => {

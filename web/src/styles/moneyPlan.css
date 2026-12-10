@@ -157,3 +157,61 @@
   border-radius: inherit;
   background: var(--tone-action);
 }
+
+/* A card's name with its quiet rename pencil (CardName.tsx): faint until
+   hovered or focused, so it is there to find without drawing the eye. */
+.card-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.card-name .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rename-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 99px;
+  background: none;
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+/* Hover only where a pointer can hover, so a tap never leaves it lit. */
+.rename-btn:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .rename-btn:hover {
+    opacity: 1;
+    color: var(--ink);
+  }
+}
+
+/* A finger gets the name's line 44px tall and an invisible 45px hit area
+   around the pencil inside it, so the tap never reaches the rows around it. */
+@media (pointer: coarse) {
+  .card-name {
+    min-height: 44px;
+  }
+
+  .rename-btn::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 22.5px);
+  }
+}
