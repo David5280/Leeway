@@ -127,6 +127,8 @@ export function planOf(
     setAsideCents,
     everydayCents: paycheckCents === null ? null : paycheckCents - billsCents - setAsideCents,
     safeToSpendCents: 45_000,
+    // $450 over the 10 days from Nov 17 to payday on Nov 27.
+    safePerDayCents: 4_500,
     ...more,
   }
 }
@@ -207,6 +209,18 @@ export const SPLIT: Split = {
   ],
 }
 
+/**
+ * SPLIT gathered into jobs, as the server gathers it (playbook/jobs.ts):
+ * $60 of $1,260 in bills paid, $50 of $200 to the card, the $140 fund saved,
+ * and $310 of the $500 to spend spent.
+ */
+export const SPLIT_JOBS: Playbook['jobs'] = [
+  { kind: 'bills', cents: 126_000, doneCents: 6_000 },
+  { kind: 'debt', cents: 20_000, doneCents: 5_000 },
+  { kind: 'saving', cents: 14_000, doneCents: 14_000 },
+  { kind: 'spending', cents: 50_000, doneCents: 31_000 },
+]
+
 interface PlaybookFacts {
   budgets?: Budgeted[] | null
   ideas?: LeftoverSuggestion[]
@@ -216,7 +230,7 @@ interface PlaybookFacts {
   /** The day it is read, for a notice in the few days after payday. */
   today?: string
   split?: Split | null
-  /** The plan in jobs, as the server gathers it; none by default. */
+  /** The plan in jobs, as the server gathers it; SPLIT's with a split, else none. */
   jobs?: Playbook['jobs']
 }
 
@@ -229,7 +243,7 @@ export function playbookOf({
   paydayEstimate = false,
   today = TODAY,
   split = null,
-  jobs = [],
+  jobs = split ? SPLIT_JOBS : [],
 }: PlaybookFacts = {}): Playbook {
   return {
     today,

@@ -1,6 +1,6 @@
-// Every dollar's job on Payday: the paycheck as one bar split by job, the
-// bills as one line, each step checked off once the banks show it done, essentials and fun money
-// against their limits, a warning when the musts outrun the paycheck, and
+// Every dollar's job on Payday: the bills as one line, each step checked
+// off once the banks show it done, essentials and fun money against their
+// limits, a warning when the musts outrun the paycheck, and
 // the switch for how cards are paid.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -32,20 +32,6 @@ describe("Every dollar's job", () => {
     expect(split).toHaveTextContent('1 of 3 steps done')
     const names = screen.getAllByRole('region').map((one) => one.getAttribute('aria-label'))
     expect(names.indexOf("Every dollar's job")).toBe(names.indexOf('This paycheck') + 1)
-  })
-
-  it('names each job in the key with its share of the paycheck', async () => {
-    show(playbookOf({ split: SPLIT }))
-    const split = await card()
-    for (const words of [
-      'Bills $1,260',
-      'Cards $200',
-      'Essentials $400',
-      'Fun money $100',
-      'Saving $140',
-    ]) {
-      expect(split).toHaveTextContent(words)
-    }
   })
 
   it('says what the cards cost a month in interest, and how much the extra saves', async () => {

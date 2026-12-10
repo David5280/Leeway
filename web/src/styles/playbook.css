@@ -40,10 +40,10 @@
   margin-top: 12px;
 }
 
-/* Every dollar's job (pages/plan/payday/PaycheckSplit.tsx). Each job keeps
-   one color in the bar, its key and a row's progress: bills grey (spoken
-   for), cards blue, essentials Spending's own violet, fun money Goals' rose,
-   saving green. Spending past its limit turns amber. */
+/* The paycheck's jobs (This paycheck's bar and Every dollar's job). Each job
+   keeps one color in the bar, its key and a row's progress: bills grey
+   (spoken for), cards blue, spending and essentials Spending's own violet,
+   fun money Goals' rose, saving green. Spending past its limit turns amber. */
 .job-bills {
   --job: var(--tone-out);
 }
@@ -63,35 +63,60 @@
   --job: var(--warn-fill);
 }
 
-.split-jobs {
+.job-spending {
+  --job: var(--place-spend);
+}
+
+/* This paycheck (pages/plan/payday/ThisPaycheck.tsx): the paycheck as one
+   bar, a segment per job as wide as its share, its job's color filling it
+   as far as the banks show it done. What is still to do stays a faint tint
+   of the same color, so money not yet sent reads as waiting, never wrong. */
+.pay-jobs {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-/* One bar, a segment per job, sized by its share of the paycheck. */
-.split-bar {
+.pay-bar {
   display: flex;
   gap: 3px;
-  height: 14px;
+  height: 16px;
 }
 
-.split-seg {
-  min-width: 4px;
+.pay-seg {
+  position: relative;
+  min-width: 6px;
+  overflow: hidden;
   border-radius: 4px;
+  background: color-mix(in srgb, var(--job) 22%, transparent);
+}
+
+.pay-fill {
+  display: block;
+  height: 100%;
   background: var(--job);
 }
 
-.split-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+.pay-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 6px 14px;
 }
 
-.split-key-item {
-  display: inline-flex;
+.pay-key-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 6px;
   align-items: center;
-  gap: 6px;
+}
+
+/* The state sits under the name, lined up with it past the dot. */
+.pay-key-item > .muted {
+  grid-column: 2;
+}
+
+.pay-footer {
+  display: block;
 }
 
 .split-dot {

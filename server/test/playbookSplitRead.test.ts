@@ -224,6 +224,7 @@ const PERIOD: SplitPeriod = {
     setAsideCents: 0,
     everydayCents: 210_000,
     safeToSpendCents: 0,
+    safePerDayCents: 0,
   },
   setAsides: [],
   periodCadence: 'month',

@@ -1,15 +1,13 @@
 // The payday playbook (playbook/ on the server), Payday's lead: this
-// paycheck, pay minus this pay period's bills minus what is set aside, which
-// is what it leaves for everyday spending, the same all period. On payday
-// (the few days after one lands) the close-out leads instead: what was left
-// of the last paycheck and ideas for it, then this paycheck. Under it, every
-// dollar's job (PaycheckSplit), checked off as it happens. Each card opens its math. What is set aside is
-// only totalled here because the Goals tab explains it, and whether checking
-// dips before payday is the cash line's job, just below. The playbook only
-// suggests: Leeway never moves money.
+// paycheck (ThisPaycheck.tsx), where the owner stands with it today. On
+// payday (the few days after one lands) the close-out leads instead: what was
+// left of the last paycheck and ideas for it, then this paycheck. Under it,
+// every dollar's job (PaycheckSplit), checked off as it happens. Each card
+// opens its math. Whether checking dips before payday is the cash line's
+// job, just below. The playbook only suggests: Leeway never moves money.
 
 import { Link } from 'react-router-dom'
-import type { CloseOut, LeftoverSuggestion, Playbook as PlaybookView } from '../../../api/client'
+import type { CloseOut, LeftoverSuggestion } from '../../../api/client'
 import { usePaydayPlaybook } from '../../../api/playbook'
 import { Card } from '../../../components/design/Card'
 import { KeyFigure } from '../../../components/design/KeyFigure'
@@ -17,11 +15,11 @@ import { Money } from '../../../components/design/Money'
 import { SectionHead } from '../../../components/design/SectionHead'
 import { LoadingOrError } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
-import { closeOutDrill, planDrill, suggestionsDrill } from '../../../lib/drills/playbook'
-import { dayLabel, longDate, periodLabel, shortDate } from '../../../lib/format'
+import { closeOutDrill, suggestionsDrill } from '../../../lib/drills/playbook'
+import { longDate, periodLabel } from '../../../lib/format'
 import { paths } from '../../../routes'
 import { PaycheckSplit } from './PaycheckSplit'
-import { PlanRows } from './PlanRows'
+import { ThisPaycheck } from './ThisPaycheck'
 import {
   hasCloseOut,
   ideaReason,
@@ -87,47 +85,6 @@ function LeftoverIdeas({ ideas, leftover }: { ideas: LeftoverSuggestion[]; lefto
         ))}
       </span>
       <span className="small muted playbook-note">{SUGGESTIONS_ONLY}</span>
-    </Card>
-  )
-}
-
-/**
- * The big figure: what this paycheck leaves for everyday spending, which
- * holds still all pay period; or safe to spend while pay is unknown.
- */
-function PlanFigure({ playbook }: { playbook: PlaybookView }) {
-  const { settings } = useApp()
-  const { plan } = playbook
-  const payday = <b>{shortDate(plan.nextPayday, settings.locale)}</b>
-  if (plan.paycheckCents === null || plan.everydayCents === null) {
-    return (
-      <KeyFigure
-        label="Safe to spend now"
-        cents={plan.safeToSpendCents}
-        caption={<>Add your pay to see what each paycheck leaves before {payday}.</>}
-      />
-    )
-  }
-  return (
-    <KeyFigure
-      label="Left for everyday spending"
-      cents={plan.everydayCents}
-      tone={plan.everydayCents < 0 ? 'warn' : 'neutral'}
-      caption={<>From this paycheck, until payday {payday}.</>}
-    />
-  )
-}
-
-/** The new paycheck: what it covers this pay period, and what it leaves. */
-function ThisPaycheck({ playbook }: { playbook: PlaybookView }) {
-  const { settings } = useApp()
-  const date = (iso: string) => dayLabel(iso, settings.locale)
-  return (
-    <Card drill={planDrill(playbook.plan, date)} label="This paycheck" className="stack-sm">
-      {/* No payday aside: the figure below already names it, and on a phone it crowds the title. */}
-      <SectionHead icon="sunrise" title="This paycheck" />
-      <PlanFigure playbook={playbook} />
-      <PlanRows plan={playbook.plan} estimate={playbook.paydayEstimate} />
     </Card>
   )
 }

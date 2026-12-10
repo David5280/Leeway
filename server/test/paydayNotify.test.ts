@@ -23,8 +23,12 @@ import { createTestContext, insertBankAccount, resetData } from './helpers.js'
 
 const format = { money: (cents: number) => formatCents(cents, 'USD', 'en-US') }
 
-/** A split line of this kind and amount; the rest of a line plays no part here. */
-const line = (kind: SplitKind, amountCents: number) => ({ kind, amountCents })
+/** A split line of this kind and amount, and how much of it is done; the rest plays no part here. */
+const line = (kind: SplitKind, amountCents: number, doneCents = 0) => ({
+  kind,
+  amountCents,
+  doneCents,
+})
 
 const NO_PAYCHECK = { billsCents: 5_000, setAsideCents: 0, everydayCents: null }
 
@@ -43,28 +47,44 @@ describe('paycheckJobs', () => {
         line('savings', 10_000),
       ],
     }
-    expect(paycheckJobs(split as never, NO_PAYCHECK)).toEqual([
-      { kind: 'bills', cents: 120_000 },
-      { kind: 'debt', cents: 30_000 },
-      { kind: 'saving', cents: 20_000 },
-      { kind: 'spending', cents: 40_000 },
+    expect(paycheckJobs(split, NO_PAYCHECK)).toEqual([
+      { kind: 'bills', cents: 120_000, doneCents: 0 },
+      { kind: 'debt', cents: 30_000, doneCents: 0 },
+      { kind: 'saving', cents: 20_000, doneCents: 0 },
+      { kind: 'spending', cents: 40_000, doneCents: 0 },
     ])
   })
 
   it('leaves out a job given nothing', () => {
     const split = { lines: [line('bill', 50_000), line('debt', 0), line('essentials', 9_000)] }
-    expect(paycheckJobs(split as never, NO_PAYCHECK).map((job) => job.kind)).toEqual([
-      'bills',
-      'spending',
+    expect(paycheckJobs(split, NO_PAYCHECK).map((job) => job.kind)).toEqual(['bills', 'spending'])
+  })
+
+  it('counts what is done: a step up to its amount, spending in full', () => {
+    const split = {
+      lines: [
+        line('bill', 50_000, 50_000),
+        line('bill', 20_000),
+        line('debt', 10_000, 15_000), // paid past its amount
+        line('emergency_fund', 8_000, 3_000),
+        line('essentials', 30_000, 32_000), // spent past what was planned
+        line('fun', 10_000, 4_000),
+      ],
+    }
+    expect(paycheckJobs(split, NO_PAYCHECK)).toEqual([
+      { kind: 'bills', cents: 70_000, doneCents: 50_000 },
+      { kind: 'debt', cents: 10_000, doneCents: 10_000 },
+      { kind: 'saving', cents: 8_000, doneCents: 3_000 },
+      { kind: 'spending', cents: 40_000, doneCents: 36_000 },
     ])
   })
 
   it("tells the plan's bills, set-asides and everyday money without a split", () => {
     const plan = { billsCents: 80_000, setAsideCents: 7_000, everydayCents: 90_000 }
     expect(paycheckJobs(null, plan)).toEqual([
-      { kind: 'bills', cents: 80_000 },
-      { kind: 'saving', cents: 7_000 },
-      { kind: 'spending', cents: 90_000 },
+      { kind: 'bills', cents: 80_000, doneCents: 0 },
+      { kind: 'saving', cents: 7_000, doneCents: 0 },
+      { kind: 'spending', cents: 90_000, doneCents: 0 },
     ])
   })
 
@@ -86,7 +106,7 @@ describe('the payday words', () => {
   })
 
   it('tells the plan once the paycheck is new, and keeps amounts off a locked screen', () => {
-    const jobs = [{ kind: 'saving', cents: 20_000 }] as const
+    const jobs = [{ kind: 'saving', cents: 20_000, doneCents: 0 }] as const
     expect(
       paydayCandidates({ lastPayday: '2026-11-13', justPaid: true, jobs: [...jobs] }, format),
     ).toEqual([

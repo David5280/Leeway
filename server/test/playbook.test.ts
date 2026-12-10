@@ -150,7 +150,8 @@ describe('get_payday_playbook', () => {
     const { plan } = await call('get_payday_playbook')
     const { safeCents, spendable } = await call('get_cash_flow')
     // The budget's room after the set-aside is less than the $3,000 in checking.
-    expect(spendable!.limitedBy).toBe('budget')
+    expect(plan.safeToSpendCents).toBe(spendable!.leadCents)
+    expect(plan.safePerDayCents).toBe(spendable!.perDayCents)
     expect(plan.safeToSpendCents).toBe(spendable!.leadCents)
     expect(plan.safeToSpendCents).toBeLessThan(safeCents)
   })
