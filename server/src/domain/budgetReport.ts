@@ -7,7 +7,12 @@ import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } 
 import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
 import { billCategoryIds } from './bills.js'
-import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
+import {
+  categoryTotals,
+  categoryTotalsByRange,
+  sumTotals,
+  type DateRange,
+} from './categoryTotals.js'
 import { goalReading } from './goalProgress.js'
 import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
@@ -99,6 +104,23 @@ export function withMoneyIn(
 }
 
 /**
+ * The days each period's pay counts: in a paycheck period, from the day its
+ * paycheck landed to the day the next one did (moneyInWindow), so one paid a
+ * day early counts in the period it pays for; otherwise the period's own days.
+ */
+export async function payWindows(
+  db: Db,
+  settings: Settings,
+  periods: DateRange[],
+  today: IsoDate,
+): Promise<DateRange[]> {
+  if (periodConfig(settings).kind !== 'paycheck') return periods
+  const pay = await readCurrentPay(db, settings, today)
+  const landed = pay.employer?.projection.paydays ?? []
+  return periods.map((period) => moneyInWindow(period, landed))
+}
+
+/**
  * A period's totals by category. In a paycheck period, pay counts from the
  * day its paycheck landed (moneyInWindow), so one paid a day early, as one
  * was before Thanksgiving, counts in the period it pays for, never the one
@@ -112,9 +134,7 @@ async function periodTotals(
   today: IsoDate,
 ): Promise<CategoryTotal[]> {
   const totals = await categoryTotals(db, period.start, period.end, settings.includePending)
-  if (periodConfig(settings).kind !== 'paycheck') return totals
-  const pay = await readCurrentPay(db, settings, today)
-  const window = moneyInWindow(period, pay.employer?.projection.paydays ?? [])
+  const [window = period] = await payWindows(db, settings, [period], today)
   if (window.start === period.start && window.end === period.end) return totals
   const moneyIn = await categoryTotals(db, window.start, window.end, settings.includePending)
   return withMoneyIn(totals, moneyIn, categories)

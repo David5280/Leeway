@@ -108,7 +108,7 @@ export const summarizeAccountsAction = defineAction({
   name: 'summarize_accounts',
   title: 'Summarize accounts',
   description:
-    'One or several accounts together, as the Accounts dashboard shows them: combined balances (cash as posted, available to spend, owed on cards and loans, credit left, net), money in and out over the last 4 budget periods (transfers left out), spending by category this period, recent transactions, alerts, and a short summary in plain words. Accounts the bank no longer shares (unsharedAt set) are listed but left out of the balances and alerts. Give accountIds to pick accounts; none means all. Amounts are in cents.',
+    'One or several accounts together, as the Accounts dashboard shows them: combined balances (cash as posted, available to spend, owed on cards and loans, credit left, net), money in and out over the last 4 budget periods (pay counted in the period it pays for; a transfer counts only when its other side is not picked), spending by category this period, recent transactions, alerts, and a short summary in plain words. Accounts the bank no longer shares (unsharedAt set) are listed but left out of the balances and alerts. Give accountIds to pick accounts; none means all. Amounts are in cents.',
   input: accountIdsInput,
   scope: 'read',
   surface: 'all',

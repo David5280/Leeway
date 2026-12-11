@@ -30,6 +30,16 @@ export const earlierPeriods = (count: number) =>
   count === 1 ? 'the last period' : `the average of the last ${count} periods`
 
 /**
+ * What money in and out leaves out. With every account shown, every transfer;
+ * with a few, only moves among them, since a card payment out of checking
+ * did leave checking.
+ */
+export const transfersNote = (every: boolean) =>
+  every
+    ? 'Transfers between your accounts are left out, so nothing counts twice.'
+    : 'Transfers among these accounts are left out. Ones to your other accounts, like card payments, count.'
+
+/**
  * Money in and out of these accounts this period, against the periods before.
  * `flows` run oldest first and end with the current period so far.
  */
@@ -37,6 +47,7 @@ export function flowsDrill(
   flows: readonly Flow[],
   range: RangeLabel,
   money: (cents: number) => string,
+  every: boolean,
 ): DrillDown | null {
   const current = flows.at(-1)
   if (!current) return null
@@ -61,7 +72,7 @@ export function flowsDrill(
         { label: 'money out', value: { cents: current.outCents }, op: 'minus' },
       ],
       result: { label: 'Left over so far', value: { cents: leftOver(current), sign: 'change' } },
-      note: 'Transfers between your own accounts are left out, so nothing counts twice.',
+      note: transfersNote(every),
     },
     usual:
       usual === null

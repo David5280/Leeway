@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
-import { FLOW_PERIODS, moneyInAndOut, RECENT_COUNT } from '../src/domain/accountView.js'
+import { moneyInAndOut } from '../src/domain/accountFlows.js'
+import { FLOW_PERIODS, RECENT_COUNT } from '../src/domain/accountView.js'
 import { actionCaller } from './actionCaller.js'
 import {
   createTestContext,
@@ -77,7 +78,7 @@ describe('summarize_accounts', () => {
     await filed(everyday, '2026-11-03', 'PAYROLL', -250000, pay)
     await filed(everyday, '2026-11-05', 'MARKET', 12000, groceries)
     await filed(everyday, '2026-10-20', 'MARKET', 9000, groceries)
-    // A card payment is a transfer, left out of money in and out.
+    // A card payment to a card not shown did leave Everyday (accountFlows.test.ts).
     await filed(everyday, '2026-11-06', 'CARD PAYMENT', 20000, moves)
     await filed(card, '2026-11-07', 'GROCER', 5000, groceries)
     await insertBankTransaction(ctx.db, everyday, {
@@ -95,7 +96,7 @@ describe('summarize_accounts', () => {
       ['2026-08-01', '2026-08-31', 0, 0],
       ['2026-09-01', '2026-09-30', 0, 0],
       ['2026-10-01', '2026-10-31', 0, 9000],
-      ['2026-11-01', '2026-11-30', 250000, 12700],
+      ['2026-11-01', '2026-11-30', 250000, 32700],
     ])
     expect(view.spending).toEqual([
       { categoryId: groceries, name: 'Groceries', color: expect.any(String), spentCents: 12000 },
@@ -156,16 +157,12 @@ describe('summarize_accounts', () => {
       pending: true,
     })
     await call('update_settings', { includePending: false })
-    const flows = await moneyInAndOut(ctx.db, [{ start: '2026-11-01', end: '2026-12-01' }], false, [
-      accountId,
-    ])
+    const november = { start: '2026-11-01', end: '2026-12-01' }
+    const ranges = [{ ...november, pay: november }]
+    const shown = { ids: [accountId], every: true }
+    const flows = await moneyInAndOut(ctx.db, ranges, false, shown)
     expect(flows).toEqual([{ inCents: 0, outCents: 0 }])
-    const counted = await moneyInAndOut(
-      ctx.db,
-      [{ start: '2026-11-01', end: '2026-12-01' }],
-      true,
-      [accountId],
-    )
+    const counted = await moneyInAndOut(ctx.db, ranges, true, shown)
     expect(counted).toEqual([{ inCents: 0, outCents: 500 }])
   })
 })
