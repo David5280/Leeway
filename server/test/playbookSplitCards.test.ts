@@ -203,8 +203,16 @@ describe('card helpers', () => {
   })
 
   it('says the minimum and the statement together', () => {
-    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
+    // $50 minimum plus $1,950 clears Acme's $2,000 statement.
+    expect(debtReason(CARD, 195_000, 0, -1, 'rate')).toBe(
       "The minimum due before payday, so there's no late fee. Pays off the statement balance, so no interest is charged on it.",
+    )
+  })
+
+  it('says so when the money covers only part of the statement', () => {
+    // $50 minimum plus $100 leaves $1,850 of Acme's statement unpaid.
+    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
+      "The minimum due before payday, so there's no late fee. All that's left for the statement balance. What stays unpaid is charged interest.",
     )
   })
 })

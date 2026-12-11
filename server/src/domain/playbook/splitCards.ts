@@ -95,6 +95,14 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
     : `Your next highest rate, at ${rate}, once the costlier debt is covered.`
 }
 
+/** What a statement payment does: clears it, or only part of it when the money runs short. */
+function statementReason(debt: SplitDebt, statementCents: number): string {
+  const cleared = debt.minimumDueCents + statementCents >= debt.statementCents
+  return cleared
+    ? 'Pays off the statement balance, so no interest is charged on it.'
+    : "All that's left for the statement balance. What stays unpaid is charged interest."
+}
+
 /** Why a card or loan gets what it gets, in one line. */
 export function debtReason(
   debt: SplitDebt,
@@ -106,8 +114,7 @@ export function debtReason(
   const minimumDue = debt.minimumDueCents > 0
   const minimum = minimumDue ? "The minimum due before payday, so there's no late fee. " : ''
   if (extraCents > 0) return `${minimum}${extraReason(debt, rank, order)}`
-  if (statementCents > 0)
-    return `${minimum}Pays off the statement balance, so no interest is charged on it.`
+  if (statementCents > 0) return `${minimum}${statementReason(debt, statementCents)}`
   if (minimumDue) return minimum.trim()
   if (debt.minimumCents > 0) return 'Its minimum comes due after your next payday.'
   return 'Nothing needed this paycheck.'
