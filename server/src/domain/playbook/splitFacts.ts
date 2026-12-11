@@ -37,6 +37,8 @@ export interface SplitPeriod {
   setAsides: SetAside[]
   periodCadence: Cadence
   payCadence: Cadence
+  /** Cash already in checking, planned with the paycheck (carried.ts); none when left out. */
+  carriedCents?: number
 }
 
 /**
@@ -146,6 +148,7 @@ export async function readSplitFacts(
   const fund = findFund(goals)
   return {
     paycheckCents: plan.paycheckCents,
+    carriedCents: period.carriedCents ?? 0,
     ...planChoice(settings.savingsPlan),
     bills: splitBills(plan.lines),
     debts: await splitDebts(db, plan.periodStart, plan.nextPayday),

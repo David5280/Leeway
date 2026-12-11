@@ -136,6 +136,7 @@ describe('readPlanHolds', () => {
     version: SPLIT_VERSION,
     ...CHOICE,
     paycheckCents: 200_000,
+    carriedCents: 0,
     lines,
     shortCents: 0,
     funCategoryIds: [],

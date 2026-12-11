@@ -1,7 +1,8 @@
 // The payday playbook (playbook/ on the server), Payday's lead: this
 // paycheck (ThisPaycheck.tsx), where the owner stands with it today. On
 // payday (the few days after one lands) the close-out leads instead: what was
-// left of the last paycheck and ideas for it, then this paycheck. Under it,
+// left of the last paycheck and ideas for it (or, with a split, that the
+// split plans it), then this paycheck. Under it,
 // every dollar's job (PaycheckSplit), checked off as it happens. Each card
 // opens its math. Whether checking dips before payday is the cash line's
 // job, just below. The playbook only suggests: Leeway never moves money.
@@ -24,12 +25,13 @@ import {
   hasCloseOut,
   ideaReason,
   leftoverLabel,
+  leftoverNext,
   leftoverTone,
   SUGGESTIONS_ONLY,
 } from './playbookText'
 
 /** The last paycheck closed out: the everyday budgets less what was spent. */
-function LastPaycheck({ closeOut, ideas }: { closeOut: CloseOut; ideas: boolean }) {
+function LastPaycheck({ closeOut, next }: { closeOut: CloseOut; next: string }) {
   const { money, settings } = useApp()
   const period = periodLabel(closeOut.start, closeOut.end, settings.locale)
   const left = closeOut.leftoverCents
@@ -50,8 +52,7 @@ function LastPaycheck({ closeOut, ideas }: { closeOut: CloseOut; ideas: boolean 
             <b>
               <Money cents={closeOut.spentCents} />
             </b>{' '}
-            of the <Money cents={closeOut.budgetedCents} /> budgeted for everyday spending.
-            {ideas && ' A few ideas for it are below.'}
+            of the <Money cents={closeOut.budgetedCents} /> budgeted for everyday spending. {next}
           </>
         }
       />
@@ -113,7 +114,12 @@ export function Playbook() {
   const ideas = leftover > 0 && data.suggestions.length > 0
   return (
     <>
-      {closeOut && <LastPaycheck closeOut={closeOut} ideas={ideas} />}
+      {closeOut && (
+        <LastPaycheck
+          closeOut={closeOut}
+          next={leftoverNext(leftover, ideas, data.split !== null)}
+        />
+      )}
       {ideas && <LeftoverIdeas ideas={data.suggestions} leftover={leftover} />}
       <ThisPaycheck playbook={data} />
       {data.split && <PaycheckSplit split={data.split} today={data.today} />}

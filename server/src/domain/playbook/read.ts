@@ -24,11 +24,12 @@ import { closeOut, type CloseOut } from './closeOut.js'
 import type { Spendable } from '../spendable.js'
 import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
-import { readKeptSplit } from './keptPlans.js'
+import { readCarriedCash } from './carried.js'
+import { readKept, readKeptSplit } from './keptPlans.js'
 import { planPaycheck, type PaycheckPlan, type PlanFacts } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
 import { readProgressFacts } from './progressFacts.js'
-import { splitPaycheck } from './split.js'
+import { SPLIT_VERSION, splitPaycheck } from './split.js'
 import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
@@ -152,6 +153,22 @@ export async function readPayPeriod(
 }
 
 /**
+ * The cash carried into the pay period (carried.ts): as a split kept for it
+ * first planned it, so planning again later in the period never counts the
+ * paycheck's own spending as carried; else as checking holds it now.
+ */
+async function carriedFor(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  periodStart: IsoDate,
+): Promise<number> {
+  const earlier = (await readKept(db, periodStart))?.split
+  if (earlier?.version === SPLIT_VERSION) return earlier.carriedCents
+  return readCarriedCash(db, settings, today, periodStart)
+}
+
+/**
  * The pay period's split: the one kept for it while it stands (keptPlans.ts),
  * or else worked out now, with what the banks show was done toward each line.
  */
@@ -164,7 +181,8 @@ async function readSplit(
   const { plan } = period
   const choice = planChoice(settings.savingsPlan)
   const kept = await readKeptSplit(db, plan.periodStart, choice, splitBills(plan.lines))
-  const facts = kept ? null : await readSplitFacts(db, settings, today, period)
+  const carriedCents = kept ? 0 : await carriedFor(db, settings, today, plan.periodStart)
+  const facts = kept ? null : await readSplitFacts(db, settings, today, { ...period, carriedCents })
   const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
   if (!split) return null
   const window = { start: plan.periodStart, end: plan.nextPayday }
@@ -183,14 +201,6 @@ export async function readPlaybook(
   const pay = await readPaySchedule(db, settings, today)
   const period = pay && closedPayPeriod(pay.schedule, today, pay.given)
   const closed = period ? await readCloseOut(db, settings, period, today) : null
-  // The suggestions' reads are only worth making when something was left.
-  const suggestions =
-    period && closed && closed.leftoverCents > 0
-      ? suggestLeftover(
-          closed.leftoverCents,
-          await readSuggestionFacts(db, settings, today, now, period.cadence),
-        )
-      : []
   // The same read get_cash_flow makes, so the plan quotes the figure it leads with.
   const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   // Always there for the current period; safe to spend alone only if it ever is not.
@@ -207,6 +217,15 @@ export async function readPlaybook(
         payCadence: period.cadence,
       })
     : null
+  // A split plans what was left with the paycheck, so the leftover needs
+  // ideas of its own only without one; and only when something was left.
+  const suggestions =
+    period && closed && !split && closed.leftoverCents > 0
+      ? suggestLeftover(
+          closed.leftoverCents,
+          await readSuggestionFacts(db, settings, today, now, period.cadence),
+        )
+      : []
   return {
     today,
     lastPayday,
@@ -224,6 +243,8 @@ export async function readPlaybook(
       (await readAhead(db, settings, today, pay, {
         ...facts,
         paydayEstimate: flow.paydayEstimate,
+        // Safe to spend now is what checking holds on payday if the plan holds.
+        carriedCents: flow.safeCents,
       })),
   }
 }

@@ -1,4 +1,5 @@
-// The paycheck split on Payday: every dollar of this paycheck given a job
+// The paycheck split on Payday: every dollar of this paycheck, and of the
+// cash already in checking, given a job
 // (bills as one line, each card, essentials, fun money, saving; each bill
 // itself is listed under Spending), each step with a checkmark once the
 // banks show it done (This paycheck, just above, draws the jobs as one bar), and
@@ -19,6 +20,7 @@ import { dayLabel } from '../../../lib/format'
 import { CardPlanSwitch } from './CardPlanSwitch'
 import { SUGGESTIONS_ONLY } from './playbookText'
 import {
+  carriedLabel,
   cardInterest,
   cardInterestWords,
   CHECKS_OFF,
@@ -28,6 +30,7 @@ import {
   isStep,
   JOB_OF,
   lineReason,
+  moneyToPlan,
   progressPercent,
   progressWords,
   shortWords,
@@ -52,6 +55,22 @@ function CardInterest({ split }: { split: TrackedSplit }) {
       <span className="split-track" aria-hidden="true">
         <span className="split-fill job-debt" style={{ width: `${savedPercent}%` }} />
       </span>
+    </span>
+  )
+}
+
+/** The money the split plans, when checking held some already (or was overdrawn); nothing otherwise. */
+function MoneyToPlan({ split }: { split: TrackedSplit }) {
+  if (split.carriedCents === 0) return null
+  return (
+    <span className="small split-money">
+      <Money cents={split.paycheckCents} tone="in" /> paycheck{' '}
+      {split.carriedCents > 0 ? 'plus' : 'less'} <Money cents={Math.abs(split.carriedCents)} />{' '}
+      {carriedLabel(split.carriedCents)}:{' '}
+      <b>
+        <Money cents={moneyToPlan(split)} />
+      </b>{' '}
+      to plan
     </span>
   )
 }
@@ -128,6 +147,7 @@ export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; 
           ) : undefined
         }
       />
+      <MoneyToPlan split={split} />
       {split.shortCents > 0 && (
         <span className="small split-short">{shortWords(split.shortCents, money)}</span>
       )}

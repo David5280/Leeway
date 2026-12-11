@@ -162,6 +162,23 @@ describe('pay statement balance', () => {
     expect(fundOf(facts)).toBe(0)
   })
 
+  it('pays a whole statement before part of a bigger one at a higher rate', () => {
+    const facts: SplitFacts = {
+      ...BASE,
+      paycheckCents: 450_000,
+      cardPlan: 'statement',
+      debts: [CARD, { ...STORE_CARD, statementCents: 300_000, paydownCents: 300_000 }],
+      emergency: CUSHION,
+    }
+    // $2,250 left after the musts: Store's $3,000 statement cannot be paid in
+    // full, Acme's can ($1,950 beyond its minimum), and Store gets the $300 left.
+    expect(debts(facts)).toEqual([
+      ['Store Card', 30_000],
+      ['Acme Card', 200_000],
+    ])
+    expect(fundOf(facts)).toBe(0)
+  })
+
   it('says a statement payment stops interest on it', () => {
     const noInterest = { ...STORE_CARD, paydownCents: 0 }
     const facts: SplitFacts = { ...BASE, cardPlan: 'statement', debts: [noInterest] }

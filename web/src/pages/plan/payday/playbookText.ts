@@ -5,6 +5,12 @@
 import type { CloseOut, LeftoverSuggestion, PlanLine } from '../../../api/client'
 import type { MoneyTone } from '../../../lib/money'
 
+/** What the close-out says comes next for the money left: ideas below, or the split's plan for it. */
+export function leftoverNext(leftCents: number, ideas: boolean, planned: boolean): string {
+  if (ideas) return 'A few ideas for it are below.'
+  return leftCents > 0 && planned ? "Every dollar's job, below, plans it with this paycheck." : ''
+}
+
 /** What the leftover is called: money left, or how far spending ran over. */
 export function leftoverLabel(closeOut: CloseOut): string {
   return closeOut.leftoverCents < 0 ? 'Over budget by' : 'Left over'

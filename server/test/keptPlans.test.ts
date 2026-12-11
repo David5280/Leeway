@@ -27,6 +27,7 @@ const SPLIT: PaycheckSplit = {
   version: SPLIT_VERSION,
   ...CHOICE,
   paycheckCents: 100_000,
+  carriedCents: 0,
   shortCents: 0,
   lines: [BILL],
   funCategoryIds: [],

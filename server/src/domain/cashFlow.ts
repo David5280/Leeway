@@ -181,6 +181,21 @@ async function nextPayday(db: Db, settings: Settings, today: IsoDate): Promise<P
   return paydayFrom(await readCurrentPay(db, settings, today), settings, today)
 }
 
+/**
+ * The accounts bills and everyday spending come out of: checking, less any
+ * that holds the emergency fund, which is put by. One rule for safe to
+ * spend and the paycheck split (playbook/carried.ts).
+ */
+export async function spendingAccounts(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  accounts: Account[],
+): Promise<Account[]> {
+  const fund = await readFundHome(db, settings, today)
+  return accounts.filter((a) => paysBills(a) && !fund.accountIds.includes(a.id))
+}
+
 /** Safe to spend as of today, read fresh. */
 export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): Promise<CashFlow> {
   // One at a time: db may be a transaction's client, which runs one query at once.
@@ -191,7 +206,11 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   const payments = await paymentsDue(db, accounts, today)
   const due = billsBefore(bills, payments, payday.date, today)
   const held = await readPlanHolds(db, settings, today, due)
-  const fund = await readFundHome(db, settings, today)
-  const spending = accounts.filter((a) => paysBills(a) && !fund.accountIds.includes(a.id))
-  return safeToSpend(spending, due, payday, today, held)
+  return safeToSpend(
+    await spendingAccounts(db, settings, today, accounts),
+    due,
+    payday,
+    today,
+    held,
+  )
 }

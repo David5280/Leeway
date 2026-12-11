@@ -108,15 +108,29 @@ describe('get_payday_playbook', () => {
     expect(playbook.closeOut?.spentCents).toBe(0)
   })
 
-  it('suggests where the leftover could go', async () => {
+  const springTrip = () =>
+    call('create_goal', { name: 'Spring trip', targetCents: 100_000, targetDate: '2027-04-01' })
+
+  it('leaves the leftover to the split, which plans it with the paycheck', async () => {
     await paidChecking()
     await groceries()
-    await call('create_goal', {
-      name: 'Spring trip',
-      targetCents: 100_000,
-      targetDate: '2027-04-01',
-    })
+    await springTrip()
     const playbook = await call('get_payday_playbook')
+    expect(playbook.closeOut?.leftoverCents).toBeGreaterThan(0)
+    expect(playbook.split?.carriedCents).toBe(90_000)
+    expect(playbook.suggestions).toEqual([])
+  })
+
+  it('suggests where the leftover could go when no usual paycheck can be split', async () => {
+    // A pay schedule the owner set, with no paycheck seen yet: nothing to split.
+    await call('update_settings', {
+      period: { kind: 'paycheck', frequency: 'biweekly', anchorDate: '2026-11-13' },
+    })
+    await insertBankAccount(ctx.db, { subtype: 'checking', balanceCents: 300_000 })
+    await groceries()
+    await springTrip()
+    const playbook = await call('get_payday_playbook')
+    expect(playbook.split).toBeNull()
     expect(playbook.suggestions).toContainEqual(
       expect.objectContaining({ kind: 'goal', label: 'Spring trip' }),
     )
@@ -128,11 +142,7 @@ describe('get_payday_playbook', () => {
     const accountId = await paidChecking()
     const { id } = await groceries()
     await spend(accountId, id, '2026-11-05', 25_000)
-    await call('create_goal', {
-      name: 'Spring trip',
-      targetCents: 100_000,
-      targetDate: '2027-04-01',
-    })
+    await springTrip()
     const playbook = await call('get_payday_playbook')
     expect(playbook.closeOut?.leftoverCents).toBe(GROCERIES_A_PAYCHECK - 25_000)
     expect(playbook.suggestions).toEqual([])

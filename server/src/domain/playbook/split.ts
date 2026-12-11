@@ -1,11 +1,15 @@
-// The paycheck split: every dollar of the new paycheck given a job, in the
-// order that costs the least interest and reaches goals soonest. Pure.
+// The paycheck split: every dollar of the new paycheck, and of the cash
+// already in checking as it lands (carried.ts), given a job, in the order that
+// costs the least interest and reaches goals soonest. Counting that cash too
+// means a card statement due before the next payday is paid from all the
+// money there is, with one answer for where every dollar goes. Pure.
 // Suggestions only: nothing here, or anywhere, moves money.
 //
 // The order, each step taking what it needs from what is still left:
-//   1. Musts: bills due before the next payday, each card or loan minimum due
+//   1. Musts: bills due before the next payday (or overdue from the last pay
+//      period; plan.ts), each card or loan minimum due
 //      by then, and essentials (what the essential budgets plan for between
-//      paydays, beyond those bills). When these outrun the paycheck, nothing
+//      paydays, beyond those bills). When these outrun the money, nothing
 //      else gets a dollar and the split says how far short it is.
 //   2. Fun money: what the other budgets plan for, so card money is never
 //      what gets spent on fun.
@@ -26,10 +30,10 @@ import { debtLines, payCards } from './splitCards.js'
 import { line, Purse, total } from './splitLine.js'
 
 /**
- * The shape kept splits are in (4: bank fees and card interest count as
- * essentials); a kept split of another version is planned again.
+ * The shape kept splits are in (6: the cash already in checking is planned
+ * with the paycheck); a kept split of another version is planned again.
  */
-export const SPLIT_VERSION = 5
+export const SPLIT_VERSION = 6
 
 /** Below this yearly rate, extra money goes to saving instead of paying a debt down early. */
 export const LOW_RATE_BPS = 600
@@ -72,8 +76,10 @@ export interface SplitLine {
 export interface PaycheckSplit extends PlanChoice {
   version: number
   paycheckCents: number
+  /** Cash already in checking as the paycheck landed, planned with it (carried.ts). */
+  carriedCents: number
   lines: SplitLine[]
-  /** How far the musts (bills, minimums and essentials) outrun the paycheck; 0 when they fit. */
+  /** How far the musts (bills, minimums and essentials) outrun the money; 0 when they fit. */
   shortCents: number
   /** The categories fun money counts spending in (progress.ts); empty without budgets. */
   funCategoryIds: string[]
@@ -133,6 +139,8 @@ export interface SplitSpending {
 
 export interface SplitFacts extends PlanChoice {
   paycheckCents: number
+  /** Cash already in checking as the paycheck lands (carried.ts); 0 for a paycheck alone. */
+  carriedCents: number
   /** This pay period's bills, paid or not. */
   bills: SplitBill[]
   debts: SplitDebt[]
@@ -242,7 +250,8 @@ function funLine(facts: SplitFacts, purse: Purse): SplitLine[] {
 export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const { bills, essentials } = mustLines(facts)
   const minimums = facts.debts.reduce((sum, debt) => sum + debt.minimumDueCents, 0)
-  const left = facts.paycheckCents - total(bills) - minimums - essentials.amountCents
+  const money = facts.paycheckCents + facts.carriedCents
+  const left = money - total(bills) - minimums - essentials.amountCents
   const split = {
     version: SPLIT_VERSION,
     cardPlan: facts.cardPlan,
@@ -250,6 +259,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     starterCushionCents: facts.starterCushionCents,
     cushionSharePercent: facts.cushionSharePercent,
     paycheckCents: facts.paycheckCents,
+    carriedCents: facts.carriedCents,
     funCategoryIds: facts.spending.funCategoryIds,
   }
   if (left < 0) {

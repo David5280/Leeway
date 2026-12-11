@@ -1,6 +1,7 @@
 // Every dollar's job on Payday: the bills as one line, each step checked
 // off once the banks show it done, essentials and fun money against their
-// limits, a warning when the musts outrun the paycheck, and
+// limits, the cash already in checking planned with the paycheck, a warning
+// when the musts outrun the money to plan, and
 // the switch for how cards are paid.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -105,8 +106,27 @@ describe("Every dollar's job", () => {
   it('warns when bills, minimums and essentials outrun the paycheck', async () => {
     show(playbookOf({ split: { ...SPLIT, shortCents: 9_000 } }))
     expect(await card()).toHaveTextContent(
-      'Bills, card minimums and essentials come to $90 more than this paycheck',
+      'Bills, card minimums and essentials come to $90 more than you have to plan',
     )
+  })
+
+  it('plans the cash already in checking with the paycheck', async () => {
+    show(playbookOf({ split: { ...SPLIT, carriedCents: 50_000 } }))
+    expect(await card()).toHaveTextContent(
+      '$2,100 paycheck plus $500 already in checking: $2,600 to plan',
+    )
+  })
+
+  it('takes an overdraft off the paycheck', async () => {
+    show(playbookOf({ split: { ...SPLIT, carriedCents: -5_000 } }))
+    expect(await card()).toHaveTextContent(
+      '$2,100 paycheck less $50 checking is overdrawn: $2,050 to plan',
+    )
+  })
+
+  it('says nothing of checking when it held nothing to plan', async () => {
+    show(playbookOf({ split: SPLIT }))
+    expect(await card()).not.toHaveTextContent('to plan')
   })
 
   it('leaves out the step count when there is no step to take', async () => {

@@ -340,6 +340,7 @@ describe('can_i_afford', () => {
         version: SPLIT_VERSION,
         ...CHOICE,
         paycheckCents: 200000,
+        carriedCents: 0,
         lines: [card],
         shortCents: 0,
         funCategoryIds: [],

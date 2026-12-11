@@ -216,6 +216,7 @@ describe('get_paycheck_history', () => {
       version: SPLIT_VERSION,
       ...CHOICE,
       paycheckCents: 210_000,
+      carriedCents: 0,
       shortCents: 0,
       funCategoryIds: [],
       lines: [

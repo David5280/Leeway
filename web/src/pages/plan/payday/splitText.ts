@@ -180,9 +180,17 @@ export function progressPercent(line: TrackedLine): number {
   return Math.min(100, Math.round((line.doneCents / line.amountCents) * 100))
 }
 
+/** The money the split plans: the paycheck and the cash already in checking (or less what it is overdrawn). */
+export const moneyToPlan = (split: Pick<TrackedSplit, 'paycheckCents' | 'carriedCents'>): number =>
+  split.paycheckCents + split.carriedCents
+
+/** What the cash carried in is called beside the paycheck. */
+export const carriedLabel = (carriedCents: number): string =>
+  carriedCents < 0 ? 'checking is overdrawn' : 'already in checking'
+
 /** How the split comes back to the owner when the musts outrun the paycheck. */
 export const shortWords = (cents: number, money: Money): string =>
-  `Bills, card minimums and essentials come to ${money(cents)} more than this paycheck, so nothing is left for fun or saving this time.`
+  `Bills, card minimums and essentials come to ${money(cents)} more than you have to plan, so nothing is left for fun or saving this time.`
 
 /** How the steps get checked off, said once on the card. */
 export const CHECKS_OFF =
