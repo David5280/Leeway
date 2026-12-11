@@ -4,7 +4,14 @@ import { account, transaction } from '../../test/fake'
 import { mathSentence, trendDescription } from '../drill'
 import { money as formatMoney } from '../money'
 import { accountDrill, averageOf, balanceTrend, selectionDrill } from './accounts'
-import { earlierPeriods, flowsDrill, leftOver, spendingDrill, usualOut } from './accountView'
+import {
+  earlierPeriods,
+  flowsDrill,
+  leftOver,
+  spendingDrill,
+  transfersNote,
+  usualOut,
+} from './accountView'
 
 /** Whole dollars, as the app shows amounts in drill-downs. */
 const money = (cents: number) => formatMoney(cents, { currency: 'USD', locale: 'en-US' })
@@ -144,10 +151,11 @@ describe('flowsDrill', () => {
   const november = { start: '2026-11-01', end: '2026-11-30', inCents: 250000, outCents: 120000 }
 
   it('takes money out from money in, against the average of the earlier periods', () => {
-    const drill = flowsDrill([october, november], range, money)!
+    const drill = flowsDrill([october, november], range, money, true)!
     expect(said(drill)).toBe('Left over so far $1,300 = Money in $2,500 minus money out $1,200')
     expect(drill.figure).toEqual({ cents: 130000, sign: 'change', tone: 'in' })
     expect(drill.usual).toMatchObject({ currentCents: 120000, usualCents: 280000, subject: 'out' })
+    expect(drill.math!.note).toBe(transfersNote(true))
     expect(drill.items!.rows.map((row) => row.label)).toEqual([
       '2026-11-01 to 2026-11-30, so far',
       '2026-10-01 to 2026-10-31',
@@ -155,10 +163,12 @@ describe('flowsDrill', () => {
   })
 
   it('has no usual with one period, no color when more went out, and nothing with none', () => {
-    const drill = flowsDrill([{ ...november, outCents: 300000 }], range, money)!
+    const drill = flowsDrill([{ ...november, outCents: 300000 }], range, money, false)!
     expect(drill.usual).toBeUndefined()
     expect(drill.figure).toEqual({ cents: -50000, sign: 'change', tone: undefined })
-    expect(flowsDrill([], range, money)).toBeNull()
+    // A few accounts: a card payment out of checking did leave it.
+    expect(drill.math!.note).toMatch(/like card payments, count/)
+    expect(flowsDrill([], range, money, true)).toBeNull()
     expect(leftOver(november)).toBe(130000)
     expect(usualOut([november])).toBeNull()
   })

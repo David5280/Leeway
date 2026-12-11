@@ -62,7 +62,7 @@ export function RecentCard({ recent }: { recent: AccountsView['recent'] }) {
 export function ViewBreakdowns({ view }: { view: AccountsView }) {
   return (
     <div className="grid">
-      <Flows flows={view.flows} />
+      <Flows flows={view.flows} every={view.allAccounts} />
       <Spending spending={view.spending} period={view.period} />
     </div>
   )

@@ -5,7 +5,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bill, RecurringSeries } from '../../api/client'
 import { subscriptionsDrill } from '../../lib/drills/subscriptions'
 import type { MonthlyTotals } from '../../lib/flows'
@@ -179,6 +179,15 @@ function renderPage(
   )
   return server
 }
+
+beforeEach(() => {
+  // Pinned, so a renewal day reads as a date, never as Tomorrow, whenever this runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-17T18:00:00Z'))
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('the Subscriptions section', () => {
   it('leads with the year, against a typical month, then each one biggest first', async () => {
