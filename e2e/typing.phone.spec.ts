@@ -12,7 +12,9 @@ test('the tab bar steps aside while typing in a search field', async ({ page }) 
   const tabs = page.getByRole('navigation', { name: 'Main' })
   await expect(tabs).toBeVisible()
 
+  // The page shows once its data is in; a field still out of sight takes no focus.
   const search = page.getByLabel('Search transactions')
+  await expect(search).toBeVisible()
   await search.focus()
   await expect(tabs).toBeHidden()
 
