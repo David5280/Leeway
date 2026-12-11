@@ -1,12 +1,13 @@
 // Decides what to show: first-run setup, sign-in, or the app and its screens.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, auth, setSignedOutHandler, UNREACHABLE } from './api/client'
 import { useAction } from './api/hooks'
 import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
+import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
@@ -47,7 +48,7 @@ import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
 
-function Centered({ children }: { children: React.ReactNode }) {
+function Centered({ children }: { children: ReactNode }) {
   return <div className="auth">{children}</div>
 }
 
@@ -109,46 +110,54 @@ export function App() {
   const signedIn = me.isSuccess
   const settings = useAction('get_settings', undefined, { enabled: signedIn })
   useAppearance(settings.data?.appearance)
+  const [cover] = useState(createStartCover)
+  const started = useSyncExternalStore(cover.subscribe, cover.done)
 
-  if (status.isError) {
+  /** The screen to show, or none while a check is still under way. */
+  function screen(): ReactNode {
+    if (status.isError) {
+      return (
+        <Centered>
+          <p className="notice error">{UNREACHABLE}</p>
+        </Centered>
+      )
+    }
+    if (!status.data) return null
+    if (!status.data.hasOwner) return <Setup status={status.data} />
+    if (me.isPending) return null
+    if (!signedIn) return <Login />
+    if (!settings.data) return null
     return (
-      <Centered>
-        <p className="notice error">{UNREACHABLE}</p>
-      </Centered>
+      <AppProvider settings={settings.data} status={status.data}>
+        <AskProvider>
+          {/* A bank sign-in cut off when iOS closed the Home Screen app is picked up again. */}
+          <ResumeHostedLogin />
+          <Routes>
+            {/* An assistant asking to connect is answered even before setup is finished. */}
+            <Route path={CONNECT_ROUTES.connectProblem} element={<ConnectProblem />} />
+            <Route path={CONNECT_ROUTES.connect} element={<Connect />} />
+            {/* The first bank may be linked during setup, so its return is answered then too. */}
+            <Route path={CONNECT_ROUTES.bankReturn} element={<BankReturn />} />
+            <Route
+              path="*"
+              element={
+                me.data.owner.onboarded ? <Screens /> : <Setup status={status.data} signedIn />
+              }
+            />
+          </Routes>
+        </AskProvider>
+      </AppProvider>
     )
   }
-  // Each check while starting shows the same screen, so its wheel never restarts.
-  if (!status.data) {
-    return <Starting />
-  }
-  if (!status.data.hasOwner) return <Setup status={status.data} />
-  if (me.isPending) {
-    return <Starting />
-  }
-  if (!signedIn) return <Login />
-  if (!settings.data) {
-    return <Starting error={settings.error} />
-  }
 
+  const shown = screen()
+  useSettleStart(cover, shown !== null)
   return (
-    <AppProvider settings={settings.data} status={status.data}>
-      <AskProvider>
-        {/* A bank sign-in cut off when iOS closed the Home Screen app is picked up again. */}
-        <ResumeHostedLogin />
-        <Routes>
-          {/* An assistant asking to connect is answered even before setup is finished. */}
-          <Route path={CONNECT_ROUTES.connectProblem} element={<ConnectProblem />} />
-          <Route path={CONNECT_ROUTES.connect} element={<Connect />} />
-          {/* The first bank may be linked during setup, so its return is answered then too. */}
-          <Route path={CONNECT_ROUTES.bankReturn} element={<BankReturn />} />
-          <Route
-            path="*"
-            element={
-              me.data.owner.onboarded ? <Screens /> : <Setup status={status.data} signedIn />
-            }
-          />
-        </Routes>
-      </AskProvider>
-    </AppProvider>
+    <StartCoverContext.Provider value={cover}>
+      {/* Always first, so one wheel keeps swinging from the first check
+          until the first page is ready beneath it. */}
+      {(shown === null || !started) && <Starting error={settings.error} />}
+      {shown}
+    </StartCoverContext.Provider>
   )
 }

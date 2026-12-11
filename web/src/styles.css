@@ -1552,6 +1552,15 @@ details.more[open] summary {
   max-width: 420px;
 }
 
+/* The starting wheel covers the screen, so the first page can be built
+   beneath it and show only once it is ready. */
+.starting-cover {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-cover);
+  background: var(--bg);
+}
+
 /* The large wheel while the app starts, its words centred beneath it. */
 .starting {
   display: flex;

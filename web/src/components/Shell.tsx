@@ -23,6 +23,7 @@
 import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useChatAvailable } from '../api/chat'
+import { Helm } from './design/Helm'
 import { paths } from '../routes'
 import { AskFab, useAskOffered } from './ask/AskFab'
 import { useAskControls, type AskControls } from './ask/AskProvider'
@@ -34,9 +35,12 @@ import { SubTabs } from './shell/SubTabs'
 import { TabLinks } from './shell/TabLinks'
 import { tabFor } from './shell/tabs'
 import { useColumns } from './shell/useColumns'
+import { usePageReveal } from './shell/usePageReveal'
 import { useSwipeSections } from './shell/useSwipeSections'
 import { useTabKeys } from './shell/useTabKeys'
 import { useTyping } from './shell/useTyping'
+import { useHoldStart } from './startCover'
+import { STARTING_WHEEL } from './Starting'
 import { Logo } from './ui'
 
 /** The logo and name, a link home. */
@@ -110,6 +114,21 @@ function sectionTabs(sections: Sections | undefined, side: boolean, place?: stri
   return <SubTabs label={sections.label} sections={sections.list} side={side} place={place} />
 }
 
+/** The top of the page: the phone's header, or beside a sidebar only the screen's own buttons. */
+function PageTop({ frame, actions }: { frame: Frame; actions?: ReactNode }) {
+  if (frame !== 'sidebar') return <Header actions={actions} tabs={frame === 'short'} />
+  return actions ? <div className="topbar topbar-actions">{actions}</div> : null
+}
+
+/** The large wheel over the page's place while its first data comes in. */
+function PageWheel() {
+  return (
+    <div className="page-wheel" aria-hidden="true">
+      <Helm size={STARTING_WHEEL} />
+    </div>
+  )
+}
+
 /** The page's classes: columns lays its cards out in columns on a wide screen. */
 function pageClass(columns: boolean): string {
   return columns ? 'page page-columns' : 'page'
@@ -139,7 +158,10 @@ export function Shell({
   const side = frame === 'sidebar'
   // A computer has no swipe; its sections sit in their own column.
   useSwipeSections(page, sections?.list, !side)
-  const place = tabFor(useLocation().pathname)?.place
+  const { pathname } = useLocation()
+  const place = tabFor(pathname)?.place
+  const ready = usePageReveal(pathname)
+  useHoldStart(ready)
   // Outside the page, the column carries its tab's color itself.
   const tabs = sectionTabs(sections, side, side ? place : undefined)
   // Asks the server whether Chat is on, once; Ask Leeway's provider listens for the answer.
@@ -154,15 +176,17 @@ export function Shell({
     <div className={shellClass(frame, ask, typing, side && tabs !== null)}>
       {side && <Sidebar />}
       {side && tabs}
-      <div ref={page} className={pageClass(columns)} data-place={place}>
-        {side ? (
-          actions && <div className="topbar topbar-actions">{actions}</div>
-        ) : (
-          <Header actions={actions} tabs={frame === 'short'} />
-        )}
+      <div
+        ref={page}
+        className={pageClass(columns)}
+        data-place={place}
+        aria-busy={ready ? undefined : true}
+      >
+        <PageTop frame={frame} actions={actions} />
         {!side && tabs}
         {children}
       </div>
+      {!ready && <PageWheel />}
       {frame === 'tabbar' && (
         <nav aria-label="Main" className="tabbar">
           <TabLinks className="tab" />
