@@ -88,6 +88,7 @@
   --layer-float-open: 25;
   --layer-menu: 30;
   --layer-sheet: 60;
+  --layer-cover: 90;
 }
 
 /* Dark modes dim the page further behind a sheet. applyAppearance sets data-mode. */

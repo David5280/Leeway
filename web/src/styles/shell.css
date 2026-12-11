@@ -131,6 +131,9 @@
 
 /* The sidebar in a column of its own, the page beside it. */
 .shell-sidebar {
+  --sidebar-width: calc(232px + var(--sal));
+  /* Where the page starts, past the sidebar (and a column of sections, subtabs.css). */
+  --page-left: var(--sidebar-width);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -206,7 +209,7 @@
    Settings at its foot. */
 .sidebar {
   gap: 28px;
-  width: calc(232px + var(--sal));
+  width: var(--sidebar-width);
   padding: max(28px, calc(var(--sat) + 8px)) 16px calc(24px + var(--sab)) calc(16px + var(--sal));
 }
 
@@ -296,4 +299,28 @@
   flex-direction: column;
   align-items: flex-end;
   flex: none;
+}
+
+/* A page arriving ------------------------------------------------------------ */
+
+/* While its first data comes in (shell/usePageReveal.ts) a page keeps its
+   cards out of sight, though laid out, so they show all at once in place.
+   Their rise and fill wait too, and play as the page shows. The top row and
+   the sections stay, so the page's place is clear. */
+.page[aria-busy='true'] > :not(.topbar, .subtabs) {
+  visibility: hidden;
+}
+
+.page[aria-busy='true'] * {
+  animation-play-state: paused;
+}
+
+/* The large wheel in the middle of the page's place, over the hidden cards. */
+.page-wheel {
+  position: fixed;
+  inset: 0 0 0 var(--page-left, 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }

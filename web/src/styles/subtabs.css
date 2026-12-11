@@ -8,7 +8,13 @@
 
 /* The sidebar, the sections' column, then the page. */
 .shell-sections {
+  --sections-width: 196px;
   grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+/* Where the page starts, past the sidebar and the sections. */
+.shell-sidebar.shell-sections {
+  --page-left: calc(var(--sidebar-width) + var(--sections-width));
 }
 
 .subtabs-side {
@@ -17,7 +23,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 196px;
+  width: var(--sections-width);
   max-height: 100vh;
   max-height: 100dvh;
   overflow-y: auto;

@@ -48,4 +48,43 @@ describe('starting the app', () => {
     releaseSettings()
     await waitFor(() => expect(screen.queryByText('Loading Leeway')).not.toBeInTheDocument())
   })
+
+  it('keeps that wheel over the first page until its data is in, then shows it whole', async () => {
+    fakeServer(
+      { get_settings: () => settings },
+      {
+        '/api/status': () => Response.json(status),
+        '/api/auth/me': () => Response.json({ owner }),
+      },
+    )
+    const releaseBudget = holdRequest('/api/actions/get_budget')
+    const asked = recordRequests()
+    const { container } = renderPlain(<App />)
+
+    // Home is built beneath the wheel, its cards out of sight, the same wheel still up.
+    await waitFor(() => expect(asked).toContain('/api/actions/get_budget'))
+    const wheel = container.querySelector('.starting .helm')
+    expect(wheel).not.toBeNull()
+    const page = container.querySelector('.page')
+    expect(page).toHaveAttribute('aria-busy', 'true')
+    expect(container.querySelector('.page-wheel')).not.toBeNull()
+
+    releaseBudget()
+    await waitFor(() => expect(screen.queryByText('Loading Leeway')).not.toBeInTheDocument())
+    expect(page).not.toHaveAttribute('aria-busy')
+    expect(container.querySelector('.page-wheel')).toBeNull()
+  })
+
+  it('lets go of the wheel as soon as the sign-in shows', async () => {
+    fakeServer(
+      {},
+      {
+        '/api/status': () => Response.json(status),
+        '/api/auth/me': () => Response.json({ error: 'Sign in' }, { status: 401 }),
+      },
+    )
+    renderPlain(<App />)
+    await screen.findByRole('button', { name: /sign in/i })
+    expect(screen.queryByText('Loading Leeway')).not.toBeInTheDocument()
+  })
 })
