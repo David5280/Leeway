@@ -201,7 +201,7 @@ async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastI
   return [...bills, ...(await paymentItems(db, today, to))]
 }
 
-/** Card payments due in the window, at what is still owed toward the minimum. */
+/** Card payments due in the window, at what is still owed toward the minimum and the statement. */
 async function paymentItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
   const payments = await paymentsDue(db, await listAccounts(db, false), today)
   return payments
@@ -213,6 +213,7 @@ async function paymentItems(db: Db, today: IsoDate, to: IsoDate): Promise<Foreca
       accountId: payment.accountId,
       name: `${payment.name} payment`,
       amountCents: payment.minimumCents,
+      ...(payment.statementCents !== null && { statementCents: payment.statementCents }),
       ...(payment.overdue && { overdue: true as const }),
     }))
 }

@@ -111,6 +111,31 @@
   background: var(--tone-problem);
 }
 
+/* The next two weeks: a day, a name and an amount to a line, a card's
+   minimum under its name. */
+.due-soon {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.due-soon-head {
+  padding-bottom: var(--space-1);
+}
+
+.due-soon-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.due-soon-detail {
+  grid-column: 2 / -1;
+}
+
 /* Nothing due: one line that still opens the bills, with a finger's height. */
 .home-calm-line {
   display: flex;

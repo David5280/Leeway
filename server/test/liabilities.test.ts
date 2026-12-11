@@ -7,9 +7,11 @@ import { liabilitiesFailure, toBankLiabilities } from '../src/bank/plaidLiabilit
 import { BankError, type BankLiability } from '../src/bank/provider.js'
 import type { AppContext } from '../src/context.js'
 import { listAccounts, updateAccount } from '../src/domain/accounts.js'
+import { getForecast } from '../src/domain/calendar/forecast.js'
 import { billsBefore } from '../src/domain/cashFlow.js'
 import { linkBank, listConnections, reconnected } from '../src/domain/connections.js'
 import { listDebts } from '../src/domain/debts.js'
+import { getSettings } from '../src/domain/settings.js'
 import { paymentDue, paymentsDue, paymentsTotal } from '../src/domain/liabilities/cardDue.js'
 import { statusAfter } from '../src/domain/sharing.js'
 import { syncConnection } from '../src/domain/sync.js'
@@ -380,6 +382,35 @@ describe('a payment still owed', () => {
     await linkBank(ctx, newLink('public-1'))
     const [due] = await paymentsDue(ctx.db, await listAccounts(ctx.db, false), today)
     expect(due).toMatchObject({ minimumCents: 2_000, statementCents: 118_500 })
+  })
+
+  it('shows in the weeks ahead on its due day, at its minimum and its statement', async () => {
+    bank.accounts.push(account('acc-card', 'Sapphire', 'credit', 150_000))
+    bank.liabilities = { status: 'shared', liabilities: [cardDetails()] }
+    await linkBank(ctx, newLink('public-1'))
+    const forecast = await getForecast(ctx.db, await getSettings(ctx.db), today)
+    const items = forecast.weeks.flatMap((week) => week.items)
+    expect(items.find((item) => item.type === 'bill')).toMatchObject({
+      date: '2026-12-05',
+      name: 'First Platypus Sapphire payment',
+      amountCents: 3_500,
+      statementCents: 120_000,
+    })
+  })
+
+  it('leaves out a statement the bank does not give', async () => {
+    bank.accounts.push(account('acc-card', 'Sapphire', 'credit', 150_000))
+    bank.liabilities = {
+      status: 'shared',
+      liabilities: [cardDetails({ lastStatementBalanceCents: null })],
+    }
+    await linkBank(ctx, newLink('public-1'))
+    const forecast = await getForecast(ctx.db, await getSettings(ctx.db), today)
+    const payment = forecast.weeks
+      .flatMap((week) => week.items)
+      .find((item) => item.type === 'bill')
+    expect(payment).toMatchObject({ date: '2026-12-05', amountCents: 3_500 })
+    expect(payment).not.toHaveProperty('statementCents')
   })
 
   it("leaves a loan's payment to its bill, so the same money is not held back twice", async () => {
