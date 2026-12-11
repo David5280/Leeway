@@ -137,6 +137,12 @@
   color: var(--tone-warn);
 }
 
+/* The money the split plans: the paycheck and the cash already in checking. */
+.split-money {
+  display: block;
+  color: var(--muted);
+}
+
 .split-short {
   display: block;
   padding: 8px 10px;

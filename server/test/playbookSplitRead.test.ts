@@ -202,8 +202,10 @@ describe('get_payday_playbook split', () => {
       minimumCents: 4_000,
       dueDate: '2026-11-20',
     })
+    // $3,000 in checking, $2,100 of it this pay period's paycheck: $900 carried in.
+    expect(split?.carriedCents).toBe(90_000)
     const total = split!.lines.reduce((sum, line) => sum + line.amountCents, 0)
-    expect(total).toBe(210_000)
+    expect(total).toBe(300_000)
     expect(JSON.stringify(split)).not.toContain('4321')
   })
 

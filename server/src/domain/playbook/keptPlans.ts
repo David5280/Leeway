@@ -59,7 +59,9 @@ export async function readKept(
     'SELECT next_payday AS "nextPayday", split FROM paycheck_plans WHERE period_start = $1',
     [periodStart],
   )
-  return rows[0] ?? null
+  const row = rows[0]
+  // Splits kept before cash carried in was planned (version 5 and older) carried none.
+  return row ? { ...row, split: { ...row.split, carriedCents: row.split.carriedCents ?? 0 } } : null
 }
 
 /**

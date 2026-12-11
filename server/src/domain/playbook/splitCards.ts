@@ -5,7 +5,9 @@
 //     rest to debt (more to the cushion when debt needs less), so a surprise
 //     bill doesn't land on a card; once it is full, every dollar goes to debt;
 //   - statement: each card's statement balance first, so no interest is
-//     charged on it; then as fastest does;
+//     charged on it: every statement the money clears whole, then what is
+//     left toward the others (a statement paid only in part still charges
+//     interest, so clearing one whole saves more); then as fastest does;
 //   - minimums: only the minimums, and the rest goes to saving.
 // Extra goes to debts in the payoff order: highest rate first (the avalanche,
 // least interest) or smallest balance first (the snowball, quickest wins).
@@ -63,8 +65,14 @@ export function payCards(
   }
   if (facts.cardPlan === 'minimums') return { extras, cushionCents: purse.take(cushionNeedCents) }
   if (facts.cardPlan === 'statement') {
-    for (const debt of inOrder(facts.debts, facts.payoffOrder)) {
-      extraOf(debt).statementCents = purse.take(debt.statementCents - debt.minimumDueCents)
+    const ordered = inOrder(facts.debts, facts.payoffOrder)
+    const need = (debt: SplitDebt) => debt.statementCents - debt.minimumDueCents
+    // The whole statements first, in the payoff order; then the rest of the others.
+    for (const debt of ordered) {
+      if (need(debt) <= purse.left) extraOf(debt).statementCents = purse.take(need(debt))
+    }
+    for (const debt of ordered) {
+      extraOf(debt).statementCents += purse.take(need(debt) - extraOf(debt).statementCents)
     }
   }
   const ranked = payoffOrder(facts.debts, facts.payoffOrder)
@@ -95,6 +103,14 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
     : `Your next highest rate, at ${rate}, once the costlier debt is covered.`
 }
 
+/** What a statement payment does: clears it, or only part of it when the money runs short. */
+function statementReason(debt: SplitDebt, statementCents: number): string {
+  const cleared = debt.minimumDueCents + statementCents >= debt.statementCents
+  return cleared
+    ? 'Pays off the statement balance, so no interest is charged on it.'
+    : "All that's left for the statement balance. What stays unpaid is charged interest."
+}
+
 /** Why a card or loan gets what it gets, in one line. */
 export function debtReason(
   debt: SplitDebt,
@@ -106,8 +122,7 @@ export function debtReason(
   const minimumDue = debt.minimumDueCents > 0
   const minimum = minimumDue ? "The minimum due before payday, so there's no late fee. " : ''
   if (extraCents > 0) return `${minimum}${extraReason(debt, rank, order)}`
-  if (statementCents > 0)
-    return `${minimum}Pays off the statement balance, so no interest is charged on it.`
+  if (statementCents > 0) return `${minimum}${statementReason(debt, statementCents)}`
   if (minimumDue) return minimum.trim()
   if (debt.minimumCents > 0) return 'Its minimum comes due after your next payday.'
   return 'Nothing needed this paycheck.'

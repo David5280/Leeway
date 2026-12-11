@@ -10,7 +10,7 @@
 // (goals, trip budgets and sinking funds, setAsides in budgetReport.ts).
 // Nothing is counted twice: a set-aside is never a bill.
 
-import { addDays, type IsoDate } from '../../lib/dates.js'
+import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { occurrences } from '../../lib/schedule.js'
 import { covers, type Bill } from '../bills.js'
@@ -72,6 +72,10 @@ export interface PlanFacts {
 
 const total = (lines: PlanLine[]) => lines.reduce((sum, line) => sum + line.amountCents, 0)
 
+/** Whether a due date before the pay period is still owed, or was paid in it. */
+const carriesIn = (bill: Bill, dueDate: IsoDate, start: IsoDate) =>
+  dueDate >= bill.nextDueDate || (covers(bill, dueDate) && bill.lastPaidDate! >= start)
+
 /**
  * Every due date of every bill from `start` up to, not including, the next
  * payday, soonest first. A bill due on payday belongs to the paycheck that
@@ -81,12 +85,19 @@ const total = (lines: PlanLine[]) => lines.reduce((sum, line) => sum + line.amou
  * was seen for it: a bill without a match pattern is never seen paid, so its
  * passed dates read as plain due dates, as on the Bills page. A due date paid
  * early, before `start`, is left out: the paycheck before paid it.
+ *
+ * A due date in the pay period before, as long as this one, carries in while
+ * it is still owed, or once it was paid in this pay period: the paycheck
+ * before did not pay it, so this one has to. Older dates do not carry, so a
+ * bill never seen paid is not owed twice over.
  */
 export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, today: IsoDate) {
+  const before = addDays(start, -daysBetween(start, payday))
   return bills
     .flatMap((bill) =>
-      occurrences(bill.anchorDate, bill.cadence, start, addDays(payday, -1))
+      occurrences(bill.anchorDate, bill.cadence, before, addDays(payday, -1))
         .filter((dueDate) => dueDate >= bill.anchorDate)
+        .filter((dueDate) => dueDate >= start || carriesIn(bill, dueDate, start))
         .map((dueDate): PlanLine => {
           const owed = dueDate >= bill.nextDueDate
           return {

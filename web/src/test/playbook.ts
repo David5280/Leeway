@@ -165,6 +165,7 @@ export const SPLIT: Split = {
   starterCushionCents: 100_000,
   cushionSharePercent: 50,
   paycheckCents: 210_000,
+  carriedCents: 0,
   shortCents: 0,
   funCategoryIds: ['cat-dining'],
   periodStart: LAST_PAYDAY,

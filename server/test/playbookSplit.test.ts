@@ -201,3 +201,17 @@ describe('splitPaycheck saving', () => {
     expect(shape(facts).some(([kind]) => kind === 'goal')).toBe(false)
   })
 })
+
+describe('splitPaycheck with cash already in checking', () => {
+  it('plans the cash carried in with the paycheck', () => {
+    const facts = { ...BASE, carriedCents: 50_000 }
+    const split = splitPaycheck(facts)
+    expect(split).toMatchObject({ paycheckCents: 300_000, carriedCents: 50_000 })
+    expect(sum(facts)).toBe(350_000)
+  })
+
+  it('takes an overdraft out first, and says what is short', () => {
+    // $2,200 of musts against a $3,000 paycheck less $1,000 overdrawn.
+    expect(splitPaycheck({ ...BASE, carriedCents: -100_000 }).shortCents).toBe(20_000)
+  })
+})

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { closeOutOf, IDEAS, LINES } from '../../../test/playbook'
-import { billNames, hasCloseOut, ideaReason, leftoverTone, setAsideWords } from './playbookText'
+import {
+  billNames,
+  hasCloseOut,
+  ideaReason,
+  leftoverNext,
+  leftoverTone,
+  setAsideWords,
+} from './playbookText'
 
 describe('playbook words', () => {
   it('draws money left green, money over amber and nothing left plain', () => {
@@ -32,5 +39,16 @@ describe('playbook words', () => {
     const only = (kind: string) => LINES.filter((line) => line.kind === kind)
     expect(setAsideWords(only('sinking_fund'))).toBe('Yearly costs')
     expect(setAsideWords(only('set_aside'))).toBe('Goals and trips')
+  })
+})
+
+describe('leftoverNext', () => {
+  it('points to the ideas, or to the split that plans the money left', () => {
+    expect(leftoverNext(5_000, true, true)).toBe('A few ideas for it are below.')
+    expect(leftoverNext(5_000, false, true)).toBe(
+      "Every dollar's job, below, plans it with this paycheck.",
+    )
+    expect(leftoverNext(5_000, false, false)).toBe('')
+    expect(leftoverNext(-5_000, false, true)).toBe('')
   })
 })

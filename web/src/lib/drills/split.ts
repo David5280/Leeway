@@ -4,11 +4,13 @@
 
 import { SUGGESTIONS_ONLY } from '../../pages/plan/payday/playbookText'
 import {
+  carriedLabel,
   cardPlanWords,
   isOver,
   JOB_WORDS,
   jobTotals,
   lineReason,
+  moneyToPlan,
   progressWords,
   type TrackedLine,
   type TrackedSplit,
@@ -41,10 +43,22 @@ function stepRow(line: TrackedLine, index: number, words: SplitWords): DrillItem
   }
 }
 
-/** The paycheck less each job's share, which leaves nothing without a job. */
+/** The paycheck, plus the cash already in checking or less what it is overdrawn. */
+function moneyTerms(split: TrackedSplit): MathTerm[] {
+  const paycheck: MathTerm = {
+    label: 'Paycheck',
+    value: { cents: split.paycheckCents, tone: 'in' },
+  }
+  if (split.carriedCents === 0) return [paycheck]
+  const op = split.carriedCents > 0 ? 'plus' : 'minus'
+  const carried = { cents: Math.abs(split.carriedCents) }
+  return [paycheck, { label: carriedLabel(split.carriedCents), value: carried, op }]
+}
+
+/** The money to plan less each job's share, which leaves nothing without a job. */
 function jobTerms(split: TrackedSplit): MathTerm[] {
   return [
-    { label: 'Paycheck', value: { cents: split.paycheckCents, tone: 'in' } },
+    ...moneyTerms(split),
     ...jobTotals(split).map((total): MathTerm => ({
       label: JOB_WORDS[total.job].toLowerCase(),
       value: { cents: total.cents },
@@ -54,28 +68,26 @@ function jobTerms(split: TrackedSplit): MathTerm[] {
 }
 
 /**
- * When the musts outrun the paycheck the split gives them all of it, so the
- * math runs the other way: what the musts need, less the paycheck, is how
- * far short it falls.
+ * When the musts outrun the money to plan the split gives them all of it, so
+ * the math runs the other way: what the musts need, less the money to plan,
+ * is how far short it falls.
  */
 function shortTerms(split: TrackedSplit): MathTerm[] {
+  const money = moneyToPlan(split)
   return [
-    {
-      label: 'Bills, minimums and essentials',
-      value: { cents: split.paycheckCents + split.shortCents },
-    },
-    { label: 'paycheck', value: { cents: split.paycheckCents, tone: 'in' }, op: 'minus' },
+    { label: 'Bills, minimums and essentials', value: { cents: money + split.shortCents } },
+    { label: 'money to plan', value: { cents: money, tone: 'in' }, op: 'minus' },
   ]
 }
 
-/** Every dollar of the paycheck given a job, and how far each step has got. */
+/** Every dollar to plan given a job, and how far each step has got. */
 export function splitDrill(split: TrackedSplit, words: SplitWords): DrillDown {
   const { date } = words
   const short = split.shortCents > 0
   return {
     title: "Every dollar's job",
     subtitle: `${date(split.periodStart)} until payday ${date(split.nextPayday)}. ${SUGGESTIONS_ONLY}`,
-    figure: { cents: split.paycheckCents, tone: 'in' },
+    figure: { cents: moneyToPlan(split), tone: 'in' },
     math: {
       terms: short ? shortTerms(split) : jobTerms(split),
       result: short

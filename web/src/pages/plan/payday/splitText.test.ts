@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { splitDrill } from '../../../lib/drills/split'
 import { SPLIT } from '../../../test/playbook'
 import {
+  carriedLabel,
   cardInterest,
   cardInterestWords,
   cardPlanWords,
@@ -14,6 +15,7 @@ import {
   isStep,
   jobTotals,
   lineReason,
+  moneyToPlan,
   progressPercent,
   progressWords,
   stepsDone,
@@ -217,6 +219,22 @@ describe('splitDrill', () => {
     })
   })
 
+  it('adds the cash already in checking to the paycheck, or takes off an overdraft', () => {
+    const carried = splitDrill({ ...SPLIT, carriedCents: 50_000 }, words)
+    expect(carried.figure).toEqual({ cents: 260_000, tone: 'in' })
+    expect(carried.math.terms.slice(0, 2).map((term) => [term.label, term.op, term.value])).toEqual(
+      [
+        ['Paycheck', undefined, { cents: 210_000, tone: 'in' }],
+        ['already in checking', 'plus', { cents: 50_000 }],
+      ],
+    )
+    const overdrawn = splitDrill({ ...SPLIT, carriedCents: -5_000, shortCents: 9_000 }, words)
+    expect(overdrawn.math.terms.map((term) => [term.op, term.value])).toEqual([
+      [undefined, { cents: 214_000 }],
+      ['minus', { cents: 205_000, tone: 'in' }],
+    ])
+  })
+
   it('lists every step with how far it got, green once done and amber when over', () => {
     const over = {
       ...SPLIT,
@@ -232,5 +250,14 @@ describe('splitDrill', () => {
     ])
     expect(rows[3]!.detail).toBe('Why Store Card. Due day 02.')
     expect(rows[2]!.detail).toMatch(/^\$50 of \$200 so far\. Why Acme Card\./)
+  })
+})
+
+describe('moneyToPlan and carriedLabel', () => {
+  it('plans the paycheck with what checking holds, or less what it is overdrawn', () => {
+    expect(moneyToPlan({ paycheckCents: 210_000, carriedCents: 50_000 })).toBe(260_000)
+    expect(moneyToPlan({ paycheckCents: 210_000, carriedCents: -5_000 })).toBe(205_000)
+    expect(carriedLabel(50_000)).toBe('already in checking')
+    expect(carriedLabel(-5_000)).toBe('checking is overdrawn')
   })
 })

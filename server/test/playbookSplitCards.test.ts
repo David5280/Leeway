@@ -162,6 +162,23 @@ describe('pay statement balance', () => {
     expect(fundOf(facts)).toBe(0)
   })
 
+  it('pays a whole statement before part of a bigger one at a higher rate', () => {
+    const facts: SplitFacts = {
+      ...BASE,
+      paycheckCents: 450_000,
+      cardPlan: 'statement',
+      debts: [CARD, { ...STORE_CARD, statementCents: 300_000, paydownCents: 300_000 }],
+      emergency: CUSHION,
+    }
+    // $2,250 left after the musts: Store's $3,000 statement cannot be paid in
+    // full, Acme's can ($1,950 beyond its minimum), and Store gets the $300 left.
+    expect(debts(facts)).toEqual([
+      ['Store Card', 30_000],
+      ['Acme Card', 200_000],
+    ])
+    expect(fundOf(facts)).toBe(0)
+  })
+
   it('says a statement payment stops interest on it', () => {
     const noInterest = { ...STORE_CARD, paydownCents: 0 }
     const facts: SplitFacts = { ...BASE, cardPlan: 'statement', debts: [noInterest] }
@@ -203,8 +220,16 @@ describe('card helpers', () => {
   })
 
   it('says the minimum and the statement together', () => {
-    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
+    // $50 minimum plus $1,950 clears Acme's $2,000 statement.
+    expect(debtReason(CARD, 195_000, 0, -1, 'rate')).toBe(
       "The minimum due before payday, so there's no late fee. Pays off the statement balance, so no interest is charged on it.",
+    )
+  })
+
+  it('says so when the money covers only part of the statement', () => {
+    // $50 minimum plus $100 leaves $1,850 of Acme's statement unpaid.
+    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
+      "The minimum due before payday, so there's no late fee. All that's left for the statement balance. What stays unpaid is charged interest.",
     )
   })
 })

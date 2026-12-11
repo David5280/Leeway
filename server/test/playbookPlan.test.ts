@@ -159,6 +159,30 @@ describe('periodBills', () => {
     expect(dates([billOf({ ...car, lastPaidDate: '2026-11-14' })])).toEqual(['2026-11-20'])
   })
 
+  it('carries in a bill from the pay period before while it is still owed', () => {
+    const loan = { anchorDate: '2026-11-05', matchPattern: 'LOANCO' }
+    expect(periodBills([billOf(loan)], periodStart, nextPayday, today)).toEqual([
+      expect.objectContaining({ dueDate: '2026-11-05', paid: false, overdue: true }),
+    ])
+    // Paid from this paycheck: still this paycheck's bill, now paid.
+    expect(
+      periodBills(
+        [billOf({ ...loan, lastPaidDate: '2026-11-14' })],
+        periodStart,
+        nextPayday,
+        today,
+      ),
+    ).toEqual([expect.objectContaining({ dueDate: '2026-11-05', paid: true, overdue: false })])
+    // Paid before this paycheck landed: the paycheck before paid it.
+    expect(dates([billOf({ ...loan, lastPaidDate: '2026-11-06' })])).toEqual([])
+  })
+
+  it('carries in nothing older than the pay period before', () => {
+    const rent = billOf({ anchorDate: '2026-09-25', matchPattern: 'RENTCO' })
+    expect(rent.nextDueDate).toBe('2026-10-25')
+    expect(dates([rent])).toEqual(['2026-11-25'])
+  })
+
   it('leaves a passed date of a bill Leeway cannot see paid as a plain due date', () => {
     const phone = billOf({ anchorDate: '2026-10-15' })
     expect(periodBills([phone], periodStart, nextPayday, today)).toEqual([

@@ -28,6 +28,7 @@ const SPLIT: PaycheckSplit = {
   version: SPLIT_VERSION,
   ...CHOICE,
   paycheckCents: 300_000,
+  carriedCents: 0,
   shortCents: 0,
   funCategoryIds: ['cat-dining'],
   lines: [
