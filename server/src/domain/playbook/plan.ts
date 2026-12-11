@@ -79,7 +79,8 @@ const total = (lines: PlanLine[]) => lines.reduce((sum, line) => sum + line.amou
  * count. A date on or after the bill's next unpaid one (scheduleOf) is still
  * owed, and overdue once passed. An earlier date reads paid only when a payment
  * was seen for it: a bill without a match pattern is never seen paid, so its
- * passed dates read as plain due dates, as on the Bills page.
+ * passed dates read as plain due dates, as on the Bills page. A due date paid
+ * early, before `start`, is left out: the paycheck before paid it.
  */
 export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, today: IsoDate) {
   return bills
@@ -96,7 +97,9 @@ export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, toda
             paid: !owed && covers(bill, dueDate),
             overdue: owed && dueDate < today,
           }
-        }),
+        })
+        // Paid means a payment was seen, so lastPaidDate is there.
+        .filter((line) => !(line.paid && bill.lastPaidDate! < start)),
     )
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || a.name.localeCompare(b.name))
 }

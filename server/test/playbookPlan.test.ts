@@ -151,6 +151,14 @@ describe('periodBills', () => {
     ])
   })
 
+  it('leaves out a due date paid early by the paycheck before', () => {
+    const car = { anchorDate: '2026-10-20', matchPattern: 'CARCO' }
+    // Paid on Nov 10, before this paycheck landed on Nov 13: that one paid it.
+    expect(dates([billOf({ ...car, lastPaidDate: '2026-11-10' })])).toEqual([])
+    // Paid on Nov 14, from this paycheck: still this paycheck's bill.
+    expect(dates([billOf({ ...car, lastPaidDate: '2026-11-14' })])).toEqual(['2026-11-20'])
+  })
+
   it('leaves a passed date of a bill Leeway cannot see paid as a plain due date', () => {
     const phone = billOf({ anchorDate: '2026-10-15' })
     expect(periodBills([phone], periodStart, nextPayday, today)).toEqual([
