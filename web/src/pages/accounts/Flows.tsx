@@ -9,13 +9,13 @@ import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { Progress } from '../../components/ui'
 import { useApp } from '../../lib/app'
-import { flowsDrill, leftOver } from '../../lib/drills/accountView'
+import { flowsDrill, leftOver, transfersNote } from '../../lib/drills/accountView'
 import { periodLabel } from '../../lib/format'
 
-export function Flows({ flows }: { flows: AccountsView['flows'] }) {
+export function Flows({ flows, every }: { flows: AccountsView['flows']; every: boolean }) {
   const { money, settings } = useApp()
   const range = (start: string, end: string) => periodLabel(start, end, settings.locale)
-  const drill = flowsDrill(flows, range, money)
+  const drill = flowsDrill(flows, range, money, every)
   if (!drill) return null
   // Every bar is measured against the biggest amount, in or out, so periods compare.
   const biggest = Math.max(1, ...flows.flatMap((f) => [f.inCents, f.outCents]))
@@ -35,7 +35,7 @@ export function Flows({ flows }: { flows: AccountsView['flows'] }) {
             Not so far: <Money cents={-leftOver(current)} /> more went out than came in this period.
           </>
         )}{' '}
-        Transfers between your accounts are left out.
+        {transfersNote(every)}
       </p>
       {[...flows].reverse().map((flow, index) => {
         const label = range(flow.start, flow.end)
