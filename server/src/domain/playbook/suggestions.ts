@@ -2,12 +2,18 @@
 // concrete suggestions from the financial profile, in the owner's order.
 // Pure. Suggestions only: nothing here, or anywhere, moves money.
 //
-// The order: the emergency fund, goals, the costliest debt, retirement, then
+// The order follows the owner's money plan, so the leftover goes where the
+// paycheck split would send it: a card costing 6% or more comes before the
+// emergency fund, unless the plan pays only minimums. With Split with
+// savings, the starter safety fund still comes first, as the split fills it
+// first. Then goals, the card, the rest of the emergency fund, retirement and
 // idle cash. Each takes what it needs from what is still left, so a small
 // leftover goes to the first need and a large one reaches further down. An
 // overspent period (or one that broke even) leaves nothing to suggest.
 
 import type { IsoDate } from '../../lib/dates.js'
+import type { CardPlan } from '../savings/planSettings.js'
+import { LOW_RATE_BPS } from './split.js'
 
 export const SUGGESTION_KINDS = [
   'emergency_fund',
@@ -58,6 +64,10 @@ export interface RetirementGap {
 export interface SuggestionFacts {
   /** What the emergency fund is short of its target. */
   emergencyShortCents: number | null
+  /** What it is short of the starter safety fund, within emergencyShortCents. */
+  starterShortCents: number | null
+  /** How the owner's money plan pays cards beyond their minimums. */
+  cardPlan: CardPlan
   /** Open goals, most pressing first (see byUrgency). */
   goals: OpenGoal[]
   debt: CostliestDebt | null
@@ -86,17 +96,39 @@ interface Need extends Omit<Suggestion, 'amountCents'> {
   needCents: number
 }
 
+/** The emergency fund's need, of a part of what it is short. */
+function fundNeed(needCents: number, reason: string): Need {
+  return { kind: 'emergency_fund', label: 'Emergency fund', needCents, reason, targetDate: null }
+}
+
+/**
+ * What of the emergency fund comes before a costly card: all of it when the
+ * plan pays only minimums or no card costs enough, the starter safety fund
+ * with Split with savings, and none with Pay statements in full.
+ */
+function fundFirstCents(facts: SuggestionFacts): number {
+  const short = facts.emergencyShortCents ?? 0
+  const costly = facts.debt !== null && facts.debt.aprBps >= LOW_RATE_BPS
+  if (!costly || facts.cardPlan === 'minimums') return short
+  if (facts.cardPlan === 'split') return Math.min(short, facts.starterShortCents ?? 0)
+  return 0
+}
+
 /** Every need in the owner's order, before any leftover is shared out. */
 function orderedNeeds(facts: SuggestionFacts): Need[] {
   const list: Need[] = []
-  if (facts.emergencyShortCents) {
-    list.push({
-      kind: 'emergency_fund',
-      label: 'Emergency fund',
-      needCents: facts.emergencyShortCents,
-      reason: 'Your emergency fund is short of its target.',
-      targetDate: null,
-    })
+  const firstCents = fundFirstCents(facts)
+  const restCents = (facts.emergencyShortCents ?? 0) - firstCents
+  if (firstCents > 0) {
+    const all = restCents === 0
+    list.push(
+      fundNeed(
+        firstCents,
+        all
+          ? 'Your emergency fund is short of its target.'
+          : 'A starter safety fund first, as your money plan fills it.',
+      ),
+    )
   }
   for (const goal of [...facts.goals].sort(byUrgency).slice(0, MAX_GOALS)) {
     list.push({
@@ -115,6 +147,9 @@ function orderedNeeds(facts: SuggestionFacts): Need[] {
       reason: `Your highest interest debt, at ${rateWords(facts.debt.aprBps)}.`,
       targetDate: null,
     })
+  }
+  if (restCents > 0) {
+    list.push(fundNeed(restCents, 'The rest of your emergency fund, after your costliest card.'))
   }
   if (facts.retirement?.cents) {
     const { cents, targetPercent, counting } = facts.retirement
