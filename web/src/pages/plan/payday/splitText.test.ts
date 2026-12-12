@@ -185,7 +185,7 @@ describe('progressWords and progressPercent', () => {
 
 describe('cardPlanWords', () => {
   it("says what each card plan does, with the safety fund in the owner's money", () => {
-    expect(cardPlanWords('fastest')).toMatch(/^Until your safety fund is full/)
+    expect(cardPlanWords('split')).toMatch(/^Until your safety fund is full/)
     expect(cardPlanWords('statement')).toMatch(/statement balance gets paid first/)
     expect(cardPlanWords('minimums')).toMatch(/only their minimums/)
   })

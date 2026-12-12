@@ -12,6 +12,7 @@ import { getCashFlow } from './cashFlow.js'
 import { attentionItems, type AttentionItem } from './coach.js'
 import { listConnections } from './connections.js'
 import { debtPlans } from './payoffPlans.js'
+import { planDate } from './debtPayoff.js'
 import { fundViewOf } from './emergencyGoal.js'
 import { fundStanding } from './emergencyView.js'
 import { essentialsOf } from './goalFunds.js'
@@ -30,6 +31,7 @@ import {
 } from './retirement/pensions.js'
 import { pensionsOf } from './retirement/pensionStore.js'
 import { bankSeenRate, countedNote, countsPayroll, type SavingsRate } from './savings/rate.js'
+import { readYourPlan } from './savings/moneyPlan.js'
 import { planChoice } from './savings/planSettings.js'
 import { getSavingsGlance, type SavingsGlance } from './savings/report.js'
 import { historyReader } from './recurring.js'
@@ -57,6 +59,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     { accounts, savings, pensions },
     { monthly, pay },
     paystub,
+    yourPlan,
   ] = await Promise.all([
     budgetReport(db, settings, now, 0, history),
     getCashFlow(db, settings, today),
@@ -75,6 +78,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     })),
     typicalMonth(db, settings, today),
     readPaystubPayroll(db, today),
+    readYourPlan(db, settings, today, now).then(planDate),
   ])
   const budget = withRoom(report, cashFlow, settings)
   // Read once with the goals, so the fund's goal, its card and this check-in agree.
@@ -173,9 +177,10 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
         : {
             owedCents: plans.debts.reduce((sum, d) => sum + d.balanceCents, 0),
             minimumsCents: plans.minimumsCents,
-            // Paying only the minimums: the same date the Debts page and the money plan give.
-            debtFreeDate: plans.minimumsOnly.debtFreeDate,
-            totalInterestCents: plans.minimumsOnly.totalInterestCents,
+            // The owner's own plan, the date every screen gives; null cardPlan is minimums only.
+            cardPlan: yourPlan?.cardPlan ?? null,
+            debtFreeDate: (yourPlan ?? plans.minimumsOnly).debtFreeDate,
+            totalInterestCents: (yourPlan ?? plans.minimumsOnly).totalInterestCents,
             /** Interest the banks charged on the latest statements; null when none says. */
             interestChargedCents: statementInterest(accounts),
           },

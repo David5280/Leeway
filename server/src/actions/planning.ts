@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { readBelowZero } from '../domain/belowZeroSource.js'
 import { budgetSummaryWithRoom } from '../domain/budgetRoom.js'
-import { debtPlans } from '../domain/payoffPlans.js'
+import { debtPayoff } from '../domain/debtPayoff.js'
 import { getNetWorth } from '../domain/netWorth.js'
 import { recentBalances } from '../domain/recentBalances.js'
 import { defineAction } from './action.js'
@@ -35,13 +35,13 @@ export const planDebtPayoffAction = defineAction({
   name: 'plan_debt_payoff',
   title: 'Plan paying off debt',
   description:
-    'Payoff plans for counted credit cards and loans with a balance, paying every minimum plus extraCents a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). Each debt is planned from carriedCents, what it carried from its latest statement (a card paid in full carries nothing): newer charges are spending this month, paid from the budget. A card minimum in the plans is the usual 1% plus interest, at least $25, falling as the balance does; minimumsCents is what the banks ask this month. The money plan (get_money_plan) plans the same way, so the dates agree. chosen is the strategy the money plan of the owner pays extra by (update_settings savingsPlan.payoffOrder: rate is avalanche, balance is snowball); lead with it. This only plans; it never makes a payment.',
-  input: z.object({ extraCents: z.number().int().min(0).max(100_000_000).default(0) }),
+    "Payoff plans for counted credit cards and loans with a balance, paying every minimum plus an extra a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). Each debt is planned from carriedCents, what it carried from its latest statement (a card paid in full carries nothing): newer charges are spending this month, paid from the budget. A card minimum in the plans is the usual 1% plus interest, at least $25, falling as the balance does; minimumsCents is what the banks ask this month. The money plan (get_money_plan) plans the same way, so the dates agree. Without extraCents the plans pay the extra the owner's money plan pays the cards this month (extraCents in the result says what was used). yourPlan is the owner's own card plan (cardPlan: split, statement or minimums, as get_money_plan names them), with debtFreeDate, months, totalInterestCents and monthlyPaymentCents: the one debt-free date to give the owner, the same on every screen (null without a money plan or with no card worth paying down early). chosen is the strategy the money plan of the owner pays extra by (update_settings savingsPlan.payoffOrder: rate is avalanche, balance is snowball); lead with it. This only plans; it never makes a payment.",
+  input: z.object({ extraCents: z.number().int().min(0).max(100_000_000).optional() }),
   scope: 'read',
   surface: 'all',
   run: async (ctx, { extraCents }) => {
     const { settings, today } = await settingsAndToday(ctx)
-    return debtPlans(ctx.db, extraCents, today, settings.savingsPlan.payoffOrder)
+    return debtPayoff(ctx.db, settings, today, ctx.now(), extraCents)
   },
 })
 

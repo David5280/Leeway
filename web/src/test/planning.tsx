@@ -201,6 +201,9 @@ export function debtPlans(
     snowball: withDate(planPayoff(debts, extraCents, 'snowball')),
     minimumsOnly: withDate(planPayoff(debts, 0, 'minimums')),
     chosen: 'avalanche',
+    extraCents,
+    // No money plan unless a test gives one: the minimums' date stands.
+    yourPlan: null,
   }
 }
 

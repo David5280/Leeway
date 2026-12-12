@@ -1,10 +1,11 @@
 // Plain words for the card plans (get_money_plan on the server), kept apart
 // from the pages so they can be tested alone: what each plan does, how it
 // plays out, and whether paying each statement in full fits this paycheck.
-// The plans' stored names (fastest, statement, minimums) stay as they were;
+// The plans' stored names (split, statement, minimums) stay as they were;
 // only the words the owner reads changed: no plan name needs explaining.
 
 import type { Output } from '../../../api/client'
+import { CARD_PLAN_NAMES } from '../../../../../server/src/domain/savings/planNames'
 import { monthYear } from '../../../lib/format'
 
 export type MoneyPlan = NonNullable<Output<'get_money_plan'>>
@@ -31,7 +32,7 @@ export function planWords(
       return { label: PLAN_NAMES.minimums, about: 'Only what each card requires.' }
     default:
       return {
-        label: PLAN_NAMES.fastest,
+        label: PLAN_NAMES.split,
         about:
           choice.starterCushionCents > 0
             ? `Until your ${money(choice.starterCushionCents)} safety fund is full, ${choice.cushionSharePercent}% of spare money goes to it.`
@@ -40,15 +41,11 @@ export function planWords(
   }
 }
 
-/** Each card plan's name as the owner reads it everywhere. */
-export const PLAN_NAMES: Record<CardPlan, string> = {
-  fastest: 'Split with savings',
-  statement: 'Pay statements in full',
-  minimums: 'Minimum payments',
-}
+/** Each card plan's name as the owner reads it everywhere, the assistant included. */
+export const PLAN_NAMES: Record<CardPlan, string> = CARD_PLAN_NAMES
 
 /** The plans in the order the page shows them: the one Leeway suggests first. */
-export const PLAN_ORDER: readonly CardPlan[] = ['fastest', 'statement', 'minimums']
+export const PLAN_ORDER: readonly CardPlan[] = ['split', 'statement', 'minimums']
 
 export const PAYOFF_ORDERS: readonly { value: PayoffOrder; label: string; about: string }[] = [
   {

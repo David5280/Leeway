@@ -7,6 +7,7 @@ import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { monthYear, periodWord } from '../lib/format'
+import { PLAN_NAMES } from '../pages/plan/cards/planText'
 import { paths } from '../routes'
 import { TabCard, TabCardWaiting } from './TabCard'
 
@@ -65,14 +66,14 @@ export function MerchantsWidget() {
   )
 }
 
-/** When the debts are gone paying only the minimums: the date Home and the money plan give. */
+/** When the cards are paid off on the owner's own plan, else paying only the minimums: the date every screen gives. */
 export function DebtsWidget() {
   const { settings } = useApp()
-  const plans = useAction('plan_debt_payoff', { extraCents: 0 })
+  const plans = useAction('plan_debt_payoff', {})
   const name = 'Debt payoff'
   if (!plans.data) return <TabCardWaiting name={name} error={plans.error} />
-  const plan = plans.data.minimumsOnly
-  if (plan.debts.length === 0) {
+  const { yourPlan, minimumsOnly } = plans.data
+  if (minimumsOnly.debts.length === 0) {
     const missing = plans.data.needsDetails.length > 0
     return (
       <TabCard name={name} to={paths.debts()} figure={missing ? 'Rates needed' : 'No debts'}>
@@ -82,6 +83,7 @@ export function DebtsWidget() {
       </TabCard>
     )
   }
+  const plan = yourPlan ?? minimumsOnly
   return (
     <TabCard
       name={name}
@@ -90,9 +92,16 @@ export function DebtsWidget() {
         plan.debtFreeDate ? monthYear(plan.debtFreeDate, settings.locale) : 'Not at these payments'
       }
     >
-      <span className="muted">
-        Paying only the minimums, from <Money cents={plan.monthlyPaymentCents} /> a month
-      </span>
+      {yourPlan ? (
+        <span className="muted">
+          Your plan, {PLAN_NAMES[yourPlan.cardPlan]}, pays{' '}
+          <Money cents={yourPlan.monthlyPaymentCents} /> this month
+        </span>
+      ) : (
+        <span className="muted">
+          Paying only the minimums, from <Money cents={plan.monthlyPaymentCents} /> a month
+        </span>
+      )}
     </TabCard>
   )
 }

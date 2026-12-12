@@ -16,6 +16,7 @@ import { monthYear, parseMoney } from '../../lib/format'
 import { useDebounced } from '../../lib/useDebounced'
 import { DebtTerms } from './DebtTerms'
 import { AddLoanForm } from './owned/AddLoanForm'
+import { PLAN_NAMES } from './cards/planText'
 import { durationText } from './text'
 import { Money } from '../../components/design/Money'
 import { CardsCostSentence } from '../accounts/CardInterest'
@@ -55,10 +56,25 @@ function StrategyTile({ plans, strategy }: { plans: DebtPlans; strategy: Strateg
   )
 }
 
-function PayoffPlan({ extraCents }: { extraCents: number }) {
+/** The one debt-free date: when the owner's own money plan clears the cards, as the Cards page says. */
+function YourPlanLead({ plans }: { plans: DebtPlans }) {
+  const { settings } = useApp()
+  const plan = plans.yourPlan
+  if (!plan?.debtFreeDate) return null
+  return (
+    <p style={{ fontSize: 17 }}>
+      Your plan, {PLAN_NAMES[plan.cardPlan]}, pays off your cards by{' '}
+      <strong className="num">{monthYear(plan.debtFreeDate, settings.locale)}</strong>.
+    </p>
+  )
+}
+
+/** The plans at an extra the owner typed, or, with none, at the pace of their money plan. */
+function PayoffPlan({ extraCents }: { extraCents: number | null }) {
   // Opens on the strategy the money plan pays extra by, until the owner picks another here.
   const [picked, setPicked] = useState<Strategy | null>(null)
-  const plans = useAction('plan_debt_payoff', { extraCents }, { placeholderData: keepPreviousData })
+  const input = extraCents === null ? {} : { extraCents }
+  const plans = useAction('plan_debt_payoff', input, { placeholderData: keepPreviousData })
   if (!plans.data) return <LoadingOrError error={plans.error} />
   const data = plans.data
   if (data.debts.length === 0) {
@@ -70,13 +86,15 @@ function PayoffPlan({ extraCents }: { extraCents: number }) {
   const order = [...plan.debts].sort((a, b) => (a.months ?? Infinity) - (b.months ?? Infinity))
   return (
     <>
+      <YourPlanLead plans={data} />
       <div className="grid">
         {STRATEGIES.map((s) => (
           <StrategyTile key={s.value} plans={data} strategy={s.value} />
         ))}
       </div>
       <span className="small muted">
-        Paying <Money cents={plan.monthlyPaymentCents} /> a month in all.
+        Paying <Money cents={plan.monthlyPaymentCents} /> a month in all
+        {extraCents === null && data.yourPlan ? ', as your plan does this month.' : '.'}
       </span>
       <Segmented label="Strategy" value={strategy} options={STRATEGIES} onChange={setPicked} />
       <span className="small">{STRATEGIES.find((s) => s.value === strategy)!.about}</span>
@@ -122,8 +140,10 @@ export function DebtsSection() {
   const [adding, setAdding] = useState(false)
   const [extra, setExtra] = useState('')
   const extraField = useAmountField(extra, { min: 0 })
-  // One that can't be read, or a negative one, counts as no extra, and its note says so.
-  const extraCents = useDebounced(extraField.note !== null ? 0 : (parseMoney(extra) ?? 0), 400)
+  // Left empty, the plans keep the money plan's pace; one that can't be read, or a
+  // negative one, counts as no extra, and its note says so.
+  const typed = extra.trim() === '' ? null : (parseMoney(extra) ?? 0)
+  const extraCents = useDebounced(extraField.note !== null ? 0 : typed, 400)
   const accounts = useAction('list_accounts')
   if (!accounts.data) return <LoadingOrError error={accounts.error} />
   // The ones the payoff plan counts: shown, still shared by the bank, and owing.
@@ -163,7 +183,7 @@ export function DebtsSection() {
               style={{ width: 110 }}
               inputMode="decimal"
               aria-label="Extra each month"
-              placeholder="0"
+              placeholder="Your plan"
               {...extraField.inputProps}
               value={extra}
               onChange={(e) => setExtra(e.target.value)}

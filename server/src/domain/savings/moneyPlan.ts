@@ -45,7 +45,7 @@ export interface MoneyPlan {
   paycheckCents: number
   /** What is left of the cards' latest statement balances, which paying in full has to cover. */
   statementsCents: number
-  /** Minimums first, then pay in full, then fastest. */
+  /** Minimums first, then pay in full, then split with savings. */
   options: PlanOption[]
 }
 
@@ -106,13 +106,8 @@ export function planOption(facts: SplitFacts, cardPlan: CardPlan, shared: Shared
   }
 }
 
-/** The money plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
-export async function readMoneyPlan(
-  db: Db,
-  settings: Settings,
-  today: IsoDate,
-  now: Date,
-): Promise<MoneyPlan | null> {
+/** What every plan is worked out from, read once; null without a pay schedule, a usual paycheck or enough to plan from. */
+async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Date) {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const period = await readPayPeriod(db, settings, today)
   if (!period) return null
@@ -127,10 +122,6 @@ export async function readMoneyPlan(
   if (!facts) return null
   const choice = planChoice(settings.savingsPlan)
   const current = splitPaycheck({ ...facts, ...choice })
-  const window = { start: plan.periodStart, end: plan.nextPayday }
-  // Every plan shares the bills and fun money categories, so one read serves all three.
-  const progress = await readProgressFacts(db, settings, current, window, today)
-  const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   const outlooks = cardOutlooks({
     debts: facts.debts,
     freeMonthlyCents: convertCadence(outlookFree(current, facts.debts), period.cadence, 'month'),
@@ -139,6 +130,23 @@ export async function readMoneyPlan(
     payoffOrder: choice.payoffOrder,
     today,
   })
+  return { plan, facts, choice, current, outlooks }
+}
+
+/** The money plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
+export async function readMoneyPlan(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  now: Date,
+): Promise<MoneyPlan | null> {
+  const basis = await readPlanBasis(db, settings, today, now)
+  if (!basis) return null
+  const { plan, facts, choice, current, outlooks } = basis
+  const window = { start: plan.periodStart, end: plan.nextPayday }
+  // Every plan shares the bills and fun money categories, so one read serves all three.
+  const progress = await readProgressFacts(db, settings, current, window, today)
+  const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   const weighed = { progress, period: plan, flow }
   const shared = {
     ...weighed,
@@ -152,4 +160,28 @@ export async function readMoneyPlan(
     statementsCents: facts.debts.reduce((sum, debt) => sum + debt.statementCents, 0),
     options: outlooks.map(({ cardPlan }) => planOption(facts, cardPlan, shared)),
   }
+}
+
+/** When the owner's own card plan clears the cards: the one debt-free date every screen gives. */
+export interface YourPlan extends CardOutlook {
+  /** What it pays this month beyond the minimums, the extra a payoff plan at the same pace takes. */
+  extraCents: number
+}
+
+/** The owner's own card plan out of the three outlooks (cardOutlooks gives all three). Pure. */
+export function yourPlan(outlooks: CardOutlook[], cardPlan: CardPlan): YourPlan {
+  const chosen = outlooks.find((outlook) => outlook.cardPlan === cardPlan)!
+  const minimums = outlooks.find((outlook) => outlook.cardPlan === 'minimums')!
+  return { ...chosen, extraCents: Math.max(0, chosen.firstMonthCents - minimums.firstMonthCents) }
+}
+
+/** The owner's own card plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
+export async function readYourPlan(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  now: Date,
+): Promise<YourPlan | null> {
+  const basis = await readPlanBasis(db, settings, today, now)
+  return basis && yourPlan(basis.outlooks, basis.choice.cardPlan)
 }

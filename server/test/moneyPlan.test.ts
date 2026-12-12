@@ -6,7 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { safeToSpend } from '../src/domain/cashFlow.js'
 import type { ProgressFacts } from '../src/domain/playbook/progress.js'
 import { cardOutlooks } from '../src/domain/savings/planOutlook.js'
-import { planOption } from '../src/domain/savings/moneyPlan.js'
+import { planDate } from '../src/domain/debtPayoff.js'
+import { planOption, yourPlan } from '../src/domain/savings/moneyPlan.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import { BASE, CARD } from './fixtures/split.js'
@@ -59,7 +60,7 @@ describe('planOption', () => {
   it("holds this paycheck's card and saving lines out of safe to spend, and leads with the tighter figure", () => {
     const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }])
     // $800 left after the phone bill and essentials, all to the card; only the minimum otherwise.
-    expect(planOption(facts, 'fastest', cash)).toMatchObject({
+    expect(planOption(facts, 'split', cash)).toMatchObject({
       toCardsCents: 80_000,
       toCushionCents: 0,
       safeCents: 120_000,
@@ -75,12 +76,12 @@ describe('planOption', () => {
 
   it("reads the owner's own plan as the dashboard does, and the others moved by what they hold", () => {
     // The dashboard holds $600 by the split kept at payday; worked out today
-    // the owner's plan (fastest) would hold $800.
+    // the owner's plan (withSavings) would hold $800.
     const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
       held: 60_000,
       chosenFresh: 80_000,
     })
-    expect(planOption(facts, 'fastest', cash).safeCents).toBe(140_000)
+    expect(planOption(facts, 'split', cash).safeCents).toBe(140_000)
     // Minimums hold the same $800 (the rest goes to savings), so it reads the same.
     expect(planOption(facts, 'minimums', cash).safeCents).toBe(140_000)
     // A plan that would hold less than the dashboard does today never holds below nothing.
@@ -88,7 +89,7 @@ describe('planOption', () => {
       held: 0,
       chosenFresh: 200_000,
     })
-    expect(planOption(facts, 'fastest', tight).safeCents).toBe(200_000)
+    expect(planOption(facts, 'split', tight).safeCents).toBe(200_000)
   })
 
   it('knows nothing safe to spend without a checking balance, and leads with it without a budget', () => {
@@ -153,20 +154,20 @@ describe('get_money_plan', () => {
 
     const plan = (await call('get_money_plan'))!
     expect(plan.choice).toEqual({
-      cardPlan: 'fastest',
+      cardPlan: 'split',
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,
     })
     expect(plan.statementsCents).toBe(150_000)
-    const [minimums, statement, fastest] = plan.options
+    const [minimums, statement, withSavings] = plan.options
     expect(minimums).toMatchObject({ cardPlan: 'minimums', toCardsCents: 4_000 })
-    expect(statement!.toCardsCents).toBeGreaterThan(fastest!.toCardsCents)
-    expect(fastest!.toCushionCents).toBeGreaterThan(0)
-    expect(fastest!.outlook.debts[0]!.id).toBe(card)
-    expect(fastest!.outlook.interestSavedCents).toBeGreaterThan(0)
+    expect(statement!.toCardsCents).toBeGreaterThan(withSavings!.toCardsCents)
+    expect(withSavings!.toCushionCents).toBeGreaterThan(0)
+    expect(withSavings!.outlook.debts[0]!.id).toBe(card)
+    expect(withSavings!.outlook.interestSavedCents).toBeGreaterThan(0)
     // The plan only moves money between cards and savings: safe to spend holds both.
-    expect(minimums!.safeCents).toBe(fastest!.safeCents)
+    expect(minimums!.safeCents).toBe(withSavings!.safeCents)
 
     // The Debts page plans the same carried $1,500 the same way, so its dates agree.
     const debts = await call('plan_debt_payoff', {})
@@ -175,5 +176,68 @@ describe('get_money_plan', () => {
       months: minimums!.outlook.months,
       totalInterestCents: minimums!.outlook.totalInterestCents,
     })
+
+    // One debt-free date: the owner's own plan, on the Debts page, Home and the check-in alike.
+    const ownDate = {
+      cardPlan: 'split',
+      debtFreeDate: withSavings!.outlook.debtFreeDate,
+      months: withSavings!.outlook.months,
+      totalInterestCents: withSavings!.outlook.totalInterestCents,
+      monthlyPaymentCents: withSavings!.outlook.firstMonthCents,
+    }
+    expect(debts.yourPlan).toEqual(ownDate)
+    // With no extra asked, the plans pay what the money plan pays the card this month.
+    expect(debts.extraCents).toBe(
+      withSavings!.outlook.firstMonthCents - minimums!.outlook.firstMonthCents,
+    )
+    expect((await call('get_checkin')).debts).toMatchObject({
+      cardPlan: 'split',
+      debtFreeDate: ownDate.debtFreeDate,
+      totalInterestCents: ownDate.totalInterestCents,
+    })
+
+    // Paying statements in full keeps one pace all along, so the Debts page's
+    // plan by the same order lands on exactly the money plan's date.
+    await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
+    const paid = await call('plan_debt_payoff', {})
+    expect(paid.yourPlan).toMatchObject({
+      cardPlan: 'statement',
+      debtFreeDate: statement!.outlook.debtFreeDate,
+    })
+    expect(paid.avalanche).toMatchObject({
+      months: statement!.outlook.months,
+      totalInterestCents: statement!.outlook.totalInterestCents,
+    })
+    // An extra the owner types is planned as typed.
+    expect((await call('plan_debt_payoff', { extraCents: 0 })).extraCents).toBe(0)
+  })
+
+  it('dates the debts by the minimums alone without a money plan', async () => {
+    const { accountId: card } = await insertBankAccount(ctx.db, {
+      type: 'credit',
+      balanceCents: 200_000,
+    })
+    await call('update_account', { id: card, aprPercent: 24.99 })
+    const debts = await call('plan_debt_payoff', {})
+    expect(debts).toMatchObject({ extraCents: 0, yourPlan: null })
+    expect((await call('get_checkin')).debts).toMatchObject({
+      cardPlan: null,
+      debtFreeDate: debts.minimumsOnly.debtFreeDate,
+    })
+  })
+})
+
+describe('planDate', () => {
+  it('has no date for a plan with no card worth paying down early', () => {
+    const outlook = cardOutlooks({
+      debts: [],
+      freeMonthlyCents: 100_000,
+      cushionShortCents: 0,
+      cushionSharePercent: 50,
+      payoffOrder: 'rate',
+      today: TODAY,
+    })
+    expect(planDate(yourPlan(outlook, 'statement'))).toBeNull()
+    expect(planDate(null)).toBeNull()
   })
 })

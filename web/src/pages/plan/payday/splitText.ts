@@ -207,7 +207,7 @@ export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_OR
  */
 export function cardPlanWords(plan: CardPlan): string {
   switch (plan) {
-    case 'fastest':
+    case 'split':
       return "Until your safety fund is full, what's left is shared between it and your highest rate card. Then it all goes to cards, highest rate first."
     case 'statement':
       return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Split with savings does.'

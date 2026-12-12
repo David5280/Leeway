@@ -39,9 +39,9 @@ export const MET_FUND: SplitFacts['emergency'] = {
   homed: true,
 }
 
-/** The default money plan: fastest, highest rate first, a $1,000 cushion filled half and half. */
+/** The default money plan: split, highest rate first, a $1,000 cushion filled half and half. */
 export const CHOICE: PlanChoice = {
-  cardPlan: 'fastest',
+  cardPlan: 'split',
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
   cushionSharePercent: 50,
