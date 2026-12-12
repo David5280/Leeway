@@ -9,7 +9,7 @@ import type { Budget } from '../api/client'
 import { daysBetween } from './dates'
 
 /** Which figure sets what you can spend. */
-export type SetBy = 'budget' | 'cash'
+export type SetBy = 'plan' | 'budget' | 'cash'
 
 export interface LeewayLead {
   /** What can be spent; below zero once the budget is overspent. */

@@ -1,7 +1,8 @@
 // Home's lead, "Your leeway": what you can spend today, what that is a day,
 // and how many days it has to last until payday. The figure is the server's
-// spendable, the lesser of the budget's room and what is safe to spend from
-// checking, and one line says which of the two sets it. Tapping it opens that
+// spendable, the lesser of the paycheck plan's spending money (or, before a
+// plan is kept, the budget's room) and what is safe to spend from checking,
+// and one line says which sets it. Tapping it opens that
 // one's math (lib/drills/leeway.ts); the figure never waits on that math,
 // only the sheet does. Beside it, two bars show the two limits it is the
 // lesser of (LeewaySources.tsx), or once the budget is overspent, where the
@@ -91,6 +92,26 @@ function OverCaption({ totals }: { totals: WidgetProps['budget']['totals'] }) {
   )
 }
 
+/** Past the paycheck plan: spent more than this paycheck's spending money, and how long until payday. */
+function PlanOverCaption({ lead }: { lead: LeewayLead }) {
+  const { settings } = useApp()
+  const dayWord = lead.days === 1 ? 'day' : 'days'
+  // A paycheck plan always runs to a payday.
+  const payday = dayLabel(lead.payday!, settings.locale)
+  return (
+    <>
+      Spent past this paycheck&apos;s spending money, with {lead.days} {dayWord} until payday{' '}
+      {payday}.
+    </>
+  )
+}
+
+/** Under the figure: money a day while there is room, or what went past it. */
+function Caption({ lead, totals }: { lead: LeewayLead; totals: WidgetProps['budget']['totals'] }) {
+  if (lead.cents >= 0) return <PerDay lead={lead} />
+  return lead.setBy === 'plan' ? <PlanOverCaption lead={lead} /> : <OverCaption totals={totals} />
+}
+
 /**
  * What sets the figure, in one line: the server's note when the cash sets it
  * or falls short (red only for a real problem), otherwise the budget, with
@@ -100,8 +121,16 @@ function SetByLine({ lead }: { lead: LeewayLead }) {
   if (lead.note) {
     return <p className={`small ${lead.problem ? 'over' : 'muted'}`}>{lead.note}</p>
   }
-  const words = lead.cashKnown ? 'Set by your budget; your cash covers it.' : 'Set by your budget.'
+  const by = lead.setBy === 'plan' ? 'your paycheck plan' : 'your budget'
+  const words = lead.cashKnown ? `Set by ${by}; your cash covers it.` : `Set by ${by}.`
   return <p className="small muted">{words}</p>
+}
+
+/** Past the room, said for whichever room it is: the paycheck plan's or the budget's. */
+const OVER_LABEL: Record<LeewayLead['setBy'], string> = {
+  plan: 'Past your paycheck plan',
+  budget: 'Over budget',
+  cash: 'Over budget',
 }
 
 export function LeewayWidget({ budget }: WidgetProps) {
@@ -120,10 +149,10 @@ export function LeewayWidget({ budget }: WidgetProps) {
       <div className="leeway-body">
         <div className="stack">
           <HeroFigure
-            label={over ? 'Over budget' : 'Your leeway today'}
+            label={over ? OVER_LABEL[lead.setBy] : 'Your leeway today'}
             cents={Math.abs(lead.cents)}
             tone={over || lead.problem ? 'problem' : undefined}
-            caption={over ? <OverCaption totals={budget.totals} /> : <PerDay lead={lead} />}
+            caption={<Caption lead={lead} totals={budget.totals} />}
           />
           <SetByLine lead={lead} />
         </div>

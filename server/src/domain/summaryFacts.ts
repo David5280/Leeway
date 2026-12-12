@@ -24,14 +24,16 @@ type FactSettings = Pick<Settings, 'period' | 'locale'>
 function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
   const { spendable, cashFlow } = checkin
   if (!spendable || spendable.limitedBy === 'none') return null
-  const byBudget = spendable.limitedBy === 'budget'
+  const meanings = {
+    plan: "left of this paycheck's spending money in the paycheck plan, which checking covers",
+    budget: 'left in the budgets after goals, which checking covers',
+    cash: `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills${spendable.planHeldCents > 0 ? ' and the money plan' : ''}`,
+  }
   return {
     amount: money(spendable.leadCents),
     perDay: money(spendable.perDayCents),
     limitedBy: spendable.limitedBy,
-    meaning: byBudget
-      ? 'left in the budgets after goals, which checking covers'
-      : `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills${spendable.planHeldCents > 0 ? ' and the money plan' : ''}`,
+    meaning: meanings[spendable.limitedBy],
     // Null until a checking account has a balance: the cash is unknown, not zero.
     checkingBalanceKnown: cashFlow.cashKnown,
     note: cashFlow.cashKnown ? cashNote(checkin, money, settings.locale) : null,

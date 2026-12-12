@@ -7,7 +7,7 @@ import { periodWord, shortDate } from '../lib/words.js'
 import type { AccountAlert } from './accountAlerts.js'
 import type { Checkin } from './checkin.js'
 import type { Settings } from './settings.js'
-import { spendableNote, untilWords, type NoteFacts } from './spendable.js'
+import { roomLeads, spendableNote, untilWords, type NoteFacts } from './spendable.js'
 
 /** A headline and a few short points, the shape every summary writer returns. */
 export interface SummaryText {
@@ -57,7 +57,13 @@ function budgetSentence(
   // The budget has more room than checking can cover: the cash is what can be spent.
   // While the budget leads, an overdraft's line is a point of its own instead.
   const cashLine = cashNote(checkin, money, locale)
-  if (cashLine && checkin.spendable?.limitedBy !== 'budget') return cashLine
+  const { spendable } = checkin
+  if (cashLine && !(spendable && roomLeads(spendable))) return cashLine
+  // A paycheck plan sets what is left: the one figure Home leads with, until payday.
+  if (spendable?.limitedBy === 'plan') {
+    const left = `${money(spendable.leadCents)} left to spend from this paycheck`
+    return `${onTrack}: ${left}, about ${money(spendable.perDayCents)} a day until payday.`
+  }
   const afterGoals =
     budget.setAsideCents > 0 ? ` after ${money(budget.setAsideCents)} set aside for goals` : ''
   const perDay =
@@ -133,6 +139,7 @@ export function cashNote(checkin: Checkin, money: Money, locale: string): string
         ...spendableOf(cashFlow),
         ...cashFlow,
         budgetLeftCents: null,
+        planLeftCents: null,
         limitedBy: 'cash',
         afterGoals: false,
       }
@@ -153,7 +160,7 @@ function cashPoint(
   if (note) return said.includes(note) ? null : note
   // While the budget leads, the budget line already said what can be spent;
   // the cash behind it would read as a second, larger figure to spend.
-  if (checkin.spendable?.limitedBy === 'budget') return null
+  if (checkin.spendable && roomLeads(checkin.spendable)) return null
   const days = daysBetween(today, cashFlow.nextPayday)
   const until = days <= 0 ? 'until payday today' : untilWords(spendableOf(cashFlow), locale)
   return `${money(cashFlow.safeCents)} is safe to spend ${until}, after bills.`

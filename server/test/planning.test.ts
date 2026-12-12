@@ -355,7 +355,8 @@ describe('get_cash_flow', () => {
       nextPayday: '2026-12-04',
       expectedPayCents: 250_000,
       billsDue: [{ name: 'Rent', dueDate: '2026-12-01' }],
-      safeCents: 800_000,
+      // The paycheck still pending is on its way in, so it counts as cash.
+      safeCents: 1_050_000,
     })
   })
 

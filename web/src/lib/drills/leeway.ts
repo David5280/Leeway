@@ -1,8 +1,9 @@
 // What Leeway's tap-through shows: the math of whichever figure sets what
-// you can spend. The server's spendable is the lesser of the budget's room
-// and what is safe to spend from checking, so the drill-down is that one's
-// math: the budgets less what is spent in them and set aside, or checking
-// less the bills before payday. The figure itself is always the budget's, so
+// you can spend. The server's spendable is the lesser of the room (the
+// paycheck plan's spending money, or the budget's before a plan is kept) and
+// what is safe to spend from checking, so the drill-down is that one's math:
+// the plan's money less what was spent, the budgets less what is spent in
+// them and set aside, or checking less the bills before payday. The figure itself is always the budget's, so
 // only the sheet waits while the cash flow is read.
 
 import type { Budget, CashFlow } from '../../api/client'
@@ -50,10 +51,32 @@ export function leewayDrillFor(
       more: { to: paths.plan(), label: 'Open Plan' },
     }
   }
+  if (setBy === 'plan') return planDrill(budget)
   const { daysElapsed, days } = budget.period
   return {
     ...leewayDrill(budget, money),
     title: 'Your leeway',
     subtitle: `Set by your budget. Day ${daysElapsed} of ${days}.`,
+  }
+}
+
+/**
+ * The paycheck plan's math: this paycheck's essentials and fun money less
+ * what was spent since payday, as the server worked it out, opening on Plan
+ * where each line of the plan shows.
+ */
+function planDrill(budget: Budget): CardDrill {
+  // Only a kept paycheck plan sets the figure, so the server's spendable is there.
+  const left = budget.spendable!.leadCents
+  return {
+    title: 'Your leeway',
+    subtitle: 'Set by your paycheck plan.',
+    figure: { cents: left },
+    math: {
+      terms: [{ label: 'Spending money left in your paycheck plan', value: { cents: left } }],
+      result: { label: 'Your leeway', value: { cents: left } },
+      note: "This paycheck's essentials and fun money, less what you've spent since payday.",
+    },
+    more: { to: paths.plan(), label: 'Open Plan' },
   }
 }

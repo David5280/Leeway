@@ -6,7 +6,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getCashFlow, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
-import { planHolds, readPlanHolds } from '../src/domain/playbook/planHold.js'
+import { NO_PAY } from '../src/domain/pay/current.js'
+import {
+  paycheckDiff,
+  planHolds,
+  readPlanState,
+  spendingLeft,
+} from '../src/domain/playbook/planHold.js'
 import type { TrackedLine } from '../src/domain/playbook/progress.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
@@ -87,6 +93,44 @@ describe('planHolds', () => {
   })
 })
 
+describe('spendingLeft', () => {
+  const lines = [
+    tracked({ kind: 'bill', label: 'Rent', amountCents: 150_000, reason: '' }),
+    tracked({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, reason: '' }, 12_000),
+    tracked({ kind: 'fun', label: 'Fun money', amountCents: 20_000, reason: '' }, 5_000),
+    tracked({ kind: 'goal', label: 'Trip', amountCents: 10_000, reason: '' }),
+  ]
+
+  it('is the essentials and fun money less what was spent, moved by the paycheck that landed', () => {
+    expect(spendingLeft(lines, 0)).toBe(43_000)
+    expect(spendingLeft(lines, -288)).toBe(42_712)
+  })
+
+  it('goes below zero once spending runs past it', () => {
+    const over = [{ ...lines[1]!, doneCents: 70_000 }]
+    expect(spendingLeft(over, 0)).toBe(-30_000)
+  })
+})
+
+describe('paycheckDiff', () => {
+  const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
+  const paid = (date: string, amountCents: number) => ({
+    ...NO_PAY,
+    paychecks: [{ payerKey: 'acme', date, amountCents, depositIds: [] }],
+  })
+
+  it('is how far the paycheck that landed in the period differs from the one planned', () => {
+    expect(paycheckDiff(paid('2026-11-13', 199_712), period, 200_000)).toBe(-288)
+  })
+
+  it('is 0 until a paycheck in the period has posted', () => {
+    expect(paycheckDiff(NO_PAY, period, 200_000)).toBe(0)
+    // The last period's paycheck, and the next one on payday itself, are not this one.
+    expect(paycheckDiff(paid('2026-10-30', 150_000), period, 200_000)).toBe(0)
+    expect(paycheckDiff(paid('2026-11-27', 150_000), period, 200_000)).toBe(0)
+  })
+})
+
 describe('safeToSpend with the plan held back', () => {
   const checking = [{ availableCents: 100_000, balanceCents: 100_000 }]
   const payday = {
@@ -97,15 +141,16 @@ describe('safeToSpend with the plan held back', () => {
     estimate: false,
   }
   const hold = (amountCents: number) => [{ kind: 'debt' as const, label: 'Acme Card', amountCents }]
+  const plan = (amountCents: number) => ({ holds: hold(amountCents), spendingLeftCents: null })
 
   it('takes the hold out of safe to spend, and lists it', () => {
-    const flow = safeToSpend(checking, [], payday, TODAY, hold(30_000))
+    const flow = safeToSpend(checking, [], payday, TODAY, plan(30_000))
     expect(flow).toMatchObject({ planHeldCents: 30_000, safeCents: 70_000, shortfallCents: 0 })
     expect(flow.planHeld).toEqual(hold(30_000))
   })
 
   it('never calls a hold larger than the cash a shortfall: the plan can change', () => {
-    const flow = safeToSpend(checking, [], payday, TODAY, hold(130_000))
+    const flow = safeToSpend(checking, [], payday, TODAY, plan(130_000))
     expect(flow).toMatchObject({ safeCents: 0, shortfallCents: 0, perDayCents: 0 })
   })
 
@@ -118,7 +163,7 @@ describe('safeToSpend with the plan held back', () => {
   })
 })
 
-describe('readPlanHolds', () => {
+describe('readPlanState', () => {
   let ctx: Awaited<ReturnType<typeof createTestContext>>
 
   beforeAll(async () => {
@@ -169,7 +214,7 @@ describe('readPlanHolds', () => {
     })
     const settings = await getSettings(ctx.db)
     // Named as every screen names the card: its bank in front (accountName.ts).
-    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([
+    expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([
       { kind: 'debt', label: 'Test Acme Card', amountCents: 25_000 },
     ])
   })
@@ -178,21 +223,66 @@ describe('readPlanHolds', () => {
     const card = await keepCardPlan()
     await ctx.db.query(`UPDATE accounts SET display_name = 'Travel card' WHERE id = $1`, [card])
     const settings = await getSettings(ctx.db)
-    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([
+    expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([
       { kind: 'debt', label: 'Travel card', amountCents: 40_000 },
     ])
   })
 
   it('holds nothing before a split is kept, or one kept by other plan choices', async () => {
     const settings = await getSettings(ctx.db)
-    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([])
+    expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([])
     await keepCardPlan({ cardPlan: 'minimums' })
-    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([])
+    expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([])
   })
 
   it('holds nothing for a pay period that has closed', async () => {
     await keepCardPlan({}, { periodStart: '2026-10-30', nextPayday: '2026-11-13' })
-    expect(await readPlanHolds(ctx.db, await getSettings(ctx.db), TODAY, [])).toEqual([])
+    expect(
+      (await readPlanState(ctx.db, await getSettings(ctx.db), TODAY, [], NO_PAY)).holds,
+    ).toEqual([])
+  })
+
+  it("leaves the split's spending money, less what was spent since payday", async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { type: 'credit', name: 'Acme Card' })
+    const spending = [
+      line({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, reason: '' }),
+      line({ kind: 'fun', label: 'Fun money', amountCents: 20_000, reason: '' }),
+    ]
+    await keepSplit(ctx.db, RUNNING, split(spending))
+    await insertBankTransaction(ctx.db, accountId, {
+      date: '2026-11-15',
+      name: 'GROCER',
+      amountCents: 7_500,
+      primary: 'FOOD_AND_DRINK',
+    })
+    const settings = await getSettings(ctx.db)
+    const state = await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)
+    expect(state).toEqual({ holds: [], spendingLeftCents: 52_500 })
+  })
+
+  it('knows no spending money before a split is kept', async () => {
+    const state = await readPlanState(ctx.db, await getSettings(ctx.db), TODAY, [], NO_PAY)
+    expect(state.spendingLeftCents).toBeNull()
+  })
+
+  it('counts a paycheck still pending as cash, but not one the bank never settled', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, {
+      subtype: 'checking',
+      balanceCents: 100_000,
+    })
+    const deposit = (date: string, amountCents: number) =>
+      insertBankTransaction(ctx.db, accountId, {
+        date,
+        name: 'ACME PAYROLL',
+        amountCents,
+        pending: true,
+        primary: 'INCOME',
+      })
+    await deposit('2026-11-16', -200_000)
+    // Over a week old: a deposit the bank never settled is not on its way.
+    await deposit('2026-11-09', -50_000)
+    const flow = await getCashFlow(ctx.db, await getSettings(ctx.db), TODAY)
+    expect(flow).toMatchObject({ cashCents: 300_000, planSpendingLeftCents: null })
   })
 
   it('lowers safe to spend by the hold', async () => {

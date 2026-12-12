@@ -1,10 +1,13 @@
 // What can be spent now, as every screen and summary leads with it: the
-// budget's room, held to what is safe to spend before payday (cashFlow.ts).
+// spending room, held to what is safe to spend before payday (cashFlow.ts).
 // Pure: the budget and the cash flow come in, nothing is read here.
 //
-// Budget room stays budget room. When it is more than the cash can cover,
-// the lesser figure leads and one short line says why, so "$1,404 left" in
-// the budgets never sits beside $178 in checking unexplained.
+// The room is the paycheck split's spending money left while a split is
+// kept for the pay period (playbook/planHold.ts), so the figure Home leads
+// with is the one the paycheck plan shows; before one is kept, the budget's.
+// When the room is more than the cash can cover, the lesser figure leads and
+// one short line says why, so "$1,404 left" never sits beside $178 in
+// checking unexplained.
 
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { shortDate } from '../lib/words.js'
@@ -24,17 +27,20 @@ export interface Spendable {
   planHeldCents: number
   /** Left in the budgets after what goals hold back; null when nothing is budgeted. */
   budgetLeftCents: number | null
-  /** The figure to lead with: the lesser of the budget's room and safe to spend; 0 when neither is known. */
+  /** The paycheck split's spending money left, below zero once spent past; null while no split is kept. */
+  planLeftCents: number | null
+  /** The figure to lead with: the lesser of the spending room and safe to spend; 0 when neither is known. */
   leadCents: number
   /**
-   * Which of the two the lead figure is, or 'none' with neither a budget nor
-   * a checking balance: then nothing is known to spend, which is not $0.
+   * Which the lead figure is: the paycheck plan's spending money, the
+   * budget's room (no split kept yet), the cash, or 'none' with neither a
+   * budget nor a checking balance: then nothing is known to spend, which is not $0.
    */
-  limitedBy: 'budget' | 'cash' | 'none'
+  limitedBy: 'plan' | 'budget' | 'cash' | 'none'
   /**
-   * What can be spent a day, counting today: the lesser of the budget's room
-   * a day for the rest of the period and the cash's a day until payday (see
-   * dailyRoom). Every surface that says "a day" quotes this.
+   * What can be spent a day, counting today: the lesser of the room a day
+   * (the plan's until payday, or the budget's for the rest of its period) and
+   * the cash's a day until payday (see dailyRoom). Every surface that says "a day" quotes this.
    */
   perDayCents: number
   /** Whether a checking balance is known; without one the budget leads and the cash is not judged. */
@@ -56,6 +62,11 @@ export interface Spendable {
    * the cash leads. There is always a note then.
    */
   problem: boolean
+}
+
+/** Whether the spending room leads, the plan's or the budget's, rather than the cash. */
+export function roomLeads(room: Pick<Spendable, 'limitedBy'>): boolean {
+  return room.limitedBy === 'plan' || room.limitedBy === 'budget'
 }
 
 /** When money is safe to spend until, as the cash flow found it. */
@@ -85,6 +96,7 @@ export type NoteFacts = Until &
     | 'overdraftCents'
     | 'planHeldCents'
     | 'budgetLeftCents'
+    | 'planLeftCents'
     | 'limitedBy'
   > & {
     /** Whether goals hold some of the budget back, so its room is said to be after them. */
@@ -92,10 +104,11 @@ export type NoteFacts = Until &
   }
 
 /**
- * The one line beside the lead figure: the cash falling short, the budget
- * having more room than the cash, the budgets overspent while the cash still
- * has room, or, with no budget, an overdraft; null when none. Exported so a summary can write it again with its own money
- * format.
+ * The one line beside the lead figure: the cash falling short, the room (the
+ * paycheck plan's, or else the budget's) being more than the cash, the room
+ * overspent while the cash still has some, or, with no room, an overdraft;
+ * null when none. Exported so a summary can write it again with its own
+ * money format.
  */
 export function spendableNote(facts: NoteFacts, money: Money, locale: string): string | null {
   const until = untilWords(facts, locale)
@@ -107,14 +120,21 @@ export function spendableNote(facts: NoteFacts, money: Money, locale: string): s
   }
   const overdraft = money(facts.overdraftCents)
   const after = afterWords(facts, money)
-  // Overspent budgets lead with a negative figure; the cash still left says
+  const room = roomOf(facts)
+  // An overspent room leads with a negative figure; the cash still left says
   // whether that is a stretch or a real problem.
-  if (facts.budgetLeftCents !== null && facts.budgetLeftCents < 0 && facts.safeCents > 0) {
-    return `Your budgets are ${money(-facts.budgetLeftCents)} over, but you still have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
+  if (room !== null && room.cents < 0 && facts.safeCents > 0) {
+    const over = room.plan
+      ? `You've spent ${money(-room.cents)} past your paycheck plan`
+      : `Your budgets are ${money(-room.cents)} over`
+    return `${over}, but you still have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
   }
-  if (facts.budgetLeftCents !== null && facts.budgetLeftCents > facts.safeCents) {
+  if (room !== null && room.cents > facts.safeCents) {
     const afterGoals = facts.afterGoals ? ' after goals' : ''
-    return `Your budget has ${money(facts.budgetLeftCents)} left${afterGoals}, but you have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
+    const has = room.plan
+      ? `Your paycheck plan has ${money(room.cents)} left to spend`
+      : `Your budget has ${money(room.cents)} left${afterGoals}`
+    return `${has}, but you have ${money(facts.safeCents)} you can safely spend ${until}.${after}`
   }
   if (facts.limitedBy !== 'cash') return null
   // While the cash leads with no budget to compare, the plan's hold needs its
@@ -124,6 +144,13 @@ export function spendableNote(facts: NoteFacts, money: Money, locale: string): s
     return `You can safely spend ${money(facts.safeCents)} ${until}.${after}`
   if (facts.overdraftCents > 0)
     return `An overdrawn account needs ${overdraft} to get back to zero.`
+  return null
+}
+
+/** The spending room and whether it is the paycheck plan's; null with neither a plan nor a budget. */
+function roomOf(facts: Pick<NoteFacts, 'planLeftCents' | 'budgetLeftCents'>) {
+  if (facts.planLeftCents !== null) return { cents: facts.planLeftCents, plan: true }
+  if (facts.budgetLeftCents !== null) return { cents: facts.budgetLeftCents, plan: false }
   return null
 }
 
@@ -165,21 +192,17 @@ export function spendable(
   money: Money,
   locale: string,
 ): Spendable {
-  const budgeted = budget.totals.budgetedCents > 0
-  const budgetLeftCents = budgeted ? budget.totals.leewayCents : null
-  // No checking balance to go by (none linked yet): the budget alone says
-  // what is left, and with no budget either, nothing is known.
-  const cashLeads =
-    cashFlow.cashKnown && (budgetLeftCents === null || cashFlow.safeCents < budgetLeftCents)
-  let limitedBy: Spendable['limitedBy'] = 'none'
-  if (cashLeads) limitedBy = 'cash'
-  else if (budgetLeftCents !== null) limitedBy = 'budget'
+  const budgetLeftCents = budget.totals.budgetedCents > 0 ? budget.totals.leewayCents : null
+  const planLeftCents = cashFlow.planSpendingLeftCents
+  const room = roomOf({ planLeftCents, budgetLeftCents })
+  const limitedBy = leaderOf(room, cashFlow)
   const shown = {
     safeCents: cashFlow.safeCents,
     shortfallCents: cashFlow.shortfallCents,
     overdraftCents: cashFlow.overdraftCents,
     planHeldCents: cashFlow.planHeldCents,
     budgetLeftCents,
+    planLeftCents,
     limitedBy,
     payday: cashFlow.nextPayday,
     paydaySource: cashFlow.paydaySource,
@@ -192,17 +215,34 @@ export function spendable(
   const surelyShort = cashFlow.shortfallCents > 0 && !cashFlow.paydayEstimate
   return {
     ...shown,
-    leadCents: { budget: budgetLeftCents ?? 0, cash: cashFlow.safeCents, none: 0 }[limitedBy],
-    perDayCents: dailyRoom(
-      budgetLeftCents === null
-        ? null
-        : { cents: budgetLeftCents, days: budget.period.daysLeft + 1 },
-      cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysUntilPayday } : null,
-    ),
+    leadCents: limitedBy === 'cash' ? cashFlow.safeCents : (room?.cents ?? 0),
+    perDayCents: perDayOf(room, budget, cashFlow),
     cashKnown: cashFlow.cashKnown,
     note,
     problem: note !== null && (surelyShort || owedWhileCashLeads),
   }
+}
+
+type SpendingRoom = ReturnType<typeof roomOf>
+
+/**
+ * Which figure leads: the cash when it is less than the room, or the room
+ * itself. No checking balance to go by (none linked yet): the room alone
+ * says what is left, and with no room either, nothing is known.
+ */
+function leaderOf(room: SpendingRoom, cashFlow: CashFlow): Spendable['limitedBy'] {
+  if (cashFlow.cashKnown && (room === null || cashFlow.safeCents < room.cents)) return 'cash'
+  if (room === null) return 'none'
+  return room.plan ? 'plan' : 'budget'
+}
+
+/** A day's room counting today: the plan's money lasts until payday, the budget's to its period's end. */
+function perDayOf(room: SpendingRoom, budget: BudgetSummary, cashFlow: CashFlow): number {
+  const roomDays = room?.plan ? cashFlow.daysUntilPayday : budget.period.daysLeft + 1
+  return dailyRoom(
+    room === null ? null : { cents: room.cents, days: roomDays },
+    cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysUntilPayday } : null,
+  )
 }
 
 /** The budget with its per-day room held to the cash, so "safe per day" means the same everywhere. */
