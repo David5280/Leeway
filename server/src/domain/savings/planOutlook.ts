@@ -5,7 +5,7 @@
 //
 //   - minimums: only the minimums, which fall as the balances do;
 //   - statement: every free dollar goes to the cards until they are clear;
-//   - fastest: the same, except that while the starter cushion fills, the
+//   - split: the same, except that while the starter cushion fills, the
 //     owner's share of the free money goes to it instead.
 //
 // Debts at a low rate (split.ts's LOW_RATE_BPS) are left out: every plan
@@ -99,14 +99,14 @@ export function cardOutlooks(facts: OutlookFacts): CardOutlook[] {
   const plans = {
     minimums,
     statement: planPayoff(debts, pool, strategy),
-    fastest: planPayoff(
+    split: planPayoff(
       debts,
       extraWithCushion(pool, facts.cushionShortCents, facts.cushionSharePercent),
       strategy,
     ),
   }
   const dateIn = (months: number | null) => payoffMonth(facts.today, months)
-  return (['minimums', 'statement', 'fastest'] as const).map((cardPlan) => {
+  return (['minimums', 'statement', 'split'] as const).map((cardPlan) => {
     const plan = plans[cardPlan]
     return {
       cardPlan,

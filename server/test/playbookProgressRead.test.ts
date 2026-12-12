@@ -174,7 +174,7 @@ describe('keepPaycheckPlan and the playbook', () => {
     await paidChecking()
     await owingCard()
     expect(await keep()).toBe(true)
-    expect((await call('get_payday_playbook')).split?.cardPlan).toBe('fastest')
+    expect((await call('get_payday_playbook')).split?.cardPlan).toBe('split')
     await call('update_settings', { savingsPlan: { cardPlan: 'minimums' } })
     expect(
       await readKeptSplit(ctx.db, '2026-11-13', { ...CHOICE, cardPlan: 'minimums' }),

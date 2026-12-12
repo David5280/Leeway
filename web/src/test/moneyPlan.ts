@@ -44,10 +44,10 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
 
 /** Split with savings in 8 months, Pay statements in full in 6 but short this paycheck, Minimum payments in 4 years. */
 export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
-  const fastest = planOption('fastest')
+  const withSavings = planOption('split')
   return {
     choice: {
-      cardPlan: 'fastest',
+      cardPlan: 'split',
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,
@@ -59,7 +59,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
         toCardsCents: 5_000,
         toCushionCents: 113_200,
         outlook: {
-          ...fastest.outlook,
+          ...withSavings.outlook,
           cardPlan: 'minimums',
           months: 48,
           debtFreeDate: '2030-12-02',
@@ -71,7 +71,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
         toCardsCents: 118_200,
         toCushionCents: 0,
         outlook: {
-          ...fastest.outlook,
+          ...withSavings.outlook,
           cardPlan: 'statement',
           months: 6,
           debtFreeDate: '2027-06-02',
@@ -79,7 +79,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
           interestSavedCents: 126_000,
         },
       }),
-      fastest,
+      withSavings,
     ],
     ...fields,
   }

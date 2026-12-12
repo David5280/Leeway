@@ -79,7 +79,7 @@ describe('starter cushion', () => {
   it('keeps the plan choices on the split, so a change plans it again', () => {
     const split = splitPaycheck({ ...facts, payoffOrder: 'balance', starterCushionCents: 0 })
     expect(split).toMatchObject({
-      cardPlan: 'fastest',
+      cardPlan: 'split',
       payoffOrder: 'balance',
       starterCushionCents: 0,
       cushionSharePercent: 50,

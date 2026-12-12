@@ -44,20 +44,20 @@ describe('cardOutlooks', () => {
     expect(cardOutlooks(FACTS).map((outlook) => outlook.cardPlan)).toEqual([
       'minimums',
       'statement',
-      'fastest',
+      'split',
     ])
-    const { minimums, statement, fastest } = plans
-    expect(statement!.months!).toBeLessThan(fastest!.months!)
-    expect(fastest!.months!).toBeLessThan(minimums!.months!)
-    expect(statement!.totalInterestCents).toBeLessThan(fastest!.totalInterestCents)
-    expect(fastest!.totalInterestCents).toBeLessThan(minimums!.totalInterestCents)
+    const { minimums, statement, split: withSavings } = plans
+    expect(statement!.months!).toBeLessThan(withSavings!.months!)
+    expect(withSavings!.months!).toBeLessThan(minimums!.months!)
+    expect(statement!.totalInterestCents).toBeLessThan(withSavings!.totalInterestCents)
+    expect(withSavings!.totalInterestCents).toBeLessThan(minimums!.totalInterestCents)
     expect(minimums!.interestSavedCents).toBe(0)
-    expect(fastest!.interestSavedCents).toBe(
-      minimums!.totalInterestCents - fastest!.totalInterestCents,
+    expect(withSavings!.interestSavedCents).toBe(
+      minimums!.totalInterestCents - withSavings!.totalInterestCents,
     )
     // All the free money goes to cards in the first month of paying in full, half of what is above the minimums while the cushion fills.
     expect(statement!.firstMonthCents).toBe(60_000)
-    expect(fastest!.firstMonthCents).toBeLessThan(60_000)
+    expect(withSavings!.firstMonthCents).toBeLessThan(60_000)
   })
 
   it('dates each card and the last one, leaving out low-rate debts', () => {
@@ -88,6 +88,6 @@ describe('cardOutlooks', () => {
     const unknown = { ...STORE_CARD, aprBps: null }
     const paid = { ...CARD, paydownCents: 0 }
     const clear = byPlan({ ...FACTS, debts: [LOW_RATE, unknown, paid] })
-    expect(clear.fastest).toMatchObject({ months: 0, totalInterestCents: 0, debts: [] })
+    expect(clear.split).toMatchObject({ months: 0, totalInterestCents: 0, debts: [] })
   })
 })

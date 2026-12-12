@@ -38,19 +38,19 @@ describe('planWords', () => {
   })
 
   it("says the split with the owner's own safety fund and share", () => {
-    expect(planWords('fastest', choice, money)).toEqual({
+    expect(planWords('split', choice, money)).toEqual({
       label: 'Split with savings',
       about: 'Until your $1,000 safety fund is full, 50% of spare money goes to it.',
     })
-    const none = planWords('fastest', { ...choice, starterCushionCents: 0 }, money)
+    const none = planWords('split', { ...choice, starterCushionCents: 0 }, money)
     expect(none.about).toBe('Every spare dollar goes to the cards.')
   })
 })
 
 describe('debtFreeWords', () => {
   it('names the month the cards are paid off, or says there is nothing to pay or no end', () => {
-    expect(debtFreeWords(planOption('fastest'), 'en-US')).toBe('Debt free Aug 2027')
-    const clear = planOption('fastest')
+    expect(debtFreeWords(planOption('split'), 'en-US')).toBe('Debt free Aug 2027')
+    const clear = planOption('split')
     clear.outlook = { ...clear.outlook, months: 0, debtFreeDate: '2026-12-03' }
     expect(debtFreeWords(clear, 'en-US')).toBe('No card debt')
     const never = planOption('minimums')
@@ -61,10 +61,10 @@ describe('debtFreeWords', () => {
 
 describe('interestWords', () => {
   it('says what a plan costs and saves against minimum payments', () => {
-    expect(interestWords(planOption('fastest'), money)).toBe(
+    expect(interestWords(planOption('split'), money)).toBe(
       '$310 interest in all, $1,200 less than minimum payments',
     )
-    const even = planOption('fastest')
+    const even = planOption('split')
     even.outlook = { ...even.outlook, interestSavedCents: 0 }
     expect(interestWords(even, money)).toBe('$310 interest in all')
     // Minimum payments is what the others are measured against.
@@ -74,14 +74,14 @@ describe('interestWords', () => {
 
 describe('paying in full', () => {
   const plan = moneyPlan()
-  const [minimums, statement, fastest] = plan.options as [PlanOption, PlanOption, PlanOption]
+  const [minimums, statement, withSavings] = plan.options as [PlanOption, PlanOption, PlanOption]
 
   it('is short when this paycheck sends the cards less than the statements', () => {
     expect(fullPayShort(plan, statement)).toBe(true)
     expect(fullPayShort(plan, { ...statement, toCardsCents: 200_000 })).toBe(false)
     // Only paying in full promises the statements.
     expect(fullPayShort(plan, minimums)).toBe(false)
-    expect(fullPayShort(plan, fastest)).toBe(false)
+    expect(fullPayShort(plan, withSavings)).toBe(false)
   })
 
   it('says how far short, and what that means', () => {
@@ -96,18 +96,18 @@ describe('timeShares', () => {
     const shares = timeShares(moneyPlan().options)
     expect(shares.get('minimums')).toBe(1)
     expect(shares.get('statement')).toBe(6 / 48)
-    expect(shares.get('fastest')).toBe(8 / 48)
+    expect(shares.get('split')).toBe(8 / 48)
     const never = planOption('minimums')
     never.outlook = { ...never.outlook, months: null }
-    const against = timeShares([never, planOption('fastest')])
+    const against = timeShares([never, planOption('split')])
     expect(against.get('minimums')).toBe(1)
-    expect(against.get('fastest')).toBe(1)
+    expect(against.get('split')).toBe(1)
   })
 
   it('draws empty bars when there is no card debt to pay down', () => {
-    const none = planOption('fastest')
+    const none = planOption('split')
     none.outlook = { ...none.outlook, months: 0 }
-    expect(timeShares([none]).get('fastest')).toBe(0)
+    expect(timeShares([none]).get('split')).toBe(0)
   })
 })
 
@@ -120,7 +120,7 @@ describe('shareWords', () => {
 
 describe('paidOffWords', () => {
   it('names the month a card is paid off, or that it never is', () => {
-    const [acme] = planOption('fastest').outlook.debts
+    const [acme] = planOption('split').outlook.debts
     expect(paidOffWords(acme!, 'en-US')).toBe('May 2027')
     expect(paidOffWords({ ...acme!, months: null, paidOffDate: null }, 'en-US')).toBe(
       'Not in 50 years',
@@ -130,7 +130,7 @@ describe('paidOffWords', () => {
 
 describe('payoffShares', () => {
   it('sets each card against the one that takes longest, a card never paid off filling its bar', () => {
-    const option = planOption('fastest')
+    const option = planOption('split')
     expect(payoffShares(option)).toEqual(
       new Map([
         ['card-acme', 5 / 8],
@@ -158,7 +158,7 @@ describe('balanceShares', () => {
 
 describe('paycheckWords', () => {
   it('says what this paycheck sends to cards, and to the safety fund when anything', () => {
-    expect(paycheckWords(planOption('fastest'), money)).toBe(
+    expect(paycheckWords(planOption('split'), money)).toBe(
       'This paycheck sends $591 to cards and $591 to your safety fund.',
     )
     expect(paycheckWords(planOption('statement', { toCushionCents: 0 }), money)).toBe(

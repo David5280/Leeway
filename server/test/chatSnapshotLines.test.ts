@@ -122,16 +122,21 @@ describe('bills, debts and the trend', () => {
     )
   })
 
-  it('gives what is owed and when minimums clear it', () => {
+  it("gives what is owed and when the owner's plan, or else the minimums, clear it", () => {
     const debts = {
       owedCents: 185_000,
       minimumsCents: 4_500,
+      cardPlan: null,
       debtFreeDate: '2033-09-01',
       totalInterestCents: 182_400,
       interestChargedCents: null,
     }
     expect(debtsLine(checkin({ debts }), format)).toBe(
       'Debts: $1,850 owed on cards and loans, $45 a month in minimums; debt-free around September 2033 paying minimums ($1,824 interest).',
+    )
+    const planned = { ...debts, cardPlan: 'statement' as const, debtFreeDate: '2027-07-01' }
+    expect(debtsLine(checkin({ debts: planned }), format)).toBe(
+      "Debts: $1,850 owed on cards and loans, $45 a month in minimums; cards paid off around July 2027 on the owner's plan, Pay statements in full ($1,824 interest).",
     )
     const never = { ...debts, debtFreeDate: null }
     expect(debtsLine(checkin({ debts: never }), format)).toBe(

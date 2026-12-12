@@ -7,6 +7,7 @@ import type { Checkin } from '../domain/checkin.js'
 import type { AttentionItem } from '../domain/coach.js'
 import { untilWords } from '../domain/spendable.js'
 import { monthYear } from '../domain/profile/insights.js'
+import { CARD_PLAN_NAMES } from '../domain/savings/planNames.js'
 import { shortDate } from '../lib/words.js'
 import { isChatTool } from './tools.js'
 
@@ -62,7 +63,7 @@ export function billsDueLine({ bills, cashFlow }: Checkin, { money }: LineFormat
   return `Bills due by payday: ${money(cashFlow.billsDueCents)}, ${minimums}${overdue}.${statements}${untracked}`
 }
 
-/** What is owed on cards and loans, and when minimums alone clear it. */
+/** What is owed on cards and loans, and when the owner's plan clears the cards. */
 export function debtsLine({ debts }: Checkin, { money, locale }: LineFormat): string {
   if (!debts) return 'Debts: no card or loan has a balance.'
   const owed = `${money(debts.owedCents)} owed on cards and loans, ${money(debts.minimumsCents)} a month in minimums`
@@ -71,16 +72,19 @@ export function debtsLine({ debts }: Checkin, { money, locale }: LineFormat): st
       ? ''
       : `, ${money(debts.interestChargedCents)} interest on the latest statements`
   if (!debts.debtFreeDate) return `Debts: ${owed}${charged}.`
-  const free = `debt-free around ${monthYear(debts.debtFreeDate, locale)} paying minimums (${money(debts.totalInterestCents)} interest)`
+  const when = monthYear(debts.debtFreeDate, locale)
+  const interest = `(${money(debts.totalInterestCents)} interest)`
+  const free = debts.cardPlan
+    ? `cards paid off around ${when} on the owner's plan, ${CARD_PLAN_NAMES[debts.cardPlan]} ${interest}`
+    : `debt-free around ${when} paying minimums ${interest}`
   return `Debts: ${owed}${charged}; ${free}.`
 }
 
 /** How the plan pays cards beyond their minimums, in a few words. */
 const CARD_PLAN_WORDS: Record<Checkin['moneyPlan']['cardPlan'], string> = {
-  fastest:
-    'Split with savings (spare money split between a starter safety fund and cards until the fund is full, then all to cards)',
-  statement: 'Pay statements in full (each card statement paid in full first)',
-  minimums: 'Minimum payments (cards get only their minimums)',
+  split: `${CARD_PLAN_NAMES.split} (spare money split between a starter safety fund and cards until the fund is full, then all to cards)`,
+  statement: `${CARD_PLAN_NAMES.statement} (each card statement paid in full first)`,
+  minimums: `${CARD_PLAN_NAMES.minimums} (cards get only their minimums)`,
 }
 
 /** The owner's money plan, which the paycheck split and safe to spend follow. */

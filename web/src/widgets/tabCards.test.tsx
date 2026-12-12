@@ -190,4 +190,29 @@ describe('the optional shortcut cards', () => {
     expect(region).toHaveTextContent('Paying only the minimums, from $60 a month')
     expect(opens(region)).toBe('/wealth/debts')
   })
+
+  it("gives the date the owner's own plan pays the cards off, as the Cards page does", async () => {
+    const debt = {
+      id: 'card',
+      name: 'Card',
+      type: 'credit' as const,
+      balanceCents: 200000,
+      aprBps: 2499,
+      minimumCents: 6000,
+    }
+    const yourPlan = {
+      cardPlan: 'statement' as const,
+      debtFreeDate: '2027-07-01',
+      months: 7,
+      totalInterestCents: 49_181,
+      monthlyPaymentCents: 104_592,
+    }
+    const server = fakeServer({ plan_debt_payoff: () => ({ ...debtPlans([debt]), yourPlan }) })
+    renderSignedIn(<DebtsWidget />)
+    const region = await card('Debt payoff')
+    expect(region).toHaveTextContent('Jul 2027')
+    expect(region).toHaveTextContent('Your plan, Pay statements in full, pays $1,046 this month')
+    // Asked with no extra, so the plans keep the money plan's pace.
+    expect(server.actions('plan_debt_payoff')).toEqual([{}])
+  })
 })

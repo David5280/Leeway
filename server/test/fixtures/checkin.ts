@@ -46,7 +46,7 @@ export function checkin(
     },
     spendable: null,
     moneyPlan: {
-      cardPlan: 'fastest',
+      cardPlan: 'split',
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,

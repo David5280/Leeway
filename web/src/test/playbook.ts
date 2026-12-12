@@ -160,7 +160,7 @@ const splitLine = (
  */
 export const SPLIT: Split = {
   version: 5,
-  cardPlan: 'fastest',
+  cardPlan: 'split',
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
   cushionSharePercent: 50,

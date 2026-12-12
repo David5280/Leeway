@@ -1,5 +1,5 @@
 // How the paycheck split pays cards beyond their minimums, by the owner's
-// card plan: pay down fastest (a starter cushion and the highest rate card
+// card plan: split (a starter cushion and the highest rate card
 // share what is left), pay each statement, or minimums only. Every name and
 // amount is made up.
 
@@ -31,7 +31,7 @@ const debts = (facts: SplitFacts) =>
 const fundOf = (facts: SplitFacts) =>
   splitPaycheck(facts).lines.find((line) => line.kind === 'emergency_fund')?.amountCents ?? 0
 
-describe('pay down fastest', () => {
+describe('split with savings', () => {
   it('splits what is left half to the cushion and half to the highest rate card', () => {
     // $750 left after the musts, Acme's $50 minimum among them.
     const facts = { ...BASE, debts: [CARD, STORE_CARD], emergency: CUSHION }
@@ -145,7 +145,7 @@ describe('every card shows', () => {
 })
 
 describe('pay statement balance', () => {
-  it('pays each statement highest rate first, then shares the rest as fastest does', () => {
+  it('pays each statement highest rate first, then shares the rest as split does', () => {
     const facts: SplitFacts = {
       ...BASE,
       paycheckCents: 450_000,

@@ -1,13 +1,13 @@
 // How the paycheck split (split.ts) pays each card and loan beyond its
 // minimum, by the owner's money plan (savings/planSettings.ts):
-//   - card plan fastest (the default): while the starter cushion is short,
+//   - card plan split (the default): while the starter cushion is short,
 //     the owner's share of what is left goes to it (half by default) and the
 //     rest to debt (more to the cushion when debt needs less), so a surprise
 //     bill doesn't land on a card; once it is full, every dollar goes to debt;
 //   - statement: each card's statement balance first, so no interest is
 //     charged on it: every statement the money clears whole, then what is
 //     left toward the others (a statement paid only in part still charges
-//     interest, so clearing one whole saves more); then as fastest does;
+//     interest, so clearing one whole saves more); then as split does;
 //   - minimums: only the minimums, and the rest goes to saving.
 // Extra goes to debts in the payoff order: highest rate first (the avalanche,
 // least interest) or smallest balance first (the snowball, quickest wins).

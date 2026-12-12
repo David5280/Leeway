@@ -289,10 +289,10 @@ describe('Paying off your cards', () => {
 
   it('says when a card is never paid off under the plan', async () => {
     const plan = slowMinimums()
-    const fastest = plan.options[2]!
-    const [acme, beta] = fastest.outlook.debts as [Debt, Debt]
-    fastest.outlook = {
-      ...fastest.outlook,
+    const withSavings = plan.options[2]!
+    const [acme, beta] = withSavings.outlook.debts as [Debt, Debt]
+    withSavings.outlook = {
+      ...withSavings.outlook,
       debts: [acme, { ...beta, months: null, paidOffDate: null }],
     }
     show(plan)

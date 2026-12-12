@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { MAX_MONTHLY_CENTS } from '../retirement/assumptions.js'
 import { DEFAULT_EMERGENCY_MONTHS } from './emergency.js'
 
-/** The starter cushion the fastest card plan fills first, unless the owner sets another. */
+/** The starter cushion the split card plan fills first, unless the owner sets another. */
 export const DEFAULT_STARTER_CUSHION_CENTS = 100_000
 
 /** While the starter cushion fills, the share of what is left that goes to it; the rest to cards. */
@@ -53,10 +53,11 @@ export const savingsPlanFields = {
     .nullable(),
   /**
    * How the paycheck plan pays credit cards beyond their minimums
-   * (playbook/splitCards.ts): pay the costliest debt down fastest, pay each
-   * statement balance, or only the minimums.
+   * (playbook/splitCards.ts): split what is spare with a starter cushion
+   * until it is full, pay each statement balance, or only the minimums.
+   * Stored as fastest before it was named for what it does (053_split_card_plan.sql).
    */
-  cardPlan: z.enum(['fastest', 'statement', 'minimums']),
+  cardPlan: z.enum(['split', 'statement', 'minimums']),
   /** Which debt extra money goes to first: the highest rate (least interest) or the smallest balance. */
   payoffOrder: z.enum(['rate', 'balance']),
   /** The cushion filled before every spare dollar goes to cards; 0 skips it. */
@@ -81,7 +82,7 @@ export const savingsPlanSchema = z.object({
   // may well meet through payroll.
   savingsRateTargetPercent: savingsPlanFields.savingsRateTargetPercent.default(null),
   goalsMonthlyCents: savingsPlanFields.goalsMonthlyCents.default(null),
-  cardPlan: savingsPlanFields.cardPlan.default('fastest'),
+  cardPlan: savingsPlanFields.cardPlan.default('split'),
   payoffOrder: savingsPlanFields.payoffOrder.default('rate'),
   starterCushionCents: savingsPlanFields.starterCushionCents.default(DEFAULT_STARTER_CUSHION_CENTS),
   cushionSharePercent: savingsPlanFields.cushionSharePercent.default(DEFAULT_CUSHION_SHARE_PERCENT),
