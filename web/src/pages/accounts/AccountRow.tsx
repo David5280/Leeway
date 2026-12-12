@@ -1,5 +1,5 @@
-// One account as a single row on Home: its kind's icon, its name with its
-// bank and last four digits under it, and its balance at the end, bold. The whole row opens the
+// One account as a single row on Home: its kind's icon, its name (the same
+// name every screen gives it) with its bank and last four digits under it, and its balance at the end, bold. The whole row opens the
 // account's own page, where the facts a card shows (what is available, the
 // limit used, what is due) are explained. A row stays one line of figures so
 // a long list of accounts still reads at a glance.
@@ -9,13 +9,7 @@ import type { Account } from '../../api/client'
 import { Money } from '../../components/design/Money'
 import { Icon } from '../../components/ui'
 import { kindIcon } from '../../lib/accountCards'
-import {
-  accountDetail,
-  accountDetailPath,
-  isOwed,
-  nameUnderBank,
-  overdrawn,
-} from '../../lib/accounts'
+import { accountDetail, accountDetailPath, isOwed, overdrawn } from '../../lib/accounts'
 
 export function AccountRow({ account }: { account: Account }) {
   // The bank and last four digits, or that it was added by hand.
@@ -26,7 +20,7 @@ export function AccountRow({ account }: { account: Account }) {
         <Icon name={kindIcon(account.kind)} size={18} />
       </span>
       <span className="grow account-row-names">
-        <span className="account-name">{nameUnderBank(account)}</span>
+        <span className="account-name">{account.name}</span>
         {(where || account.hidden) && (
           <span className="small muted ellipsis">
             {where}

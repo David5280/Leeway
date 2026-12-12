@@ -5,9 +5,12 @@
 // A split kept in an older shape (SPLIT_VERSION), by other plan choices than
 // the owner's now (savings/planSettings.ts), or before a bill due this pay
 // period was added or changed, is planned again and kept in its place.
+// Amounts hold still, but names never do: a card renamed since is read by its
+// name now, the one every other screen gives it (accountName.ts).
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
+import { accountNames } from '../accounts.js'
 import {
   PLAN_CHOICES,
   planChoice,
@@ -76,7 +79,17 @@ export async function readKeptSplit(
   bills: SplitBill[] | null = null,
 ): Promise<PaycheckSplit | null> {
   const split = (await readKept(db, periodStart))?.split
-  return split && stands(split, choice, bills) ? split : null
+  if (!split || !stands(split, choice, bills)) return null
+  return named(split, await accountNames(db))
+}
+
+/** The split with each card or loan line named as its account is now; one since removed keeps its name. */
+export function named(split: PaycheckSplit, names: ReadonlyMap<string, string>): PaycheckSplit {
+  const lines = split.lines.map((line) => {
+    const name = line.accountId === null ? undefined : names.get(line.accountId)
+    return name ? { ...line, label: name } : line
+  })
+  return { ...split, lines }
 }
 
 /**
@@ -99,7 +112,8 @@ export async function readCurrentKeptSplit(
     [today],
   )
   const kept = rows[0]
-  return kept && stands(kept.split, choice) ? kept : null
+  if (!kept || !stands(kept.split, choice)) return null
+  return { ...kept, split: named(kept.split, await accountNames(db)) }
 }
 
 /** Keeps a pay period's split in place of any kept before: the caller has found the old one no longer stands. */

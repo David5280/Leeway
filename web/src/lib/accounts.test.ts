@@ -4,7 +4,6 @@ import {
   accountDetailPath,
   activePick,
   isOwed,
-  nameUnderBank,
   nameWithLastFour,
   overdrawn,
 } from './accounts'
@@ -43,35 +42,6 @@ describe('nameWithLastFour', () => {
 
   it('is just the name when the bank sent no digits', () => {
     expect(nameWithLastFour({ name: 'Cash', mask: null })).toBe('Cash')
-  })
-})
-
-describe('nameUnderBank', () => {
-  const bank = { institutionName: 'First Bank', manual: false, nickname: null }
-  it('drops the bank from the front of the name, since the line under it names the bank', () => {
-    expect(nameUnderBank({ ...bank, name: 'First Bank Everyday checking (second checking)' })).toBe(
-      'Everyday checking (second checking)',
-    )
-  })
-
-  it('keeps the name whole when the bank is not in front, is all of it, or is not known', () => {
-    expect(nameUnderBank({ ...bank, name: 'Everyday checking' })).toBe('Everyday checking')
-    expect(nameUnderBank({ ...bank, name: 'First Bankers checking' })).toBe(
-      'First Bankers checking',
-    )
-    expect(nameUnderBank({ ...bank, name: 'First Bank  ' })).toBe('First Bank  ')
-    expect(nameUnderBank({ ...bank, name: 'First Bank loan' })).toBe('First Bank loan')
-    expect(nameUnderBank({ ...bank, name: 'First Bank 457(b) plan' })).toBe('457(b) plan')
-    expect(nameUnderBank({ ...bank, institutionName: null, name: 'First Bank card' })).toBe(
-      'First Bank card',
-    )
-    // A name the owner typed stays as typed, and so does an account kept by hand.
-    expect(nameUnderBank({ ...bank, nickname: 'First Bank bills', name: 'First Bank bills' })).toBe(
-      'First Bank bills',
-    )
-    expect(nameUnderBank({ ...bank, manual: true, name: 'First Bank cash' })).toBe(
-      'First Bank cash',
-    )
   })
 })
 
