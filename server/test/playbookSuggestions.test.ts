@@ -1,10 +1,17 @@
 // What to do with the leftover: the emergency fund, goals, the costliest
 // debt, retirement, then idle cash, each taking what it needs from what is
-// still left. Every name and amount is made up.
+// still left, with a costly card ahead of the fund as the money plan says.
+// Every name and amount is made up.
 
 import { describe, expect, it } from 'vitest'
 import type { Goal } from '../src/domain/goalProgress.js'
-import { costliestDebt, openGoals, retirementGap } from '../src/domain/playbook/facts.js'
+import {
+  costliestDebt,
+  fundShortfalls,
+  openGoals,
+  retirementGap,
+} from '../src/domain/playbook/facts.js'
+import type { FinancialProfile } from '../src/domain/profile/profile.js'
 import {
   byUrgency,
   MAX_GOALS,
@@ -14,6 +21,8 @@ import {
 
 const NOTHING: SuggestionFacts = {
   emergencyShortCents: null,
+  starterShortCents: null,
+  cardPlan: 'split',
   goals: [],
   debt: null,
   retirement: null,
@@ -23,6 +32,8 @@ const NOTHING: SuggestionFacts = {
 /** Every need at once, each $100 to $300. */
 const EVERY_NEED: SuggestionFacts = {
   emergencyShortCents: 10_000,
+  starterShortCents: 10_000,
+  cardPlan: 'split',
   goals: [{ name: 'New bike', remainingCents: 20_000, targetDate: '2027-03-01' }],
   debt: { name: 'Acme Card', balanceCents: 30_000, aprBps: 2499 },
   retirement: { cents: 15_000, targetPercent: 15, counting: 'counting only bank transfers' },
@@ -83,6 +94,89 @@ describe('suggestLeftover', () => {
     const [goal] = suggestLeftover(5_000, { ...NOTHING, goals: EVERY_NEED.goals })
     expect(goal).toMatchObject({ reason: 'A goal still to reach.', targetDate: '2027-03-01' })
     expect(goal?.reason).not.toMatch(/\d{4}-\d{2}-\d{2}/)
+  })
+})
+
+describe('suggestLeftover with a costly card', () => {
+  // A fund $1,000 short of its target, $400 of it the starter safety fund.
+  const FUND = { ...EVERY_NEED, emergencyShortCents: 100_000, starterShortCents: 40_000 }
+  const order = (facts: SuggestionFacts) =>
+    suggestLeftover(10_000_000, facts).map((one) => [one.kind, one.amountCents])
+
+  it('sends what is left to the card before the fund when the plan pays statements in full', () => {
+    expect(order({ ...FUND, cardPlan: 'statement' })).toEqual([
+      ['goal', 20_000],
+      ['debt', 30_000],
+      ['emergency_fund', 100_000],
+      ['retirement', 15_000],
+      ['idle_cash', 25_000],
+    ])
+    const [first] = suggestLeftover(30_000, { ...FUND, cardPlan: 'statement', goals: [] })
+    expect(first).toMatchObject({ kind: 'debt', amountCents: 30_000 })
+  })
+
+  it('fills the starter safety fund first with Split with savings, the rest after the card', () => {
+    const facts = { ...FUND, cardPlan: 'split' as const }
+    expect(order(facts)).toEqual([
+      ['emergency_fund', 40_000],
+      ['goal', 20_000],
+      ['debt', 30_000],
+      ['emergency_fund', 60_000],
+      ['retirement', 15_000],
+      ['idle_cash', 25_000],
+    ])
+    expect(suggestLeftover(10_000_000, facts).map((one) => one.reason)).toContain(
+      'A starter safety fund first, as your money plan fills it.',
+    )
+  })
+
+  it('says the rest of the fund comes after the costliest card', () => {
+    const facts = { ...NOTHING, ...FUND, goals: [], cardPlan: 'statement' as const }
+    const fund = suggestLeftover(200_000, facts).find((one) => one.kind === 'emergency_fund')
+    expect(fund?.reason).toBe('The rest of your emergency fund, after your costliest card.')
+  })
+
+  it('keeps the whole fund first when the plan pays only minimums', () => {
+    expect(order({ ...FUND, cardPlan: 'minimums' }).slice(0, 3)).toEqual([
+      ['emergency_fund', 100_000],
+      ['goal', 20_000],
+      ['debt', 30_000],
+    ])
+  })
+
+  it('keeps the whole fund first when no card costs 6% or more', () => {
+    const cheap = {
+      ...FUND,
+      cardPlan: 'statement' as const,
+      debt: { name: 'Acme Loan', balanceCents: 30_000, aprBps: 599 },
+    }
+    expect(order(cheap)[0]).toEqual(['emergency_fund', 100_000])
+  })
+
+  it('reads a fund it cannot measure as needing nothing', () => {
+    const facts = { ...FUND, emergencyShortCents: null, starterShortCents: null }
+    expect(order(facts).map(([kind]) => kind)).not.toContain('emergency_fund')
+  })
+})
+
+describe('fundShortfalls', () => {
+  const plan = { emergencyFundMonths: 6, starterCushionCents: 100_000 }
+  const profile = (emergencyFund: FinancialProfile['emergencyFund']) =>
+    ({ emergencyFund }) as Pick<FinancialProfile, 'emergencyFund' | 'monthly' | 'bills'>
+
+  it('is what the fund is short of its target and of the starter safety fund', () => {
+    const fund = { savedCents: 30_000, shortCents: 500_000 } as FinancialProfile['emergencyFund']
+    expect(fundShortfalls(profile(fund), plan)).toEqual({
+      emergencyShortCents: 500_000,
+      starterShortCents: 70_000,
+    })
+  })
+
+  it('is nothing while the fund cannot be measured', () => {
+    expect(fundShortfalls(profile(null), plan)).toEqual({
+      emergencyShortCents: null,
+      starterShortCents: null,
+    })
   })
 })
 

@@ -67,7 +67,7 @@ export function suggestionsDrill(
     math: {
       terms,
       result: { label: 'Still free', value: { cents: Math.max(0, leftoverCents - given) } },
-      note: 'Offered in order: the emergency fund, the goals due soonest, the highest interest debt, retirement, then extra cash sitting in checking.',
+      note: 'Offered in the order your money plan pays: a card costing 6% or more comes before the emergency fund, unless you pay only minimums. Then retirement, then extra cash sitting in checking.',
     },
     items: {
       title: 'Why each one',
