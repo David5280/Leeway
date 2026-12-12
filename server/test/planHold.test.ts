@@ -168,8 +168,18 @@ describe('readPlanHolds', () => {
       primary: 'LOAN_PAYMENTS',
     })
     const settings = await getSettings(ctx.db)
+    // Named as every screen names the card: its bank in front (accountName.ts).
     expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([
-      { kind: 'debt', label: 'Acme Card', amountCents: 25_000 },
+      { kind: 'debt', label: 'Test Acme Card', amountCents: 25_000 },
+    ])
+  })
+
+  it('names the hold as the card is named now, though it was renamed since the split was kept', async () => {
+    const card = await keepCardPlan()
+    await ctx.db.query(`UPDATE accounts SET display_name = 'Travel card' WHERE id = $1`, [card])
+    const settings = await getSettings(ctx.db)
+    expect(await readPlanHolds(ctx.db, settings, TODAY, [])).toEqual([
+      { kind: 'debt', label: 'Travel card', amountCents: 40_000 },
     ])
   })
 

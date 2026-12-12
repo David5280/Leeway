@@ -3,12 +3,18 @@
 // plan choices and bills. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { keepSplit, readKeptSplit, sameBills, stands } from '../src/domain/playbook/keptPlans.js'
+import {
+  keepSplit,
+  named,
+  readKeptSplit,
+  sameBills,
+  stands,
+} from '../src/domain/playbook/keptPlans.js'
 import { balanceWindow } from '../src/domain/playbook/progressFacts.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
 import type { PlanChoice } from '../src/domain/savings/planSettings.js'
 import { CHOICE } from './fixtures/split.js'
-import { createTestContext, resetData } from './helpers.js'
+import { createTestContext, insertBankAccount, resetData } from './helpers.js'
 
 const BILL: SplitLine = {
   kind: 'bill',
@@ -70,6 +76,24 @@ describe('stands', () => {
   })
 })
 
+describe('named', () => {
+  const card = (accountId: string, label: string): SplitLine => ({
+    ...BILL,
+    kind: 'debt',
+    label,
+    accountId,
+  })
+
+  it("names each card or loan line as its account is now, leaving every other line's name", () => {
+    const split = { ...SPLIT, lines: [BILL, card('c1', 'Old name'), card('gone', 'Closed card')] }
+    expect(named(split, new Map([['c1', 'New name']])).lines.map((line) => line.label)).toEqual([
+      'Power',
+      'New name',
+      'Closed card',
+    ])
+  })
+})
+
 describe('balanceWindow', () => {
   const window = { start: '2026-11-13', end: '2026-11-18' }
 
@@ -119,6 +143,17 @@ describe('kept plans', () => {
     const older = { ...SPLIT, version: SPLIT_VERSION - 1 }
     await ctx.db.query('UPDATE paycheck_plans SET split = $1', [JSON.stringify(older)])
     expect(await read(null)).toBeNull()
+  })
+
+  it('reads a card by the name the owner gave it since the split was kept', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { name: 'Bank Rewards', type: 'credit' })
+    const debt: SplitLine = { ...BILL, kind: 'debt', label: 'Bank Rewards', accountId }
+    await keepSplit(ctx.db, period, { ...SPLIT, lines: [BILL, debt] })
+    await ctx.db.query(`UPDATE accounts SET display_name = 'Travel card' WHERE id = $1`, [
+      accountId,
+    ])
+    const lines = (await read({}))!.lines
+    expect(lines.map((line) => line.label)).toEqual(['Power', 'Travel card'])
   })
 
   it('reads none planned before a bill due in the pay period changed', async () => {

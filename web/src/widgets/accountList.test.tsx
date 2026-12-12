@@ -44,6 +44,21 @@ describe("Home's accounts", () => {
     expect(accounts).not.toHaveTextContent('··')
   })
 
+  it('names each account as every other screen does, its bank still in front', async () => {
+    server([
+      account({
+        id: 'prime',
+        name: 'First Bank Prime Visa',
+        type: 'credit',
+        subtype: 'credit card',
+      }),
+    ])
+    renderAccounts()
+    await screen.findByRole('region', { name: 'Credit cards' })
+    const row = within(group('Credit cards')).getByRole('link', { name: /Prime Visa/ })
+    expect(row.querySelector('.account-name')).toHaveTextContent(/^First Bank Prime Visa$/)
+  })
+
   it("puts each group's total in its heading, red only for an overdraft", async () => {
     const overdrawn = account({
       id: 'od',
