@@ -8,7 +8,7 @@ import { accountCash, safeToSpend, type BillDue } from '../src/domain/cashFlow.j
 import type { Payday } from '../src/domain/pay/payday.js'
 import { withRoom } from '../src/domain/budgetRoom.js'
 import { settingsSchema } from '../src/domain/settings.js'
-import { dailyRoom, spendable, untilWords } from '../src/domain/spendable.js'
+import { dailyRoom, roomLeads, spendable, untilWords } from '../src/domain/spendable.js'
 import { formatCents } from '../src/lib/money.js'
 
 const TODAY = '2026-11-17'
@@ -138,6 +138,15 @@ describe('safeToSpend', () => {
     )
     expect(flow).toMatchObject({ cashKnown: false, safeCents: 0, shortfallCents: 0 })
   })
+  it('counts a deposit still pending, which can bring an overdrawn account back to zero', () => {
+    expect(accountCash({ ...everyday, pendingInCents: 310_725 })).toEqual({
+      cashCents: 328_525,
+      overdraftCents: 0,
+    })
+    expect(accountCash({ availableCents: 0, balanceCents: -5_000, pendingInCents: 2_000 })).toEqual(
+      { cashCents: 0, overdraftCents: 3_000 },
+    )
+  })
 })
 
 describe('spendable', () => {
@@ -180,7 +189,10 @@ describe('spendable', () => {
   })
 
   it('says what the money plan holds back, beside the budget or alone, and never as a problem', () => {
-    const plan = [{ kind: 'debt' as const, label: 'Acme Card', amountCents: 5_000 }]
+    const plan = {
+      holds: [{ kind: 'debt' as const, label: 'Acme Card', amountCents: 5_000 }],
+      spendingLeftCents: null,
+    }
     const held = safeToSpend([everyday], [], payday(), TODAY, plan)
     expect(room(140_400, held)).toMatchObject({
       leadCents: 12_800,
@@ -263,6 +275,48 @@ describe('spendable', () => {
       note: null,
       problem: false,
     })
+  })
+
+  it("goes by the paycheck plan's spending money while a split is kept, a day until payday", () => {
+    const plan = (spendingLeftCents: number) =>
+      safeToSpend([{ availableCents: 200_000, balanceCents: 200_000 }], [], payday(), TODAY, {
+        holds: [],
+        spendingLeftCents,
+      })
+    // The plan leads over a budget with more room: 13 days to payday, counting today.
+    expect(room(140_400, plan(65_000))).toMatchObject({
+      planLeftCents: 65_000,
+      budgetLeftCents: 140_400,
+      leadCents: 65_000,
+      limitedBy: 'plan',
+      perDayCents: 5_000,
+      note: null,
+    })
+    // Spent past the plan while checking still has room.
+    expect(room(140_400, plan(-4_000))).toMatchObject({
+      leadCents: -4_000,
+      limitedBy: 'plan',
+      note: "You've spent $40 past your paycheck plan, but you still have $2,000 you can safely spend before payday on Nov 30.",
+    })
+  })
+
+  it('leads with the cash when the paycheck plan has more left than checking covers', () => {
+    const flow = safeToSpend([everyday], [], payday(), TODAY, {
+      holds: [],
+      spendingLeftCents: 65_000,
+    })
+    expect(room(140_400, flow)).toMatchObject({
+      leadCents: 17_800,
+      limitedBy: 'cash',
+      note: 'Your paycheck plan has $650 left to spend, but you have $178 you can safely spend before payday on Nov 30.',
+    })
+  })
+
+  it("tells which room leads, the plan's or the budget's", () => {
+    expect(roomLeads({ limitedBy: 'plan' })).toBe(true)
+    expect(roomLeads({ limitedBy: 'budget' })).toBe(true)
+    expect(roomLeads({ limitedBy: 'cash' })).toBe(false)
+    expect(roomLeads({ limitedBy: 'none' })).toBe(false)
   })
 
   it('reads a day as the lesser of the budget and the cash, or whichever is known', () => {

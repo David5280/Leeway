@@ -10,10 +10,40 @@ const monthly = { period: { kind: 'monthly' as const, startDay: 1 }, locale: 'en
 
 const summarize = (c: Checkin): SummaryText => plainSummary(c, monthly, money)
 
+/** A check-in whose paycheck plan sets what can be spent: $650 left, checking covering it. */
+function planLeads(): Checkin {
+  return checkin({
+    cashFlow: { cashKnown: true, cashCents: 200000, safeCents: 200000, perDayCents: 14285 },
+    spendable: {
+      safeCents: 200000,
+      shortfallCents: 0,
+      overdraftCents: 0,
+      planHeldCents: 0,
+      budgetLeftCents: 120000,
+      planLeftCents: 65000,
+      leadCents: 65000,
+      limitedBy: 'plan',
+      perDayCents: 5000,
+      cashKnown: true,
+      payday: '2026-12-01',
+      paydaySource: 'detected_income',
+      paydayEstimate: false,
+      note: null,
+      problem: false,
+    },
+  })
+}
+
 describe('the headline', () => {
   it('says how much is left and how much a day when on track', () => {
     expect(summarize(checkin()).headline).toBe(
       "You're on track: $1,200 left, about $85.71 a day for 15 days.",
+    )
+  })
+
+  it("says what is left of this paycheck's spending money while the paycheck plan sets it", () => {
+    expect(summarize(planLeads()).headline).toBe(
+      "You're on track: $650 left to spend from this paycheck, about $50 a day until payday.",
     )
   })
 
@@ -137,6 +167,7 @@ describe('the points', () => {
         ...cashFlow,
         shortfallCents: 0,
         budgetLeftCents: 120000,
+        planLeftCents: null,
         leadCents: 120000,
         limitedBy: 'budget',
         perDayCents: 8571,
@@ -316,6 +347,7 @@ describe('summaryFacts', () => {
           shortfallCents: 0,
           overdraftCents: 0,
           budgetLeftCents: 120000,
+          planLeftCents: null,
           leadCents: 17800,
           limitedBy: 'cash',
           perDayCents: 1271,
@@ -384,6 +416,7 @@ describe('summaryFacts', () => {
           overdraftCents: 0,
           planHeldCents: 12200,
           budgetLeftCents: null,
+          planLeftCents: null,
           leadCents: 17800,
           limitedBy: 'cash',
           perDayCents: 1271,
@@ -436,6 +469,15 @@ describe('summaryFacts', () => {
       note: null,
     })
     expect(facts.cashInChecking?.safeToSpendBeforePayday).toBe('$2,000')
+  })
+
+  it("gives an AI the paycheck plan's spending money as the figure to quote while it leads", () => {
+    const facts = summaryFacts(planLeads(), monthly, money)
+    expect(facts.spendNow).toMatchObject({
+      amount: '$650',
+      limitedBy: 'plan',
+      meaning: "left of this paycheck's spending money in the paycheck plan, which checking covers",
+    })
   })
 
   it('gives an AI savings at a glance, with unknowns left null rather than zero', () => {

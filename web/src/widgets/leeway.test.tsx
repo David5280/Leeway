@@ -9,6 +9,7 @@ import { leewayLead } from '../lib/leewayLead'
 import { budgetFor, category, fakeServer, heldToCash, renderSignedIn } from '../test/fake'
 import { cashFlow } from '../test/planning'
 import { LeewayWidget } from './Leeway'
+import { leewayLimits } from './LeewaySources'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -60,6 +61,31 @@ describe('Your leeway', () => {
     expect(
       await screen.findByText('Checking is $122 short of the bills before payday on Nov 27.'),
     ).toHaveClass('over')
+  })
+
+  it('leads with the paycheck plan while one is kept', () => {
+    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], 45_000)} />)
+    expect(region()).toHaveTextContent('Your leeway today$450')
+    expect(region()).toHaveTextContent('About $45 a day, with 10 days until payday Fri, Nov 27.')
+    expect(region()).toHaveTextContent('Set by your paycheck plan; your cash covers it.')
+    expect(region()).toHaveTextContent('Left in your paycheck plan sets your leeway$450')
+  })
+
+  it('says how far past the paycheck plan spending went, in red', () => {
+    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], -4_000)} />)
+    expect(region()).toHaveTextContent('Past your paycheck plan$40')
+    expect(region()).toHaveTextContent(
+      "Spent past this paycheck's spending money, with 10 days until payday Fri, Nov 27.",
+    )
+    expect(region()).toHaveTextContent("You've spent $40 past your paycheck plan")
+  })
+
+  it('counts the last day before payday in the singular', () => {
+    vi.setSystemTime(new Date('2026-11-26T18:00:00Z'))
+    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], -4_000)} />)
+    expect(region()).toHaveTextContent(
+      "Spent past this paycheck's spending money, with 1 day until payday Fri, Nov 27.",
+    )
   })
 
   it('says how far over the budget is, in red, once it is overspent', () => {
@@ -160,6 +186,17 @@ describe("Your leeway's tap-through", () => {
     )
   })
 
+  it('opens the paycheck plan math, and the way to Plan, when the plan sets it', async () => {
+    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], 45_000)} />)
+    await userEvent.click(within(region()).getByRole('button'))
+    const sheet = screen.getByRole('dialog', { name: 'Your leeway' })
+    expect(sheet).toHaveTextContent('Set by your paycheck plan.')
+    expect(within(sheet).getByRole('region', { name: 'How it adds up' })).toHaveTextContent(
+      'Your leeway $450 = Spending money left in your paycheck plan $450',
+    )
+    expect(within(sheet).getByRole('link', { name: 'Open Plan' })).toHaveAttribute('href', '/plan')
+  })
+
   it('opens the cash math, and the way to Plan, when the cash sets it', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ cashCents: 23_800, safeCents: 17_800 }) })
     renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 17_800)} />)
@@ -198,6 +235,18 @@ describe("Your leeway's tap-through", () => {
     expect(await within(sheet).findByRole('alert')).toHaveTextContent('Cash flow is down')
     expect(within(sheet).queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading your leeway/)).not.toBeInTheDocument()
+  })
+})
+
+describe('leewayLimits', () => {
+  it('compares the paycheck plan with the cash, and draws nothing once the plan is spent past', () => {
+    const limits = (planLeftCents: number) =>
+      leewayLimits(heldToCash(roomy(), 500_000, [], planLeftCents).spendable)
+    expect(limits(45_000)).toEqual([
+      { name: 'Left in your paycheck plan', cents: 45_000, sets: true },
+      { name: 'Safe in checking', cents: 500_000, sets: false },
+    ])
+    expect(limits(-4_000)).toBeNull()
   })
 })
 

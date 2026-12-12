@@ -77,7 +77,8 @@ interface Shared {
   progress: ProgressFacts
   period: { periodStart: IsoDate; nextPayday: IsoDate }
   flow: CashFlow
-  budgetLeftCents: number | null
+  /** The spending room what can be spent is held to (spendable.ts): the paycheck plan's, or the budget's; null with neither. */
+  roomCents: number | null
   outlooks: CardOutlook[]
   /** What the owner's own plan, worked out today, would hold back. */
   chosenHeldCents: number
@@ -95,13 +96,13 @@ export function planOption(facts: SplitFacts, cardPlan: CardPlan, shared: Shared
   const held = Math.max(0, flow.planHeldCents + heldFor(split, shared) - shared.chosenHeldCents)
   const left = flow.cashCents - flow.billsDueCents - flow.overdraftCents
   const safeCents = flow.cashKnown ? Math.max(0, left - held) : 0
-  const { budgetLeftCents } = shared
+  const { roomCents } = shared
   return {
     cardPlan,
     toCardsCents: sumOf(split, new Set(['debt'])),
     toCushionCents: sumOf(split, new Set(['emergency_fund'])),
     safeCents,
-    leadCents: budgetLeftCents === null ? safeCents : Math.min(budgetLeftCents, safeCents),
+    leadCents: roomCents === null ? safeCents : Math.min(roomCents, safeCents),
     outlook: shared.outlooks.find((outlook) => outlook.cardPlan === cardPlan)!,
   }
 }
@@ -150,7 +151,7 @@ export async function readMoneyPlan(
   const weighed = { progress, period: plan, flow }
   const shared = {
     ...weighed,
-    budgetLeftCents: budget.spendable?.budgetLeftCents ?? null,
+    roomCents: budget.spendable?.planLeftCents ?? budget.spendable?.budgetLeftCents ?? null,
     outlooks,
     chosenHeldCents: heldFor(current, weighed),
   }

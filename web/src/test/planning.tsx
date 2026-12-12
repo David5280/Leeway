@@ -162,6 +162,7 @@ export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[
     planHeld: [],
     planHeldCents: 0,
     safeCents: 144000,
+    planSpendingLeftCents: null,
     shortfallCents: 0,
     perDayCents: 14400,
     // The Plan screen reads the cash alone; the budget's lead is the Overview's.

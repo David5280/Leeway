@@ -1,5 +1,6 @@
 // Beside Home's lead figure, the two limits it is the lesser of, drawn as two
-// bars on one scale: what the budgets have left, and what is safe to spend
+// bars on one scale: what the paycheck plan (or, before one is kept, the
+// budgets) has left to spend, and what is safe to spend
 // from checking once the bills before payday and the money plan are set
 // aside. The one that sets the figure is drawn in the accent and bold, so
 // the owner sees at a glance why their leeway is what it is, and how much
@@ -22,16 +23,21 @@ interface Limit {
 }
 
 /**
- * The two limits, or null when there are not two to compare: no budget, no
- * checking balance, or a budget already overspent, where the card shows
- * what overspent it instead (LeewayOver.tsx).
+ * The two limits, or null when there are not two to compare: no plan or
+ * budget, no checking balance, or the room already overspent, where the card
+ * shows what overspent it instead (LeewayOver.tsx).
  */
 export function leewayLimits(spendable: Spendable | null | undefined): Limit[] | null {
   if (!spendable || !spendable.cashKnown) return null
-  const budgetLeft = spendable.budgetLeftCents
-  if (budgetLeft === null || budgetLeft < 0) return null
+  const plan = spendable.planLeftCents !== null
+  const roomLeft = spendable.planLeftCents ?? spendable.budgetLeftCents
+  if (roomLeft === null || roomLeft < 0) return null
   return [
-    { name: 'Left in budgets', cents: budgetLeft, sets: spendable.limitedBy === 'budget' },
+    {
+      name: plan ? 'Left in your paycheck plan' : 'Left in budgets',
+      cents: roomLeft,
+      sets: spendable.limitedBy === (plan ? 'plan' : 'budget'),
+    },
     { name: 'Safe in checking', cents: spendable.safeCents, sets: spendable.limitedBy === 'cash' },
   ]
 }

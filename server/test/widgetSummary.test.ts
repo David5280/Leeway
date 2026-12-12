@@ -22,6 +22,7 @@ function cash(fields: Partial<CashFlow> = {}): CashFlow {
     paydaySource: 'detected_income',
     paydayEstimate: false,
     safeCents: 1_000_000,
+    planSpendingLeftCents: null,
     shortfallCents: 0,
     overdraftCents: 0,
     perDayCents: 100_000,
@@ -81,6 +82,23 @@ describe('widgetSummary', () => {
       shortfallCents: 0,
       payday: '2026-11-28',
       paydayEstimate: false,
+    })
+  })
+
+  it("leads with the paycheck plan's money, a day until payday, while it sets the figure", () => {
+    const cashFlow = cash({ planSpendingLeftCents: 33_000 })
+    const summary = widgetSummary(
+      sources({
+        budget: budget({ budgetedCents: 90_000, leewayCents: 40_000 }, 12, cashFlow),
+        cashFlow,
+      }),
+    )
+    // $330 over the 11 days until payday, though the budget period runs 13.
+    expect(summary.headline).toMatchObject({
+      kind: 'leeway',
+      cents: 33_000,
+      perDayCents: 3_000,
+      daysLeft: 11,
     })
   })
 

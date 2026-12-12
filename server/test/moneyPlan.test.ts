@@ -42,11 +42,12 @@ describe('planOption', () => {
   ) => ({
     progress: nothingYet,
     period: { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
-    flow: safeToSpend(checking, [], payday, TODAY, [
-      { kind: 'debt' as const, label: 'Acme Card', amountCents: kept.held },
-    ]),
+    flow: safeToSpend(checking, [], payday, TODAY, {
+      holds: [{ kind: 'debt' as const, label: 'Acme Card', amountCents: kept.held }],
+      spendingLeftCents: null,
+    }),
     chosenHeldCents: kept.chosenFresh,
-    budgetLeftCents: 50_000,
+    roomCents: 50_000,
     outlooks: cardOutlooks({
       debts: [CARD],
       freeMonthlyCents: 100_000,
@@ -95,7 +96,7 @@ describe('planOption', () => {
   it('knows nothing safe to spend without a checking balance, and leads with it without a budget', () => {
     const unknown = {
       ...shared([{ availableCents: null, balanceCents: null }]),
-      budgetLeftCents: null,
+      roomCents: null,
     }
     expect(planOption(facts, 'statement', unknown)).toMatchObject({ safeCents: 0, leadCents: 0 })
   })

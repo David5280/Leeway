@@ -5,8 +5,9 @@
 // out its own.
 //
 // It is the cash in checking (each account at the lower of its balance and
-// available balance; never savings, investments or retirement, nor a checking
-// account that holds the emergency fund, which is put by), less the
+// available balance, plus deposits the bank shows on the way in, such as a
+// paycheck still pending; never savings, investments or retirement, nor a
+// checking account that holds the emergency fund, which is put by), less the
 // bills due by payday (a card's or loan's payment due by then among them,
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, less what the money plan still sends from checking this pay period
@@ -23,7 +24,7 @@ import { readFundHome } from './emergencyGoal.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
-import { readPlanHolds, type PlanHold } from './playbook/planHold.js'
+import { readPlanState, type PlanHold } from './playbook/planHold.js'
 import type { Settings } from './settings.js'
 
 export type { Payday, PaydaySource, PlanHold }
@@ -64,6 +65,12 @@ export interface CashFlow {
   planHeldCents: number
   /** Cash less the bills before payday, any overdraft and what the plan holds, never below zero. */
   safeCents: number
+  /**
+   * The spending money the paycheck split kept for this pay period still
+   * leaves (playbook/planHold.ts), below zero once spent past; null while
+   * no split is kept. What can be spent goes by it (spendable.ts).
+   */
+  planSpendingLeftCents: number | null
   /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold never adds to it. */
   shortfallCents: number
   /** Safe to spend per day until payday, counting today. */
@@ -108,16 +115,21 @@ export function billsBefore(
   )
 }
 
-type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'>
+type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'> & {
+  /** Deposits the bank shows still pending, which neither balance counts yet. */
+  pendingInCents?: number
+}
 
 /**
  * What one checking account holds to spend, and what it needs to get back
  * to zero: the lower of its balance and available balance, whichever the
  * bank gives. Available below the balance takes out pending charges;
  * available above it is mostly an overdraft line, which is borrowing, not
- * cash. An account with either below zero is overdrawn: it holds nothing to
- * spend, and owes that much back, whatever protection shows as available.
- * Idle cash counts checking the same way (idleCashSource.ts).
+ * cash. A deposit still pending, such as a paycheck on payday, is on its
+ * way in, so it counts, and can bring an overdrawn account back to zero. An
+ * account below zero is overdrawn: it holds nothing to spend, and owes that
+ * much back, whatever protection shows as available. Idle cash counts
+ * checking the same way (idleCashSource.ts).
  */
 export function accountCash(account: CheckingAccount): {
   cashCents: number
@@ -126,21 +138,28 @@ export function accountCash(account: CheckingAccount): {
   const known = [account.balanceCents, account.availableCents].filter(
     (cents): cents is number => cents !== null,
   )
-  const lowest = known.length > 0 ? Math.min(...known) : 0
+  const lowest = (known.length > 0 ? Math.min(...known) : 0) + (account.pendingInCents ?? 0)
   return { cashCents: Math.max(0, lowest), overdraftCents: Math.max(0, -lowest) }
+}
+
+/** What the paycheck split leaves today (playbook/planHold.ts): its holds and spending money. */
+export interface PlanLeft {
+  holds: PlanHold[]
+  spendingLeftCents: number | null
 }
 
 /**
  * Safe to spend from checking, the bills before payday, the payday and what
- * the money plan holds back (playbook/planHold.ts). Pure.
+ * the money plan holds back and leaves to spend (playbook/planHold.ts). Pure.
  */
 export function safeToSpend(
   checking: CheckingAccount[],
   billsDue: BillDue[],
   payday: Payday,
   today: IsoDate,
-  planHeld: PlanHold[] = [],
+  plan: PlanLeft = { holds: [], spendingLeftCents: null },
 ): CashFlow {
+  const planHeld = plan.holds
   const each = checking.map(accountCash)
   const cashCents = each.reduce((sum, account) => sum + account.cashCents, 0)
   const overdraftCents = each.reduce((sum, account) => sum + account.overdraftCents, 0)
@@ -169,6 +188,7 @@ export function safeToSpend(
     planHeld,
     planHeldCents,
     safeCents,
+    planSpendingLeftCents: plan.spendingLeftCents,
     // With no balance to go by, bills cannot be said to outrun it.
     shortfallCents: cashKnown ? Math.max(0, -left) : 0,
     // Today counts as a day to spend, so a payday tomorrow divides by one.
@@ -176,9 +196,20 @@ export function safeToSpend(
   }
 }
 
-/** The next payday, from the current employer's paychecks or the budget period. */
-async function nextPayday(db: Db, settings: Settings, today: IsoDate): Promise<Payday> {
-  return paydayFrom(await readCurrentPay(db, settings, today), settings, today)
+/** Days a pending deposit is still taken to be on its way; an older one the bank never settled is not. */
+export const PENDING_DAYS = 7
+
+/** Deposits still pending into each account, by account id, from the last PENDING_DAYS days. */
+async function pendingDeposits(db: Db, accountIds: string[], today: IsoDate) {
+  const { rows } = await db.query<{ accountId: string; cents: string }>(
+    `SELECT account_id AS "accountId", -sum(amount_cents) AS cents
+     FROM transactions
+     WHERE account_id = ANY($1::uuid[]) AND pending AND amount_cents < 0 AND NOT excluded
+       AND date > $2
+     GROUP BY account_id`,
+    [accountIds, addDays(today, -PENDING_DAYS)],
+  )
+  return new Map(rows.map((row) => [row.accountId, Number(row.cents)]))
 }
 
 /**
@@ -199,18 +230,23 @@ export async function spendingAccounts(
 /** Safe to spend as of today, read fresh. */
 export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): Promise<CashFlow> {
   // One at a time: db may be a transaction's client, which runs one query at once.
-  const payday = await nextPayday(db, settings, today)
+  const pay = await readCurrentPay(db, settings, today)
+  const payday = paydayFrom(pay, settings, today)
   // A bill charged to a card leaves checking as the card's payment, counted below.
   const bills = await readBillsFromCash(db, await listBills(db, today))
   const accounts = await listAccounts(db, false)
   const payments = await paymentsDue(db, accounts, today)
   const due = billsBefore(bills, payments, payday.date, today)
-  const held = await readPlanHolds(db, settings, today, due)
-  return safeToSpend(
-    await spendingAccounts(db, settings, today, accounts),
-    due,
-    payday,
+  const plan = await readPlanState(db, settings, today, due, pay)
+  const checking = await spendingAccounts(db, settings, today, accounts)
+  const pending = await pendingDeposits(
+    db,
+    checking.map((account) => account.id),
     today,
-    held,
   )
+  const withPending = checking.map((account) => ({
+    ...account,
+    pendingInCents: pending.get(account.id) ?? 0,
+  }))
+  return safeToSpend(withPending, due, payday, today, plan)
 }

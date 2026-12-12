@@ -7,11 +7,16 @@
 // Bills, essentials and fun money hold nothing here: bills are taken out of
 // safe to spend already (cashFlow.ts), and essentials and fun money are the
 // spending itself. Set-asides stay with the budget, which holds them already.
+//
+// The same read gives the spending money the split still leaves (its
+// essentials and fun money, less what was spent since payday): the one
+// figure for what can be spent while a split stands (spendable.ts).
 
 import type { Db } from '../../db/pool.js'
-import type { IsoDate } from '../../lib/dates.js'
+import { addDays, type IsoDate } from '../../lib/dates.js'
 // Type only: cashFlow.ts reads the hold, so a value import would be a cycle.
 import type { BillDue } from '../cashFlow.js'
+import { paidBetween, type CurrentPay } from '../pay/current.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { readCurrentKeptSplit } from './keptPlans.js'
@@ -26,6 +31,19 @@ export interface PlanHold {
   label: string
   amountCents: number
 }
+
+/** What the split kept for the pay period running leaves today. */
+export interface PlanState {
+  holds: PlanHold[]
+  /** Spending money the split still leaves (spendingLeft); null while no split is kept. */
+  spendingLeftCents: number | null
+}
+
+/** No split kept: nothing held, and no spending money planned. */
+const NO_PLAN: PlanState = { holds: [], spendingLeftCents: null }
+
+/** The kinds of line that are spending money: limits to stay under, not money to move. */
+const SPENDING_KINDS: ReadonlySet<SplitKind> = new Set(['essentials', 'fun'])
 
 /** The kinds of line whose money has to move out of checking for the plan. */
 const HELD_KINDS: ReadonlySet<SplitKind> = new Set(['debt', 'emergency_fund', 'goal', 'savings'])
@@ -49,19 +67,52 @@ export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[]
 }
 
 /**
- * What the plan holds back today: nothing until a split is kept for the pay
- * period running (playbook/keepPlan.ts keeps one soon after payday), or
- * while the kept one was made by other plan choices than the owner's now.
+ * The spending money the tracked split still leaves: its essentials and fun
+ * money less what was spent on them, moved by how far the paycheck that
+ * landed differs from the one the split planned for. Below zero once
+ * spending runs past it. Pure.
  */
-export async function readPlanHolds(
+export function spendingLeft(lines: TrackedLine[], paycheckDiffCents: number): number {
+  const left = lines
+    .filter((line) => SPENDING_KINDS.has(line.kind))
+    .reduce((sum, line) => sum + line.amountCents - line.doneCents, 0)
+  return left + paycheckDiffCents
+}
+
+/**
+ * How far the pay that landed in the pay period differs from the paycheck
+ * the split planned for; 0 until a paycheck has posted, as the split's own
+ * figure is all there is to go by. Pure.
+ */
+export function paycheckDiff(
+  pay: CurrentPay,
+  period: { periodStart: IsoDate; nextPayday: IsoDate },
+  plannedCents: number,
+): number {
+  const landed = paidBetween(pay, period.periodStart, addDays(period.nextPayday, -1))
+  return landed > 0 ? landed - plannedCents : 0
+}
+
+/**
+ * What the plan holds back today, and the spending money it leaves: nothing
+ * until a split is kept for the pay period running (playbook/keepPlan.ts
+ * keeps one soon after payday), or while the kept one was made by other plan
+ * choices than the owner's now.
+ */
+export async function readPlanState(
   db: Db,
   settings: Settings,
   today: IsoDate,
   billsDue: BillDue[],
-): Promise<PlanHold[]> {
+  pay: CurrentPay,
+): Promise<PlanState> {
   const kept = await readCurrentKeptSplit(db, today, planChoice(settings.savingsPlan))
-  if (!kept) return []
+  if (!kept) return NO_PLAN
   const period = { start: kept.periodStart, end: kept.nextPayday }
   const progress = await readProgressFacts(db, settings, kept.split, period, today)
-  return planHolds(trackSplit(kept.split, kept, progress).lines, billsDue)
+  const { lines } = trackSplit(kept.split, kept, progress)
+  return {
+    holds: planHolds(lines, billsDue),
+    spendingLeftCents: spendingLeft(lines, paycheckDiff(pay, kept, kept.split.paycheckCents)),
+  }
 }

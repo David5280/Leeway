@@ -10,6 +10,7 @@ import { countAlerts, type AccountAlert } from './accountAlerts.js'
 import { listAlerts } from './alerts.js'
 import type { BudgetSummary } from './budget.js'
 import { budgetSummaryWithRoom, type WithRoom } from './budgetRoom.js'
+import { roomLeads } from './spendable.js'
 import { listBills, type Bill } from './bills.js'
 import type { CashFlow } from './cashFlow.js'
 import { NET_WORTH_DAYS } from './checkin.js'
@@ -133,12 +134,16 @@ export function widgetSummary(sources: WidgetSources): WidgetSummary {
 /** The headline, read from what can be spent now (spendable.ts): the hero's figure and its money a day. */
 function headlineOf(budget: WithRoom<BudgetSummary>, cashFlow: CashFlow): WidgetHeadline {
   const room = budget.spendable
-  if (room?.limitedBy === 'budget') {
+  if (room && roomLeads(room)) {
     return {
       kind: 'leeway',
       cents: room.leadCents,
       perDayCents: room.leadCents > 0 ? room.perDayCents : null,
-      daysLeft: budget.period.daysLeft + 1,
+      // The plan's money lasts until payday, never less than today; the budget's to its period's end.
+      daysLeft:
+        room.limitedBy === 'plan'
+          ? Math.max(1, cashFlow.daysUntilPayday)
+          : budget.period.daysLeft + 1,
       // Over budget and short of the bills too: the hero says both, and so does the widget.
       shortfallCents: cashFlow.shortfallCents,
       payday: cashFlow.nextPayday,
