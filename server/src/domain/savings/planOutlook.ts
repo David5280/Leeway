@@ -58,7 +58,7 @@ export const inOutlook = (debt: SplitDebt) =>
   (debt.aprBps ?? 0) >= LOW_RATE_BPS && debt.paydownCents > 0
 
 /** The debts worth paying down early, as the payoff simulator takes them. */
-function payoffDebts(debts: SplitDebt[]): Debt[] {
+export function payoffDebts(debts: SplitDebt[]): Debt[] {
   return debts.filter(inOutlook).map((debt) =>
     carriedDebt(
       {

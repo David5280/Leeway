@@ -39,9 +39,21 @@ export interface PlanOption {
   outlook: CardOutlook
 }
 
+/** How the owner's debt free date stands under their own plan (debtFreeBy.ts). */
+export interface DebtFreeGoal {
+  /** The date set, its month what counts. */
+  by: IsoDate
+  /** Whether the owner's plan pays every card off in that month or sooner. */
+  onTrack: boolean
+  /** How much less fun money this paycheck gets for it: 0 when the cards already get enough. */
+  fromFunCents: number
+}
+
 export interface MoneyPlan {
   /** The owner's plan choices now. */
   choice: PlanChoice
+  /** Null without a debt free date. */
+  debtFreeGoal: DebtFreeGoal | null
   paycheckCents: number
   /** What is left of the cards' latest statement balances, which paying in full has to cover. */
   statementsCents: number
@@ -107,6 +119,30 @@ export function planOption(facts: SplitFacts, cardPlan: CardPlan, shared: Shared
   }
 }
 
+/** Fun money in a split: what the paycheck gives it. */
+const funOf = (split: PaycheckSplit) => sumOf(split, new Set(['fun']))
+
+/**
+ * How the debt free date stands: on track when the owner's plan clears the
+ * cards in its month or sooner, and what it takes from this paycheck's fun
+ * money. Null without a date. Pure.
+ */
+export function debtFreeGoal(
+  facts: SplitFacts,
+  current: PaycheckSplit,
+  chosen: CardOutlook,
+): DebtFreeGoal | null {
+  const by = facts.debtFreeBy
+  if (by === null) return null
+  const without = splitPaycheck({ ...facts, debtFreeReserveCents: 0 })
+  const cleared = chosen.debtFreeDate
+  return {
+    by,
+    onTrack: cleared !== null && cleared.slice(0, 7) <= by.slice(0, 7),
+    fromFunCents: funOf(without) - funOf(current),
+  }
+}
+
 /** What every plan is worked out from, read once; null without a pay schedule, a usual paycheck or enough to plan from. */
 async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Date) {
   // One at a time: db may be a transaction's client, which runs one query at once.
@@ -157,6 +193,7 @@ export async function readMoneyPlan(
   }
   return {
     choice,
+    debtFreeGoal: debtFreeGoal(facts, current, yourPlan(outlooks, choice.cardPlan)),
     paycheckCents: facts.paycheckCents,
     statementsCents: facts.debts.reduce((sum, debt) => sum + debt.statementCents, 0),
     options: outlooks.map(({ cardPlan }) => planOption(facts, cardPlan, shared)),

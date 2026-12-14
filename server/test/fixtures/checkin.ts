@@ -50,6 +50,7 @@ export function checkin(
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,
+      debtFreeBy: null,
     },
     pay: { monthlyCents: null, estimate: false, cadence: null, paycheckCents: null, since: null },
     bills: { count: 0, monthlyCents: 0 },

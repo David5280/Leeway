@@ -159,7 +159,9 @@ describe('get_money_plan', () => {
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,
+      debtFreeBy: null,
     })
+    expect(plan.debtFreeGoal).toBeNull()
     expect(plan.statementsCents).toBe(150_000)
     const [minimums, statement, withSavings] = plan.options
     expect(minimums).toMatchObject({ cardPlan: 'minimums', toCardsCents: 4_000 })
@@ -211,6 +213,12 @@ describe('get_money_plan', () => {
     })
     // An extra the owner types is planned as typed.
     expect((await call('plan_debt_payoff', { extraCents: 0 })).extraCents).toBe(0)
+
+    // A debt free date, previewed: how the plan stands for it, and nothing saved.
+    const preview = (await call('get_money_plan', { debtFreeBy: '2027-03-01' }))!
+    expect(preview.choice.debtFreeBy).toBe('2027-03-01')
+    expect(preview.debtFreeGoal).toMatchObject({ by: '2027-03-01', onTrack: true, fromFunCents: 0 })
+    expect((await call('get_money_plan'))!.debtFreeGoal).toBeNull()
   })
 
   it('dates the debts by the minimums alone without a money plan', async () => {

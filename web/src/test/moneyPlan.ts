@@ -51,7 +51,9 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
       payoffOrder: 'rate',
       starterCushionCents: 100_000,
       cushionSharePercent: 50,
+      debtFreeBy: null,
     },
+    debtFreeGoal: null,
     paycheckCents: 250_000,
     statementsCents: 200_000,
     options: [

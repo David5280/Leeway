@@ -157,6 +157,11 @@ export interface SplitFacts extends PlanChoice {
   }
   /** Open goals other than the emergency fund, most pressing first. */
   goals: { goalId: string; name: string; remainingCents: number }[]
+  /**
+   * What this paycheck holds for the cards beyond the minimums due, before
+   * fun money, so they are paid off by the owner's date (debtFreeBy.ts); 0 without one.
+   */
+  debtFreeReserveCents: number
 }
 
 /** The budget's set-asides, as far as the paycheck reaches; `held` records each goal's share. */
@@ -235,14 +240,28 @@ function mustLines(facts: SplitFacts): { bills: SplitLine[]; essentials: SplitLi
   return { bills, essentials }
 }
 
-/** Fun money, as far as the paycheck reaches; none when no budget plans for it. */
+/** Why fun money is what it is: all the budgets allow, less for the debt free date, or none. */
+function funReason(amountCents: number, trimmed: boolean): string {
+  if (trimmed)
+    return 'Less than your budgets allow, so your cards are paid off by the date you set.'
+  if (amountCents === 0) return 'Nothing is left for fun once the musts are covered.'
+  return 'What your other budgets allow until payday, to spend however you like.'
+}
+
+/**
+ * Fun money, as far as the paycheck reaches once the cards have what the
+ * debt free date needs; none when no budget plans for it.
+ */
 function funLine(facts: SplitFacts, purse: Purse): SplitLine[] {
-  if (facts.spending.funCents <= 0) return []
-  const amountCents = purse.take(facts.spending.funCents)
-  const reason =
-    amountCents === 0
-      ? 'Nothing is left for fun once the musts are covered.'
-      : 'What your other budgets allow until payday, to spend however you like.'
+  const wanted = facts.spending.funCents
+  if (wanted <= 0) return []
+  // Paying only minimums is a choice the date does not override.
+  const reserve = facts.cardPlan === 'minimums' ? 0 : facts.debtFreeReserveCents
+  const room = Math.max(0, purse.left - reserve)
+  // Trimmed only when the date, not the musts, is what leaves fun money short.
+  const trimmed = room < Math.min(wanted, purse.left)
+  const amountCents = purse.take(Math.min(wanted, room))
+  const reason = funReason(amountCents, trimmed)
   return [line({ kind: 'fun', label: 'Fun money', amountCents, reason })]
 }
 
@@ -258,6 +277,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     payoffOrder: facts.payoffOrder,
     starterCushionCents: facts.starterCushionCents,
     cushionSharePercent: facts.cushionSharePercent,
+    debtFreeBy: facts.debtFreeBy,
     paycheckCents: facts.paycheckCents,
     carriedCents: facts.carriedCents,
     funCategoryIds: facts.spending.funCategoryIds,

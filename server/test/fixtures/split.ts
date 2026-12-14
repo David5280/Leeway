@@ -45,6 +45,7 @@ export const CHOICE: PlanChoice = {
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
   cushionSharePercent: 50,
+  debtFreeBy: null,
 }
 
 /** A $3,000 paycheck with $200 of bills, $2,000 of essentials and nothing else owed. */
@@ -58,4 +59,5 @@ export const BASE: SplitFacts = {
   setAsides: [],
   emergency: MET_FUND,
   goals: [],
+  debtFreeReserveCents: 0,
 }
