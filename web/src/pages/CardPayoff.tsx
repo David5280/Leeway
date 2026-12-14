@@ -1,6 +1,7 @@
 // Paying off your cards, a section of Plan: what the cards cost a month in
 // interest, the three plans side by side as the picker (the chosen one
-// marked), when each card is paid off under the chosen plan, the interest the
+// marked), the month the owner wants them paid off by, when each card is
+// paid off under the chosen plan, the interest the
 // cards actually charged this past year, and which card extra goes to first.
 // Settings keeps only the choice of plan; this is where the plans are
 // compared with real figures, in bars more than words.
@@ -18,6 +19,7 @@ import { PLAN_SECTIONS } from './plan/sections'
 import { paths } from '../routes'
 import { CardCost } from './plan/cards/CardCost'
 import { CardTimeline } from './plan/cards/CardTimeline'
+import { DebtFreeBy } from './plan/cards/DebtFreeBy'
 import { InterestPaid } from './plan/cards/InterestPaid'
 import { PlanTiles } from './plan/cards/PlanTiles'
 import {
@@ -82,6 +84,7 @@ function Plans({ plan }: { plan: MoneyPlan }) {
         <PlanTiles plan={plan} chosen={cardPlan} onPick={pick} />
         <span className="small muted">{OUTLOOK_NOTE}</span>
       </Card>
+      <DebtFreeBy plan={plan} />
       <CardTimeline plan={plan} option={option} />
       <InterestPaid />
       <Card static="form" label="Extra goes first to" className="stack-sm">

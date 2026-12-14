@@ -63,10 +63,12 @@ describe('sameBills', () => {
 
 describe('stands', () => {
   it('reads a choice a split was kept before, as that choice’s default', () => {
-    const { payoffOrder: _order, cushionSharePercent: _share, ...older } = SPLIT
+    const { payoffOrder: _order, cushionSharePercent: _share, debtFreeBy: _by, ...older } = SPLIT
     const kept = older as PaycheckSplit
     expect(stands(kept, CHOICE)).toBe(true)
     expect(stands(kept, { ...CHOICE, payoffOrder: 'balance' })).toBe(false)
+    // Kept before debt free dates: it stands until one is set.
+    expect(stands(kept, { ...CHOICE, debtFreeBy: '2027-06-01' })).toBe(false)
   })
 
   it('takes any choice and any bills when given none', () => {
@@ -136,6 +138,7 @@ describe('kept plans', () => {
       { payoffOrder: 'balance' as const },
       { starterCushionCents: 50_000 },
       { cushionSharePercent: 25 },
+      { debtFreeBy: '2027-06-01' },
     ]) {
       expect(await read(change)).toBeNull()
     }

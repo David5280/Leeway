@@ -3,6 +3,7 @@
 // (splitSpending.ts), the budget's set-asides, the emergency fund and open goals. Each comes from the module that
 // already owns it, so the split says what the Debts, Goals and Savings screens say.
 
+import { debtFreeReserve } from '../savings/debtFreeBy.js'
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
@@ -146,12 +147,14 @@ export async function readSplitFacts(
   if (spending === null) return null
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)
+  const choice = planChoice(settings.savingsPlan)
+  const debts = await splitDebts(db, plan.periodStart, plan.nextPayday)
   return {
     paycheckCents: plan.paycheckCents,
     carriedCents: period.carriedCents ?? 0,
-    ...planChoice(settings.savingsPlan),
+    ...choice,
     bills: splitBills(plan.lines),
-    debts: await splitDebts(db, plan.periodStart, plan.nextPayday),
+    debts,
     spending,
     setAsides: splitSetAsides(period),
     emergency: emergencyNeeds(
@@ -162,5 +165,11 @@ export async function readSplitFacts(
       (await readFundHome(db, settings, today)).homed,
     ),
     goals: splitGoals(goals),
+    debtFreeReserveCents: debtFreeReserve({
+      ...choice,
+      debts,
+      payCadence: period.payCadence,
+      today,
+    }),
   }
 }

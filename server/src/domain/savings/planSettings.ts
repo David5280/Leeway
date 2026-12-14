@@ -4,6 +4,7 @@
 // here changes every number that depends on it.
 
 import { z } from 'zod'
+import { isoDateSchema } from '../../lib/schemas.js'
 import { MAX_MONTHLY_CENTS } from '../retirement/assumptions.js'
 import { DEFAULT_EMERGENCY_MONTHS } from './emergency.js'
 
@@ -72,6 +73,11 @@ export const savingsPlanFields = {
     .int('Use a whole percent')
     .min(0, 'Use 0% or more')
     .max(100, 'Use 100% or less'),
+  /**
+   * The month the owner wants every card paid off by (debtFreeBy.ts): each
+   * paycheck holds what the cards need for it before fun money. Null sets none.
+   */
+  debtFreeBy: isoDateSchema.nullable(),
 }
 
 export const savingsPlanSchema = z.object({
@@ -86,6 +92,7 @@ export const savingsPlanSchema = z.object({
   payoffOrder: savingsPlanFields.payoffOrder.default('rate'),
   starterCushionCents: savingsPlanFields.starterCushionCents.default(DEFAULT_STARTER_CUSHION_CENTS),
   cushionSharePercent: savingsPlanFields.cushionSharePercent.default(DEFAULT_CUSHION_SHARE_PERCENT),
+  debtFreeBy: savingsPlanFields.debtFreeBy.default(null),
 })
 
 export type SavingsPlan = z.infer<typeof savingsPlanSchema>
@@ -102,7 +109,7 @@ export type PayoffOrder = SavingsPlan['payoffOrder']
  */
 export type PlanChoice = Pick<
   SavingsPlan,
-  'cardPlan' | 'payoffOrder' | 'starterCushionCents' | 'cushionSharePercent'
+  'cardPlan' | 'payoffOrder' | 'starterCushionCents' | 'cushionSharePercent' | 'debtFreeBy'
 >
 
 /** The plan choices, each of which shapes the paycheck split. */
@@ -111,6 +118,7 @@ export const PLAN_CHOICES = [
   'payoffOrder',
   'starterCushionCents',
   'cushionSharePercent',
+  'debtFreeBy',
 ] as const satisfies readonly (keyof PlanChoice)[]
 
 /** Whether a savings plan change touches any plan choice, so the pay period is planned again. */
@@ -123,4 +131,5 @@ export const planChoice = (plan: SavingsPlan): PlanChoice => ({
   payoffOrder: plan.payoffOrder,
   starterCushionCents: plan.starterCushionCents,
   cushionSharePercent: plan.cushionSharePercent,
+  debtFreeBy: plan.debtFreeBy,
 })

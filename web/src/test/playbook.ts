@@ -164,6 +164,7 @@ export const SPLIT: Split = {
   payoffOrder: 'rate',
   starterCushionCents: 100_000,
   cushionSharePercent: 50,
+  debtFreeBy: null,
   paycheckCents: 210_000,
   carriedCents: 0,
   shortCents: 0,

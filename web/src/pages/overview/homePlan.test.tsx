@@ -59,6 +59,15 @@ describe('HomePlan', () => {
     expect(card).toHaveTextContent('Acme CardMay 2027$210 interest until then')
   })
 
+  it("says how the plan stands for the owner's debt free date when one is set", async () => {
+    const goal = { by: '2027-03-01', onTrack: false, fromFunCents: 20_000 }
+    show(playbookOf({ split: SPLIT }), moneyPlan({ debtFreeGoal: goal }))
+    const card = await screen.findByRole('region', { name: 'What your plan gets you' })
+    expect(card).toHaveTextContent(
+      'Your date: Not on track for Mar 2027 with your pay as it is, with $200 a paycheck less fun money.',
+    )
+  })
+
   it('draws one bar when the minimums are the plan', async () => {
     show(playbookOf({ split: SPLIT }), moneyPlan(), 'minimums')
     const card = await screen.findByRole('region', { name: 'What your plan gets you' })
