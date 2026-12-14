@@ -39,7 +39,11 @@ export function DebtFreeBy({ plan }: { plan: MoneyPlan }) {
         <span className="small muted">
           Pick a month and each paycheck holds what your cards need for it before fun money.
         </span>
-        <select value={picked} onChange={(event) => setPicked(event.target.value)}>
+        <select
+          className="input"
+          value={picked}
+          onChange={(event) => setPicked(event.target.value)}
+        >
           <option value={NONE}>No date</option>
           {monthChoices(todayIn(settings.timeZone), settings.locale).map((month) => (
             <option key={month.value} value={month.value}>
