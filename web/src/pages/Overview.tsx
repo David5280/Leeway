@@ -1,6 +1,7 @@
 // Home: "Am I OK right now?" It reads top to bottom as the map has it:
 // Heads up (only when something needs the owner, so it comes first), Leeway
-// (what you can spend and the money behind it), a payday nudge in the days after one, then the cards the owner
+// (what you can spend and the money behind it), a payday nudge around one,
+// the paycheck plan (what to pay before payday and what it gets you), then the cards the owner
 // arranges, by default every account, the bills due by payday,
 // the latest activity and a row with each tab's summary. Heads up and Leeway
 // are drawn here, fixed, so nothing urgent can be hidden or moved down; the
@@ -26,6 +27,7 @@ import {
   type Widget,
 } from '../widgets/library'
 import { useSelectedAccount } from './OldAddresses'
+import { HomePlan } from './overview/HomePlan'
 import { PaydayNotice } from './overview/PaydayNotice'
 
 export function Overview() {
@@ -71,6 +73,7 @@ function Home() {
           <AlertsWidget budget={budget.data} />
           <LeewayWidget budget={budget.data} />
           {!editing && <PaydayNotice />}
+          {!editing && <HomePlan />}
           {editing && <EditingNote reset={() => saveWidgets(DEFAULT_LAYOUT)} />}
           <Board
             all={all}

@@ -370,3 +370,16 @@
 .fit-row-out {
   visibility: hidden;
 }
+
+/* A step on Home's paycheck plan: its amount, with where it stands under it. */
+.home-step-amount {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+/* Paying only the minimums, beside the owner's plan: a yardstick, so quiet rather than red. */
+.payoff-fast.is-slow {
+  background: var(--muted);
+}

@@ -5,7 +5,7 @@ import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Playbook } from '../../api/client'
 import { failing, fakeServer, renderSignedIn } from '../../test/fake'
-import { LAST_PAYDAY, OVER_BUDGET, playbookOf } from '../../test/playbook'
+import { LAST_PAYDAY, OVER_BUDGET, playbookOf, SPLIT } from '../../test/playbook'
 import { landsOn, PaydayNotice, paydayTitle } from './PaydayNotice'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -29,21 +29,11 @@ describe('PaydayNotice', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/plan')
   })
 
-  it("draws the new paycheck's plan as a strip of its jobs, each named with its share", async () => {
-    const jobs = [
-      { kind: 'bills', cents: 120_000, doneCents: 0 },
-      { kind: 'debt', cents: 30_000, doneCents: 0 },
-      { kind: 'saving', cents: 20_000, doneCents: 0 },
-      { kind: 'spending', cents: 30_000, doneCents: 0 },
-    ] as const
-    show(playbookOf({ justPaid: true, today: LAST_PAYDAY, jobs: [...jobs] }))
+  it("points to the new paycheck's plan just below, without drawing it a second time", async () => {
+    show(playbookOf({ justPaid: true, today: LAST_PAYDAY, split: SPLIT }))
     const card = await screen.findByRole('region', { name: 'Payday' })
-    expect(card).toHaveTextContent('Here is the plan for this one.')
-    expect(card).toHaveTextContent('Bills60%$1,200')
-    expect(card).toHaveTextContent('Cards and loans15%$300')
-    expect(card).toHaveTextContent('Savings10%$200')
-    expect(card).toHaveTextContent('To spend15%$300')
-    expect(card.querySelectorAll('.share-part')).toHaveLength(4)
+    expect(card).toHaveTextContent('Your plan for this one is just below.')
+    expect(card.querySelectorAll('.share-part')).toHaveLength(0)
   })
 
   it('leaves out the leftover when spending ran over', async () => {

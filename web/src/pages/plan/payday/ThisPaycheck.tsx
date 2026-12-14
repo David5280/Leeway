@@ -30,7 +30,7 @@ import {
 } from './thisPaycheckText'
 
 /** The paycheck as one bar: a segment per job, as wide as its share, filled as far as it is done. */
-function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
+export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
   const { money } = useApp()
   return (
     <span className="pay-jobs">

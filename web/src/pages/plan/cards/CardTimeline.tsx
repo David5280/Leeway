@@ -22,7 +22,7 @@ import {
 } from './planText'
 
 /** Each card's row: its name and month, its bar, and its interest until then. */
-function PayoffRows({ option }: { option: PlanOption }) {
+export function PayoffRows({ option }: { option: PlanOption }) {
   const { locale } = useApp().settings
   const shares = payoffShares(option)
   return (
@@ -46,16 +46,22 @@ function PayoffRows({ option }: { option: PlanOption }) {
   )
 }
 
-export function CardTimeline({ plan, option }: { plan: MoneyPlan; option: PlanOption }) {
+/** How the months and the interest are worked out, in the page's own words; Home opens it too. */
+export function useTimelineDrill(plan: MoneyPlan, option: PlanOption) {
   const { settings, money } = useApp()
-  if (option.outlook.debts.length === 0) return null
   const { label, about } = planWords(option.cardPlan, plan.choice, money)
-  const drill = cardTimelineDrill(option, {
+  return cardTimelineDrill(option, {
     plan: label,
     about,
     debtFree: debtFreeWords(option, settings.locale),
     paidOff: (debt) => `Paid off ${paidOffWords(debt, settings.locale)}`,
   })
+}
+
+export function CardTimeline({ plan, option }: { plan: MoneyPlan; option: PlanOption }) {
+  const { money } = useApp()
+  const drill = useTimelineDrill(plan, option)
+  if (option.outlook.debts.length === 0) return null
   return (
     // The rows sit below the card's button, as a list of their own.
     <Card
