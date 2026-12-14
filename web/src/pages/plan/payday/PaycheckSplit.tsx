@@ -76,7 +76,7 @@ function MoneyToPlan({ split }: { split: TrackedSplit }) {
 }
 
 /** A step's mark: a check once done, an empty ring until then; a limit has none. */
-function StepMark({ line }: { line: TrackedLine }) {
+export function StepMark({ line }: { line: TrackedLine }) {
   if (!isStep(line)) return <span className="split-mark split-mark-none" aria-hidden="true" />
   if (!line.done) return <span className="split-mark" aria-hidden="true" />
   return (

@@ -1,9 +1,9 @@
 // The payday notice at the top of the dashboard. In the last days before a
 // payday (ahead on the server), one card says the paycheck is coming and
-// where it will go. For the few days after it (justPaid), it says the
-// paycheck is here, with what was left of the last one and the new one's
-// plan. Either way the plan is four jobs (paydayJobs.ts) and the card opens
-// Plan, where the playbook is. Nothing at all otherwise, and nothing if the
+// where it will go, as four jobs (paydayJobs.ts). For the few days after it
+// (justPaid), it says the paycheck is here, with what was left of the last
+// one; the new one's plan is Home's own card just below (HomePlan.tsx).
+// Either way the card opens Plan, where the playbook is. Nothing at all otherwise, and nothing if the
 // playbook cannot be read: it is a nudge.
 
 import type { Playbook } from '../../api/client'
@@ -16,6 +16,7 @@ import { useApp } from '../../lib/app'
 import { daysBetween } from '../../lib/dates'
 import { weekdayName } from '../../lib/format'
 import { paths } from '../../routes'
+import { showsPlan } from './homePlanText'
 import { jobParts } from './paydayJobs'
 
 type Ahead = NonNullable<Playbook['ahead']>
@@ -47,7 +48,6 @@ export function PaydayNotice() {
 function JustPaid({ playbook }: { playbook: Playbook }) {
   const { settings } = useApp()
   const left = playbook.closeOut?.leftoverCents ?? 0
-  const jobs = jobParts(playbook.jobs)
   return (
     <Card to={paths.plan()} label="Payday" className="stack-xs">
       <SectionHead icon="moneyIn" title={paydayTitle(playbook, settings.locale)} />
@@ -61,9 +61,10 @@ function JustPaid({ playbook }: { playbook: Playbook }) {
             left from your last paycheck.{' '}
           </>
         )}
-        {jobs.length > 0 ? 'Here is the plan for this one.' : 'See what this one covers.'}
+        {showsPlan(playbook)
+          ? 'Your plan for this one is just below.'
+          : 'See what this one covers.'}
       </p>
-      <JobShares jobs={playbook.jobs} />
     </Card>
   )
 }
