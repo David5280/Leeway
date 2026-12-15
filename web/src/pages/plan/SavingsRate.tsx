@@ -21,7 +21,6 @@ import {
   lastPaidMonth,
   notKnownYet,
   rateLevel,
-  usualRate,
   whyNotKnown,
   type SavingsRates,
 } from '../../lib/rates'
@@ -44,7 +43,7 @@ export function SavingsRateCard() {
     )
   }
   const shown = { ...rates.data, months: fromFirstMonth(rates.data.months) }
-  const usual = usualRate(shown.months)
+  const usual = shown.usualPercent
   return (
     <Card
       drill={savingsRateDrill(shown, (iso) => monthYear(iso, settings.locale), money)}

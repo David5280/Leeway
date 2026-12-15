@@ -32,6 +32,7 @@ describe('SavingsRateCard', () => {
     const server = fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
+        usualPercent: 12,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -56,6 +57,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
+        usualPercent: 12,
         targetPercent: null,
         note: NOTE,
         payEstimated: true,
@@ -72,6 +74,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 20), rate('2026-10-01', null), rate('2026-11-01', 5, true)],
+        usualPercent: 20,
         targetPercent: 15,
         note: NOTE,
         payEstimated: false,
@@ -99,6 +102,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-11-01', null, true)],
+        usualPercent: null,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -119,6 +123,7 @@ describe('SavingsRateCard', () => {
           rate('2026-11-01', null),
           rate('2026-12-01', null, true),
         ],
+        usualPercent: null,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -141,6 +146,7 @@ describe('SavingsRateCard', () => {
         months: [
           { start: '2026-10-01', current: false, percent: 90, savedCents: 9e14, payCents: 1e15 },
         ],
+        usualPercent: 90,
         targetPercent: 90,
         note: NOTE,
         payEstimated: false,
@@ -154,6 +160,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 140), rate('2026-11-01', 12)],
+        usualPercent: 12,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -182,6 +189,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
+        usualPercent: 12,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,

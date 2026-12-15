@@ -27,11 +27,16 @@ function month(start: string, percent: number | null) {
   return { start, current: false, percent, savedCents: 40_000, payCents: 400_000 }
 }
 
-/** The savings rates the server sends, with the owner's target when they set one. */
-function rates(percents: (number | null)[], targetPercent: number | null = null) {
+/** The savings rates the server sends: the months, their usual one, and any target of the owner's. */
+function rates(
+  percents: (number | null)[],
+  usualPercent: number | null,
+  targetPercent: number | null = null,
+) {
   const starts = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']
   return {
     months: percents.map((percent, index) => month(starts[index]!, percent)),
+    usualPercent,
     targetPercent,
     note: 'Counts transfers your bank shows.',
     payEstimated: false,
@@ -40,7 +45,7 @@ function rates(percents: (number | null)[], targetPercent: number | null = null)
 
 describe('Saving', () => {
   it('shows the usual month with its months as a line, and opens How much you save', async () => {
-    fakeServer({ get_savings_rates: () => rates([8, 12, null, 10]) })
+    fakeServer({ get_savings_rates: () => rates([8, 12, null, 10], 10) })
     renderSignedIn(<SavingGlance />)
     const region = await card('Saving')
     expect(region).toHaveTextContent('10%of pay, in a usual month')
@@ -52,17 +57,19 @@ describe('Saving', () => {
   })
 
   it('names the target beside the usual month', async () => {
-    fakeServer({ get_savings_rates: () => rates([9, 11], 15) })
+    fakeServer({ get_savings_rates: () => rates([9, 11], 10, 15) })
     renderSignedIn(<SavingGlance />)
     const region = await card('Saving')
     expect(region).toHaveTextContent('10%of pay, in a usual month, aiming for 15%')
   })
 
   it('says what is missing before any month has a rate', async () => {
-    fakeServer({ get_savings_rates: () => rates([null, null], 20) })
+    fakeServer({ get_savings_rates: () => rates([null, null], null, 20) })
     renderSignedIn(<SavingGlance />)
     const region = await card('Saving')
-    expect(region).toHaveTextContent('Not yetPay shows, but no saving does yet, aiming for 20%')
+    expect(region).toHaveTextContent(
+      'Not known yetPay shows, but no saving does yet, aiming for 20%',
+    )
     // Nothing to draw yet, so the picture takes no space.
     expect(region.querySelector('.tab-visual svg')).toBeNull()
   })

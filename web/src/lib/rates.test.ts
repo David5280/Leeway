@@ -1,4 +1,4 @@
-// What a usual month saves, and the level the savings rate chart reads against.
+// The level the savings rate chart reads against, and how each month is told.
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -7,7 +7,6 @@ import {
   notKnownYet,
   reachedTarget,
   rateLevel,
-  usualRate,
   whyNotKnown,
   type MonthRate,
 } from './rates'
@@ -18,29 +17,6 @@ const rate = (start: string, percent: number | null, current = false): MonthRate
   percent,
   savedCents: 0,
   payCents: 0,
-})
-
-describe('usualRate', () => {
-  it('takes the middle finished month, so one big month does not set what usual means', () => {
-    const months = [rate('2026-08-01', 9), rate('2026-09-01', 80), rate('2026-10-01', 11)]
-    expect(usualRate(months)).toBe(11)
-  })
-
-  it('averages the two middle months of an even count', () => {
-    expect(
-      usualRate([rate('2026-09-01', 10), rate('2026-10-01', null), rate('2026-11-01', 15)]),
-    ).toBe(13)
-  })
-
-  it('leaves out the month still running, and has none before a month finishes', () => {
-    expect(usualRate([])).toBeNull()
-    expect(usualRate([rate('2026-11-01', 40, true)])).toBeNull()
-    expect(usualRate([rate('2026-10-01', 12), rate('2026-11-01', 40, true)])).toBe(12)
-  })
-
-  it('keeps a month that saved nothing it could see as unknown, not zero', () => {
-    expect(usualRate([rate('2026-10-01', null), rate('2026-09-01', 90)])).toBe(90)
-  })
 })
 
 describe('fromFirstMonth', () => {
@@ -59,7 +35,9 @@ describe('rateLevel', () => {
   const months = [rate('2026-10-01', 8)]
 
   it('reads against the owner’s own target when they set one', () => {
-    expect(rateLevel({ months, targetPercent: 15, note: '', payEstimated: false })).toEqual({
+    expect(
+      rateLevel({ months, usualPercent: 8, targetPercent: 15, note: '', payEstimated: false }),
+    ).toEqual({
       percent: 15,
       label: 'Your target',
     })
@@ -68,11 +46,21 @@ describe('rateLevel', () => {
   })
 
   it('reads against the usual month otherwise, and never judges one short', () => {
-    expect(rateLevel({ months, targetPercent: null, note: '', payEstimated: false })).toEqual({
+    expect(
+      rateLevel({ months, usualPercent: 8, targetPercent: null, note: '', payEstimated: false }),
+    ).toEqual({
       percent: 8,
       label: 'Usual',
     })
-    expect(rateLevel({ months: [], targetPercent: null, note: '', payEstimated: false })).toBeNull()
+    expect(
+      rateLevel({
+        months: [],
+        usualPercent: null,
+        targetPercent: null,
+        note: '',
+        payEstimated: false,
+      }),
+    ).toBeNull()
     expect(reachedTarget(rate('2026-10-01', 90), null)).toBe(false)
     expect(reachedTarget(rate('2026-10-01', null), 5)).toBe(false)
   })

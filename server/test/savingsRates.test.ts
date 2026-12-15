@@ -11,7 +11,7 @@ import {
   savingsRate,
   type PayrollKind,
 } from '../src/domain/savings/rate.js'
-import { monthRates } from '../src/domain/savingsRates.js'
+import { monthRates, usualRate, type MonthRate } from '../src/domain/savingsRates.js'
 import { actionCaller } from './actionCaller.js'
 import { confirmedPaystub } from './fixtures/paystub.js'
 import {
@@ -45,6 +45,38 @@ const stream = (kind: PayrollKind, monthlyCents: number, since: string | null = 
   kind,
   monthlyCents,
   since,
+})
+
+/** A month's rate, as the chart reads it. */
+const rate = (start: string, percent: number | null, current = false): MonthRate => ({
+  start,
+  current,
+  percent,
+  savedCents: 0,
+  payCents: 0,
+})
+
+describe('usualRate', () => {
+  it('takes the middle finished month, so one big month does not set what usual means', () => {
+    const months = [rate('2026-08-01', 9), rate('2026-09-01', 80), rate('2026-10-01', 11)]
+    expect(usualRate(months)).toBe(11)
+  })
+
+  it('averages the two middle months of an even count', () => {
+    expect(
+      usualRate([rate('2026-09-01', 10), rate('2026-10-01', null), rate('2026-11-01', 15)]),
+    ).toBe(13)
+  })
+
+  it('leaves out the month still running, and has none before a month finishes', () => {
+    expect(usualRate([])).toBeNull()
+    expect(usualRate([rate('2026-11-01', 40, true)])).toBeNull()
+    expect(usualRate([rate('2026-10-01', 12), rate('2026-11-01', 40, true)])).toBe(12)
+  })
+
+  it('keeps a month that saved nothing it could see as unknown, not zero', () => {
+    expect(usualRate([rate('2026-10-01', null), rate('2026-09-01', 90)])).toBe(90)
+  })
 })
 
 describe('monthRates', () => {
@@ -212,6 +244,8 @@ describe('get_savings_rates', () => {
         { start: '2026-10-01', current: false, percent: 10, savedCents: 30000, payCents: 300000 },
         { start: '2026-11-01', current: true, percent: null, savedCents: 0, payCents: 0 },
       ],
+      // The one finished month is the usual one; the running month is left out.
+      usualPercent: 10,
       targetPercent: null,
       note: payrollNote({ pension: false, plan: false }),
       payEstimated: false,
