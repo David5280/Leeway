@@ -139,8 +139,8 @@ function headlineOf(budget: WithRoom<BudgetSummary>, cashFlow: CashFlow): Widget
       kind: 'leeway',
       cents: room.leadCents,
       perDayCents: room.leadCents > 0 ? room.perDayCents : null,
-      // The plan's money lasts until payday, never less than today; the budget's to its period's end.
-      daysLeft: room.limitedBy === 'plan' ? cashFlow.daysToSpend : budget.period.daysToSpend,
+      // The days the money a day is spread over (spendable.ts), so the two always agree.
+      daysLeft: room.daysToSpend,
       // Over budget and short of the bills too: the hero says both, and so does the widget.
       shortfallCents: cashFlow.shortfallCents,
       payday: cashFlow.nextPayday,

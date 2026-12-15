@@ -67,7 +67,9 @@ function budgetSentence(
     budget.setAsideCents > 0 ? ` after ${money(budget.setAsideCents)} set aside for goals` : ''
   const perDay =
     budget.safePerDayCents === null ? '' : `, about ${money(budget.safePerDayCents)} a day`
-  return `${onTrack}: ${money(budget.leewayCents)} left${afterGoals}${perDay} for ${days}.`
+  // The days that money a day is spread over, when it is known (spendable.ts).
+  const spread = plural(spendable?.daysToSpend ?? budget.daysToSpend, 'day', 'days')
+  return `${onTrack}: ${money(budget.leewayCents)} left${afterGoals}${perDay} for ${spread}.`
 }
 
 /**

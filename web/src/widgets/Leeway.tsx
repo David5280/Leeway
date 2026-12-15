@@ -18,7 +18,6 @@ import { Card } from '../components/design/Card'
 import { HeroFigure } from '../components/design/HeroFigure'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
-import { isoDaysAgo } from '../lib/dates'
 import { leewayDrillFor } from '../lib/drills/leeway'
 import { dayLabel } from '../lib/format'
 import { leewayLead, type LeewayLead } from '../lib/leewayLead'
@@ -135,7 +134,7 @@ const OVER_LABEL: Record<LeewayLead['setBy'], string> = {
 
 export function LeewayWidget({ budget }: WidgetProps) {
   const { money, settings } = useApp()
-  const lead = leewayLead(budget, isoDaysAgo(0, settings.timeZone))
+  const lead = leewayLead(budget)
   // Read only when the cash sets the figure, for the sheet alone; it shares
   // the cash card's read.
   const flow = useAction('get_cash_flow', {}, { enabled: lead?.setBy === 'cash' })

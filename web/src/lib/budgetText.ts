@@ -12,6 +12,17 @@ type Period = Budget['period']
 
 const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
 
+/**
+ * What a category can still spend each day, today included, without going
+ * over: whole units rounded down, so "about $25 a day" never adds up to more
+ * than is left. Null without a budget or once the period is over. The one
+ * figure the budget row and the category page both show.
+ */
+export function perDayLeft(leftCents: number | null, daysToSpend: number): number | null {
+  if (leftCents === null || daysToSpend < 1) return null
+  return Math.max(0, Math.floor(leftCents / daysToSpend / 100) * 100)
+}
+
 /** The day after the period's last, when every budget starts fresh. */
 function resetDay(period: Period): string {
   const [year, month, day] = period.end.split('-').map(Number) as [number, number, number]
@@ -33,8 +44,7 @@ export function budgetStatus(row: CategoryBudget, period: Period, money: Money):
   if (period.offset !== 0) return { text: `${money(left)} left`, tone: '' }
   const { daysToSpend } = period
   if (daysToSpend === 1) return { text: `${money(left)} left for today${ahead}`, tone }
-  // Whole units, rounded down: "about $25 a day" should never add up to more than is left.
-  const perDayCents = Math.floor(left / daysToSpend / 100) * 100
+  const perDayCents = perDayLeft(left, daysToSpend) ?? 0
   // Under one unit a day rounds to "about $0 a day", which reads as nothing left.
   const perDay = perDayCents > 0 ? `, about ${money(perDayCents)} a day` : ''
   return { text: `${money(left)} left for ${days(daysToSpend)}${perDay}${ahead}`, tone }

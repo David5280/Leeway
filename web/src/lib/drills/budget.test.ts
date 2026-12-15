@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Budget, SpendingPace } from '../../api/client'
-import { budgetFor, category, transaction } from '../../test/fake'
+import { budgetFor, category, heldToCash, transaction } from '../../test/fake'
 import { mathSentence } from '../drill'
 import { money as formatMoney } from '../money'
 import { inAndOut, recentDrill } from './activity'
@@ -71,6 +71,14 @@ describe('leewayDrill', () => {
     )
     expect(drill.math.note).toMatch(/^That is about \$36 a day for the next 14 days\./)
     expect(drill.subtitle).toBe('Day 17 of 30')
+  })
+
+  it("spreads a paycheck plan's money a day to payday, not to the budget period's end", () => {
+    // $300 left in the plan with payday Nov 27: 10 days, where the budget has 14.
+    const held = heldToCash(budget, 500_000, [], 30_000)
+    expect(held.spendable).toMatchObject({ limitedBy: 'plan', daysToSpend: 10, note: null })
+    const drill = leewayDrill(held, money)
+    expect(drill.math.note).toBe('That is about $30 a day for the next 10 days.')
   })
 
   it('says "1 day" on the last day', () => {

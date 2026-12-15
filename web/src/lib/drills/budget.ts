@@ -75,7 +75,8 @@ export function leewayDrill(budget: Budget, money: Money): DrillDown {
     })
   }
   const over = totals.leewayCents < 0
-  const { daysToSpend } = period
+  // The days the money a day is spread over, from the server when it knows them.
+  const daysToSpend = budget.spendable?.daysToSpend ?? period.daysToSpend
   const cashNote = period.offset === 0 ? budget.spendable?.note : null
   let note: string | undefined
   if (cashNote) note = cashNote

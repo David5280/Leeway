@@ -43,10 +43,18 @@ export interface Spendable {
    * the cash's a day until payday (see dailyRoom). Every surface that says "a day" quotes this.
    */
   perDayCents: number
+  /**
+   * The days perDayCents is spread over, counting today: until payday when
+   * the cash or the plan's money sets it, to the period's end when the
+   * budget's room does. Every "for the next N days" beside it quotes this.
+   */
+  daysToSpend: number
   /** Whether a checking balance is known; without one the budget leads and the cash is not judged. */
   cashKnown: boolean
   /** The day money is safe to spend until, and where it came from. */
   payday: IsoDate
+  /** The days until payday, counting today: the cash flow's daysToSpend, passed along. */
+  daysToPayday: number
   paydaySource: CashFlow['paydaySource']
   paydayEstimate: boolean
   /**
@@ -170,6 +178,9 @@ interface Room {
   days: number
 }
 
+/** A room's money a day, counting today; never below zero. */
+const aDay = ({ cents, days }: Room) => Math.max(0, Math.floor(cents / Math.max(1, days)))
+
 /**
  * A day's room, counting today: the lesser of the budget's room a day for
  * the rest of the period and the cash's a day until payday, or whichever is
@@ -177,9 +188,24 @@ interface Room {
  * `cash` when no checking balance is known.
  */
 export function dailyRoom(budget: Room | null, cash: Room | null): number {
-  const aDay = ({ cents, days }: Room) => Math.max(0, Math.floor(cents / Math.max(1, days)))
-  const each = [budget, cash].filter((room) => room !== null).map(aDay)
-  return each.length ? Math.min(...each) : 0
+  return tighterRoom(budget, cash)?.perDayCents ?? 0
+}
+
+/**
+ * The room that gives the lesser day, with that day and the days it is
+ * spread over; the budget's on a tie, as the figure it leads with is its own.
+ * Null with neither.
+ */
+export function tighterRoom(
+  budget: Room | null,
+  cash: Room | null,
+): { perDayCents: number; days: number } | null {
+  const each = [budget, cash].filter((room) => room !== null)
+  const tightest = each.reduce<Room | null>(
+    (best, room) => (best === null || aDay(room) < aDay(best) ? room : best),
+    null,
+  )
+  return tightest && { perDayCents: aDay(tightest), days: Math.max(1, tightest.days) }
 }
 
 /**
@@ -216,7 +242,8 @@ export function spendable(
   return {
     ...shown,
     leadCents: limitedBy === 'cash' ? cashFlow.safeCents : (room?.cents ?? 0),
-    perDayCents: perDayOf(room, budget, cashFlow),
+    daysToPayday: cashFlow.daysToSpend,
+    ...perDayOf(room, budget, cashFlow),
     cashKnown: cashFlow.cashKnown,
     note,
     problem: note !== null && (surelyShort || owedWhileCashLeads),
@@ -236,13 +263,25 @@ function leaderOf(room: SpendingRoom, cashFlow: CashFlow): Spendable['limitedBy'
   return room.plan ? 'plan' : 'budget'
 }
 
-/** A day's room counting today: the plan's money lasts until payday, the budget's to its period's end. */
-function perDayOf(room: SpendingRoom, budget: BudgetSummary, cashFlow: CashFlow): number {
+/**
+ * A day's room counting today, and the days it covers: the plan's money
+ * lasts until payday, the budget's to its period's end. With neither, the
+ * days are the budget period's, as nothing is spread over them.
+ */
+function perDayOf(
+  room: SpendingRoom,
+  budget: BudgetSummary,
+  cashFlow: CashFlow,
+): Pick<Spendable, 'perDayCents' | 'daysToSpend'> {
   const roomDays = room?.plan ? cashFlow.daysToSpend : budget.period.daysToSpend
-  return dailyRoom(
+  const tighter = tighterRoom(
     room === null ? null : { cents: room.cents, days: roomDays },
     cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysToSpend } : null,
   )
+  return {
+    perDayCents: tighter?.perDayCents ?? 0,
+    daysToSpend: tighter?.days ?? budget.period.daysToSpend,
+  }
 }
 
 /** The budget with its per-day room held to the cash, so "safe per day" means the same everywhere. */

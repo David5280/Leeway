@@ -323,13 +323,14 @@ export function budgetFor(
 /**
  * The budget held to checking, as get_budget returns it: `availableCents` in
  * checking, a payday on Nov 27 and `bills` due before it, and the paycheck
- * plan's spending money left when one is kept.
+ * plan's spending money left when one is kept, all as of `today`.
  */
 export function heldToCash(
   budget: Budget,
   availableCents: number,
   bills: number[] = [],
   planLeftCents: number | null = null,
+  today = '2026-11-17',
 ): Budget {
   const due = bills.map((amountCents, i) => ({
     billId: `bill-${i}`,
@@ -345,13 +346,10 @@ export function heldToCash(
     cadence: 'biweek' as const,
     estimate: false,
   }
-  const flow = safeToSpend(
-    [{ availableCents, balanceCents: availableCents }],
-    due,
-    payday,
-    '2026-11-17',
-    { holds: [], spendingLeftCents: planLeftCents },
-  )
+  const flow = safeToSpend([{ availableCents, balanceCents: availableCents }], due, payday, today, {
+    holds: [],
+    spendingLeftCents: planLeftCents,
+  })
   // Whole dollars, as the server's budgetRoom.ts words the note.
   const room = spendable(budget, flow, (cents) => formatWholeCents(cents), 'en-US')
   return { ...withSafePerDay(budget, room), spendable: room }
