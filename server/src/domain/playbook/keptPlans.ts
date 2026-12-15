@@ -5,12 +5,15 @@
 // A split kept in an older shape (SPLIT_VERSION), by other plan choices than
 // the owner's now (savings/planSettings.ts), or before a bill due this pay
 // period was added or changed, is planned again and kept in its place.
-// Amounts hold still, but names never do: a card renamed since is read by its
-// name now, the one every other screen gives it (accountName.ts).
+// Amounts hold still, but names and interest never do: a card renamed since
+// is read by its name now, the one every other screen gives it
+// (accountName.ts), and what it costs in interest at its balance now
+// (cardInterest.ts), the figure Accounts and the card pages give.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
-import { accountNames } from '../accounts.js'
+import { listAccounts } from '../accounts.js'
+import { cardInterest, type InterestAccount } from '../cardInterest.js'
 import {
   PLAN_CHOICES,
   planChoice,
@@ -80,7 +83,32 @@ export async function readKeptSplit(
 ): Promise<PaycheckSplit | null> {
   const split = (await readKept(db, periodStart))?.split
   if (!split || !stands(split, choice, bills)) return null
-  return named(split, await accountNames(db))
+  return asNow(db, split)
+}
+
+/** The split with its card and loan lines as their accounts are now (see the top of this file). */
+async function asNow(db: Db, split: PaycheckSplit): Promise<PaycheckSplit> {
+  const accounts = await listAccounts(db)
+  const names = new Map(accounts.map((account) => [account.id, account.name]))
+  return interestNow(named(split, names), accounts)
+}
+
+/**
+ * The split with each card line's interest at the card's balance now; a line
+ * planned to cost none (a statement paid in full) still costs none. Pure.
+ */
+export function interestNow(
+  split: PaycheckSplit,
+  accounts: readonly InterestAccount[],
+): PaycheckSplit {
+  const costs = new Map(accounts.map((account) => [account.id, cardInterest(account)]))
+  const lines = split.lines.map((line) => {
+    const now = line.accountId === null ? null : costs.get(line.accountId)?.monthlyInterestCents
+    return line.interestCents > 0 && typeof now === 'number'
+      ? { ...line, interestCents: now }
+      : line
+  })
+  return { ...split, lines }
 }
 
 /** The split with each card or loan line named as its account is now; one since removed keeps its name. */
@@ -113,7 +141,7 @@ export async function readCurrentKeptSplit(
   )
   const kept = rows[0]
   if (!kept || !stands(kept.split, choice)) return null
-  return { ...kept, split: named(kept.split, await accountNames(db)) }
+  return { ...kept, split: await asNow(db, kept.split) }
 }
 
 /** Keeps a pay period's split in place of any kept before: the caller has found the old one no longer stands. */

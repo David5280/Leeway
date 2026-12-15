@@ -94,8 +94,8 @@ export function DebtsWidget() {
     >
       {yourPlan ? (
         <span className="muted">
-          Your plan, {PLAN_NAMES[yourPlan.cardPlan]}, pays{' '}
-          <Money cents={yourPlan.monthlyPaymentCents} /> this month
+          Your plan, {PLAN_NAMES[yourPlan.cardPlan]}, pays about{' '}
+          <Money cents={yourPlan.monthlyPaymentCents} /> a month
         </span>
       ) : (
         <span className="muted">

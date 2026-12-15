@@ -127,7 +127,7 @@ describe('the extra each month', () => {
     expect(
       await plan.findByText(/Your plan, Split with savings, pays off your cards by/),
     ).toHaveTextContent('Aug 2027')
-    expect(plan.getByText(/a month in all/)).toHaveTextContent('as your plan does this month')
+    expect(plan.getByText(/a month in all/)).toHaveTextContent('the pace your plan keeps')
     expect(server.actions('plan_debt_payoff')).toEqual([{}])
     const user = userEvent.setup()
     await user.type(plan.getByRole('textbox', { name: 'Extra each month' }), '100')

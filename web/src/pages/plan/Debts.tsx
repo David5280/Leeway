@@ -94,7 +94,7 @@ function PayoffPlan({ extraCents }: { extraCents: number | null }) {
       </div>
       <span className="small muted">
         Paying <Money cents={plan.monthlyPaymentCents} /> a month in all
-        {extraCents === null && data.yourPlan ? ', as your plan does this month.' : '.'}
+        {extraCents === null && data.yourPlan ? ', the pace your plan keeps.' : '.'}
       </span>
       <Segmented label="Strategy" value={strategy} options={STRATEGIES} onChange={setPicked} />
       <span className="small">{STRATEGIES.find((s) => s.value === strategy)!.about}</span>

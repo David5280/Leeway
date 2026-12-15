@@ -8,6 +8,8 @@ import type { ProgressFacts } from '../src/domain/playbook/progress.js'
 import { cardOutlooks } from '../src/domain/savings/planOutlook.js'
 import { planDate } from '../src/domain/debtPayoff.js'
 import { planOption, yourPlan } from '../src/domain/savings/moneyPlan.js'
+import { splitPaycheck } from '../src/domain/playbook/split.js'
+import type { CardPlan } from '../src/domain/savings/planSettings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import { BASE, CARD } from './fixtures/split.js'
@@ -22,6 +24,8 @@ const TODAY = '2026-11-17'
 
 describe('planOption', () => {
   const facts = { ...BASE, debts: [CARD] }
+  const optionFor = (cardPlan: CardPlan, shared: Parameters<typeof planOption>[1]) =>
+    planOption(splitPaycheck({ ...facts, cardPlan }), shared)
   const payday = {
     date: '2026-11-27',
     source: 'detected_income' as const,
@@ -61,18 +65,18 @@ describe('planOption', () => {
   it("holds this paycheck's card and saving lines out of safe to spend, and leads with the tighter figure", () => {
     const cash = shared([{ availableCents: 200_000, balanceCents: 200_000 }])
     // $800 left after the phone bill and essentials, all to the card; only the minimum otherwise.
-    expect(planOption(facts, 'split', cash)).toMatchObject({
+    expect(optionFor('split', cash)).toMatchObject({
       toCardsCents: 80_000,
       toCushionCents: 0,
       safeCents: 120_000,
       leadCents: 50_000,
     })
     // Minimums send the rest to savings, which is held all the same.
-    expect(planOption(facts, 'minimums', cash)).toMatchObject({
+    expect(optionFor('minimums', cash)).toMatchObject({
       toCardsCents: 5_000,
       safeCents: 120_000,
     })
-    expect(planOption(facts, 'minimums', cash).outlook.cardPlan).toBe('minimums')
+    expect(optionFor('minimums', cash).outlook.cardPlan).toBe('minimums')
   })
 
   it("reads the owner's own plan as the dashboard does, and the others moved by what they hold", () => {
@@ -82,15 +86,15 @@ describe('planOption', () => {
       held: 60_000,
       chosenFresh: 80_000,
     })
-    expect(planOption(facts, 'split', cash).safeCents).toBe(140_000)
+    expect(optionFor('split', cash).safeCents).toBe(140_000)
     // Minimums hold the same $800 (the rest goes to savings), so it reads the same.
-    expect(planOption(facts, 'minimums', cash).safeCents).toBe(140_000)
+    expect(optionFor('minimums', cash).safeCents).toBe(140_000)
     // A plan that would hold less than the dashboard does today never holds below nothing.
     const tight = shared([{ availableCents: 200_000, balanceCents: 200_000 }], {
       held: 0,
       chosenFresh: 200_000,
     })
-    expect(planOption(facts, 'split', tight).safeCents).toBe(200_000)
+    expect(optionFor('split', tight).safeCents).toBe(200_000)
   })
 
   it('knows nothing safe to spend without a checking balance, and leads with it without a budget', () => {
@@ -98,7 +102,7 @@ describe('planOption', () => {
       ...shared([{ availableCents: null, balanceCents: null }]),
       roomCents: null,
     }
-    expect(planOption(facts, 'statement', unknown)).toMatchObject({ safeCents: 0, leadCents: 0 })
+    expect(optionFor('statement', unknown)).toMatchObject({ safeCents: 0, leadCents: 0 })
   })
 })
 
@@ -165,12 +169,24 @@ describe('get_money_plan', () => {
     expect(plan.statementsCents).toBe(150_000)
     const [minimums, statement, withSavings] = plan.options
     expect(minimums).toMatchObject({ cardPlan: 'minimums', toCardsCents: 4_000 })
-    expect(statement!.toCardsCents).toBeGreaterThan(withSavings!.toCardsCents)
+    // With the cash carried in, both plans can pay the whole $1,500 statement.
+    expect(statement!.toCardsCents).toBe(150_000)
+    expect(withSavings!.toCardsCents).toBe(150_000)
     expect(withSavings!.toCushionCents).toBeGreaterThan(0)
     expect(withSavings!.outlook.debts[0]!.id).toBe(card)
     expect(withSavings!.outlook.interestSavedCents).toBeGreaterThan(0)
     // The plan only moves money between cards and savings: safe to spend holds both.
     expect(minimums!.safeCents).toBe(withSavings!.safeCents)
+
+    // The owner's own plan sends what the paycheck plan shows, cash carried in included.
+    const shown = (await call('get_payday_playbook')).split!
+    const linesOf = (kind: string) =>
+      shown.lines.filter((line) => line.kind === kind).reduce((sum, l) => sum + l.amountCents, 0)
+    expect(shown.carriedCents).toBeGreaterThan(0)
+    expect(withSavings).toMatchObject({
+      toCardsCents: linesOf('debt'),
+      toCushionCents: linesOf('emergency_fund'),
+    })
 
     // The Debts page plans the same carried $1,500 the same way, so its dates agree.
     const debts = await call('plan_debt_payoff', {})

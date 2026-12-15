@@ -211,7 +211,7 @@ describe('the optional shortcut cards', () => {
     renderSignedIn(<DebtsWidget />)
     const region = await card('Debt payoff')
     expect(region).toHaveTextContent('Jul 2027')
-    expect(region).toHaveTextContent('Your plan, Pay statements in full, pays $1,046 this month')
+    expect(region).toHaveTextContent('Your plan, Pay statements in full, pays about $1,046 a month')
     // Asked with no extra, so the plans keep the money plan's pace.
     expect(server.actions('plan_debt_payoff')).toEqual([{}])
   })
