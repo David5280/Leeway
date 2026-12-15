@@ -127,6 +127,38 @@ describe('cashFlowDrill', () => {
     )
   })
 
+  it('takes out what the plan sends to cards and savings, so the math adds up', () => {
+    const hold = { kind: 'debt' as const, label: 'Visa', amountCents: 40000 }
+    const drill = cashFlowDrill(
+      cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }),
+      date,
+    )
+    expect(said(drill)).toBe(
+      'Safe to spend $1,040 = In checking $1,500 minus bills due before payday $60 minus your plan sends to cards and savings $400',
+    )
+  })
+
+  it('calls a card payment what it is, beside the bills', () => {
+    const card = { billId: null, accountId: 'acct-card', name: 'Visa payment' }
+    const flow = cashFlow()
+    const drill = cashFlowDrill(
+      cashFlow({
+        billsDue: [
+          ...flow.billsDue,
+          { ...card, dueDate: '2026-11-25', amountCents: 4000, overdue: false },
+        ],
+        billsDueCents: 10000,
+        safeCents: 140000,
+      }),
+      date,
+    )
+    expect(said(drill)).toBe(
+      'Safe to spend $1,400 = In checking $1,500 minus bills and card payments due before payday $100',
+    )
+    expect(drill.items!.title).toBe('Bills and card payments due before payday')
+    expect(drill.items!.rows[1]).toMatchObject({ label: 'Visa payment', to: '/accounts/acct-card' })
+  })
+
   it('lists no bills when none are due', () => {
     const drill = cashFlowDrill(cashFlow({ daysUntilPayday: 0, billsDue: [] }), date)
     expect(drill.items).toBeUndefined()

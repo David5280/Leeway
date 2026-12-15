@@ -1,12 +1,10 @@
 // Where this budget period is heading: each budgeted category's spending so
-// far and where it lands at its recent daily rate, against its budget, and
-// the bills still to come before the period ends. A fixed category (one that
-// does not track pace, like rent) lands on its budget, or on what it already
-// spent if more, as the budget's own total counts it. Pure.
+// far and where it lands at its recent daily rate, against its budget. The
+// bills still to pay come from the cash flow (BillsAhead.tsx). A fixed
+// category (one that does not track pace, like rent) lands on its budget, or
+// on what it already spent if more, as the budget's own total counts it. Pure.
 
-import { occurrences } from '../../../../server/src/lib/schedule'
-import type { Bill, Budget, CategoryBudget } from '../../api/client'
-import { addDays } from '../../lib/dates'
+import type { Budget, CategoryBudget } from '../../api/client'
 
 /** One budgeted category, so far and at the period's end. */
 export interface CategoryForecast {
@@ -65,33 +63,6 @@ export function forecastBar(one: CategoryForecast): {
     toCome: percent(one.landsCents - one.spentCents),
     budget: percent(one.budgetCents),
   }
-}
-
-/** A bill still to pay before the period ends: each date it falls due, and what they come to. */
-export interface BillDue {
-  bill: Bill
-  dates: string[]
-  cents: number
-}
-
-/**
- * The bills still to pay by `end`, soonest first. A bill's next due date is
- * the first one not yet paid, overdue or not; one due weekly comes due again
- * on each date of its series before the end, as the server counts it.
- */
-export function billsDue(bills: Bill[], end: string): BillDue[] {
-  return bills
-    .filter((bill) => bill.nextDueDate <= end)
-    .map((bill) => {
-      const later = occurrences(bill.anchorDate, bill.cadence, addDays(bill.nextDueDate, 1), end)
-      const dates = [bill.nextDueDate, ...later]
-      return { bill, dates, cents: bill.amountCents * dates.length }
-    })
-    .sort(
-      (a, b) =>
-        a.bill.nextDueDate.localeCompare(b.bill.nextDueDate) ||
-        a.bill.name.localeCompare(b.bill.name),
-    )
 }
 
 /**

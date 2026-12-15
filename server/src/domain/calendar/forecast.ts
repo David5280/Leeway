@@ -6,9 +6,7 @@
 import type { Db } from '../../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
-import { dueBefore, listBills } from '../bills.js'
-import { readBillsFromCash } from '../cardBills.js'
-import { paymentsDue } from '../liabilities/cardDue.js'
+import { readBillsAhead } from '../cashFlow.js'
 import { paydayFrom, paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { Settings } from '../settings.js'
@@ -179,43 +177,23 @@ async function paydayItems(
 }
 
 /**
- * Bills due in the window, and card payments. One overdue (its due
- * day passed with no payment found) is shown too, on its due day, so it
- * leads the first week rather than drop out of sight.
+ * Bills and card payments due in the window: the same list as the bills
+ * before payday (cashFlow.ts readBillsAhead), run on to the window's end. One
+ * overdue is shown on its due day, so it leads the first week rather than
+ * drop out of sight.
  */
 async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
-  // A bill charged to a card shows as the card's payment instead (paymentItems).
-  const fromCash = await readBillsFromCash(db, await listBills(db, today))
-  const bills = fromCash.flatMap((bill): ForecastItem[] =>
-    dueBefore(bill, addDays(to, 1))
-      .filter((date) => date >= today || bill.status === 'overdue')
-      .map((date) => ({
-        type: 'bill' as const,
-        date,
-        billId: bill.id,
-        name: bill.name,
-        amountCents: bill.amountCents,
-        ...(date < today && { overdue: true as const }),
-      })),
-  )
-  return [...bills, ...(await paymentItems(db, today, to))]
-}
-
-/** Card payments due in the window, at what is still owed toward the minimum and the statement. */
-async function paymentItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastItem[]> {
-  const payments = await paymentsDue(db, await listAccounts(db, false), today)
-  return payments
-    .filter((payment) => payment.dueDate <= to)
-    .map((payment) => ({
-      type: 'bill' as const,
-      date: payment.dueDate,
-      billId: null,
-      accountId: payment.accountId,
-      name: `${payment.name} payment`,
-      amountCents: payment.minimumCents,
-      ...(payment.statementCents !== null && { statementCents: payment.statementCents }),
-      ...(payment.overdue && { overdue: true as const }),
-    }))
+  const due = await readBillsAhead(db, await listAccounts(db, false), today, to)
+  return due.map((bill) => ({
+    type: 'bill' as const,
+    date: bill.dueDate,
+    billId: bill.billId,
+    ...(bill.accountId && { accountId: bill.accountId }),
+    name: bill.name,
+    amountCents: bill.amountCents,
+    ...(typeof bill.statementCents === 'number' && { statementCents: bill.statementCents }),
+    ...(bill.overdue && { overdue: true as const }),
+  }))
 }
 
 /**

@@ -8,7 +8,6 @@
 // spend (lib/drills/plan.ts, server/src/domain/cashFlow.ts).
 // With no checking balance known yet, there is no cash to judge: the card
 // says so, with no figure, line or warning that would read as $0.
-// Home's cash widget leads instead with what is safe to spend (CashFacts).
 
 import type { ReactNode } from 'react'
 import { Card } from '../../components/design/Card'
@@ -19,8 +18,8 @@ import { useApp } from '../../lib/app'
 import { dayLabel, shortDate } from '../../lib/format'
 import { Money } from '../../components/design/Money'
 import { CashLine } from '../../components/charts/CashLine'
-import { cashPath, lowestPoint, shortTone } from '../../lib/cashPath'
-import { dueKey } from '../../lib/billsDue'
+import { cashPath, lowestPoint } from '../../lib/cashPath'
+import { dueKey, dueWords } from '../../lib/billsDue'
 import { cashFlowDrill } from '../../lib/drills/plan'
 import { BelowZeroWarning } from './BelowZeroWarning'
 
@@ -63,30 +62,6 @@ function LineHeadline({ flow }: { flow: CashFlow }) {
   )
 }
 
-/**
- * The headline: what is safe to spend until payday, or how far short the
- * bills leave you. Against a payday that is only a guess the shortfall may
- * be less, so it is said plainly, not in red.
- */
-function SafeHeadline({ flow }: { flow: CashFlow }) {
-  if (flow.shortfallCents > 0) {
-    const owed = flow.overdraftCents > 0 ? 'the bills and overdraft' : 'the bills'
-    return (
-      <p style={{ fontSize: 17 }}>
-        {flow.paydayEstimate && 'Maybe '}
-        <Money cents={flow.shortfallCents} tone={shortTone(flow)} className="mid-number" /> short of{' '}
-        {owed} due before payday.
-      </p>
-    )
-  }
-  return (
-    <p style={{ fontSize: 17 }}>
-      <Money cents={flow.safeCents} className="mid-number" /> safe to spend until payday, after
-      bills.
-    </p>
-  )
-}
-
 /** Checking after each bill, day by day, to payday. */
 function CashPathChart({ flow }: { flow: CashFlow }) {
   const { money, settings } = useApp()
@@ -115,37 +90,12 @@ function UnknownCash({ flow }: { flow: CashFlow }) {
       <span className="small muted">
         {flow.billsDueCents > 0 && (
           <>
-            <Money cents={flow.billsDueCents} /> in bills due before payday.{' '}
+            <Money cents={flow.billsDueCents} /> in {dueWords(flow.billsDue)} due before
+            payday.{' '}
           </>
         )}
         {paydayText(flow, money, settings.locale)}
       </span>
-    </>
-  )
-}
-
-/**
- * Home's widget: what is safe to spend until payday and the sum behind it,
- * what checking holds less the bills, and when payday is.
- */
-export function CashFacts({ flow }: { flow: CashFlow }) {
-  const { money, settings } = useApp()
-  if (!flow.cashKnown) return <UnknownCash flow={flow} />
-  return (
-    <>
-      <SafeHeadline flow={flow} />
-      <span className="small muted">
-        <Money cents={flow.cashCents} /> in checking, minus <Money cents={flow.billsDueCents} /> in
-        bills
-        {flow.overdraftCents > 0 && (
-          <>
-            {' '}
-            and <Money cents={flow.overdraftCents} /> to bring an overdraft back to zero
-          </>
-        )}
-        . {paydayText(flow, money, settings.locale)}
-      </span>
-      <BelowZeroWarning flow={flow} />
     </>
   )
 }

@@ -11,6 +11,16 @@ interface DueItem {
   accountId?: string
 }
 
+/**
+ * What a list of due items is, in words, so a total that counts card
+ * payments never reads as bills alone: "bills", "card payments", or both.
+ */
+export function dueWords(items: DueItem[]): string {
+  const cards = items.some((item) => item.accountId)
+  if (!cards) return 'bills'
+  return items.every((item) => item.accountId) ? 'card payments' : 'bills and card payments'
+}
+
 /** Where a due item opens: the card a payment is for, or else its bill. */
 export function duePath(item: DueItem): string {
   return item.accountId ? accountDetailPath(item.accountId) : billPath(item.billId ?? '')
