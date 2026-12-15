@@ -38,8 +38,11 @@ export const JOB_WORDS: Record<Job, string> = {
   saving: 'Saving',
 }
 
-/** The one line every bill in the split is shown as. */
-export const BILLS_LINE_LABEL = 'Bills due before payday'
+/**
+ * The one line every bill in the split is shown as: the bills this pay period
+ * asks of the paycheck, paid or not; a card's minimum is in the card's line.
+ */
+export const BILLS_LINE_LABEL = 'Bills this paycheck pays'
 
 /** What the bills line says of the bills behind it, which are listed under Spending. */
 export const billsLineReason = (count: number): string =>

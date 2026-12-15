@@ -115,6 +115,24 @@ export function billsBefore(
   )
 }
 
+/**
+ * Every bill and card payment to pay from cash through `through` (billsBefore),
+ * read fresh: the one list behind the bills before payday on every screen
+ * and the weeks ahead (calendar/forecast.ts). A bill charged to a card leaves
+ * checking as the card's payment, so it is counted there, once.
+ */
+export async function readBillsAhead(
+  db: Db,
+  accounts: Account[],
+  today: IsoDate,
+  through: IsoDate,
+): Promise<BillDue[]> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const bills = await readBillsFromCash(db, await listBills(db, today))
+  const payments = await paymentsDue(db, accounts, today)
+  return billsBefore(bills, payments, through, today)
+}
+
 type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'> & {
   /** Deposits the bank shows still pending, which neither balance counts yet. */
   pendingInCents?: number
@@ -232,11 +250,8 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   // One at a time: db may be a transaction's client, which runs one query at once.
   const pay = await readCurrentPay(db, settings, today)
   const payday = paydayFrom(pay, settings, today)
-  // A bill charged to a card leaves checking as the card's payment, counted below.
-  const bills = await readBillsFromCash(db, await listBills(db, today))
   const accounts = await listAccounts(db, false)
-  const payments = await paymentsDue(db, accounts, today)
-  const due = billsBefore(bills, payments, payday.date, today)
+  const due = await readBillsAhead(db, accounts, today, payday.date)
   const plan = await readPlanState(db, settings, today, due, pay)
   const checking = await spendingAccounts(db, settings, today, accounts)
   const pending = await pendingDeposits(

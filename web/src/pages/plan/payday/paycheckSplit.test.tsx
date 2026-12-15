@@ -57,8 +57,8 @@ describe("Every dollar's job", () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
     expect(rowOf(split, 'Emergency fund')).toHaveTextContent('Done')
-    expect(rowOf(split, 'Bills due before payday')).not.toHaveClass('is-done')
-    expect(rowOf(split, 'Bills due before payday')).toHaveTextContent('$60 of $1,260 so far')
+    expect(rowOf(split, 'Bills this paycheck pays')).not.toHaveClass('is-done')
+    expect(rowOf(split, 'Bills this paycheck pays')).toHaveTextContent('$60 of $1,260 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50 of $200 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$40 minimum plus $160 extra.')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('Costs about $40 a month in interest')
@@ -70,7 +70,7 @@ describe("Every dollar's job", () => {
   it('shows the bills as one line, leaving each bill to Spending', async () => {
     show(playbookOf({ split: SPLIT }))
     const split = await card()
-    const bills = rowOf(split, 'Bills due before payday')
+    const bills = rowOf(split, 'Bills this paycheck pays')
     expect(bills).toHaveTextContent('2 bills, each listed under Spending.')
     expect(bills).toHaveTextContent('$1,260')
     expect(within(split).queryByText('Rent')).toBeNull()
@@ -82,7 +82,7 @@ describe("Every dollar's job", () => {
       line.kind === 'bill' ? { ...line, doneCents: line.amountCents, done: true } : line,
     )
     show(playbookOf({ split: { ...SPLIT, lines } }))
-    const bills = rowOf(await card(), 'Bills due before payday')
+    const bills = rowOf(await card(), 'Bills this paycheck pays')
     expect(bills).toHaveClass('is-done')
     expect(bills).toHaveTextContent('Paid')
   })

@@ -150,6 +150,27 @@ describe('the forecast', () => {
     expect(first!.billsCents).toBe(6000)
   })
 
+  it('lists the same bills before payday as safe to spend counts, the overdue one too', async () => {
+    await call('update_settings', {
+      period: { kind: 'paycheck', frequency: 'biweekly', anchorDate: '2026-11-06' },
+    })
+    // Phone's October date passed with no payment seen, so it is overdue.
+    const dates = { Phone: '2026-10-10', Power: '2026-11-19', Rent: '2026-11-25' }
+    for (const [name, anchorDate] of Object.entries(dates)) {
+      const bill = { name, amountCents: 6000, cadence: 'month', anchorDate }
+      await call('create_bill', { ...bill, matchPattern: name.toUpperCase() })
+    }
+    const flow = await call('get_cash_flow')
+    const items = (await call('get_forecast')).weeks
+      .flatMap((week) => week.items)
+      .filter((item) => item.type === 'bill')
+      .filter((bill) => bill.date <= flow.nextPayday)
+    expect(items.map((item) => [item.name, item.date, item.amountCents])).toEqual(
+      flow.billsDue.map((bill) => [bill.name, bill.dueDate, bill.amountCents]),
+    )
+    expect(items.map((item) => item.name)).toEqual(['Phone', 'Power'])
+  })
+
   it('shows no payday when pay is unknown, rather than the budget period’s end', async () => {
     serving(ics([]))
     await call('connect_calendar', { url: SECRET })

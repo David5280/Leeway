@@ -41,7 +41,7 @@ describe('withBillsAsOne', () => {
     expect(kinds(folded.lines)).toEqual(['bill', ...kinds(SPLIT.lines).filter((k) => k !== 'bill')])
     expect(folded.lines[0]).toMatchObject({
       kind: 'bill',
-      label: 'Bills due before payday',
+      label: 'Bills this paycheck pays',
       reason: '2 bills, each listed under Spending.',
       amountCents: 126_000,
       doneCents: 6_000,
@@ -57,7 +57,7 @@ describe('withBillsAsOne', () => {
     const lines = [debt, lineOf('Rent'), lineOf('Phone')]
     expect(withBillsAsOne({ ...SPLIT, lines }).lines.map((line) => line.label)).toEqual([
       'Acme Card',
-      'Bills due before payday',
+      'Bills this paycheck pays',
     ])
   })
 

@@ -1,45 +1,46 @@
-// The bills still to pay before the period ends, soonest first, and what
-// they come to: money already spoken for. A bill due more than once by then
-// (weekly) says how many times. Each opens in Bills. With none left, it says
-// so, so the forecast above has nothing hiding behind it.
+// The bills and card payments still to pay before payday, soonest first, and
+// what they come to: money already spoken for. The same list safe to spend
+// takes away on Home and Plan (the server's cash flow billsDue), so the total
+// here never differs from theirs. A bill opens in Bills, a payment its card.
+// With none left, it says so, so the forecast above has nothing hiding behind it.
 
 import { Link } from 'react-router-dom'
+import type { CashFlow } from '../../api/client'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
-import { isoDaysAgo } from '../../lib/dates'
+import { dueKey, duePath, dueWords } from '../../lib/billsDue'
 import { relativeDay, shortDate } from '../../lib/format'
-import { paths } from '../../routes'
-import type { BillDue } from './forecast'
 
-export function BillsAhead({ dues, end }: { dues: BillDue[]; end: string }) {
+export function BillsAhead({ flow }: { flow: CashFlow }) {
   const { settings } = useApp()
-  const today = isoDaysAgo(0, settings.timeZone)
-  const total = dues.reduce((sum, due) => sum + due.cents, 0)
-  const count = dues.reduce((sum, due) => sum + due.dates.length, 0)
+  const dues = flow.billsDue
+  const count = dues.length
   return (
-    <Card static="list" label="Bills before the period ends" className="stack-sm">
-      <SectionHead icon="receipt" title={`Bills by ${shortDate(end, settings.locale)}`} />
+    <Card static="list" label="Due before payday" className="stack-sm">
+      <SectionHead
+        icon="receipt"
+        title={`Due by payday, ${shortDate(flow.nextPayday, settings.locale)}`}
+      />
       {count === 0 ? (
-        <p className="muted">No bill is left to pay before the period ends.</p>
+        <p className="muted">Nothing is left to pay before payday.</p>
       ) : (
         <p className="small muted">
-          <Money cents={total} /> still to pay across {count} {count === 1 ? 'payment' : 'payments'}
-          .
+          <Money cents={flow.billsDueCents} /> in {dueWords(dues)} still to pay across {count}{' '}
+          {count === 1 ? 'payment' : 'payments'}.
         </p>
       )}
-      {dues.map(({ bill, dates, cents }) => (
-        <Link key={bill.id} to={paths.bills(bill.id)} className="list-row clickrow">
+      {dues.map((due) => (
+        <Link key={dueKey(due)} to={duePath(due)} className="list-row clickrow">
           <span className="grow stack-sm sub-row-words">
-            <span className="ellipsis sub-row-name">{bill.name}</span>
-            <span className={`small ${bill.status === 'overdue' ? 'over' : 'muted'}`}>
-              {bill.status === 'overdue' ? 'Overdue since ' : 'Due '}
-              {relativeDay(bill.nextDueDate, today, settings.locale)}
-              {dates.length > 1 && `, then ${dates.length - 1} more`}
+            <span className="ellipsis sub-row-name">{due.name}</span>
+            <span className={`small ${due.overdue ? 'over' : 'muted'}`}>
+              {due.overdue ? 'Overdue since ' : 'Due '}
+              {relativeDay(due.dueDate, flow.today, settings.locale)}
             </span>
           </span>
-          <Money cents={cents} precision="cents" />
+          <Money cents={due.amountCents} precision="cents" />
         </Link>
       ))}
     </Card>

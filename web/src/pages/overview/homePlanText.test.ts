@@ -28,7 +28,7 @@ describe('showsPlan', () => {
 describe('homeSteps', () => {
   it('lists the bills as one, then each card asked for money and the saving, leaving out the limits', () => {
     expect(homeSteps(SPLIT).map((line) => line.label)).toEqual([
-      'Bills due before payday',
+      'Bills this paycheck pays',
       'Acme Card',
       'Emergency fund',
     ])

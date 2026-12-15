@@ -1,23 +1,16 @@
-// Forecast: where each budget lands (forecast.ts), the bills still due this
-// period, the drill-down behind the lead, and the Spending section that shows
-// them.
+// Forecast: where each budget lands (forecast.ts), the bills and card
+// payments still due before payday (the cash flow's own list), the drill-down
+// behind the lead, and the Spending section that shows them.
 
 import { screen, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import type { Bill, Budget, CategoryBudget } from '../../api/client'
-import { addDays } from '../../lib/dates'
+import type { Budget, CashFlow, CategoryBudget } from '../../api/client'
 import { forecastDrill } from '../../lib/drills/forecast'
 import { budgetFor, category, fakeServer, renderSignedIn } from '../../test/fake'
-import { NO_BILLS } from '../../test/spending'
+import { cashFlow } from '../../test/planning'
 import { ForecastPage } from '../Forecast'
-import {
-  billsDue,
-  categoryForecasts,
-  forecastBar,
-  forecastInsight,
-  type CategoryForecast,
-} from './forecast'
+import { categoryForecasts, forecastBar, forecastInsight, type CategoryForecast } from './forecast'
 
 const money = (cents: number) => `$${cents / 100}`
 
@@ -120,56 +113,6 @@ describe('forecastInsight', () => {
   })
 })
 
-/** A bill due on `due`, `status` and cadence as given. */
-function bill(
-  name: string,
-  due: string,
-  status: Bill['status'] = 'upcoming',
-  cadence: Bill['cadence'] = 'month',
-): Bill {
-  return {
-    id: `bill-${name.toLowerCase()}`,
-    name,
-    kind: 'bill',
-    amountCents: 5000,
-    cadence,
-    anchorDate: due,
-    matchPattern: null,
-    categoryId: null,
-    autopay: false,
-    reads: 'bank_text',
-    accountId: null,
-    lastPaidDate: null,
-    lastPaidCents: null,
-    nextDueDate: due,
-    daysUntilDue: 3,
-    status,
-    monthlyCents: 5000,
-  } as Bill
-}
-
-describe('billsDue', () => {
-  it('keeps bills next due by the end, overdue or last paid, soonest first', () => {
-    const due = billsDue(
-      [
-        bill('Water', '2026-11-28'),
-        bill('Power', '2026-11-20', 'overdue'),
-        bill('Phone', '2026-11-28'),
-        bill('Rent', '2026-12-01'),
-        bill('Gym', '2026-11-25', 'paid'),
-      ],
-      '2026-11-30',
-    )
-    expect(due.map((one) => one.bill.name)).toEqual(['Power', 'Gym', 'Phone', 'Water'])
-  })
-
-  it('counts a weekly bill each time it falls due before the end', () => {
-    const [weekly] = billsDue([bill('Lessons', '2026-11-10', 'upcoming', 'week')], '2026-11-30')
-    expect(weekly!.dates).toEqual(['2026-11-10', '2026-11-17', '2026-11-24'])
-    expect(weekly!.cents).toBe(15000)
-  })
-})
-
 describe('forecastDrill', () => {
   it('adds the rest at your pace to what is spent, each budget listed', () => {
     const budget = budgetOf([row('Dining', 100, 300, 200)], {
@@ -185,11 +128,11 @@ describe('forecastDrill', () => {
   })
 })
 
-/** The Forecast section on this budget, with these bills. */
-function renderPage(budget: Budget, bills: Bill[] = []) {
+/** The Forecast section on this budget, with this cash flow. */
+function renderPage(budget: Budget, flow: CashFlow = cashFlow()) {
   fakeServer({
     get_budget: () => budget,
-    list_bills: () => ({ ...NO_BILLS, bills }),
+    get_cash_flow: () => flow,
   })
   return renderSignedIn(
     <Routes>
@@ -206,7 +149,7 @@ describe('the Forecast section', () => {
       budgetedSpentCents: 11000,
       projectedBudgetedCents: 34000,
     })
-    renderPage(budget, [bill('Phone', budget.period.end), bill('Rent', '2099-01-01')])
+    renderPage(budget)
     const lead = await screen.findByRole('button', { name: /Your budgets land near/ })
     expect(lead).toHaveTextContent('Of $300 budgeted, $40 over. Dining lands $100 past its budget.')
     const rows = within(screen.getByRole('region', { name: "Each budget's forecast" }))
@@ -214,9 +157,9 @@ describe('the Forecast section', () => {
       expect.stringMatching(/Dining\$100 past its budget\$300of \$200/),
       expect.stringMatching(/Fun\$60 to spare\$40of \$100/),
     ])
-    const ahead = within(screen.getByRole('region', { name: 'Bills before the period ends' }))
-    expect(ahead.getByText(/still to pay across 1 payment\./)).toBeInTheDocument()
-    expect(ahead.getByRole('link', { name: /Phone/ })).toHaveAttribute(
+    const region = await screen.findByRole('region', { name: 'Due before payday' })
+    expect(region).toHaveTextContent('$60 in bills still to pay across 1 payment.')
+    expect(within(region).getByRole('link', { name: /Phone/ })).toHaveAttribute(
       'href',
       '/spending/bills?bill=bill-phone',
     )
@@ -229,33 +172,51 @@ describe('the Forecast section', () => {
         budgetedSpentCents: 1000,
         projectedBudgetedCents: 4000,
       }),
-      [bill('Overdue power', '2026-11-01', 'overdue')],
+      cashFlow({
+        billsDue: [
+          {
+            billId: 'bill-power',
+            name: 'Power',
+            dueDate: '2026-11-01',
+            amountCents: 5000,
+            overdue: true,
+          },
+        ],
+        billsDueCents: 5000,
+      }),
     )
     const lead = await screen.findByRole('button', { name: /Your budgets land near/ })
     expect(lead).toHaveTextContent('Of $100 budgeted, $60 to spare.')
-    expect(screen.getByText(/Overdue since/)).toHaveClass('over')
+    expect(await screen.findByText(/Overdue since/)).toHaveClass('over')
   })
 
-  it('counts each payment of a bill due again before the end', async () => {
-    const budget = budgetOf([row('Fun', 10, 40, 100)])
-    const start = addDays(budget.period.end, -14)
-    renderPage(budget, [bill('Lessons', start, 'upcoming', 'week')])
-    const region = await screen.findByRole('region', { name: 'Bills before the period ends' })
-    expect(region).toHaveTextContent('$150 still to pay across 3 payments.')
-    expect(within(region).getByRole('link', { name: /Lessons/ })).toHaveTextContent(
-      /then 2 more\$150\.00/,
+  it('counts card payments with the bills, as safe to spend does, each opening its card', async () => {
+    const card = { billId: null, accountId: 'acct-card', name: 'Visa payment', amountCents: 4000 }
+    const flow = cashFlow()
+    renderPage(
+      budgetOf([row('Fun', 10, 40, 100)]),
+      cashFlow({
+        billsDue: [...flow.billsDue, { ...card, dueDate: '2026-11-25', overdue: false }],
+        billsDueCents: 10000,
+      }),
+    )
+    const region = await screen.findByRole('region', { name: 'Due before payday' })
+    expect(region).toHaveTextContent(
+      '$100 in bills and card payments still to pay across 2 payments.',
+    )
+    expect(within(region).getByRole('link', { name: /Visa payment/ })).toHaveAttribute(
+      'href',
+      '/accounts/acct-card',
     )
   })
 
-  it('says no bill is left, and where to set a budget before there is one', async () => {
-    renderPage(budgetOf([row('Gifts', 50, 50, null)]))
+  it('says nothing is left to pay, and where to set a budget before there is one', async () => {
+    renderPage(budgetOf([row('Gifts', 50, 50, null)]), cashFlow({ billsDue: [], billsDueCents: 0 }))
     expect(await screen.findByText('Nothing to forecast yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute(
       'href',
       '/spending/budgets',
     )
-    expect(
-      await screen.findByText('No bill is left to pay before the period ends.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Nothing is left to pay before payday.')).toBeInTheDocument()
   })
 })

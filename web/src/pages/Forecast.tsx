@@ -1,6 +1,6 @@
 // Forecast, a section of Spending: where this budget period lands at the
 // pace you are spending, the budgets together and each one, then the bills
-// still to pay before it ends. It is always about the period running now;
+// and card payments still to pay before payday. It is always about the period running now;
 // looking back is Over time's. With no budget yet it says where to set one.
 
 import { Link } from 'react-router-dom'
@@ -12,13 +12,13 @@ import { LoadingOrError } from '../components/ui'
 import { paths } from '../routes'
 import { BillsAhead } from './forecast/BillsAhead'
 import { CategoryForecasts } from './forecast/CategoryForecasts'
-import { billsDue, categoryForecasts } from './forecast/forecast'
+import { categoryForecasts } from './forecast/forecast'
 import { ForecastLead } from './forecast/ForecastLead'
 import { useSpendingSections } from './spending/sections'
 
 export function ForecastPage() {
   const budget = useAction('get_budget', { offset: 0 })
-  const bills = useAction('list_bills')
+  const flow = useAction('get_cash_flow')
   const list = budget.data && categoryForecasts(budget.data)
   return (
     <Shell columns sections={useSpendingSections()}>
@@ -31,12 +31,7 @@ export function ForecastPage() {
           <CategoryForecasts list={list} />
         </>
       )}
-      {budget.data && bills.data && (
-        <BillsAhead
-          dues={billsDue(bills.data.bills, budget.data.period.end)}
-          end={budget.data.period.end}
-        />
-      )}
+      {flow.data && <BillsAhead flow={flow.data} />}
     </Shell>
   )
 }
