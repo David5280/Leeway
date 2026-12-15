@@ -1,19 +1,18 @@
-// Bill payments in past months, for cash that could earn more
-// (idleCashSource.ts): typical spending is averaged with these taken out,
-// since the bills due before payday are already counted on their own and
-// would otherwise count twice.
+// Bill payments over a stretch, taken out of the typical month's spending to
+// give everyday spending (profile/income.ts): the bills are counted on their
+// own (before payday, in the paycheck split) and would otherwise count twice.
 //
-// Taking out too much makes typical spending look low and checking look
+// Taking out too much makes everyday spending look low and checking look
 // spare, so a payment counts toward a bill only when all of these hold:
 // - its bank text holds the bill's pattern, matched as a bill finds its own
 //   payment (bills.ts), and it is filed as spending;
 // - its amount is the bill's, give or take what a bill change allows
 //   (billChanges.ts), unless the bill's amount varies;
-// - it is one of no more payments than the bill falls due that month;
-// and what a bill takes out of a month is never more than its amount times
-// the times it falls due that month. So a short pattern ("costco" for a
+// - it is one of no more payments than the bill falls due in the stretch;
+// and what a bill takes out of a stretch is never more than its amount times
+// the times it falls due in it. So a short pattern ("costco" for a
 // yearly membership) never takes the shopping that shares its name. A
-// payment that misses any test stays in typical spending, which only makes
+// payment that misses any test stays in everyday spending, which only makes
 // the estimate more careful.
 
 import type { Db } from '../db/pool.js'

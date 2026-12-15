@@ -1,5 +1,5 @@
-// What counts as a bill payment when typical spending is averaged for cash
-// that could earn more (idleCashBills.ts): only payments that fit a bill's
+// What counts as a bill payment when it is taken out of the typical month to
+// give everyday spending (paidToBills.ts): only payments that fit a bill's
 // amount, no more of them than it falls due, and never more than it costs,
 // so a short pattern never takes everyday shopping out of the average.
 
@@ -8,7 +8,7 @@ import {
   billPaidByRange,
   type PatternBill,
   type PatternPayment,
-} from '../src/domain/idleCashBills.js'
+} from '../src/domain/paidToBills.js'
 
 /** August, September and October 2026. */
 const MONTHS = [

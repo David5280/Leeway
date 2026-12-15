@@ -13,6 +13,7 @@
 // the everyday side only, so none counts twice.
 
 import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
+import { perMonth } from '../../lib/periods.js'
 
 /** Where contributions went, as far as the bank's labels tell. */
 export type ContributionDestination = 'cash' | 'invested'
@@ -50,9 +51,6 @@ export const CONTRIBUTION_DAYS = 365
 /** Shorter history than this gives no monthly average: one transfer is not a habit. */
 export const MIN_AVERAGE_DAYS = 28
 
-/** Days in an average month, for turning a total into a monthly figure. */
-export const DAYS_PER_MONTH = 365.25 / 12
-
 /** A transaction on an account outside savings, as contributions read it. */
 export interface TransferCandidate {
   date: IsoDate
@@ -69,11 +67,6 @@ export interface BankContributions {
   /** Per month over the days counted; null when history is too short to say. */
   monthlyCents: Record<ContributionDestination, number> | null
   transferCount: number
-}
-
-/** A whole number of cents per month from a total over `days`. */
-export function perMonth(totalCents: number, days: number): number {
-  return Math.round((totalCents * DAYS_PER_MONTH) / days)
 }
 
 /**

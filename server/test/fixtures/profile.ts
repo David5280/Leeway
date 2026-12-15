@@ -85,6 +85,7 @@ export function emptyProfile(fields: Partial<FinancialProfile> = {}): FinancialP
       incomeEstimated: false,
       spendingCents: null,
       essentialSpendingCents: null,
+      everydaySpendingCents: null,
       spendingSince: null,
       spendingDays: 0,
     },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { perMonth } from '../src/lib/periods.js'
 import {
   bankContributions,
-  perMonth,
   savingsTransferDestination,
   type TransferCandidate,
 } from '../src/domain/savings/contributions.js'

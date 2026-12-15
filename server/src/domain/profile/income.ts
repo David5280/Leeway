@@ -14,11 +14,12 @@
 
 import type { Db } from '../../db/pool.js'
 import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
-import type { Cadence } from '../../lib/periods.js'
+import { perMonth, type Cadence } from '../../lib/periods.js'
 import { accountMasks } from '../accounts.js'
 import { listCategories } from '../categories.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
+import { billPaymentsByRange } from '../paidToBills.js'
 import type { CurrentPay, Employer } from '../pay/current.js'
 import { namesBusiness } from '../pay/deposits.js'
 import { ownMonthlyCents } from '../pay/ownPay.js'
@@ -27,9 +28,6 @@ import { paydayFrom, type PaydaySource } from '../pay/payday.js'
 import { nextOwnPayday } from '../pay/periodPayday.js'
 import type { Settings } from '../settings.js'
 import { merchantDisplayName } from '../transactionName.js'
-
-/** About how many days a month has. */
-const DAYS_PER_MONTH = 365.25 / 12
 
 /** The longest stretch typical spending looks back over: about three months. */
 export const SPENDING_MAX_DAYS = 91
@@ -119,6 +117,12 @@ export interface MonthlyAverages {
    * elsewhere (essentialSpending.ts), or all spending when none are.
    */
   essentialSpendingCents: number | null
+  /**
+   * Everyday spending: spending a month less what went to tracked bills,
+   * counted only for payments that fit a bill (paidToBills.ts), so it never
+   * reads low. The one reading of usual spending beyond the bills.
+   */
+  everydaySpendingCents: number | null
   /** The first day spending was measured from, or null with too little history. */
   spendingSince: IsoDate | null
   /** The days spending was measured over, up to yesterday; 0 with too little history. */
@@ -152,23 +156,30 @@ export function spendingWindow(
   return held < SPENDING_LEAST_DAYS ? null : { start, days: held }
 }
 
-/** Spending a month over the window, and its essential share. */
+/** Spending a month over the window, its essential share, and what is left beyond the bills. */
 async function monthlySpending(
   db: Db,
   settings: Settings,
   window: { start: IsoDate; days: number } | null,
   today: IsoDate,
 ) {
-  if (window === null) return { spendingCents: null, essentialSpendingCents: null }
+  if (window === null) {
+    return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
+  }
   const range = { start: window.start, end: today }
+  // One at a time: db may be a transaction's client, which runs one query at once.
   // The same reading the emergency fund's essentials go by (essentialMonths.ts).
   const [month] = await readEssentialMonths(db, [range])
   const categories = await listCategories(db)
+  // Posted only, as the spending it comes out of is.
+  const [paidToBills] = await billPaymentsByRange(db, [range], false)
   const essential = essentialCentsOf(categories, month!, settings.savingsPlan.essentialCategoryIds)
-  const perMonth = (cents: number) => Math.round((cents * DAYS_PER_MONTH) / window.days)
+  const monthly = (cents: number) => perMonth(cents, window.days)
   return {
-    spendingCents: perMonth(month!.spentCents),
-    essentialSpendingCents: perMonth(essential),
+    spendingCents: monthly(month!.spentCents),
+    essentialSpendingCents: monthly(essential),
+    // A refund can net a bill's category below what was paid, so never below zero.
+    everydaySpendingCents: monthly(Math.max(0, month!.spentCents - paidToBills!)),
   }
 }
 

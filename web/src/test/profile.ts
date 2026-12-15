@@ -101,6 +101,7 @@ export function retirementProfile(
       incomeEstimated: false,
       spendingCents: null,
       essentialSpendingCents: null,
+      everydaySpendingCents: null,
       spendingSince: null,
       spendingDays: 0,
     },
