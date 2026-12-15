@@ -7,12 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getCashFlow, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
 import { NO_PAY } from '../src/domain/pay/current.js'
-import {
-  paycheckDiff,
-  planHolds,
-  readPlanState,
-  spendingLeft,
-} from '../src/domain/playbook/planHold.js'
+import { planHolds, readPlanState, spendingLeft } from '../src/domain/playbook/planHold.js'
 import type { TrackedLine } from '../src/domain/playbook/progress.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
@@ -101,33 +96,13 @@ describe('spendingLeft', () => {
     tracked({ kind: 'goal', label: 'Trip', amountCents: 10_000, reason: '' }),
   ]
 
-  it('is the essentials and fun money less what was spent, moved by the paycheck that landed', () => {
-    expect(spendingLeft(lines, 0)).toBe(43_000)
-    expect(spendingLeft(lines, -288)).toBe(42_712)
+  it('is the essentials and fun money less what was spent', () => {
+    expect(spendingLeft(lines)).toBe(43_000)
   })
 
   it('goes below zero once spending runs past it', () => {
     const over = [{ ...lines[1]!, doneCents: 70_000 }]
-    expect(spendingLeft(over, 0)).toBe(-30_000)
-  })
-})
-
-describe('paycheckDiff', () => {
-  const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
-  const paid = (date: string, amountCents: number) => ({
-    ...NO_PAY,
-    paychecks: [{ payerKey: 'acme', date, amountCents, depositIds: [] }],
-  })
-
-  it('is how far the paycheck that landed in the period differs from the one planned', () => {
-    expect(paycheckDiff(paid('2026-11-13', 199_712), period, 200_000)).toBe(-288)
-  })
-
-  it('is 0 until a paycheck in the period has posted', () => {
-    expect(paycheckDiff(NO_PAY, period, 200_000)).toBe(0)
-    // The last period's paycheck, and the next one on payday itself, are not this one.
-    expect(paycheckDiff(paid('2026-10-30', 150_000), period, 200_000)).toBe(0)
-    expect(paycheckDiff(paid('2026-11-27', 150_000), period, 200_000)).toBe(0)
+    expect(spendingLeft(over)).toBe(-30_000)
   })
 })
 
@@ -258,6 +233,22 @@ describe('readPlanState', () => {
     const settings = await getSettings(ctx.db)
     const state = await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)
     expect(state).toEqual({ holds: [], spendingLeftCents: 52_500 })
+  })
+
+  it('leaves spending money for the paycheck that landed, not the one the split planned', async () => {
+    const spending = [
+      line({ kind: 'essentials', label: 'Essentials', amountCents: 40_000, reason: '' }),
+      line({ kind: 'fun', label: 'Fun money', amountCents: 20_000, reason: '' }),
+    ]
+    await keepSplit(ctx.db, RUNNING, split(spending))
+    // $2,000 planned, $1,997.12 landed: $2.88 less to spend, as the split now reads.
+    const pay = {
+      ...NO_PAY,
+      paychecks: [{ payerKey: 'acme', date: '2026-11-13', amountCents: 199_712, depositIds: [] }],
+    }
+    const settings = await getSettings(ctx.db)
+    const state = await readPlanState(ctx.db, settings, TODAY, [], pay)
+    expect(state.spendingLeftCents).toBe(59_712)
   })
 
   it('knows no spending money before a split is kept', async () => {

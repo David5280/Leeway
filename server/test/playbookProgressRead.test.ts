@@ -3,8 +3,9 @@
 // reading progress against it. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { NO_PAY } from '../src/domain/pay/current.js'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
-import { readKeptSplit } from '../src/domain/playbook/keptPlans.js'
+import { keepSplit, readKept, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
 import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
 import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
@@ -170,6 +171,30 @@ describe('keepPaycheckPlan and the playbook', () => {
     ).toBe(1_000)
   })
 
+  it('gives one paycheck everywhere once it lands, though the split planned for another', async () => {
+    await paidChecking()
+    await owingCard()
+    expect(await keep()).toBe(true)
+    // Kept while the paycheck was a guess $2.88 more than the $2,100 that landed,
+    // which went to essentials (no fun budgets here).
+    const kept = (await readKept(ctx.db, '2026-11-13'))!
+    const lines = kept.split.lines.map((line) =>
+      line.kind === 'essentials' ? { ...line, amountCents: line.amountCents + 288 } : line,
+    )
+    const guessed = { ...kept.split, paycheckCents: 210_288, lines }
+    await keepSplit(ctx.db, { periodStart: '2026-11-13', nextPayday: kept.nextPayday }, guessed)
+    const { split } = await call('get_payday_playbook')
+    expect(split!.paycheckCents).toBe(210_000)
+    const total = split!.lines.reduce((sum, line) => sum + line.amountCents, 0)
+    expect(total).toBe(split!.paycheckCents + split!.carriedCents)
+    // Home's spending money left is the split's own essentials and fun less what was spent.
+    const spending = split!.lines.filter(
+      (line) => line.kind === 'essentials' || line.kind === 'fun',
+    )
+    const left = spending.reduce((sum, line) => sum + line.amountCents - line.doneCents, 0)
+    expect((await call('get_cash_flow')).planSpendingLeftCents).toBe(left)
+  })
+
   it('plans the pay period again when the card plan changes', async () => {
     await paidChecking()
     await owingCard()
@@ -177,7 +202,7 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect((await call('get_payday_playbook')).split?.cardPlan).toBe('split')
     await call('update_settings', { savingsPlan: { cardPlan: 'minimums' } })
     expect(
-      await readKeptSplit(ctx.db, '2026-11-13', { ...CHOICE, cardPlan: 'minimums' }),
+      await readKeptSplit(ctx.db, NO_PAY, '2026-11-13', { ...CHOICE, cardPlan: 'minimums' }),
     ).not.toBeNull()
     const { split } = await call('get_payday_playbook')
     expect(split?.cardPlan).toBe('minimums')
