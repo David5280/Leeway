@@ -24,11 +24,7 @@ import { goalWords } from '../plan/cards/debtFreeText'
 import { optionOf, type MoneyPlan } from '../plan/cards/planText'
 import { StepMark } from '../plan/payday/PaycheckSplit'
 import { PaycheckBar } from '../plan/payday/ThisPaycheck'
-import {
-  stepsDone,
-  withBillsAsOne,
-  type TrackedSplit,
-} from '../plan/payday/splitText'
+import { stepsDone, withBillsAsOne, type TrackedSplit } from '../plan/payday/splitText'
 import {
   gainWords,
   homeSteps,
