@@ -188,8 +188,8 @@ export function affordability(
     after: dailyRoom(
       budgetRow.budgetLeftCents === null
         ? null
-        : { cents: budgetRow.budgetLeftCents, days: budget.period.daysLeft + 1 },
-      cashKnown ? { cents: leftAfterBills, days: cashFlow.daysUntilPayday } : null,
+        : { cents: budgetRow.budgetLeftCents, days: budget.period.daysToSpend },
+      cashKnown ? { cents: leftAfterBills, days: cashFlow.daysToSpend } : null,
     ),
   }
   const reasons = [

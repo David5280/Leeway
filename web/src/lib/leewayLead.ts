@@ -50,7 +50,7 @@ export function leewayLead(budget: Budget, today: string): LeewayLead | null {
   return {
     cents: totals.leewayCents,
     perDayCents: totals.safePerDayCents ?? 0,
-    days: period.daysLeft + 1,
+    days: period.daysToSpend,
     payday: null,
     setBy: 'budget',
     cashKnown: false,

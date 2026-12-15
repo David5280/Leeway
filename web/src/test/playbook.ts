@@ -4,6 +4,7 @@
 // made up.
 
 import type { CloseOut, LeftoverSuggestion, PaycheckPlan, PlanLine, Playbook } from '../api/client'
+import { daysToSpend } from '../../../server/src/domain/cashFlow'
 
 /** The same day the Plan screen's tests are set on (planning.tsx). */
 const TODAY = '2026-11-17'
@@ -255,6 +256,7 @@ export function playbookOf({
     lastPayday: budgets ? LAST_PAYDAY : null,
     justPaid,
     nextPayday: NEXT_PAYDAY,
+    daysToSpend: daysToSpend(today, NEXT_PAYDAY),
     paydaySource: 'pay_period',
     paydayEstimate,
     closeOut: budgets ? closeOutOf(budgets) : null,

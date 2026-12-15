@@ -113,6 +113,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       periodStart: period.start,
       periodEnd: period.end,
       daysLeft: period.daysLeft,
+      daysToSpend: period.daysToSpend,
       budgetedCents: totals.budgetedCents,
       spentCents: totals.spentCents,
       leftCents: totals.leftCents,

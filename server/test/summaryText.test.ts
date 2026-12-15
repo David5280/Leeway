@@ -48,7 +48,9 @@ describe('the headline', () => {
   })
 
   it('leaves out the daily amount when there is none', () => {
-    const headline = summarize(checkin({ budget: { safePerDayCents: null, daysLeft: 0 } })).headline
+    const headline = summarize(
+      checkin({ budget: { safePerDayCents: null, daysLeft: 0, daysToSpend: 1 } }),
+    ).headline
     expect(headline).toBe("You're on track: $1,200 left for 1 day.")
   })
 
@@ -82,7 +84,7 @@ describe('the headline', () => {
 
   it('says how far over when the budget is already spent', () => {
     const over = checkin({
-      budget: { leftCents: -4500, projectedBudgetedCents: 250000, daysLeft: 3 },
+      budget: { leftCents: -4500, projectedBudgetedCents: 250000, daysLeft: 3, daysToSpend: 4 },
     })
     expect(summarize(over).headline).toBe("You're $45 over budget with 4 days to go.")
   })

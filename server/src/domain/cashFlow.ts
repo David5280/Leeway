@@ -52,6 +52,11 @@ export interface CashFlow {
   /** A usual paycheck from the current employer, when paychecks were found. */
   expectedPayCents: number | null
   daysUntilPayday: number
+  /**
+   * The days safe to spend is spread over: today through the day before
+   * payday, never less than one. Every "a day until payday" divides by this.
+   */
+  daysToSpend: number
   /** Whether any counted checking account has a balance: without one, the cash is unknown, not zero. */
   cashKnown: boolean
   /** Cash in counted checking accounts: each at the lower of its two balances, never below zero. */
@@ -160,6 +165,13 @@ export function accountCash(account: CheckingAccount): {
   return { cashCents: Math.max(0, lowest), overdraftCents: Math.max(0, -lowest) }
 }
 
+/**
+ * The days money until payday is spread over: today through the day before
+ * payday. Today counts as a day to spend, so a payday tomorrow divides by one.
+ */
+export const daysToSpend = (today: IsoDate, payday: IsoDate): number =>
+  Math.max(1, daysBetween(today, payday))
+
 /** What the paycheck split leaves today (playbook/planHold.ts): its holds and spending money. */
 export interface PlanLeft {
   holds: PlanHold[]
@@ -191,6 +203,7 @@ export function safeToSpend(
   const left = cashCents - billsDueCents - overdraftCents
   const safeCents = Math.max(0, left - planHeldCents)
   const daysUntilPayday = daysBetween(today, payday.date)
+  const days = daysToSpend(today, payday.date)
   return {
     today,
     nextPayday: payday.date,
@@ -198,6 +211,7 @@ export function safeToSpend(
     paydayEstimate: payday.estimate,
     expectedPayCents: payday.amountCents,
     daysUntilPayday,
+    daysToSpend: days,
     cashKnown,
     cashCents,
     billsDue,
@@ -210,7 +224,7 @@ export function safeToSpend(
     // With no balance to go by, bills cannot be said to outrun it.
     shortfallCents: cashKnown ? Math.max(0, -left) : 0,
     // Today counts as a day to spend, so a payday tomorrow divides by one.
-    perDayCents: Math.floor(safeCents / Math.max(1, daysUntilPayday)),
+    perDayCents: Math.floor(safeCents / days),
   }
 }
 

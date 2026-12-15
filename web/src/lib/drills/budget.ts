@@ -75,7 +75,7 @@ export function leewayDrill(budget: Budget, money: Money): DrillDown {
     })
   }
   const over = totals.leewayCents < 0
-  const daysToSpend = period.daysLeft + 1
+  const { daysToSpend } = period
   const cashNote = period.offset === 0 ? budget.spendable?.note : null
   let note: string | undefined
   if (cashNote) note = cashNote

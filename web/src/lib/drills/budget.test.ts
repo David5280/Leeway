@@ -75,7 +75,10 @@ describe('leewayDrill', () => {
 
   it('says "1 day" on the last day', () => {
     const last = { ...budget, totals: { ...budget.totals, leewayCents: 100, safePerDayCents: 100 } }
-    const drill = leewayDrill({ ...last, period: { ...last.period, daysLeft: 0 } }, money)
+    const drill = leewayDrill(
+      { ...last, period: { ...last.period, daysLeft: 0, daysToSpend: 1 } },
+      money,
+    )
     expect(drill.math.note).toMatch(/for the next 1 day\./)
   })
 })

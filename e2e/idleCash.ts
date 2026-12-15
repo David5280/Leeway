@@ -148,7 +148,7 @@ export const IDLE_CASH = checkIdleCash({
   billsCents: 120_000,
   cardsOwedCents: 62_830,
   dailySpendCents: 5_000,
-  daysUntilPayday: 10,
+  daysToSpend: 10,
   nextPayday: '2026-12-01',
   paydayKnown: true,
   cashKnown: true,

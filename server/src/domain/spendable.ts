@@ -238,10 +238,10 @@ function leaderOf(room: SpendingRoom, cashFlow: CashFlow): Spendable['limitedBy'
 
 /** A day's room counting today: the plan's money lasts until payday, the budget's to its period's end. */
 function perDayOf(room: SpendingRoom, budget: BudgetSummary, cashFlow: CashFlow): number {
-  const roomDays = room?.plan ? cashFlow.daysUntilPayday : budget.period.daysLeft + 1
+  const roomDays = room?.plan ? cashFlow.daysToSpend : budget.period.daysToSpend
   return dailyRoom(
     room === null ? null : { cents: room.cents, days: roomDays },
-    cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysUntilPayday } : null,
+    cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysToSpend } : null,
   )
 }
 

@@ -83,7 +83,7 @@ export function summaryFacts(checkin: Checkin, settings: FactSettings, money: Mo
     period: {
       kind: periodWord(settings.period.kind),
       ends: date(budget.periodEnd),
-      daysLeftCountingToday: budget.daysLeft + 1,
+      daysLeftCountingToday: budget.daysToSpend,
       budgeted: money(budget.budgetedCents),
       spent: money(budget.spentCents),
       left: money(budget.leftCents),

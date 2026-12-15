@@ -23,7 +23,7 @@ const flush = (fields: Partial<IdleCashInputs> = {}): IdleCashInputs => ({
   billsCents: 120_000,
   cardsOwedCents: 0,
   dailySpendCents: 5_000,
-  daysUntilPayday: 10,
+  daysToSpend: 10,
   nextPayday: '2026-11-27',
   paydayKnown: true,
   overdrawn: false,
@@ -78,8 +78,8 @@ describe('checkIdleCash', () => {
     expect(idle.cushionCents).toBe(CUSHION_FLOOR_CENTS)
   })
 
-  it('counts a day of spending when payday is today or tomorrow', () => {
-    expect(checkIdleCash(flush({ daysUntilPayday: 0 })).spendingCents).toBe(5_000)
+  it('counts a day of spending when payday is tomorrow', () => {
+    expect(checkIdleCash(flush({ daysToSpend: 1 })).spendingCents).toBe(5_000)
   })
 
   it('rounds the spare cash down to a round hundred, and says what rounding kept back', () => {

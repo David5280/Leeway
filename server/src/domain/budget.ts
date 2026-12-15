@@ -37,6 +37,8 @@ export interface BudgetSummary {
     days: number
     daysElapsed: number
     daysLeft: number
+    /** The days the room is spread over: the days left counting today. Every "a day" divides by this. */
+    daysToSpend: number
     offset: number
   }
   currency: string
@@ -183,6 +185,7 @@ export function computeBudget(input: {
       days: period.days,
       daysElapsed,
       daysLeft,
+      daysToSpend: spendableDays,
       offset: input.offset,
     },
     currency: settings.currency,

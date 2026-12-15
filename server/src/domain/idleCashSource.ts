@@ -97,7 +97,7 @@ export async function getIdleCash(
     billsCents: flow.billsDueCents,
     cardsOwedCents: cardsOwed(accounts),
     dailySpendCents: daily,
-    daysUntilPayday: flow.daysUntilPayday,
+    daysToSpend: flow.daysToSpend,
     nextPayday: flow.nextPayday,
     paydayKnown: flow.paydaySource !== 'period_end',
     overdrawn: anyOverdrawn(accounts, settings),

@@ -24,12 +24,7 @@ import { goalWords } from '../plan/cards/debtFreeText'
 import { optionOf, type MoneyPlan } from '../plan/cards/planText'
 import { StepMark } from '../plan/payday/PaycheckSplit'
 import { PaycheckBar } from '../plan/payday/ThisPaycheck'
-import {
-  daysToPayday,
-  stepsDone,
-  withBillsAsOne,
-  type TrackedSplit,
-} from '../plan/payday/splitText'
+import { stepsDone, withBillsAsOne, type TrackedSplit } from '../plan/payday/splitText'
 import {
   gainWords,
   homeSteps,
@@ -59,7 +54,7 @@ function PayThese({ playbook, split }: { playbook: Playbook; split: TrackedSplit
   const drill = splitDrill(withBillsAsOne(split), {
     money,
     date,
-    days: daysToPayday(split, playbook.today),
+    days: playbook.daysToSpend,
   })
   return (
     <Card drill={drill} label="Pay these before payday" className="stack-sm">

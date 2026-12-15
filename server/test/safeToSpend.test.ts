@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BudgetSummary } from '../src/domain/budget.js'
-import { accountCash, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
+import { accountCash, daysToSpend, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
 import type { Payday } from '../src/domain/pay/payday.js'
 import { withRoom } from '../src/domain/budgetRoom.js'
 import { settingsSchema } from '../src/domain/settings.js'
@@ -37,7 +37,7 @@ const everyday = { availableCents: 17_800, balanceCents: 25_000 }
 /** A budget period with this much room left after goals, 13 days to go counting today. */
 function budget(leewayCents: number, safePerDayCents = Math.floor(leewayCents / 13)) {
   return {
-    period: { offset: 0, daysLeft: 12 },
+    period: { offset: 0, daysLeft: 12, daysToSpend: 13 },
     totals: { budgetedCents: leewayCents ? 300_000 : 0, leewayCents, safePerDayCents },
   } as BudgetSummary
 }
@@ -332,12 +332,20 @@ describe('spendable', () => {
 describe('withRoom', () => {
   it('says the budget is left after goals, in whole dollars as the hero shows it', () => {
     const summary = {
-      period: { offset: 0, daysLeft: 12 },
+      period: { offset: 0, daysLeft: 12, daysToSpend: 13 },
       totals: { budgetedCents: 300_000, setAsideCents: 20_000, leewayCents: 140_420 },
     } as BudgetSummary
     const flow = safeToSpend([everyday], [], payday(), TODAY)
     expect(withRoom(summary, flow, settingsSchema.parse({})).spendable!.note).toBe(
       'Your budget has $1,404 left after goals, but you have $178 you can safely spend before payday on Nov 30.',
     )
+  })
+})
+
+describe('daysToSpend', () => {
+  it('counts today through the day before payday, never fewer than one', () => {
+    expect(daysToSpend('2026-11-17', '2026-11-27')).toBe(10)
+    expect(daysToSpend('2026-11-26', '2026-11-27')).toBe(1)
+    expect(daysToSpend('2026-11-27', '2026-11-27')).toBe(1)
   })
 })
