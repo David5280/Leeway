@@ -14,9 +14,9 @@ import {
   transaction,
   type Handlers,
 } from '../../test/fake'
+import { perDayLeft } from '../../lib/budgetText'
 import { CategoryPage } from '../Category'
 import { categoryHistory, pastAverage } from './History'
-import { perDayLeft } from './ThisPeriod'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -136,9 +136,9 @@ function region(name: string) {
 }
 
 describe('perDayLeft', () => {
-  it('splits what is left across the days left, today included', () => {
-    expect(perDayLeft(36000, 14)).toBe(2571)
-    expect(perDayLeft(1000, 3)).toBe(333)
+  it('splits what is left across the days left, today included, in whole units rounded down', () => {
+    expect(perDayLeft(36000, 14)).toBe(2500)
+    expect(perDayLeft(1000, 3)).toBe(300)
   })
 
   it('gives everything left on the last day', () => {
@@ -335,7 +335,8 @@ describe('Category page', () => {
       // November: day 17 of 30, so 13 days left plus today share the $360 left.
       expect(stats).toHaveTextContent('Spent this month$240$360 left')
       expect(stats).toHaveTextContent('Budget$600')
-      expect(stats).toHaveTextContent('Per day left$26')
+      // The same $25 a day the budget row says, never a rounded-up $26 beside it.
+      expect(stats).toHaveTextContent('Per day left$25')
       expect(screen.getByText('On track')).toBeInTheDocument()
     })
 

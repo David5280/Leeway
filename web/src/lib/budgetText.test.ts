@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Budget } from '../api/client'
 import { budgetFor, category } from '../test/fake'
-import { budgetStatus, budgetTone, carriedText, overHint } from './budgetText'
+import { budgetStatus, budgetTone, carriedText, overHint, perDayLeft } from './budgetText'
 
 const money = (cents: number) => `$${cents / 100}`
 
@@ -30,6 +30,12 @@ describe('budgetStatus', () => {
       text: '$280 left for 14 days, about $20 a day',
       tone: '',
     })
+  })
+
+  it('quotes the same money a day the category page shows', () => {
+    const { budget, row } = rowOf({ [dining.id]: 2000 })
+    const perDay = perDayLeft(row.leftCents, budget.period.daysToSpend)!
+    expect(budgetStatus(row, budget.period, money).text).toContain(`about ${money(perDay)} a day`)
   })
 
   it('warns when spending runs ahead of pace or past the warning line', () => {

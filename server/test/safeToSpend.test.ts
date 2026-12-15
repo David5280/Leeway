@@ -8,7 +8,13 @@ import { accountCash, daysToSpend, safeToSpend, type BillDue } from '../src/doma
 import type { Payday } from '../src/domain/pay/payday.js'
 import { withRoom } from '../src/domain/budgetRoom.js'
 import { settingsSchema } from '../src/domain/settings.js'
-import { dailyRoom, roomLeads, spendable, untilWords } from '../src/domain/spendable.js'
+import {
+  dailyRoom,
+  roomLeads,
+  spendable,
+  tighterRoom,
+  untilWords,
+} from '../src/domain/spendable.js'
 import { formatCents } from '../src/lib/money.js'
 
 const TODAY = '2026-11-17'
@@ -326,6 +332,19 @@ describe('spendable', () => {
     // Never below zero, and nothing to go by is nothing a day.
     expect(dailyRoom({ cents: -2_000, days: 4 }, null)).toBe(0)
     expect(dailyRoom(null, null)).toBe(0)
+  })
+
+  it("keeps the days of whichever room gives the lesser day, the budget's on a tie", () => {
+    const budget = { cents: 13_000, days: 13 }
+    expect(tighterRoom(budget, { cents: 5_500, days: 11 })).toEqual({ perDayCents: 500, days: 11 })
+    expect(tighterRoom(budget, { cents: 50_000, days: 5 })).toEqual({
+      perDayCents: 1_000,
+      days: 13,
+    })
+    expect(tighterRoom(budget, { cents: 5_000, days: 5 })).toEqual({ perDayCents: 1_000, days: 13 })
+    // A payday tomorrow still leaves today: never fewer than one day.
+    expect(tighterRoom(null, { cents: 900, days: 0 })).toEqual({ perDayCents: 900, days: 1 })
+    expect(tighterRoom(null, null)).toBeNull()
   })
 })
 

@@ -81,8 +81,7 @@ describe('Your leeway', () => {
   })
 
   it('counts the last day before payday in the singular', () => {
-    vi.setSystemTime(new Date('2026-11-26T18:00:00Z'))
-    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], -4_000)} />)
+    renderSignedIn(<LeewayWidget budget={heldToCash(roomy(), 500_000, [], -4_000, '2026-11-26')} />)
     expect(region()).toHaveTextContent(
       "Spent past this paycheck's spending money, with 1 day until payday Fri, Nov 27.",
     )
@@ -251,14 +250,14 @@ describe('leewayLimits', () => {
 })
 
 describe('leewayLead', () => {
-  it('counts at least one day to spend, even with payday tomorrow', () => {
-    const budget = heldToCash(roomy(), 500_000)
-    expect(leewayLead(budget, '2026-11-26')?.days).toBe(1)
-    expect(leewayLead(budget, '2026-11-17')?.days).toBe(10)
+  it("counts the days until payday as the server does, never on the browser's clock", () => {
+    const budget = heldToCash(roomy(), 500_000, [], null, '2026-11-26')
+    expect(leewayLead(budget)?.days).toBe(budget.spendable!.daysToPayday)
+    expect(leewayLead(budget)?.days).toBe(1)
   })
 
   it('knows nothing with no spendable figure and nothing budgeted', () => {
-    expect(leewayLead(budgetFor([category('Fun')], []), '2026-11-17')).toBeNull()
-    expect(leewayLead(nothingKnown(), '2026-11-17')).toBeNull()
+    expect(leewayLead(budgetFor([category('Fun')], []))).toBeNull()
+    expect(leewayLead(nothingKnown())).toBeNull()
   })
 })

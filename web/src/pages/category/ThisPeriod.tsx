@@ -11,19 +11,10 @@ import { ProgressRing } from '../../components/design/ProgressRing'
 import { Trend, trendPercent } from '../../components/design/Trend'
 
 import { useApp } from '../../lib/app'
-import { budgetTone } from '../../lib/budgetText'
+import { budgetTone, perDayLeft } from '../../lib/budgetText'
 import { periodWord } from '../../lib/format'
 
 type Period = Budget['period']
-
-/**
- * What can still be spent each day, today included, without going over.
- * Null when there is no budget or the period is over.
- */
-export function perDayLeft(leftCents: number | null, daysToSpend: number): number | null {
-  if (leftCents === null || daysToSpend < 1) return null
-  return Math.max(0, Math.floor(leftCents / daysToSpend))
-}
 
 export function ThisPeriod({
   row,

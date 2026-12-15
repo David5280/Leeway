@@ -166,6 +166,13 @@ function expectAgreement(
   }
   // Can I afford it starts from the same money a day.
   expect(surfaces.afford.perDayBeforeCents).toBe(want.perDayCents)
+  // And every "a day for N days" quotes the days that money a day is spread over.
+  const { headline } = surfaces.widget
+  if (headline.kind === 'leeway') expect(headline.daysLeft).toBe(room.daysToSpend)
+  for (const [, days] of surfaces.summaryLines.join(' ').matchAll(/a day for (\d+) days?/g)) {
+    expect(Number(days)).toBe(room.daysToSpend)
+  }
+  expect(room.daysToPayday).toBe(surfaces.cashFlow.daysToSpend)
 }
 
 describe('safe to spend agrees everywhere', () => {
@@ -293,5 +300,7 @@ describe('safe to spend agrees everywhere', () => {
     expect(surfaces.budget.period.daysToSpend).toBe(14)
     expect(surfaces.checkin.budget.daysToSpend).toBe(14)
     expect(surfaces.facts.period).toMatchObject({ daysLeftCountingToday: 14 })
+    // The $71 a day is the budget's, so it is spread over the budget's 14 days.
+    expect(surfaces.budget.spendable).toMatchObject({ daysToSpend: 14, daysToPayday: 3 })
   })
 })
