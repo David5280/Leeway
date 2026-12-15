@@ -88,6 +88,8 @@ describe('an old address', () => {
     ['/goals', '/plan'],
     ['/goals?new=purchase&name=Gift', '/plan?new=purchase&name=Gift'],
     ['/goals/trips/2026-12-10/2026-12-14', '/plan/trips/2026-12-10/2026-12-14'],
+    ['/spending/subscriptions', '/spending/bills'],
+    ['/spending/subscriptions?bill=bill-1', '/spending/bills?bill=bill-1'],
   ])('%s lands on %s', (old, expected) => {
     renderOld(old)
     expect(address()).toBe(expected)

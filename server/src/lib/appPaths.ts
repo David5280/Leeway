@@ -33,7 +33,6 @@ export const LINKABLE_SCREENS = {
   'Spending over time': '/spending/over-time',
   'Top merchants': '/spending/merchants',
   'Bills and subscriptions': APP_PATHS.bills,
-  Subscriptions: '/spending/subscriptions',
   Forecast: '/spending/forecast',
   Plan: APP_PATHS.plan,
   'Your pay': '/plan/pay',

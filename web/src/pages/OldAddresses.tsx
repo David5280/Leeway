@@ -32,6 +32,8 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   paydaySixWeeks: () => paths.sixWeeks(),
   goals: () => paths.plan(),
   goalsTrip: ({ start = '', end = '' }) => paths.trip(start, end),
+  // The ?bill= that opened one subscription's form rides along and still does.
+  subscriptions: () => paths.bills(),
 }
 
 /** Replaces an old address with its new one, so Back never returns to the old one. */

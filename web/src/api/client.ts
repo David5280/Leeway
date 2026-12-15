@@ -19,7 +19,9 @@ export type Transaction = Output<'list_transactions'>['transactions'][number]
 export type Account = Output<'list_accounts'>[number]
 export type Connection = Output<'list_connections'>[number]
 export type SpendingPace = Output<'get_spending_pace'>
-export type Bill = Output<'list_bills'>['bills'][number]
+/** Every bill and subscription, with what they come to a month and what cards still owe. */
+export type Bills = Output<'list_bills'>
+export type Bill = Bills['bills'][number]
 /** A card's or loan's payment still owed, from its bank. */
 export type CardPayment = Output<'list_bills'>['cardPayments'][number]
 export type RecurringSeries = Output<'find_recurring'>[number]

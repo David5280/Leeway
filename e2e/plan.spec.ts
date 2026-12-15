@@ -11,7 +11,7 @@ test('a bill added by hand is listed with the others', async ({ page }) => {
   await form.getByRole('textbox', { name: 'Name' }).fill('Rent')
   await form.getByRole('textbox', { name: 'Amount' }).fill('1200')
   await form.getByRole('button', { name: 'Add bill' }).click()
-  await expect(page.getByRole('region', { name: 'Bills and subscriptions' })).toContainText('Rent')
+  await expect(page.getByRole('region', { name: 'Bills' })).toContainText('Rent')
 })
 
 test.describe('a goal named as an emergency fund', () => {

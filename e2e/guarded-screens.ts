@@ -142,7 +142,6 @@ export const SCREENS: Screen[] = [
     name: '/plan what this paycheck covers',
     then: open(/This paycheck/, (page) => page.getByRole('dialog', { name: 'This paycheck' })),
   }),
-  at('subscriptions', '/spending/subscriptions'),
   at('forecast', '/spending/forecast'),
   at('bills', '/spending/bills'),
   at('bills', '/spending/bills', {
