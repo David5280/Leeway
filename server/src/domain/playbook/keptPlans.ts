@@ -8,12 +8,15 @@
 // Amounts hold still, but names and interest never do: a card renamed since
 // is read by its name now, the one every other screen gives it
 // (accountName.ts), and what it costs in interest at its balance now
-// (cardInterest.ts), the figure Accounts and the card pages give.
+// (cardInterest.ts), the figure Accounts and the card pages give. Once the
+// paycheck lands, the split is read for the pay the banks show, not the one it
+// planned for (asLanded), so every screen and figure quotes the one paycheck.
 
 import type { Db } from '../../db/pool.js'
-import type { IsoDate } from '../../lib/dates.js'
+import { addDays, type IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
 import { cardInterest, type InterestAccount } from '../cardInterest.js'
+import { paidBetween, type CurrentPay } from '../pay/current.js'
 import {
   PLAN_CHOICES,
   planChoice,
@@ -21,6 +24,12 @@ import {
   type PlanChoice,
 } from '../savings/planSettings.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitBill } from './split.js'
+
+/** A pay period a split is kept for: from its payday to the next, which starts the next one. */
+type KeptPeriod = { periodStart: IsoDate; nextPayday: IsoDate }
+
+/** The spending lines a paycheck landing apart from the planned one moves, fun money first. */
+const MOVED_BY_PAY = ['fun', 'essentials'] as const
 
 /** The choices a split kept before a choice existed was made by: that choice's default. */
 const DEFAULT_CHOICE = planChoice(savingsPlanSchema.parse({}))
@@ -77,20 +86,52 @@ export async function readKept(
  */
 export async function readKeptSplit(
   db: Db,
+  pay: CurrentPay,
   periodStart: IsoDate,
   choice: PlanChoice | null,
   bills: SplitBill[] | null = null,
 ): Promise<PaycheckSplit | null> {
-  const split = (await readKept(db, periodStart))?.split
-  if (!split || !stands(split, choice, bills)) return null
-  return asNow(db, split)
+  const kept = await readKept(db, periodStart)
+  if (!kept || !stands(kept.split, choice, bills)) return null
+  return asNow(db, kept.split, { periodStart, nextPayday: kept.nextPayday }, pay)
 }
 
-/** The split with its card and loan lines as their accounts are now (see the top of this file). */
-async function asNow(db: Db, split: PaycheckSplit): Promise<PaycheckSplit> {
+/** The split as things are now: its cards and loans as their accounts are, for the paycheck that landed. */
+async function asNow(
+  db: Db,
+  split: PaycheckSplit,
+  period: KeptPeriod,
+  pay: CurrentPay,
+): Promise<PaycheckSplit> {
   const accounts = await listAccounts(db)
   const names = new Map(accounts.map((account) => [account.id, account.name]))
-  return interestNow(named(split, names), accounts)
+  return asLanded(interestNow(named(split, names), accounts), landedIn(pay, period))
+}
+
+/** Pay that landed in the pay period, payday included and the next payday not; 0 before any has. */
+export function landedIn(pay: CurrentPay, period: KeptPeriod): number {
+  return paidBetween(pay, period.periodStart, addDays(period.nextPayday, -1))
+}
+
+/**
+ * The split for the paycheck that landed: its paycheck is the pay the banks
+ * show, and the difference from the one it planned for comes off (or goes to)
+ * fun money first, then essentials, never below zero, so the lines still add
+ * up to the paycheck and the cash carried. As kept before a paycheck lands. Pure.
+ */
+export function asLanded(split: PaycheckSplit, landedCents: number): PaycheckSplit {
+  if (landedCents <= 0 || landedCents === split.paycheckCents) return split
+  let rest = landedCents - split.paycheckCents
+  let { lines } = split
+  for (const kind of MOVED_BY_PAY) {
+    lines = lines.map((line) => {
+      if (line.kind !== kind || rest === 0) return line
+      const amountCents = Math.max(0, line.amountCents + rest)
+      rest -= amountCents - line.amountCents
+      return { ...line, amountCents }
+    })
+  }
+  return { ...split, paycheckCents: landedCents, lines }
 }
 
 /**
@@ -126,9 +167,10 @@ export function named(split: PaycheckSplit, names: ReadonlyMap<string, string>):
  */
 export async function readCurrentKeptSplit(
   db: Db,
+  pay: CurrentPay,
   today: IsoDate,
   choice: PlanChoice,
-): Promise<{ periodStart: IsoDate; nextPayday: IsoDate; split: PaycheckSplit } | null> {
+): Promise<(KeptPeriod & { split: PaycheckSplit }) | null> {
   const { rows } = await db.query<{
     periodStart: IsoDate
     nextPayday: IsoDate
@@ -141,15 +183,11 @@ export async function readCurrentKeptSplit(
   )
   const kept = rows[0]
   if (!kept || !stands(kept.split, choice)) return null
-  return { ...kept, split: await asNow(db, kept.split) }
+  return { ...kept, split: await asNow(db, kept.split, kept, pay) }
 }
 
 /** Keeps a pay period's split in place of any kept before: the caller has found the old one no longer stands. */
-export async function keepSplit(
-  db: Db,
-  period: { periodStart: IsoDate; nextPayday: IsoDate },
-  split: PaycheckSplit,
-): Promise<void> {
+export async function keepSplit(db: Db, period: KeptPeriod, split: PaycheckSplit): Promise<void> {
   await db.query(
     `INSERT INTO paycheck_plans (period_start, next_payday, split) VALUES ($1, $2, $3)
      ON CONFLICT (period_start) DO UPDATE

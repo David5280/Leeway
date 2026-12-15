@@ -12,6 +12,7 @@ import type { CategoryTotal } from '../budget.js'
 import { listCategories, type Category } from '../categories.js'
 import { sumTotals } from '../categoryTotals.js'
 import { spendingByRange } from '../monthlyTotals.js'
+import { readCurrentPay } from '../pay/source.js'
 import type { Settings } from '../settings.js'
 import { readKeptSplit } from './keptPlans.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
@@ -125,7 +126,8 @@ async function readDetail(
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const paidDown = await paidDownBetween(db, ids(owing), window)
   const saving = await putByAccountIds(db, settings, today, accounts)
-  const kept = await readKeptSplit(db, period.start, null)
+  const pay = await readCurrentPay(db, settings, today)
+  const kept = await readKeptSplit(db, pay, period.start, null)
   const split =
     kept &&
     trackSplit(

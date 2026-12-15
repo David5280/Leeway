@@ -3,9 +3,12 @@
 // plan choices and bills. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { NO_PAY } from '../src/domain/pay/current.js'
 import {
+  asLanded,
   keepSplit,
   interestNow,
+  landedIn,
   named,
   readKeptSplit,
   sameBills,
@@ -41,6 +44,63 @@ const SPLIT: PaycheckSplit = {
 }
 
 const POWER = { name: 'Power', amountCents: 6_000, dueDate: '2026-11-20' }
+
+describe('asLanded', () => {
+  const line = (kind: 'essentials' | 'fun', amountCents: number): SplitLine => ({
+    ...BILL,
+    kind,
+    label: kind,
+    dueDate: null,
+    amountCents,
+  })
+  // $1,000 planned with $500 carried: $60 power, $1,100 essentials, $340 fun.
+  const planned = {
+    ...SPLIT,
+    carriedCents: 50_000,
+    lines: [BILL, line('essentials', 110_000), line('fun', 34_000)],
+  }
+  const total = (split: PaycheckSplit) => split.lines.reduce((sum, one) => sum + one.amountCents, 0)
+
+  it('reads the split for the paycheck that landed, the difference taken from fun money', () => {
+    const landed = asLanded(planned, 99_712)
+    expect(landed.paycheckCents).toBe(99_712)
+    expect(landed.lines.map((one) => one.amountCents)).toEqual([6_000, 110_000, 33_712])
+    expect(total(landed)).toBe(landed.paycheckCents + landed.carriedCents)
+  })
+
+  it('gives a bigger paycheck to fun money, and takes from essentials once fun runs out', () => {
+    expect(asLanded(planned, 102_000).lines.map((one) => one.amountCents)).toEqual([
+      6_000, 110_000, 36_000,
+    ])
+    const short = asLanded(planned, 50_000)
+    expect(short.lines.map((one) => one.amountCents)).toEqual([6_000, 94_000, 0])
+    expect(total(short)).toBe(short.paycheckCents + short.carriedCents)
+  })
+
+  it('is the split as kept until a paycheck lands, or when it lands as planned', () => {
+    expect(asLanded(planned, 0)).toBe(planned)
+    expect(asLanded(planned, 100_000)).toBe(planned)
+  })
+})
+
+describe('landedIn', () => {
+  const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
+  const paid = (date: string, amountCents: number) => ({
+    ...NO_PAY,
+    paychecks: [{ payerKey: 'acme', date, amountCents, depositIds: [] }],
+  })
+
+  it('is the pay that landed in the pay period, payday included', () => {
+    expect(landedIn(paid('2026-11-13', 199_712), period)).toBe(199_712)
+  })
+
+  it('is 0 before a paycheck in the period has posted', () => {
+    expect(landedIn(NO_PAY, period)).toBe(0)
+    // The last period's paycheck, and the next one on payday itself, are not this one.
+    expect(landedIn(paid('2026-10-30', 150_000), period)).toBe(0)
+    expect(landedIn(paid('2026-11-27', 150_000), period)).toBe(0)
+  })
+})
 
 describe('sameBills', () => {
   it('matches the bills a split planned with, in any order', () => {
@@ -136,7 +196,7 @@ describe('kept plans', () => {
   const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
   /** The kept split as read by the default choices with these changed; null takes any. */
   const read = (choice: Partial<PlanChoice> | null, bills = null as (typeof POWER)[] | null) =>
-    readKeptSplit(ctx.db, period.periodStart, choice && { ...CHOICE, ...choice }, bills)
+    readKeptSplit(ctx.db, NO_PAY, period.periodStart, choice && { ...CHOICE, ...choice }, bills)
 
   beforeAll(async () => {
     ctx = await createTestContext()

@@ -13,10 +13,10 @@
 // figure for what can be spent while a split stands (spendable.ts).
 
 import type { Db } from '../../db/pool.js'
-import { addDays, type IsoDate } from '../../lib/dates.js'
+import type { IsoDate } from '../../lib/dates.js'
 // Type only: cashFlow.ts reads the hold, so a value import would be a cycle.
 import type { BillDue } from '../cashFlow.js'
-import { paidBetween, type CurrentPay } from '../pay/current.js'
+import type { CurrentPay } from '../pay/current.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { readCurrentKeptSplit } from './keptPlans.js'
@@ -68,29 +68,13 @@ export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[]
 
 /**
  * The spending money the tracked split still leaves: its essentials and fun
- * money less what was spent on them, moved by how far the paycheck that
- * landed differs from the one the split planned for. Below zero once
- * spending runs past it. Pure.
+ * money less what was spent on them (the split is read for the paycheck that
+ * landed, keptPlans.ts). Below zero once spending runs past it. Pure.
  */
-export function spendingLeft(lines: TrackedLine[], paycheckDiffCents: number): number {
-  const left = lines
+export function spendingLeft(lines: TrackedLine[]): number {
+  return lines
     .filter((line) => SPENDING_KINDS.has(line.kind))
     .reduce((sum, line) => sum + line.amountCents - line.doneCents, 0)
-  return left + paycheckDiffCents
-}
-
-/**
- * How far the pay that landed in the pay period differs from the paycheck
- * the split planned for; 0 until a paycheck has posted, as the split's own
- * figure is all there is to go by. Pure.
- */
-export function paycheckDiff(
-  pay: CurrentPay,
-  period: { periodStart: IsoDate; nextPayday: IsoDate },
-  plannedCents: number,
-): number {
-  const landed = paidBetween(pay, period.periodStart, addDays(period.nextPayday, -1))
-  return landed > 0 ? landed - plannedCents : 0
 }
 
 /**
@@ -106,13 +90,13 @@ export async function readPlanState(
   billsDue: BillDue[],
   pay: CurrentPay,
 ): Promise<PlanState> {
-  const kept = await readCurrentKeptSplit(db, today, planChoice(settings.savingsPlan))
+  const kept = await readCurrentKeptSplit(db, pay, today, planChoice(settings.savingsPlan))
   if (!kept) return NO_PLAN
   const period = { start: kept.periodStart, end: kept.nextPayday }
   const progress = await readProgressFacts(db, settings, kept.split, period, today)
   const { lines } = trackSplit(kept.split, kept, progress)
   return {
     holds: planHolds(lines, billsDue),
-    spendingLeftCents: spendingLeft(lines, paycheckDiff(pay, kept, kept.split.paycheckCents)),
+    spendingLeftCents: spendingLeft(lines),
   }
 }
