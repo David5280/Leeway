@@ -42,6 +42,15 @@ describe('Until payday', () => {
     expect(within(card).getByText('Phone').parentElement).toHaveTextContent('Nov 20Phone$60.00')
   })
 
+  it("takes the plan's share from the lowest point, so it adds up to safe to spend", async () => {
+    const hold = { kind: 'debt' as const, label: 'Visa', amountCents: 40000 }
+    const card = await show(cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }))
+    expect(card).toHaveTextContent('at its lowest $1,440 on Nov 20.')
+    expect(card).toHaveTextContent(
+      'Your plan sends $400 of that to cards and savings, leaving $1,040 safe to spend.',
+    )
+  })
+
   it('opens the math from its answer, with the line and the bills outside the button', async () => {
     const card = await show(cashFlow())
     const open = within(card).getByRole('button', { name: /Cash until payday/ })
