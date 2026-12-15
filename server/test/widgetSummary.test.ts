@@ -15,9 +15,11 @@ const SETTINGS = settingsSchema.parse({})
 
 /** Cash until payday: plenty unless a test says otherwise. */
 function cash(fields: Partial<CashFlow> = {}): CashFlow {
+  const days = fields.daysUntilPayday ?? 11
   return {
     nextPayday: '2026-11-28',
-    daysUntilPayday: 11,
+    daysUntilPayday: days,
+    daysToSpend: Math.max(1, days),
     cashKnown: true,
     paydaySource: 'detected_income',
     paydayEstimate: false,
@@ -36,7 +38,7 @@ function budget(
   cashFlow: CashFlow = cash(),
 ) {
   const summary = {
-    period: { daysLeft, offset: 0 },
+    period: { daysLeft, daysToSpend: daysLeft + 1, offset: 0 },
     totals: { budgetedCents: 0, leftCents: 0, leewayCents: 0, safePerDayCents: 0, ...totals },
   } as BudgetSummary
   return withRoom(summary, cashFlow, SETTINGS)

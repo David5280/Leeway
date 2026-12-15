@@ -45,8 +45,8 @@ export interface IdleCashInputs {
    * months; null when there is not enough history.
    */
   dailySpendCents: number | null
-  /** Days until payday, counting today. */
-  daysUntilPayday: number
+  /** The days until payday spending is spread over, counting today (the cash flow's daysToSpend). */
+  daysToSpend: number
   nextPayday: IsoDate
   /** Whether the payday is known (a pay period or regular pay), not the budget period's end standing in. */
   paydayKnown: boolean
@@ -136,8 +136,7 @@ export function checkIdleCash(inputs: IdleCashInputs): IdleCash {
   const checkingCents = dollarsDown(inputs.checkingCents)
   const billsCents = dollarsUp(inputs.billsCents)
   const cardsOwedCents = dollarsUp(inputs.cardsOwedCents)
-  // Today counts as a day to spend, so a payday tomorrow still needs a day's spending.
-  const spendingCents = dollarsUp(daily * Math.max(1, inputs.daysUntilPayday))
+  const spendingCents = dollarsUp(daily * inputs.daysToSpend)
   const cushionCents = dollarsUp(Math.max(CUSHION_FLOOR_CENTS, daily * CUSHION_DAYS))
   const neededCents = billsCents + spendingCents + cardsOwedCents + cushionCents
   const spareCents = Math.max(0, checkingCents - neededCents)

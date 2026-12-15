@@ -24,7 +24,6 @@ import {
   cardInterest,
   cardInterestWords,
   CHECKS_OFF,
-  daysToPayday,
   isLimit,
   isOver,
   isStep,
@@ -123,12 +122,18 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
 }
 
 /** The split, step by step, as of today; nothing until there is pay and budgets or a spending history. */
-export function PaycheckSplit({ split: planned, today }: { split: TrackedSplit; today: string }) {
+export function PaycheckSplit({
+  split: planned,
+  daysToSpend: days,
+}: {
+  split: TrackedSplit
+  /** The days until payday the money is spread over (get_payday_playbook's daysToSpend). */
+  daysToSpend: number
+}) {
   const split = withBillsAsOne(planned)
   const { money, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const steps = stepsDone(split)
-  const days = daysToPayday(split, today)
   return (
     <Card
       drill={splitDrill(split, { money, date, days })}

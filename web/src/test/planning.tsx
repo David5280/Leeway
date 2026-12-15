@@ -148,6 +148,7 @@ export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[
     paydayEstimate: false,
     expectedPayCents: null,
     daysUntilPayday: 10,
+    daysToSpend: 10,
     cashKnown: true,
     cashCents: 150000,
     billsDue: [

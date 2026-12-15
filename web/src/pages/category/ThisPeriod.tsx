@@ -20,9 +20,9 @@ type Period = Budget['period']
  * What can still be spent each day, today included, without going over.
  * Null when there is no budget or the period is over.
  */
-export function perDayLeft(leftCents: number | null, daysLeft: number): number | null {
-  if (leftCents === null || daysLeft < 0) return null
-  return Math.max(0, Math.floor(leftCents / (daysLeft + 1)))
+export function perDayLeft(leftCents: number | null, daysToSpend: number): number | null {
+  if (leftCents === null || daysToSpend < 1) return null
+  return Math.max(0, Math.floor(leftCents / daysToSpend))
 }
 
 export function ThisPeriod({
@@ -70,7 +70,7 @@ export function ThisPeriod({
         <Stat label="Budget">
           {row.budgetCents === null ? 'None' : <Money cents={row.budgetCents} />}
         </Stat>
-        {current && <PerDayLeft row={row} daysLeft={period.daysLeft} />}
+        {current && <PerDayLeft row={row} daysToSpend={period.daysToSpend} />}
       </div>
       <CarriedNote carriedCents={row.carriedCents} />
       {current && <PaceNote row={row} />}
@@ -106,8 +106,8 @@ function Caption({
 }
 
 /** What can still go each day of the period still running, for spending with a budget. */
-function PerDayLeft({ row, daysLeft }: { row: CategoryBudget; daysLeft: number }) {
-  const perDay = perDayLeft(row.leftCents, daysLeft)
+function PerDayLeft({ row, daysToSpend }: { row: CategoryBudget; daysToSpend: number }) {
+  const perDay = perDayLeft(row.leftCents, daysToSpend)
   if (row.kind !== 'expense' || perDay === null) return null
   return (
     <Stat label="Per day left">

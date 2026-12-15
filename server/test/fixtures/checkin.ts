@@ -18,6 +18,7 @@ export function checkin(
       periodStart: '2026-11-01',
       periodEnd: '2026-11-30',
       daysLeft: 14,
+      daysToSpend: 15,
       budgetedCents: 200000,
       spentCents: 80000,
       leftCents: 120000,

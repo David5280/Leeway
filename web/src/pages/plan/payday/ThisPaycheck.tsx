@@ -17,7 +17,7 @@ import { planDrill } from '../../../lib/drills/playbook'
 import { dayLabel, shortDate } from '../../../lib/format'
 import { PlanRows } from './PlanRows'
 import { leftoverLabel } from './playbookText'
-import { daysToPayday, type TrackedSplit } from './splitText'
+import type { TrackedSplit } from './splitText'
 import {
   captionWords,
   FIGURE_LABEL,
@@ -84,7 +84,7 @@ function Footer({ playbook }: { playbook: Playbook }) {
 function WhereYouStand({ playbook, split }: { playbook: Playbook; split: TrackedSplit }) {
   const { money, settings } = useApp()
   const { plan } = playbook
-  const daysLeft = daysToPayday(plan, playbook.today)
+  const daysLeft = playbook.daysToSpend
   const moment = momentOf(playbook.justPaid, daysLeft)
   const caption = captionWords(
     {

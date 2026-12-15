@@ -10,7 +10,6 @@ import {
   cardInterest,
   cardInterestWords,
   cardPlanWords,
-  daysToPayday,
   isOver,
   isStep,
   jobTotals,
@@ -175,11 +174,6 @@ describe('progressWords and progressPercent', () => {
   it('fills a line that asks for nothing only once something went toward it', () => {
     expect(progressPercent(lineOf('Rent', { amountCents: 0 }))).toBe(0)
     expect(progressPercent(lineOf('Essentials', { amountCents: 0 }))).toBe(100)
-  })
-
-  it('counts the days to payday, never fewer than one', () => {
-    expect(daysToPayday(SPLIT, '2026-11-17')).toBe(10)
-    expect(daysToPayday(SPLIT, '2026-11-27')).toBe(1)
   })
 })
 

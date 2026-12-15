@@ -137,21 +137,21 @@ function region(name: string) {
 
 describe('perDayLeft', () => {
   it('splits what is left across the days left, today included', () => {
-    expect(perDayLeft(36000, 13)).toBe(2571)
-    expect(perDayLeft(1000, 2)).toBe(333)
+    expect(perDayLeft(36000, 14)).toBe(2571)
+    expect(perDayLeft(1000, 3)).toBe(333)
   })
 
   it('gives everything left on the last day', () => {
-    expect(perDayLeft(1000, 0)).toBe(1000)
+    expect(perDayLeft(1000, 1)).toBe(1000)
   })
 
   it('never goes below zero once over budget', () => {
-    expect(perDayLeft(-5000, 3)).toBe(0)
+    expect(perDayLeft(-5000, 4)).toBe(0)
   })
 
   it('is null with no budget or once the period is over', () => {
-    expect(perDayLeft(null, 5)).toBeNull()
-    expect(perDayLeft(1000, -1)).toBeNull()
+    expect(perDayLeft(null, 6)).toBeNull()
+    expect(perDayLeft(1000, 0)).toBeNull()
   })
 })
 

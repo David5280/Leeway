@@ -36,8 +36,7 @@ function budgetSentence(
   onTrack = "You're on track",
 ): string {
   const { budget } = checkin
-  // Today still counts, as it does for the money left per day.
-  const days = plural(budget.daysLeft + 1, 'day', 'days')
+  const days = plural(budget.daysToSpend, 'day', 'days')
   if (budget.budgetedCents === 0) {
     return `You've spent ${money(budget.spentCents)} this ${word}. Set budgets to see what's left.`
   }

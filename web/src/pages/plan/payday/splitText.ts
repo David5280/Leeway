@@ -4,7 +4,6 @@
 // each card plan pays the cards.
 
 import type { Playbook } from '../../../api/client'
-import { daysBetween } from '../../../lib/dates'
 import { PLAN_NAMES, PLAN_ORDER } from '../cards/planText'
 
 export type TrackedSplit = NonNullable<Playbook['split']>
@@ -152,10 +151,6 @@ export function lineReason(line: TrackedLine, date: Dates, money: Money): string
 /** Whether spending has run past what the split gives it. */
 export const isOver = (line: TrackedLine): boolean =>
   isLimit(line) && line.doneCents > line.amountCents
-
-/** Days from today until payday, never less than one, to ration money left over. */
-export const daysToPayday = (split: Pick<TrackedSplit, 'nextPayday'>, today: string): number =>
-  Math.max(1, daysBetween(today, split.nextPayday))
 
 /** What is left of a limit, and that much a day until payday. */
 function leftWords(line: TrackedLine, money: Money, days: number): string {

@@ -286,5 +286,12 @@ describe('safe to spend agrees everywhere', () => {
     const surfaces = await everySurface()
     expect(surfaces.cashFlow).toMatchObject({ nextPayday: '2026-11-20', perDayCents: 10_000 })
     expectAgreement(surfaces, { leadCents: 30_000, perDayCents: 7_142, limitedBy: 'cash' })
+    // The days each figure spreads over are read once: payday's for the cash and
+    // the paycheck plan, the budget period's for its room.
+    expect(surfaces.cashFlow.daysToSpend).toBe(3)
+    expect((await call('get_payday_playbook')).daysToSpend).toBe(3)
+    expect(surfaces.budget.period.daysToSpend).toBe(14)
+    expect(surfaces.checkin.budget.daysToSpend).toBe(14)
+    expect(surfaces.facts.period).toMatchObject({ daysLeftCountingToday: 14 })
   })
 })

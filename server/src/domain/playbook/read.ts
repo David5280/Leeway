@@ -44,6 +44,8 @@ export interface Playbook {
   /** A payday in the last JUST_PAID_DAYS days: a new paycheck has just landed. */
   justPaid: boolean
   nextPayday: IsoDate
+  /** The days until payday the split's money is spread over (the cash flow's daysToSpend). */
+  daysToSpend: number
   paydaySource: CashFlow['paydaySource']
   paydayEstimate: boolean
   /** The pay period that just closed; null while no pay schedule is known. */
@@ -231,6 +233,7 @@ export async function readPlaybook(
     lastPayday,
     justPaid: lastPayday !== null && daysBetween(lastPayday, today) < JUST_PAID_DAYS,
     nextPayday: flow.nextPayday,
+    daysToSpend: flow.daysToSpend,
     paydaySource: flow.paydaySource,
     paydayEstimate: flow.paydayEstimate,
     closeOut: closed,

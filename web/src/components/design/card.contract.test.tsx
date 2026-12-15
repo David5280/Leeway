@@ -185,7 +185,7 @@ function serve() {
         billsCents: 180_000,
         cardsOwedCents: 62_830,
         dailySpendCents: 5_000,
-        daysUntilPayday: 10,
+        daysToSpend: 10,
         nextPayday: '2026-11-27',
         paydayKnown: true,
         overdrawn: false,

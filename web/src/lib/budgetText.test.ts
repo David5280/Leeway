@@ -38,7 +38,7 @@ describe('budgetStatus', () => {
       text: '$50 left for 14 days, about $3 a day, spending ahead of pace',
       tone: 'warn',
     })
-    const lastDay = { ...budget.period, daysLeft: 0 }
+    const lastDay = { ...budget.period, daysLeft: 0, daysToSpend: 1 }
     expect(budgetStatus(row, lastDay, money).text).toBe(
       '$50 left for today, spending ahead of pace',
     )

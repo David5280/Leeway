@@ -31,7 +31,7 @@ export function budgetStatus(row: CategoryBudget, period: Period, money: Money):
   const ahead = row.pace === 'over' ? ', spending ahead of pace' : ''
   const tone = ahead || row.status === 'warning' ? 'warn' : ''
   if (period.offset !== 0) return { text: `${money(left)} left`, tone: '' }
-  const daysToSpend = period.daysLeft + 1
+  const { daysToSpend } = period
   if (daysToSpend === 1) return { text: `${money(left)} left for today${ahead}`, tone }
   // Whole units, rounded down: "about $25 a day" should never add up to more than is left.
   const perDayCents = Math.floor(left / daysToSpend / 100) * 100
