@@ -5,10 +5,8 @@
 // and a toast offers Undo. It can be changed afterwards like any other.
 // Above them, the first few by name and what they come to a month, since
 // safe to spend holds nothing back for a charge until it is tracked.
-// Subscriptions shows only the ones that read like subscriptions, with its
-// own words above them (subscriptions/FoundSubscriptions.tsx).
 
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { convertCadence } from '../../../../server/src/lib/periods'
 import type { Bill, RecurringSeries } from '../../api/client'
 import { useAction, useActionMutation } from '../../api/hooks'
@@ -115,15 +113,7 @@ function FoundRow({
   )
 }
 
-export function FoundCharges({
-  only,
-  lead,
-}: {
-  /** Only the charges that read as this kind; every charge when left out. */
-  only?: Kind
-  /** What the card says above the charges, in place of its usual words. */
-  lead?: (charges: RecurringSeries[]) => ReactNode
-} = {}) {
+export function FoundCharges() {
   const found = useAction('find_recurring')
   const dismiss = useActionMutation('dismiss_recurring')
   const track = useActionMutation('track_recurring')
@@ -132,8 +122,7 @@ export function FoundCharges({
   // Stable, so the toast's timer is not restarted by each render.
   const closeToast = useCallback(() => setTracked(null), [])
   // Paychecks show up here too; they shape the payday, not the bills.
-  const charges =
-    found.data?.filter((s) => s.direction === 'out' && (!only || s.suggestedKind === only)) ?? []
+  const charges = found.data?.filter((s) => s.direction === 'out') ?? []
   const toast = tracked && (
     <Toast
       key={tracked.id}
@@ -153,7 +142,7 @@ export function FoundCharges({
       {charges.length > 0 && (
         <Card static="list" label="Found in your history" className="stack-sm">
           <h2>Found in your history</h2>
-          {lead ? lead(charges) : <UntrackedLead charges={charges} />}
+          <UntrackedLead charges={charges} />
           <ErrorNote error={dismiss.error ?? track.error} />
           {charges.map((series) => (
             <FoundRow

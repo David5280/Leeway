@@ -17,10 +17,8 @@ export const SCREEN_ROUTES = {
   spending: '/spending',
   /** Every category's budget for a period, changed in place: static, so it wins over :id. */
   budgets: '/spending/budgets',
-  /** Bills and subscriptions: static, so it wins over a category's :id below. */
+  /** Bills and subscriptions, with what each costs and when it is due: static, so it wins over :id. */
   bills: '/spending/bills',
-  /** What subscriptions cost and when each renews: static, so it wins over :id. */
-  subscriptions: '/spending/subscriptions',
   /** Where this period lands at this pace: static, so it wins over :id. */
   forecast: '/spending/forecast',
   /** Every transaction, with filters in the query (see paths.activity). */
@@ -107,6 +105,8 @@ export const OLD_ROUTES = {
   paydaySixWeeks: '/payday/six-weeks',
   goals: '/goals',
   goalsTrip: '/goals/trips/:start/:end',
+  /** Subscriptions had a page of their own before Bills and subscriptions held them. */
+  subscriptions: '/spending/subscriptions',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const
@@ -160,9 +160,6 @@ export const paths = {
   plan: (query?: Query) => withQuery(SCREEN_ROUTES.plan, query),
   /** Bills and subscriptions, opened onto one bill's form when given its id. */
   bills: (billId?: string) => withQuery(SCREEN_ROUTES.bills, billId ? { bill: billId } : {}),
-  /** Subscriptions, opened onto one subscription's form when given its id. */
-  subscriptions: (billId?: string) =>
-    withQuery(SCREEN_ROUTES.subscriptions, billId ? { bill: billId } : {}),
   forecast: () => SCREEN_ROUTES.forecast,
   pay: () => SCREEN_ROUTES.pay,
   cardPayoff: () => SCREEN_ROUTES.cardPayoff,
