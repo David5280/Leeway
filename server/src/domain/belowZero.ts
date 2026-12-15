@@ -1,13 +1,12 @@
 // Will checking go below zero before payday, and what would cover it? Read
-// straight from the cash flow (cashFlow.ts), the one engine behind safe to
-// spend and the Plan's line to payday, so the warning can never disagree
-// with either: checking starts at what it holds now, less any overdraft, and
-// steps down with each bill on its due date (an overdue one today). Day to
-// day spending is left out, as it is for safe to spend. Pure. Suggestions
-// only: nothing here, or anywhere, moves money.
+// from the cash flow (cashFlow.ts) and the one path of checking to payday
+// (cashPath.ts) that the Plan's line draws, so the warning can never
+// disagree with either. Day to day spending is left out, as it is for safe
+// to spend. Pure. Suggestions only: nothing here, or anywhere, moves money.
 
 import { addDays, type IsoDate } from '../lib/dates.js'
 import type { CashFlow } from './cashFlow.js'
+import { cashPath } from './cashPath.js'
 
 /** A savings account that could cover a shortfall, and what it holds. */
 export interface SavingsSource {
@@ -40,28 +39,21 @@ export interface BelowZero {
 /** A move is rounded up to this. */
 export const COVER_ROUND_CENTS = 1_000
 
-type Flow = Pick<CashFlow, 'today' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'shortfallCents'>
+type Flow = Pick<
+  CashFlow,
+  'today' | 'nextPayday' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'shortfallCents'
+>
 
 /**
  * The first day checking goes below zero, and the bills due that day. The
  * caller knows it does: a shortfall means the bills outrun the cash.
  */
 function firstDayBelow(flow: Flow): Pick<BelowZero, 'date' | 'now' | 'bills'> {
-  let cents = flow.cashCents - flow.overdraftCents
-  if (cents < 0) return { date: flow.today, now: true, bills: [] }
-  // An overdue bill comes out today. billsDue is soonest first already.
-  const byDay = new Map<IsoDate, { cents: number; names: string[] }>()
-  for (const bill of flow.billsDue) {
-    const day = bill.dueDate < flow.today ? flow.today : bill.dueDate
-    const known = byDay.get(day) ?? { cents: 0, names: [] }
-    byDay.set(day, { cents: known.cents + bill.amountCents, names: [...known.names, bill.name] })
-  }
-  for (const [date, due] of byDay) {
-    cents -= due.cents
-    if (cents < 0) return { date, now: false, bills: due.names }
-  }
+  const [start, ...rest] = cashPath(flow)
+  if (start!.cents < 0) return { date: flow.today, now: true, bills: [] }
+  const below = rest.find((point) => point.cents < 0)
   // Unreachable while shortfallCents agrees with the bills; today is the cautious answer.
-  return { date: flow.today, now: false, bills: [] }
+  return { date: below?.date ?? flow.today, now: false, bills: below?.bills ?? [] }
 }
 
 /** The shortfall rounded up to the next COVER_ROUND_CENTS. */

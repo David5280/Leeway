@@ -85,6 +85,18 @@ describe('belowZero', () => {
     })
   })
 
+  it('offers the savings account holding the most, when more than one holds enough', () => {
+    const flow = flowOf(1_000, [bill('Water', '2026-11-20', 9_000)])
+    const warning = belowZero(flow, [RAINY_DAY, { accountName: 'Big', cashCents: 500_000 }])
+    expect(warning!.cover.fromAccountName).toBe('Big')
+  })
+
+  it('falls back to today if a shortfall comes with no bill taking checking below zero', () => {
+    // Never so while the shortfall and the bills come from one cash flow; today is the cautious day.
+    const flow = { ...flowOf(1_000, []), shortfallCents: 5_000 }
+    expect(belowZero(flow, [])).toMatchObject({ date: TODAY, now: false, bills: [] })
+  })
+
   it('rounds the move up to the next $10, never down', () => {
     expect([1, 1_000, 1_001, 29_950].map(coverAmount)).toEqual([1_000, 1_000, 2_000, 30_000])
   })
@@ -138,6 +150,13 @@ describe('get_cash_flow belowZero', () => {
       // A hidden account is out of the owner's picture, so it is never offered.
       cover: { amountCents: 30_000, byDate: '2026-11-19', fromAccountName: 'Test Acme savings' },
     })
+    // The line every screen draws is the one the warning reads: it dips the same day.
+    expect(flow.path.find((point) => point.cents < 0)).toEqual({
+      date: flow.belowZero!.date,
+      cents: -30_000,
+      bills: ['Rent'],
+    })
+    expect(flow.lowest.cents).toBe(-flow.shortfallCents)
   })
 
   it('is null while checking lasts', async () => {
@@ -148,6 +167,10 @@ describe('get_cash_flow belowZero', () => {
       cadence: 'month',
       anchorDate: '2026-11-20',
     })
-    expect((await call('get_cash_flow')).belowZero).toBeNull()
+    const flow = await call('get_cash_flow')
+    expect(flow.belowZero).toBeNull()
+    // What the bills leave is the lowest point, and the plan's share and safe to spend come from it.
+    expect(flow.lowest).toEqual({ date: '2026-11-20', cents: 70_000, bills: ['Rent'] })
+    expect(flow.lowest.cents - flow.planHeldCents).toBe(flow.safeCents)
   })
 })

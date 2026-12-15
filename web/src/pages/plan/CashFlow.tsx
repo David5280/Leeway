@@ -1,6 +1,6 @@
 // Cash until payday, on the Payday tab after this paycheck: checking as a
 // line, from what it holds today down through each bill to payday
-// (lib/cashPath.ts), with the day it would go below $0 if it would. That dip
+// (get_cash_flow's path), with the day it would go below $0 if it would. That dip
 // is a status, said in words with what would cover it (BelowZeroWarning), on
 // Payday and the Home widget alike; without one the card stays calm and
 // names the lowest point. Savings is left out, as money set aside rather
@@ -18,7 +18,6 @@ import { useApp } from '../../lib/app'
 import { dayLabel, shortDate } from '../../lib/format'
 import { Money } from '../../components/design/Money'
 import { CashLine } from '../../components/charts/CashLine'
-import { cashPath, lowestPoint } from '../../lib/cashPath'
 import { dueKey, dueWords } from '../../lib/billsDue'
 import { cashFlowDrill } from '../../lib/drills/plan'
 import { BelowZeroWarning } from './BelowZeroWarning'
@@ -45,7 +44,7 @@ function paydayText(flow: CashFlow, money: (cents: number) => string, locale: st
  */
 function LineHeadline({ flow }: { flow: CashFlow }) {
   const { settings } = useApp()
-  const low = lowestPoint(cashPath(flow))
+  const low = flow.lowest
   let rest: ReactNode = ', with no bills before payday.'
   if (flow.belowZero) rest = '.'
   else if (flow.billsDue.length > 0) {
@@ -65,10 +64,10 @@ function LineHeadline({ flow }: { flow: CashFlow }) {
 /** Checking after each bill, day by day, to payday. */
 function CashPathChart({ flow }: { flow: CashFlow }) {
   const { money, settings } = useApp()
-  const points = cashPath(flow)
+  const points = flow.path
   // With no bill before payday the line is flat, so the sentence above says it all.
   if (points.every((point) => point.bills.length === 0)) return null
-  const low = lowestPoint(points)
+  const low = flow.lowest
   const dip = flow.belowZero
     ? ` It goes below ${money(0)} on ${shortDate(flow.belowZero.date, settings.locale)}.`
     : ''
@@ -100,6 +99,21 @@ function UnknownCash({ flow }: { flow: CashFlow }) {
   )
 }
 
+/**
+ * What the money plan sends on from what the bills leave, so the lowest
+ * point and safe to spend add up: the line shows what must leave checking,
+ * and the plan's share is a choice the owner can change.
+ */
+function PlanShare({ flow }: { flow: CashFlow }) {
+  if (flow.planHeldCents === 0 || flow.belowZero) return null
+  return (
+    <span className="small">
+      Your plan sends <Money cents={flow.planHeldCents} /> of that to cards and savings, leaving{' '}
+      <Money cents={flow.safeCents} /> safe to spend.
+    </span>
+  )
+}
+
 /** Payday's card: where checking starts and how low it goes, any dip in words, and when payday is. */
 function LineFacts({ flow }: { flow: CashFlow }) {
   const { money, settings } = useApp()
@@ -107,6 +121,7 @@ function LineFacts({ flow }: { flow: CashFlow }) {
   return (
     <>
       <LineHeadline flow={flow} />
+      <PlanShare flow={flow} />
       <BelowZeroWarning flow={flow} />
       <span className="small muted">{paydayText(flow, money, settings.locale)}</span>
     </>

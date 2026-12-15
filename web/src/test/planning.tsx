@@ -2,6 +2,7 @@
 // built with the server's own math where there is some.
 
 import { belowZero, type SavingsSource } from '../../../server/src/domain/belowZero'
+import { cashPath, lowestPoint } from '../../../server/src/domain/cashPath'
 import { billInputSchema, scheduleOf } from '../../../server/src/domain/bills'
 import type { GoalProgressFacts } from '../../../server/src/domain/goalPlan'
 import { goalOf } from '../../../server/src/domain/goalProgress'
@@ -135,11 +136,12 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
 }
 
 /**
- * get_cash_flow's answer, with its below zero warning worked out by the
- * server's own math from these figures and savings, unless a test sets it.
+ * get_cash_flow's answer, with its below zero warning and its path to payday
+ * worked out by the server's own math from these figures and savings, unless
+ * a test sets them.
  */
 export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[] = []): CashFlow {
-  const flow: Omit<CashFlow, 'belowZero'> = {
+  const flow: Omit<CashFlow, 'belowZero' | 'path' | 'lowest'> = {
     today: TODAY,
     nextPayday: '2026-11-27',
     paydaySource: 'pay_period',
@@ -169,9 +171,12 @@ export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[
     spendable: null,
     ...fields,
   }
+  const path = fields.path ?? cashPath(flow)
   return {
     ...flow,
     belowZero: 'belowZero' in fields ? fields.belowZero! : belowZero(flow, savings),
+    path,
+    lowest: fields.lowest ?? lowestPoint(path),
   }
 }
 

@@ -1,10 +1,12 @@
-// The cash on hand to payday, stepping down with each bill.
+// The one path of checking to payday (cashPath.ts), stepping down with each
+// bill: what the Plan's line draws and the below zero warning reads. Every
+// name is made up.
 
 import { describe, expect, it } from 'vitest'
-import type { CashFlow } from '../api/client'
-import { cashPath, lowestPoint } from './cashPath'
+import { cashPath, lowestPoint } from '../src/domain/cashPath.js'
+import type { BillDue } from '../src/domain/cashFlow.js'
 
-const bill = (name: string, dueDate: string, amountCents: number, overdue = false) => ({
+const bill = (name: string, dueDate: string, amountCents: number, overdue = false): BillDue => ({
   billId: name,
   name,
   dueDate,
@@ -12,26 +14,12 @@ const bill = (name: string, dueDate: string, amountCents: number, overdue = fals
   overdue,
 })
 
-const flow = (cashCents: number, billsDue: CashFlow['billsDue']): CashFlow => ({
+const flow = (cashCents: number, billsDue: BillDue[]) => ({
   today: '2026-11-17',
   nextPayday: '2026-11-28',
-  paydaySource: 'pay_period',
-  paydayEstimate: false,
-  expectedPayCents: null,
-  daysUntilPayday: 11,
-  cashKnown: true,
   cashCents,
-  billsDue,
-  billsDueCents: billsDue.reduce((sum, one) => sum + one.amountCents, 0),
   overdraftCents: 0,
-  planHeld: [],
-  planHeldCents: 0,
-  safeCents: cashCents,
-  planSpendingLeftCents: null,
-  shortfallCents: 0,
-  perDayCents: 0,
-  spendable: null,
-  belowZero: null,
+  billsDue,
 })
 
 describe('cashPath', () => {
