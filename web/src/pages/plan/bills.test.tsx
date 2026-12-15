@@ -48,21 +48,30 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
   )
 }
 
-const billsCard = () => screen.findByRole('region', { name: 'Bills and subscriptions' })
+const billsCard = () => screen.findByRole('region', { name: 'Bills' })
 
 describe('Bills', () => {
-  it('lists bills with how often, when due and the monthly totals', async () => {
+  it('lists bills with how often, when due and the monthly totals, subscriptions apart', async () => {
     serve()
     renderPlanning('/spending/bills')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bills and subscriptions' }),
+    ).toBeVisible()
     const card = within(await billsCard())
-    expect(card.getByText(/a month, with/)).toHaveTextContent(
-      'About $75 a month, with $15 in subscriptions',
+    expect(card.getByText(/a month,/)).toHaveTextContent(
+      'About $60 a month, $75 with subscriptions',
     )
     const phoneRow = card.getByRole('button', { name: /Phone/ })
     expect(phoneRow).toHaveTextContent('Monthly, autopay')
     expect(phoneRow).toHaveTextContent('$60.00')
     expect(phoneRow).toHaveTextContent('Due in 3 days')
-    expect(card.getByRole('button', { name: /Netflix/ })).toHaveTextContent('Monthly subscription')
+    // Netflix is a subscription, so it is listed with the subscriptions, not here.
+    expect(card.queryByRole('button', { name: /Netflix/ })).toBeNull()
+    const subs = within(screen.getByRole('region', { name: 'Each subscription' }))
+    expect(subs.getByRole('link', { name: /Netflix/ })).toHaveAttribute(
+      'href',
+      '/spending/bills?bill=bill-netflix',
+    )
   })
 
   it('says so when there are no bills', async () => {
@@ -108,7 +117,9 @@ describe('Bills', () => {
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument(),
     )
-    expect(within(await billsCard()).getByRole('button', { name: /Gym/ })).toBeInTheDocument()
+    // Added as a subscription, it is listed with the subscriptions.
+    const subs = await screen.findByRole('region', { name: 'Each subscription' })
+    expect(within(subs).getByRole('link', { name: /Gym/ })).toBeInTheDocument()
   })
 
   it('sends no pattern when it is left blank, and closes on cancel', async () => {
@@ -181,15 +192,14 @@ describe('Bills', () => {
     const server = serve()
     renderPlanning('/spending/bills')
     const user = userEvent.setup()
-    await user.click(within(await billsCard()).getByRole('button', { name: /Netflix/ }))
+    await user.click(within(await billsCard()).getByRole('button', { name: /Phone/ }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(server.actions('delete_bill')).toEqual([{ id: netflix.id }]))
+    await waitFor(() => expect(server.actions('delete_bill')).toEqual([{ id: phone.id }]))
     await waitFor(() =>
       expect(
-        within(screen.getByRole('region', { name: 'Bills and subscriptions' })).queryByRole(
-          'button',
-          { name: /Netflix/ },
-        ),
+        within(screen.getByRole('region', { name: 'Bills' })).queryByRole('button', {
+          name: /Phone/,
+        }),
       ).not.toBeInTheDocument(),
     )
   })
@@ -354,10 +364,9 @@ describe('Recurring charges found in history', () => {
     expect(within(await suggestions()).getByText('CITY POWER')).toBeVisible()
     await waitFor(() =>
       expect(
-        within(screen.getByRole('region', { name: 'Bills and subscriptions' })).queryByRole(
-          'button',
-          { name: /CITY POWER/ },
-        ),
+        within(screen.getByRole('region', { name: 'Bills' })).queryByRole('button', {
+          name: /CITY POWER/,
+        }),
       ).toBeNull(),
     )
   })

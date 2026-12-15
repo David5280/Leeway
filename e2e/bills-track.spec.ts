@@ -29,7 +29,7 @@ test('Comcast, found in history, becomes a bill in one tap, and Undo takes it ba
     }
     await page.goto('/spending/bills')
     const found = page.getByRole('region', { name: 'Found in your history' })
-    const bills = page.getByRole('region', { name: 'Bills and subscriptions' })
+    const bills = page.getByRole('region', { name: 'Bills' })
     const row = found.locator('.list-row', { hasText: 'Comcast' })
     await expect(row).toContainText('$80.00 monthly')
 

@@ -28,7 +28,7 @@ export function subscriptionsDrill(subs: Subscriptions): DrillDown {
         label: one.bill.name,
         detail: BILL_CADENCES[one.bill.cadence],
         value: { cents: one.monthlyCents },
-        to: paths.subscriptions(one.bill.id),
+        to: paths.bills(one.bill.id),
       })),
     },
   }

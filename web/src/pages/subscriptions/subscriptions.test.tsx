@@ -1,6 +1,6 @@
 // Subscriptions: what they cost a month and a year (summary.ts), a typical
 // month to measure them against, the drill-down behind the year, and the
-// Spending section that shows them with charges found but not tracked.
+// part of Bills and subscriptions that shows them.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +11,7 @@ import { subscriptionsDrill } from '../../lib/drills/subscriptions'
 import type { MonthlyTotals } from '../../lib/flows'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { NO_BILLS } from '../../test/spending'
-import { SubscriptionsPage } from '../Subscriptions'
+import { BillsPage } from '../Bills'
 import { namesOf } from '../plan/FoundCharges'
 import { shareOfSpending, summarize, typicalMonthCents } from './summary'
 
@@ -139,7 +139,7 @@ describe('subscriptionsDrill', () => {
     expect(drill.items!.rows[0]).toMatchObject({
       label: 'Netflix',
       detail: 'Monthly',
-      to: '/spending/subscriptions?bill=bill-netflix',
+      to: '/spending/bills?bill=bill-netflix',
     })
     expect(drill.more).toBeUndefined()
   })
@@ -155,12 +155,8 @@ describe('namesOf', () => {
   })
 })
 
-/** The Subscriptions section with these bills and found charges, at this address. */
-function renderPage(
-  bills: Bill[],
-  series: RecurringSeries[] = [],
-  route = '/spending/subscriptions',
-) {
+/** Bills and subscriptions with these bills and found charges, at this address. */
+function renderPage(bills: Bill[], series: RecurringSeries[] = [], route = '/spending/bills') {
   const server = fakeServer({
     list_bills: () => ({ ...NO_BILLS, bills }),
     get_monthly_totals: () => ({
@@ -173,7 +169,7 @@ function renderPage(
   })
   renderSignedIn(
     <Routes>
-      <Route path="*" element={<SubscriptionsPage />} />
+      <Route path="*" element={<BillsPage />} />
     </Routes>,
     { route },
   )
@@ -189,7 +185,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('the Subscriptions section', () => {
+describe('the subscriptions on Bills and subscriptions', () => {
   it('leads with the year, against a typical month, then each one biggest first', async () => {
     renderPage([sub('Spotify', 12), sub('Netflix', 18, { lastPaidCents: 2000 })])
     const lead = await screen.findByRole('button', { name: /Subscriptions/ })
@@ -199,8 +195,8 @@ describe('the Subscriptions section', () => {
     const rows = within(screen.getByRole('region', { name: 'Each subscription' }))
     const links = rows.getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/spending/subscriptions?bill=bill-netflix',
-      '/spending/subscriptions?bill=bill-spotify',
+      '/spending/bills?bill=bill-netflix',
+      '/spending/bills?bill=bill-spotify',
     ])
     expect(links[0]).toHaveTextContent('Monthly, renews Sat, Dec 12')
     expect(links[0]).toHaveTextContent('Last charge was $2.00 more')
@@ -214,7 +210,7 @@ describe('the Subscriptions section', () => {
   })
 
   it('opens a subscription right here, from its row or its address', async () => {
-    renderPage([sub('Spotify', 12)], [], '/spending/subscriptions?bill=bill-spotify')
+    renderPage([sub('Spotify', 12)], [], '/spending/bills?bill=bill-spotify')
     expect(await screen.findByRole('form', { name: 'Edit Spotify' })).toBeVisible()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -243,28 +239,6 @@ describe('the Subscriptions section', () => {
     expect(await screen.findByRole('form', { name: 'New subscription' })).toBeVisible()
   })
 
-  it('names charges that repeat like subscriptions and are not tracked', async () => {
-    renderPage(
-      [sub('Netflix', 15)],
-      [
-        found('Hulu', 8),
-        found('iCloud', 3),
-        found('Gym', 40, { suggestedKind: 'bill' }),
-        found('Payroll', 2000, { direction: 'in' }),
-        found('Domain', 24, { cadence: 'year' }),
-      ],
-    )
-    const card = within(await screen.findByRole('region', { name: 'Found in your history' }))
-    expect(card.getByText(/Hulu, iCloud and Domain repeat like subscriptions/)).toHaveTextContent(
-      'about $156 a year',
-    )
-    // Only the ones that read like subscriptions, each tracked right here.
-    expect(card.queryByText('Gym')).toBeNull()
-    const hulu = within(card.getByRole('group', { name: 'Track Hulu as' }))
-    expect(hulu.getByRole('button', { name: 'Subscription' })).toHaveClass('primary')
-    expect(card.queryByRole('link')).toBeNull()
-  })
-
   it('tracks a found charge here, as the kind picked', async () => {
     const server = renderPage([sub('Netflix', 15)], [found('Hulu', 8)])
     const card = within(await screen.findByRole('region', { name: 'Found in your history' }))
@@ -275,16 +249,9 @@ describe('the Subscriptions section', () => {
     )
   })
 
-  it('reads one found charge as one', async () => {
-    renderPage([], [found('Hulu', 8)])
-    expect(await screen.findByRole('region', { name: 'Found in your history' })).toHaveTextContent(
-      "Hulu repeats like a subscription, about $96 a year, and isn't tracked yet.",
-    )
-  })
-
   it('shows why bills could not load', async () => {
     fakeServer({}, { '/api/actions/list_bills': () => new Response('{}', { status: 500 }) })
-    renderSignedIn(<SubscriptionsPage />, { route: '/spending/subscriptions' })
+    renderSignedIn(<BillsPage />, { route: '/spending/bills' })
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })
