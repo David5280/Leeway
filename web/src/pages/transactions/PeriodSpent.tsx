@@ -8,6 +8,7 @@ import { useAction } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
 import { HeroFigure } from '../../components/design/HeroFigure'
 import { useApp } from '../../lib/app'
+import { USUAL_PERIODS } from '../../lib/usualSpending'
 import { spendingUsual, spentDrill } from '../../lib/drills/budget'
 import { periodWord } from '../../lib/format'
 
@@ -15,7 +16,7 @@ export function PeriodSpent({ budget }: { budget: Budget }) {
   const { settings } = useApp()
   const word = periodWord(settings.period.kind)
   // The trend is a nicety: the figure shows without it.
-  const trends = useAction('get_trends', { periods: 6 })
+  const trends = useAction('get_trends', { periods: USUAL_PERIODS })
   const label = `Spent this ${word}`
   return (
     <Card drill={spentDrill(budget, word, trends.data)} label={label} className="hero">

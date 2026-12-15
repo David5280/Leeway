@@ -7,27 +7,21 @@ import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { monthYear, periodWord } from '../lib/format'
+import { againstUsual, USUAL_PERIODS } from '../lib/usualSpending'
 import { PLAN_NAMES } from '../pages/plan/cards/planText'
 import { paths } from '../routes'
 import { TabCard, TabCardWaiting } from './TabCard'
 
-/** Periods the spending card reads: this one and enough before it for a usual amount. */
-const TREND_PERIODS = 6
-
 /** Spending this period, beside what an earlier period usually came to. */
 export function TrendsWidget() {
   const { settings } = useApp()
-  const trends = useAction('get_trends', { periods: TREND_PERIODS })
+  const trends = useAction('get_trends', { periods: USUAL_PERIODS })
   const name = 'Spending over time'
   if (!trends.data) return <TabCardWaiting name={name} error={trends.error} />
   const word = periodWord(settings.period.kind)
   const current = trends.data.at(-1)
-  const earlier = trends.data.slice(0, -1)
-  // The average of the periods before this one: this one is not over yet.
-  const usual =
-    earlier.length > 0
-      ? Math.round(earlier.reduce((sum, period) => sum + period.spentCents, 0) / earlier.length)
-      : null
+  // The same usual the Spending page's trend card gives.
+  const usual = againstUsual(trends.data, 0)?.usualCents ?? null
   return (
     <TabCard
       name={name}

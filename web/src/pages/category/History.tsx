@@ -8,6 +8,7 @@ import { PeriodBars } from '../../components/charts/PeriodBars'
 import { Money } from '../../components/design/Money'
 import { ErrorNote } from '../../components/ui'
 import { useApp } from '../../lib/app'
+import { USUAL_PERIODS } from '../../lib/usualSpending'
 import { periodBarLabel, shortDate } from '../../lib/format'
 import { amountSign } from '../../lib/transactions'
 import { paths } from '../../routes'
@@ -59,7 +60,7 @@ export function History({
   row: CategoryBudget | undefined
 }) {
   const { settings } = useApp()
-  const trends = useAction('get_trends', { periods: 6 })
+  const trends = useAction('get_trends', { periods: USUAL_PERIODS })
   const history = categoryHistory(
     trends.data ?? [],
     category,

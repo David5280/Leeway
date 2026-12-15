@@ -7,7 +7,7 @@
 import { Link } from 'react-router-dom'
 import type { Budget } from '../../api/client'
 import { useAction } from '../../api/hooks'
-import { SpendingBars, type Trends } from '../../components/charts/SpendingBars'
+import { SpendingBars } from '../../components/charts/SpendingBars'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
@@ -15,35 +15,13 @@ import { MerchantRows, type Merchants } from '../../components/MerchantRows'
 import { Icon, LoadingOrError } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { periodWord } from '../../lib/format'
+import { againstUsual, USUAL_PERIODS, type PeriodAgainstUsual } from '../../lib/usualSpending'
 import { paths } from '../../routes'
 import { periodDistance } from './period'
 import { shareOf } from '../../widgets/TabVisuals'
 
-/** Periods the over-time card draws: the current one and five before it. */
-export const TREND_CARD_PERIODS = 6
-
 /** Merchants the card lists: enough to see the order, the rest a tap away. */
 export const MERCHANTS_SHOWN = 5
-
-/** The period on screen beside the average of the periods drawn before it. */
-export interface PeriodAgainstUsual {
-  spentCents: number
-  usualCents: number
-}
-
-/**
- * How the period `period` periods back compares with the periods before it
- * in `trends` (oldest first). A period with nothing spent is left out of the
- * usual, as it is most likely from before the bank history starts. Null when
- * the period is not among them, or nothing before it makes a usual.
- */
-export function againstUsual(trends: Trends, period: number): PeriodAgainstUsual | null {
-  const index = trends.findIndex((one) => one.offset === period)
-  const earlier = trends.slice(0, Math.max(index, 0)).filter((one) => one.spentCents > 0)
-  if (index < 0 || earlier.length === 0) return null
-  const total = earlier.reduce((sum, one) => sum + one.spentCents, 0)
-  return { spentCents: trends[index]!.spentCents, usualCents: Math.round(total / earlier.length) }
-}
 
 /** The way on to a trend's own page, at the card's foot. */
 function MoreLink({ to, label }: { to: string; label: string }) {
@@ -58,7 +36,7 @@ function MoreLink({ to, label }: { to: string; label: string }) {
 export function SpendingTrendCard({ period, budget }: { period: number; budget: Budget }) {
   const { settings } = useApp()
   const word = periodWord(settings.period.kind)
-  const trends = useAction('get_trends', { periods: TREND_CARD_PERIODS })
+  const trends = useAction('get_trends', { periods: USUAL_PERIODS })
   return (
     <Card static="chart" label="Spending over time" className="stack-sm">
       <SectionHead icon="growth" title="Spending over time" />
