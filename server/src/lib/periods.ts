@@ -111,6 +111,14 @@ export type Cadence = 'week' | 'biweek' | 'semimonth' | 'month' | 'quarter' | 'y
 
 export const DAYS_PER_YEAR = 365.25
 
+/** Days in an average month: the one month length every monthly average uses. */
+export const DAYS_PER_MONTH = DAYS_PER_YEAR / 12
+
+/** A whole number of cents a month from a total over `days`. */
+export function perMonth(totalCents: number, days: number): number {
+  return Math.round((totalCents * DAYS_PER_MONTH) / days)
+}
+
 export const PER_YEAR: Record<Cadence, number> = {
   week: DAYS_PER_YEAR / 7,
   biweek: DAYS_PER_YEAR / 14,

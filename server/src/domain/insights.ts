@@ -12,7 +12,7 @@ import {
   maxDate,
   type IsoDate,
 } from '../lib/dates.js'
-import { shiftPeriod } from '../lib/periods.js'
+import { perMonth, shiftPeriod } from '../lib/periods.js'
 import { currentPeriod, recentSpending } from './budgetReport.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { chooseCategory, loadOwnAccounts, type Categorizable } from './categorize.js'
@@ -68,8 +68,6 @@ export interface BudgetSuggestion {
   currentCadence: Category['budgetCadence']
 }
 
-const AVERAGE_MONTH_DAYS = 365.25 / 12
-
 /** The last three full calendar months, trimmed to when the bank history starts. */
 async function suggestionWindow(
   db: Db,
@@ -85,8 +83,6 @@ async function suggestionWindow(
   const start = maxDate(addMonths(end, -3), rows[0]?.first ?? end)
   return { start, end, days: daysBetween(start, end) }
 }
-
-const monthly = (cents: number, days: number) => Math.round((cents / days) * AVERAGE_MONTH_DAYS)
 
 /**
  * Monthly budgets suggested from the last three full calendar months. If the
@@ -108,7 +104,7 @@ export async function suggestBudgets(
   const suggestions = categories
     .filter((c) => c.kind === 'expense' && (byCategory.get(c.id) ?? 0) > 0)
     .map((c) => {
-      const average = monthly(byCategory.get(c.id)!, days)
+      const average = perMonth(byCategory.get(c.id)!, days)
       return {
         categoryId: c.id,
         name: c.name,
@@ -159,7 +155,7 @@ export async function suggestForPlannedCategories(
   return planned
     .filter((c) => c.kind === 'expense' && (sums.get(c.name) ?? 0) > 0)
     .map((c) => {
-      const average = monthly(sums.get(c.name)!, days)
+      const average = perMonth(sums.get(c.name)!, days)
       return {
         name: c.name,
         averageMonthlyCents: average,

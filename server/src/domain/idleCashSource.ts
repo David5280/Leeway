@@ -1,12 +1,13 @@
 // Reads what the idle cash check needs (idleCash.ts) from stored data: the
 // cash in checking, payday and the bills due by then, all from the cash flow
-// so the two cards always agree; what the cards owe, typical everyday
-// spending from past months, whether any account is overdrawn, and whether
-// safe to spend is tight. Each step is its own small function so the rules
+// so the two cards always agree; what the cards owe, everyday spending a day
+// from the typical month (profile/income.ts), whether any account is
+// overdrawn, and whether safe to spend is tight. Each step is its own small function so the rules
 // can be tested without a database.
 
 import type { Db } from '../db/pool.js'
-import { addDays, daysInMonth, dateParts, type IsoDate } from '../lib/dates.js'
+import type { IsoDate } from '../lib/dates.js'
+import { DAYS_PER_MONTH } from '../lib/periods.js'
 import { isCounted } from './accountSharing.js'
 import { listAccounts, type Account } from './accounts.js'
 import { alertsFor } from './alerts.js'
@@ -14,41 +15,14 @@ import type { BudgetSummary } from './budget.js'
 import { budgetSummary } from './budgetReport.js'
 import { getCashFlow, type CashFlow } from './cashFlow.js'
 import { checkIdleCash, type IdleCash } from './idleCash.js'
-import { billPaymentsByRange } from './idleCashBills.js'
-import { monthlyTotals, wholeMonths, type MonthTotals } from './monthlyTotals.js'
+import { typicalMonth } from './profile/income.js'
 import type { Settings } from './settings.js'
-
-/** Past months read for typical spending: the last three whole ones. */
-const SPENDING_MONTHS = 3
 
 /** What counted credit cards owe. A card in credit (a negative balance) owes nothing. */
 export function cardsOwed(accounts: Account[]): number {
   return accounts
     .filter((account) => isCounted(account) && account.kind === 'credit_card')
     .reduce((sum, account) => sum + Math.max(0, account.balanceCents ?? 0), 0)
-}
-
-/**
- * Typical everyday spending a day: each finished month's spending less what
- * went to bills (paidToBills, in the months' order), averaged over their
- * days. Null with no finished month the history fully covers. Spending on
- * cards counts, since checking pays the card.
- */
-export function dailySpend(months: MonthTotals[], paidToBills: number[]): number | null {
-  const finished = months
-    .map((month, i) => ({ month, paid: paidToBills[i] ?? 0 }))
-    .filter(({ month }) => !month.current)
-  if (finished.length === 0) return null
-  const days = finished.reduce((sum, { month }) => {
-    const { year, month: number } = dateParts(month.start)
-    return sum + daysInMonth(year, number)
-  }, 0)
-  // A refund can net a bill's category below what was paid, so never below zero.
-  const spent = finished.reduce(
-    (sum, { month, paid }) => sum + Math.max(0, month.spentCents - paid),
-    0,
-  )
-  return Math.round(spent / days)
 }
 
 /** Whether any account is overdrawn, as the overdrawn alert reads it. */
@@ -67,13 +41,9 @@ export function isTight(
   return flow.shortfallCents > 0 || (totals.budgetedCents > 0 && totals.leewayCents <= 0)
 }
 
-/** Typical everyday spending a day, from the last SPENDING_MONTHS whole months. */
-async function typicalDailySpend(db: Db, settings: Settings, now: Date): Promise<number | null> {
-  const months = wholeMonths(await monthlyTotals(db, settings, now, SPENDING_MONTHS + 1))
-  // MonthTotals' end is inclusive; a range's end is not.
-  const ranges = months.map((month) => ({ start: month.start, end: addDays(month.end, 1) }))
-  const paid = await billPaymentsByRange(db, ranges, settings.includePending)
-  return dailySpend(months, paid)
+/** Everyday spending a day: the typical month's (profile/income.ts), so every screen agrees. */
+export function dailySpend(everydayMonthlyCents: number | null): number | null {
+  return everydayMonthlyCents === null ? null : Math.round(everydayMonthlyCents / DAYS_PER_MONTH)
 }
 
 /** Whether checking holds cash that could earn more in savings, worked out now. */
@@ -86,7 +56,7 @@ export async function getIdleCash(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const flow = await getCashFlow(db, settings, today)
   const accounts = await listAccounts(db)
-  const daily = await typicalDailySpend(db, settings, now)
+  const { monthly } = await typicalMonth(db, settings, today)
   const budget = await budgetSummary(db, settings, now)
   return checkIdleCash({
     checkingCents: flow.cashCents,
@@ -96,7 +66,7 @@ export async function getIdleCash(
     // back (cardsOwed): deliberate, as counting it twice errs safe.
     billsCents: flow.billsDueCents,
     cardsOwedCents: cardsOwed(accounts),
-    dailySpendCents: daily,
+    dailySpendCents: dailySpend(monthly.everydaySpendingCents),
     daysToSpend: flow.daysToSpend,
     nextPayday: flow.nextPayday,
     paydayKnown: flow.paydaySource !== 'period_end',

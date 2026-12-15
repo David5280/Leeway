@@ -7,6 +7,7 @@ import type { SpendingPace } from '../api/client'
 import { failing, fakeServer, renderSignedIn } from '../test/fake'
 import { cashFlow, debtPlans, goal } from '../test/planning'
 import { worthPoint } from '../test/worth'
+import { againstUsual } from '../lib/usualSpending'
 import { DebtsWidget, MerchantsWidget, TrendsWidget } from './Shortcuts'
 import { CashToPaydayCard, NetWorthCard, SpendingPaceCard, TopGoalCard, topGoal } from './TabCards'
 
@@ -165,6 +166,23 @@ describe('the optional shortcut cards', () => {
     const region = await card('Spending over time')
     expect(region).toHaveTextContent('$200So far this month, usually $600')
     expect(opens(region)).toBe('/spending/over-time')
+  })
+
+  it('reads the usual as the Spending page does, leaving out periods before the history', async () => {
+    const period = (offset: number, spentCents: number) => ({
+      offset,
+      start: '2026-11-01',
+      end: '2026-11-30',
+      spentCents,
+      incomeCents: 0,
+      categories: [],
+    })
+    const periods = [period(-3, 0), period(-2, 50000), period(-1, 70000), period(0, 20000)]
+    fakeServer({ get_trends: () => periods })
+    renderSignedIn(<TrendsWidget />)
+    // $500 and $700 make $600; the empty period would have pulled it to $400.
+    expect(await card('Spending over time')).toHaveTextContent('usually $600')
+    expect(againstUsual(periods, 0)?.usualCents).toBe(60000)
   })
 
   it('names where the most went and opens Top merchants', async () => {

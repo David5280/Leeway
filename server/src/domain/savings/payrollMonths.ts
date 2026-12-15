@@ -19,7 +19,7 @@
 // never more than a whole month, and none without an employer paying now.
 
 import { addDays, addMonths, dateParts, type IsoDate } from '../../lib/dates.js'
-import { PER_YEAR, type Cadence } from '../../lib/periods.js'
+import { DAYS_PER_YEAR, PER_YEAR, type Cadence } from '../../lib/periods.js'
 import type { MonthTotals } from '../monthlyTotals.js'
 import {
   planMonthlyCents,
@@ -33,8 +33,6 @@ import type { PayrollKind } from './rate.js'
 
 /** About six months: a paystub older than this no longer counts. */
 export const PAYSTUB_FRESH_DAYS = 183
-
-const DAYS_PER_YEAR = 365.25
 
 /** A saved paystub, as far as when it is from goes. */
 type DatedPaystub = Paystub & { savedAt: string }

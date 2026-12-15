@@ -7,8 +7,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Account } from '../src/domain/accounts.js'
 import { anyOverdrawn, cardsOwed, dailySpend, isTight } from '../src/domain/idleCashSource.js'
-import type { MonthTotals } from '../src/domain/monthlyTotals.js'
-import { settingsSchema } from '../src/domain/settings.js'
+import { getFinancialProfile } from '../src/domain/profile/profile.js'
+import { getSettings, settingsSchema } from '../src/domain/settings.js'
+import { addDays, todayIn, type IsoDate } from '../src/lib/dates.js'
+import { perMonth } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
 import {
   createTestContext,
@@ -51,37 +53,15 @@ describe('cardsOwed', () => {
   })
 })
 
-const month = (start: string, spentCents: number, current = false): MonthTotals => ({
-  start,
-  end: start,
-  current,
-  spentCents,
-  incomeCents: 0,
-  unfiledInCents: 0,
-  categories: [],
-})
-
 describe('dailySpend', () => {
-  const months = [
-    month('2026-09-01', 300_000),
-    month('2026-10-01', 310_000),
-    month('2026-11-01', 999_999, true),
-  ]
-
-  it('averages the finished months over their days, leaving the running month out', () => {
-    // $3,100 in October (31 days) and $3,000 in September (30 days): $100 a day.
-    expect(dailySpend(months, [])).toBe(10_000)
+  it('spreads the typical month of everyday spending over an average month', () => {
+    // $3,043.75 a month over 30.4375 days is $100 a day.
+    expect(dailySpend(304_375)).toBe(10_000)
+    expect(dailySpend(0)).toBe(0)
   })
 
-  it('takes what went to bills out of each month, never below zero', () => {
-    // $610 to bills over 61 days is $10 a day less.
-    expect(dailySpend(months, [30_000, 31_000, 50_000])).toBe(9_000)
-    // A refund can leave a month's spending under its bill payments.
-    expect(dailySpend(months, [400_000, 0, 0])).toBe(Math.round(310_000 / 61))
-  })
-
-  it('is unknown with no finished month', () => {
-    expect(dailySpend([month('2026-11-01', 5_000, true)], [])).toBeNull()
+  it('is unknown with too little history', () => {
+    expect(dailySpend(null)).toBeNull()
   })
 })
 
@@ -140,17 +120,21 @@ describe('get_idle_cash', () => {
       period: { kind: 'paycheck', frequency: 'biweekly', anchorDate: '2026-11-13' },
     })
 
+  /** $50 spent every day from `from` up to `until` (today by default), so any stretch reads $50 a day. */
+  async function spendDaily(accountId: string, from: IsoDate, until = todayIn('UTC', ctx.now())) {
+    for (let date = from; date < until; date = addDays(date, 1)) {
+      await insertBankTransaction(ctx.db, accountId, { date, name: 'GROCER', amountCents: 5_000 })
+    }
+  }
+
   /**
-   * Checking holding `balance` (null when the bank gives none), with $50 a
-   * day spent over August, September and October ($1,550, $1,500 and
-   * $1,550), each from the first of the month.
+   * Checking holding `balance` (null when the bank gives none), with $50
+   * spent every day from Aug 1: the typical month's 91 days before Nov 17
+   * (from Aug 18) hold $4,550, $50 a day.
    */
   async function checking(balanceCents: number | null) {
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking', balanceCents })
-    const spent = { '2026-08-01': 155_000, '2026-09-01': 150_000, '2026-10-01': 155_000 }
-    for (const [date, amountCents] of Object.entries(spent)) {
-      await insertBankTransaction(ctx.db, accountId, { date, name: 'GROCER', amountCents })
-    }
+    await spendDaily(accountId, '2026-08-01')
     return accountId
   }
 
@@ -297,7 +281,7 @@ describe('get_idle_cash', () => {
     })
   })
 
-  it('says nothing when whole months of history show no spending at all', async () => {
+  it('says nothing when the history shows no spending at all', async () => {
     await paidBiweekly()
     const accountId = await checking(500_000)
     // Every purchase filed as a transfer, as card payments sometimes are.
@@ -312,7 +296,7 @@ describe('get_idle_cash', () => {
     })
   })
 
-  it('takes bill payments out of typical spending, as the bills are counted on their own', async () => {
+  it('takes bill payments out of everyday spending, as the bills are counted on their own', async () => {
     await paidBiweekly()
     const accountId = await checking(1_500_000)
     const housing = await call('create_category', { name: 'Housing', kind: 'expense' })
@@ -333,6 +317,10 @@ describe('get_idle_cash', () => {
     })
     // Still $50 a day: the rent comes out of the average.
     expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 50_000, billsCents: 0 })
+    // The same everyday spending the profile and the paycheck split read: $4,550 over 91 days.
+    const { monthly } = await getFinancialProfile(ctx.db, await getSettings(ctx.db), '2026-11-17')
+    expect(monthly.everydaySpendingCents).toBe(perMonth(455_000, 91))
+    expect(monthly.spendingCents).toBe(perMonth(455_000 + 3 * 200_000, 91))
   })
 
   /** A bill matched by `matchPattern`, and its payments filed under an expense category. */
@@ -355,33 +343,25 @@ describe('get_idle_cash', () => {
     return call('create_bill', { ...bill, matchPattern })
   }
 
-  it('keeps shopping that only shares a short pattern with a bill in typical spending', async () => {
-    // $3,000 in checking. Each month: $100 at a cafe and four $725 Costco trips.
+  it('keeps shopping that only shares a short pattern with a bill in everyday spending', async () => {
+    // $4,000 in checking, $50 a day, and four $725 Costco trips in September and October.
     await paidBiweekly()
-    const { accountId } = await insertBankAccount(ctx.db, {
-      subtype: 'checking',
-      balanceCents: 300_000,
-    })
-    const trips: [string, string, number][] = []
-    for (const month of ['08', '09', '10']) {
-      await insertBankTransaction(ctx.db, accountId, {
-        date: `2026-${month}-01`,
-        name: 'CORNER CAFE',
-        amountCents: 10_000,
-      })
-      for (const day of ['04', '11', '18', '25'])
-        trips.push([`2026-${month}-${day}`, 'COSTCO WHSE', 72_500])
-    }
+    const accountId = await checking(400_000)
     const groceries = await call('create_category', { name: 'Groceries', kind: 'expense' })
-    for (const [date, name, amountCents] of trips) {
-      await fileUnder(
-        await insertBankTransaction(ctx.db, accountId, { date, name, amountCents }),
-        groceries.id,
-      )
+    for (const month of ['09', '10']) {
+      for (const day of ['04', '11', '18', '25']) {
+        const date = `2026-${month}-${day}`
+        const trip = { date, name: 'COSTCO WHSE', amountCents: 72_500 }
+        await fileUnder(await insertBankTransaction(ctx.db, accountId, trip), groceries.id)
+      }
     }
-    // $9,000 over 92 days: $97.83 a day, so $979 until payday and a $1,370 cushion.
+    // $4,550 + $5,800 over 91 days: $113.74 a day, so $1,138 until payday and a $1,593 cushion.
     const before = await call('get_idle_cash')
-    expect(before).toMatchObject({ spendingCents: 97_900, idleCents: 60_000 })
+    expect(before).toMatchObject({
+      spendingCents: 113_800,
+      cushionCents: 159_300,
+      idleCents: 120_000,
+    })
 
     // A $65 yearly membership matched by "costco" changes nothing.
     await call('create_bill', {
@@ -398,11 +378,11 @@ describe('get_idle_cash', () => {
     await paidBiweekly()
     const accountId = await checking(1_500_000)
     const rent = { name: 'Rent', amountCents: 150_000, cadence: 'month', anchorDate: '2026-12-01' }
-    const paid = ['2026-08-01', '2026-09-01', '2026-10-01'].map(
+    const paid = ['2026-09-01', '2026-10-01', '2026-11-01'].map(
       (date): [string, string, number] => [date, 'PARKVIEW APTS RENT', 156_000],
     )
     await billPaidAs(accountId, rent, 'parkview', paid)
-    // The $60 over each month stays: $4,600 + $180 over 92 days is $51.96 a day.
+    // The $60 over each month stays: $4,550 + $180 over 91 days is $51.98 a day.
     expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 52_000 })
   })
 
@@ -410,9 +390,9 @@ describe('get_idle_cash', () => {
     await paidBiweekly()
     const accountId = await checking(1_500_000)
     const rent = { name: 'Rent', amountCents: 150_000, cadence: 'month', anchorDate: '2026-12-01' }
-    await billPaidAs(accountId, rent, 'parkview', [['2026-09-01', 'PARKVIEW APTS RENT', 180_000]])
-    // $4,600 + $1,800 over 92 days is $69.57 a day.
-    expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 69_600 })
+    await billPaidAs(accountId, rent, 'parkview', [['2026-10-01', 'PARKVIEW APTS RENT', 180_000]])
+    // $4,550 + $1,800 over 91 days is $69.78 a day.
+    expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 69_800 })
   })
 
   it('takes a varying bill out at what was paid, never more than its amount', async () => {
@@ -420,13 +400,14 @@ describe('get_idle_cash', () => {
     const accountId = await checking(1_500_000)
     const power = { name: 'Power', amountCents: 12_000, cadence: 'month', anchorDate: '2026-12-03' }
     const bill = await billPaidAs(accountId, power, 'xcel', [
-      ['2026-08-03', 'XCEL ENERGY', 9_500],
-      ['2026-09-03', 'XCEL ENERGY', 14_000],
-      ['2026-10-03', 'XCEL ENERGY', 30_000],
+      ['2026-09-03', 'XCEL ENERGY', 9_500],
+      ['2026-10-03', 'XCEL ENERGY', 14_000],
+      ['2026-11-03', 'XCEL ENERGY', 30_000],
     ])
     await ctx.db.query('UPDATE bills SET amount_varies = true WHERE id = $1', [bill.id])
-    // $95, $120 and $120 come out; $20 and $180 stay: $4,800 over 92 days is $52.17 a day.
-    expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 52_200 })
+    // Three months of a $120 bill take $360 of the $535 paid; $175 stays:
+    // $4,725 over 91 days is $51.92 a day.
+    expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 52_000 })
   })
 
   it('reads tight when only an overdraft line would cover the bills by payday', async () => {
@@ -442,18 +423,14 @@ describe('get_idle_cash', () => {
     expect(await call('get_idle_cash')).toMatchObject({ suggested: false, reason: 'tight' })
   })
 
-  it('averages only the months the history covers from their first day', async () => {
+  it('averages only the days the history covers, from its first day', async () => {
     await paidBiweekly()
     const { accountId } = await insertBankAccount(ctx.db, {
       subtype: 'checking',
       balanceCents: 1_500_000,
     })
-    // History starts on Aug 20, so August is part of a month and is left out:
-    // September and October come to $3,050 over 61 days, $50 a day.
-    const spent = { '2026-08-20': 900_000, '2026-09-01': 150_000, '2026-10-01': 155_000 }
-    for (const [date, amountCents] of Object.entries(spent)) {
-      await insertBankTransaction(ctx.db, accountId, { date, name: 'GROCER', amountCents })
-    }
+    // History starts on Sep 1, so the stretch is 77 days, not 91: still $50 a day.
+    await spendDaily(accountId, '2026-09-01')
     expect(await call('get_idle_cash')).toMatchObject({ spendingCents: 50_000 })
   })
 
@@ -478,7 +455,12 @@ describe('get_idle_cash', () => {
 
   it('says nothing once the budgets are spent to exactly what they allow', async () => {
     await paidBiweekly()
-    const accountId = await checking(1_500_000)
+    const { accountId } = await insertBankAccount(ctx.db, {
+      subtype: 'checking',
+      balanceCents: 1_500_000,
+    })
+    // Spending stops when this paycheck's period starts, so only the purchase below counts there.
+    await spendDaily(accountId, '2026-08-01', '2026-11-13')
     const groceries = await call('create_category', {
       name: 'Groceries',
       kind: 'expense',

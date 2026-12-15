@@ -130,12 +130,11 @@ describe('splitGoals and everydayPerPaycheck', () => {
     expect(splitGoals(goals).map((one) => one.goalId)).toEqual(['g2', 'g1'])
   })
 
-  it('spreads a month of spending beyond bills to each paycheck', () => {
-    expect(everydayPerPaycheck({ spendingCents: 260_000 }, 60_000, 'biweek')).toBe(
+  it('spreads a month of everyday spending to each paycheck', () => {
+    expect(everydayPerPaycheck({ everydaySpendingCents: 200_000 }, 'biweek')).toBe(
       convertCadence(200_000, 'month', 'biweek'),
     )
-    expect(everydayPerPaycheck({ spendingCents: 10_000 }, 60_000, 'biweek')).toBe(0)
-    expect(everydayPerPaycheck({ spendingCents: null }, 60_000, 'biweek')).toBeNull()
+    expect(everydayPerPaycheck({ everydaySpendingCents: null }, 'biweek')).toBeNull()
   })
 })
 

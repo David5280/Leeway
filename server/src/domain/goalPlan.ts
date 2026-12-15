@@ -3,7 +3,13 @@
 // budget. Pure: the goal and its recent progress come in, nothing is read here.
 
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
-import { cadenceOf, PER_YEAR, periodContaining, type PeriodConfig } from '../lib/periods.js'
+import {
+  cadenceOf,
+  DAYS_PER_YEAR,
+  PER_YEAR,
+  periodContaining,
+  type PeriodConfig,
+} from '../lib/periods.js'
 
 /**
  * Where a goal stands. `stale`: it follows an account its bank no longer
@@ -65,7 +71,7 @@ const MAX_PROJECTED_DAYS = 365 * 50
 
 /** The average length of one budget period in days: 30.4 for a month, 14 for two weeks. */
 export function averagePeriodDays(config: PeriodConfig): number {
-  return 365.25 / PER_YEAR[cadenceOf(config)]
+  return DAYS_PER_YEAR / PER_YEAR[cadenceOf(config)]
 }
 
 /**

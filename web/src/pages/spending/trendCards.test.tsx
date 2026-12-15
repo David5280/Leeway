@@ -6,7 +6,7 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, failing, fakeServer, renderSignedIn } from '../../test/fake'
 import { groceries } from '../../test/spending'
-import { againstUsual, MERCHANTS_SHOWN, MerchantsCard, SpendingTrendCard } from './TrendCards'
+import { MERCHANTS_SHOWN, MerchantsCard, SpendingTrendCard } from './TrendCards'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,32 +25,6 @@ const trends = (...spent: number[]) =>
 const budget = budgetFor([groceries], [{ categoryId: groceries.id, amountCents: 24000 }])
 
 const card = (name: string) => screen.findByRole('region', { name })
-
-describe('againstUsual', () => {
-  it('sets the period beside the average of the periods before it', () => {
-    expect(againstUsual(trends(40000, 60000, 30000), 0)).toEqual({
-      spentCents: 30000,
-      usualCents: 50000,
-    })
-    expect(againstUsual(trends(40000, 60000, 30000), -1)).toEqual({
-      spentCents: 60000,
-      usualCents: 40000,
-    })
-  })
-
-  it('has nothing to say of the oldest period drawn, or one not drawn', () => {
-    expect(againstUsual(trends(40000, 60000), -1)).toBeNull()
-    expect(againstUsual(trends(40000, 60000), -7)).toBeNull()
-  })
-
-  it('leaves out periods with nothing spent, from before the bank history', () => {
-    expect(againstUsual(trends(0, 0, 60000, 30000), 0)).toEqual({
-      spentCents: 30000,
-      usualCents: 60000,
-    })
-    expect(againstUsual(trends(0, 30000), 0)).toBeNull()
-  })
-})
 
 describe('spending over time', () => {
   it('draws the periods and says this one so far against the usual', async () => {
