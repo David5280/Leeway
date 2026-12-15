@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   keepSplit,
+  interestNow,
   named,
   readKeptSplit,
   sameBills,
@@ -96,6 +97,30 @@ describe('named', () => {
   })
 })
 
+describe('interestNow', () => {
+  const card = (accountId: string): SplitLine => ({
+    ...BILL,
+    kind: 'debt',
+    accountId,
+    interestCents: 1_000,
+  })
+  const account = (id: string, aprPercent: number | null) => ({
+    id,
+    name: id,
+    kind: 'credit_card' as const,
+    balanceCents: 120_000,
+    aprPercent,
+    hidden: false,
+    unsharedAt: null,
+  })
+
+  it('keeps the planned interest of a card with no rate now, or one since removed', () => {
+    const split = { ...SPLIT, lines: [card('no-rate'), card('gone'), card('rated')] }
+    const lines = interestNow(split, [account('no-rate', null), account('rated', 12)]).lines
+    expect(lines.map((line) => line.interestCents)).toEqual([1_000, 1_000, 1_200])
+  })
+})
+
 describe('balanceWindow', () => {
   const window = { start: '2026-11-13', end: '2026-11-18' }
 
@@ -157,6 +182,27 @@ describe('kept plans', () => {
     ])
     const lines = (await read({}))!.lines
     expect(lines.map((line) => line.label)).toEqual(['Power', 'Travel card'])
+  })
+
+  it("reads a card's interest at its balance now, the figure every screen gives", async () => {
+    const card = async (name: string) =>
+      (await insertBankAccount(ctx.db, { name, type: 'credit', balanceCents: 240_000 })).accountId
+    const [carried, paid] = [await card('Acme Card'), await card('Paid Card')]
+    await ctx.db.query('UPDATE accounts SET apr_bps = 2400', [])
+    // Kept at payday on smaller balances; the paid card was planned to cost nothing.
+    const line = (accountId: string, interestCents: number): SplitLine => ({
+      ...BILL,
+      kind: 'debt',
+      accountId,
+      interestCents,
+    })
+    await keepSplit(ctx.db, period, {
+      ...SPLIT,
+      lines: [BILL, line(carried, 3_000), line(paid, 0)],
+    })
+    const lines = (await read({}))!.lines
+    // $2,400 at 24% costs $48 a month now.
+    expect(lines.map((one) => one.interestCents)).toEqual([0, 4_800, 0])
   })
 
   it('reads none planned before a bill due in the pay period changed', async () => {

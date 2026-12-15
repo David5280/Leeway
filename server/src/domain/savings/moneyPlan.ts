@@ -97,13 +97,13 @@ interface Shared {
 }
 
 /**
- * What one card plan would do, given the facts every plan shares. Safe to
+ * What one card plan's split would do, given what every plan shares. Safe to
  * spend starts from what the dashboard holds back now (the split kept for
  * this pay period), moved by how much more or less this plan would hold than
  * the owner's own, so the owner's plan reads exactly as the dashboard does. Pure.
  */
-export function planOption(facts: SplitFacts, cardPlan: CardPlan, shared: Shared): PlanOption {
-  const split = splitPaycheck({ ...facts, cardPlan })
+export function planOption(split: PaycheckSplit, shared: Shared): PlanOption {
+  const { cardPlan } = split
   const { flow } = shared
   const held = Math.max(0, flow.planHeldCents + heldFor(split, shared) - shared.chosenHeldCents)
   const left = flow.cashCents - flow.billsDueCents - flow.overdraftCents
@@ -148,20 +148,25 @@ async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Da
   // One at a time: db may be a transaction's client, which runs one query at once.
   const period = await readPayPeriod(db, settings, today)
   if (!period) return null
-  const { plan } = await readPlaybook(db, settings, today, now)
+  const { plan, split: shown } = await readPlaybook(db, settings, today, now)
   const held = await setAsides(db, settings, today)
+  // Every plan starts from the money the paycheck plan shows: its paycheck
+  // and the cash it carried in, so the owner's own plan reads as it does.
   const facts = await readSplitFacts(db, settings, today, {
-    plan,
+    plan: shown ? { ...plan, paycheckCents: shown.paycheckCents } : plan,
+    carriedCents: shown?.carriedCents ?? 0,
     setAsides: held,
     periodCadence: cadenceOf(periodConfig(settings)),
     payCadence: period.cadence,
   })
   if (!facts) return null
   const choice = planChoice(settings.savingsPlan)
-  const current = splitPaycheck({ ...facts, ...choice })
+  const current = shown ?? splitPaycheck({ ...facts, ...choice })
+  // Cash carried in comes once, so the months ahead pay from the paycheck alone.
+  const steady = splitPaycheck({ ...facts, ...choice, carriedCents: 0 })
   const outlooks = cardOutlooks({
     debts: facts.debts,
-    freeMonthlyCents: convertCadence(outlookFree(current, facts.debts), period.cadence, 'month'),
+    freeMonthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     cushionShortCents: facts.emergency.starterShortCents,
     cushionSharePercent: choice.cushionSharePercent,
     payoffOrder: choice.payoffOrder,
@@ -196,7 +201,12 @@ export async function readMoneyPlan(
     debtFreeGoal: debtFreeGoal(facts, current, yourPlan(outlooks, choice.cardPlan)),
     paycheckCents: facts.paycheckCents,
     statementsCents: facts.debts.reduce((sum, debt) => sum + debt.statementCents, 0),
-    options: outlooks.map(({ cardPlan }) => planOption(facts, cardPlan, shared)),
+    options: outlooks.map(({ cardPlan }) =>
+      planOption(
+        cardPlan === choice.cardPlan ? current : splitPaycheck({ ...facts, cardPlan }),
+        shared,
+      ),
+    ),
   }
 }
 
