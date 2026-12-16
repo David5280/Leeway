@@ -40,10 +40,11 @@ function termsOf(item: OwnedItem, locale: string): string {
   return kind
 }
 
-/** What a row says under the name, and when it is left out of net worth. */
+/** What a row says under the name: its terms, the owner's share when not all of it, and when it is hidden. */
 export function itemDetail(item: OwnedItem, locale: string): string {
   const terms = termsOf(item, locale)
-  return item.inNetWorth ? terms : `${terms}, hidden from net worth`
+  const shared = item.ownedPercent === 100 ? terms : `${terms}, ${item.ownedPercent}% yours`
+  return item.inNetWorth ? shared : `${shared}, hidden from net worth`
 }
 
 /**
@@ -69,6 +70,8 @@ export interface OwnedText {
   rate: string
   payment: string
   loanId: string
+  /** Your share of a home or car, in percent. */
+  share: string
 }
 
 const centsText = (cents: number | null) => (cents === null ? '' : String(cents / 100))
@@ -81,6 +84,7 @@ export function ownedText(item?: OwnedItem): OwnedText {
       item?.aprPercent === null || item?.aprPercent === undefined ? '' : String(item.aprPercent),
     payment: centsText(item?.monthlyPaymentCents ?? null),
     loanId: item?.loanId ?? '',
+    share: String(item?.ownedPercent ?? 100),
   }
 }
 

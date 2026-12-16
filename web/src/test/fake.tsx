@@ -209,6 +209,7 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
     bankDetails: null,
     lowBalanceCents: null,
     kindChoice: null,
+    ownedPercent: 100,
     ...fields,
   }
   return { ...row, kind: fields.kind ?? kindOf(row) }

@@ -20,6 +20,8 @@ export interface OwnedFields {
   aprPercent?: number | null
   monthlyPaymentCents?: number | null
   loanId?: string | null
+  /** For a home or car: the owner's share, in percent. */
+  ownedPercent?: number
 }
 
 /** What an edit sends: the same, but the amount and the loan only when they changed. */
@@ -66,7 +68,16 @@ function readAmount(typed: string, kind: OwnedItem['kind']): Read<number> {
   return problem ? refuse(problem) : { ok: true, value: amountCents }
 }
 
-/** Everything but the amount: the name, and a loan's terms or a home or car's loan. */
+/** The owner's share typed, a whole percent from 1 to 100, as the server takes it. */
+function readShare(typed: string): Read<number> {
+  const share = Number(typed.trim().replace(/%$/, ''))
+  if (typed.trim() === '' || !Number.isInteger(share) || share < 1 || share > 100) {
+    return refuse('Enter your share as a whole percent from 1 to 100, like 25.')
+  }
+  return { ok: true, value: share }
+}
+
+/** Everything but the amount: the name, and a loan's terms or a home or car's loan and share. */
 function readDetails(text: OwnedText, kind: OwnedItem['kind']): Read<OwnedEdit> {
   const fields = { name: text.name }
   if (isOwedKind(kind)) {
@@ -74,7 +85,9 @@ function readDetails(text: OwnedText, kind: OwnedItem['kind']): Read<OwnedEdit> 
     return terms.ok ? { ok: true, value: { ...fields, ...terms.value } } : terms
   }
   if (!carriesLoan(kind)) return { ok: true, value: fields }
-  return { ok: true, value: { ...fields, loanId: text.loanId || null } }
+  const share = readShare(text.share)
+  if (!share.ok) return share
+  return { ok: true, value: { ...fields, loanId: text.loanId || null, ownedPercent: share.value } }
 }
 
 /**
@@ -109,6 +122,7 @@ function keepsAmount(typed: string, amountCents: number | null): boolean {
  *   thing kept at -$500 from before them);
  * - a loan left as it was is not sent, so a tie made before the rules (one
  *   loan on two homes) never stands in the way of saving the rest.
+ * A share left as it was is not sent either, so only what changed is saved.
  */
 export function readEdit(text: OwnedText, item: OwnedItem): Read<OwnedEdit> {
   const amount = keepsAmount(text.amount, item.amountCents)
@@ -117,8 +131,12 @@ export function readEdit(text: OwnedText, item: OwnedItem): Read<OwnedEdit> {
   if (amount && !amount.ok) return amount
   const details = readDetails(text, item.kind)
   if (!details.ok) return details
-  const { loanId, ...rest } = details.value
-  const edit: OwnedEdit = loanId === undefined || loanId === item.loanId ? rest : details.value
+  const { loanId, ownedPercent, ...rest } = details.value
+  const edit: OwnedEdit = {
+    ...rest,
+    ...(loanId === undefined || loanId === item.loanId ? {} : { loanId }),
+    ...(ownedPercent === undefined || ownedPercent === item.ownedPercent ? {} : { ownedPercent }),
+  }
   return { ok: true, value: amount ? { ...edit, amountCents: amount.value } : edit }
 }
 

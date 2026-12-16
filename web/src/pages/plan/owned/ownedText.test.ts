@@ -16,6 +16,8 @@ function item(extra: Partial<OwnedItem> = {}): OwnedItem {
     monthlyPaymentCents: null,
     loanId: null,
     loanName: null,
+    ownedPercent: 100,
+    yoursCents: 30_000_000,
     equityCents: null,
     updatedOn: '2026-11-01',
     inNetWorth: true,
@@ -62,7 +64,14 @@ describe('how old a row is', () => {
 
 describe('the form text', () => {
   it('is blank for a new thing', () => {
-    expect(ownedText()).toEqual({ name: '', amount: '', rate: '', payment: '', loanId: '' })
+    expect(ownedText()).toEqual({
+      name: '',
+      amount: '',
+      rate: '',
+      payment: '',
+      loanId: '',
+      share: '100',
+    })
   })
 
   it('shows what was entered, in whole units', () => {
@@ -78,8 +87,10 @@ describe('the form text', () => {
       rate: '6.5',
       payment: '350',
       loanId: '',
+      share: '100',
     })
     expect(ownedText(item({ loanId: 'm' })).loanId).toBe('m')
+    expect(ownedText(item({ ownedPercent: 25 })).share).toBe('25')
   })
 })
 
@@ -88,5 +99,17 @@ describe('what is owed', () => {
     expect(isOwedKind('loan')).toBe(true)
     expect(isOwedKind('card')).toBe(true)
     expect(isOwedKind('home')).toBe(false)
+  })
+})
+
+describe('a thing owned with someone else', () => {
+  it('says the owner share on its row, and nothing when it is all theirs', () => {
+    expect(itemDetail(item({ ownedPercent: 25, yoursCents: 7_500_000 }), 'en-US')).toBe(
+      'Home, 25% yours',
+    )
+    expect(
+      itemDetail(item({ ownedPercent: 25, loanName: 'Mortgage', inNetWorth: false }), 'en-US'),
+    ).toBe('Home, with Mortgage, 25% yours, hidden from net worth')
+    expect(itemDetail(item(), 'en-US')).toBe('Home')
   })
 })

@@ -31,6 +31,7 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { ACCOUNT_KINDS, KIND_INFO, type AccountKind, type SavingsKind } from '../accountKinds.js'
 import { listAccounts, type Account } from '../accounts.js'
+import { yourShare } from '../accountSharing.js'
 import { listBills } from '../bills.js'
 import { fundViewOf } from '../emergencyGoal.js'
 import { fundStanding } from '../emergencyView.js'
@@ -120,7 +121,8 @@ export function kindSummaries(accounts: Account[], currency: string): KindSummar
         kind,
         label: KIND_INFO[kind].label,
         accounts: ofKind.length,
-        totalCents: counted.reduce((sum, a) => sum + a.balanceCents!, 0),
+        // The owner's part: a home owned with someone else counts only their share.
+        totalCents: counted.reduce((sum, a) => sum + yourShare(a.balanceCents!, a.ownedPercent), 0),
         notCounted: ofKind.length - counted.length,
       },
     ]

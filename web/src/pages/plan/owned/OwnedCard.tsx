@@ -16,6 +16,27 @@ import { itemDetail, updatedWords, type OwnedItem } from './ownedText'
 /** What the form is open on: an item, or a new one. */
 type Editing = { item: OwnedItem | null }
 
+/**
+ * What of it is the owner's: what is left after the loan against it, or
+ * their share of it when they own it with someone else and no loan is tied.
+ */
+function YoursLine({ item }: { item: OwnedItem }) {
+  if (item.equityCents !== null) {
+    return (
+      <span>
+        Yours after the loan:{' '}
+        <Money cents={item.equityCents} tone={item.equityCents < 0 ? 'problem' : undefined} />
+      </span>
+    )
+  }
+  if (item.ownedPercent === 100 || item.yoursCents === null || item.side === 'owed') return null
+  return (
+    <span>
+      Yours: <Money cents={item.yoursCents} />
+    </span>
+  )
+}
+
 /** One thing entered by hand, as a row that opens its form, saying how old its amount is. */
 function ItemRow({ item, onOpen }: { item: OwnedItem; onOpen: () => void }) {
   const { settings } = useApp()
@@ -29,12 +50,7 @@ function ItemRow({ item, onOpen }: { item: OwnedItem; onOpen: () => void }) {
       </span>
       <span className="row-between wrap small muted">
         <span>{updated ? `${detail}. ${updated}` : detail}</span>
-        {item.equityCents !== null && (
-          <span>
-            Yours after the loan:{' '}
-            <Money cents={item.equityCents} tone={item.equityCents < 0 ? 'problem' : undefined} />
-          </span>
-        )}
+        <YoursLine item={item} />
       </span>
     </button>
   )

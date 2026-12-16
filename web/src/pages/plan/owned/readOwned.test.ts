@@ -20,6 +20,8 @@ const checking: OwnedItem = {
   monthlyPaymentCents: null,
   loanId: null,
   loanName: null,
+  ownedPercent: 100,
+  yoursCents: -14_210,
   equityCents: null,
   updatedOn: '2026-11-01',
   inNetWorth: true,
@@ -30,7 +32,7 @@ describe('reading an amount', () => {
   it('takes what is typed, below zero too for cash and a card', () => {
     expect(readOwned(typed({ name: 'House', amount: '$450,000' }), 'home')).toEqual({
       ok: true,
-      value: { name: 'House', amountCents: 45_000_000, loanId: null },
+      value: { name: 'House', amountCents: 45_000_000, loanId: null, ownedPercent: 100 },
     })
     expect(readOwned(typed({ name: 'Cash', amount: '-142.10' }), 'cash')).toEqual({
       ok: true,
@@ -265,5 +267,48 @@ describe('the loans offered', () => {
       { id: 'm', label: 'Mortgage' },
     ])
     expect(loanChoices([mortgage], { ...house, id: 'm' })).toEqual([])
+  })
+})
+
+describe('reading the owner share', () => {
+  const house: OwnedItem = {
+    ...checking,
+    id: 'h',
+    name: 'House',
+    kind: 'home',
+    amountCents: 40_000_000,
+  }
+
+  it('takes a whole percent from 1 to 100, a percent sign too, for a home or car', () => {
+    expect(
+      readOwned(typed({ name: 'House', amount: '400000', share: '25%' }), 'home'),
+    ).toMatchObject({ ok: true, value: { ownedPercent: 25 } })
+    expect(
+      readOwned(typed({ name: 'Car', amount: '20000', share: ' 50 ' }), 'vehicle'),
+    ).toMatchObject({ ok: true, value: { ownedPercent: 50 } })
+  })
+
+  it('refuses a share it cannot keep, saying what to enter', () => {
+    for (const share of ['', '0', '101', '12.5', 'a quarter']) {
+      expect(readOwned(typed({ name: 'House', amount: '400000', share }), 'home')).toEqual({
+        ok: false,
+        error: 'Enter your share as a whole percent from 1 to 100, like 25.',
+      })
+    }
+  })
+
+  it('is not asked of a loan or anything else owned', () => {
+    expect(readOwned(typed({ name: 'Boat', amount: '9000', share: '' }), 'other')).toEqual({
+      ok: true,
+      value: { name: 'Boat', amountCents: 900_000 },
+    })
+  })
+
+  it('sends a share on an edit only when it changed', () => {
+    expect(readEdit(ownedText(house), house)).toEqual({ ok: true, value: { name: 'House' } })
+    expect(readEdit({ ...ownedText(house), share: '25' }, house)).toEqual({
+      ok: true,
+      value: { name: 'House', ownedPercent: 25 },
+    })
   })
 })

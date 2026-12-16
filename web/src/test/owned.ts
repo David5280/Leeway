@@ -18,6 +18,8 @@ export const mortgage: OwnedItem = {
   monthlyPaymentCents: 180_000,
   loanId: null,
   loanName: null,
+  ownedPercent: 100,
+  yoursCents: 25_000_000,
   equityCents: null,
   updatedOn: '2026-11-01',
   inNetWorth: true,
@@ -36,6 +38,7 @@ export const house: OwnedItem = {
   monthlyPaymentCents: null,
   loanId: mortgage.id,
   loanName: mortgage.name,
+  yoursCents: 32_000_000,
   equityCents: 7_000_000,
 }
 
