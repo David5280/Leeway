@@ -44,14 +44,11 @@ import { pensionsOf } from '../retirement/pensionStore.js'
 import { retirementPlan, type RetirementPlan } from '../retirement/plan.js'
 import { essentialsOf } from '../goalFunds.js'
 import { emergencyFund, type EmergencyFund, type EssentialsMeasure } from '../savings/emergency.js'
-import { savingSources, savingsRate, type SavingsRate } from '../savings/rate.js'
+import { typicalSavingsRate, type SavingsRate } from '../savings/rate.js'
 import type { BankContributions } from '../savings/contributions.js'
 import { cashSaved, getSavingsReport, type SavingsReport } from '../savings/report.js'
 import type { Settings } from '../settings.js'
 import { typicalMonth, type MonthlyAverages, type PaySchedule } from './income.js'
-
-// Kept here too, where the profile's savings rate has always been read from.
-export { savingSources }
 
 /** The owner's accounts of one kind, added up. */
 export interface KindSummary {
@@ -195,10 +192,14 @@ export function savingsMeasures({
   settings,
   today,
 }: SavingsMeasuresInput): SavingsMeasures {
-  const rate = savingsRate(
-    monthly.incomeCents,
-    savingSources(contributions, pensionMonthlyCents, planMonthlyCents, matchMonthlyCents),
-  )
+  const rate = typicalSavingsRate({
+    incomeCents: monthly.incomeCents,
+    contributions,
+    pensionMonthlyCents,
+    planMonthlyCents,
+    matchMonthlyCents,
+    stalePlan,
+  })
   return {
     emergencyFund:
       fund === null || essentials === null
@@ -211,7 +212,7 @@ export function savingsMeasures({
             monthlyPaceCents: contributions?.monthlyCents?.cash ?? null,
             today,
           }),
-    savingsRate: rate && stalePlan ? { ...rate, stalePlan } : rate,
+    savingsRate: rate,
   }
 }
 

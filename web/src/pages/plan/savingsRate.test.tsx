@@ -32,7 +32,7 @@ describe('SavingsRateCard', () => {
     const server = fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
-        usualPercent: 12,
+        usual: { percent: 12, savedMonthlyCents: 48000, payMonthlyCents: 400000 },
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -57,7 +57,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
-        usualPercent: 12,
+        usual: { percent: 12, savedMonthlyCents: 48000, payMonthlyCents: 400000 },
         targetPercent: null,
         note: NOTE,
         payEstimated: true,
@@ -74,7 +74,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 20), rate('2026-10-01', null), rate('2026-11-01', 5, true)],
-        usualPercent: 20,
+        usual: { percent: 20, savedMonthlyCents: 80000, payMonthlyCents: 400000 },
         targetPercent: 15,
         note: NOTE,
         payEstimated: false,
@@ -102,7 +102,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-11-01', null, true)],
-        usualPercent: null,
+        usual: null,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -123,7 +123,7 @@ describe('SavingsRateCard', () => {
           rate('2026-11-01', null),
           rate('2026-12-01', null, true),
         ],
-        usualPercent: null,
+        usual: null,
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -146,7 +146,7 @@ describe('SavingsRateCard', () => {
         months: [
           { start: '2026-10-01', current: false, percent: 90, savedCents: 9e14, payCents: 1e15 },
         ],
-        usualPercent: 90,
+        usual: { percent: 90, savedMonthlyCents: 360000, payMonthlyCents: 400000 },
         targetPercent: 90,
         note: NOTE,
         payEstimated: false,
@@ -160,7 +160,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 140), rate('2026-11-01', 12)],
-        usualPercent: 12,
+        usual: { percent: 12, savedMonthlyCents: 48000, payMonthlyCents: 400000 },
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -189,7 +189,7 @@ describe('SavingsRateCard', () => {
     fakeServer({
       get_savings_rates: () => ({
         months: [rate('2026-09-01', 10), rate('2026-10-01', 14), rate('2026-11-01', 3, true)],
-        usualPercent: 12,
+        usual: { percent: 12, savedMonthlyCents: 48000, payMonthlyCents: 400000 },
         targetPercent: null,
         note: NOTE,
         payEstimated: false,
@@ -203,7 +203,7 @@ describe('SavingsRateCard', () => {
     await userEvent.click(button)
     const sheet = screen.getByRole('dialog', { name: 'Savings rate' })
     expect(within(sheet).getByRole('region', { name: 'How it adds up' })).toHaveTextContent(
-      'Usual month, halfway between the two 12% = Sep 2026, the middle 10% and Oct 2026, the middle 14%',
+      'Usual month 12% = Saved a month $480 divided by Pay a month $4,000',
     )
   })
 

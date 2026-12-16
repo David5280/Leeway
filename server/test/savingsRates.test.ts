@@ -11,8 +11,9 @@ import {
   savingsRate,
   type PayrollKind,
 } from '../src/domain/savings/rate.js'
-import { monthRates, usualRate, type MonthRate } from '../src/domain/savingsRates.js'
+import { monthRates } from '../src/domain/savingsRates.js'
 import { actionCaller } from './actionCaller.js'
+import { insertBiweeklyPay } from './fixtures/pay.js'
 import { confirmedPaystub } from './fixtures/paystub.js'
 import {
   createTestContext,
@@ -45,38 +46,6 @@ const stream = (kind: PayrollKind, monthlyCents: number, since: string | null = 
   kind,
   monthlyCents,
   since,
-})
-
-/** A month's rate, as the chart reads it. */
-const rate = (start: string, percent: number | null, current = false): MonthRate => ({
-  start,
-  current,
-  percent,
-  savedCents: 0,
-  payCents: 0,
-})
-
-describe('usualRate', () => {
-  it('takes the middle finished month, so one big month does not set what usual means', () => {
-    const months = [rate('2026-08-01', 9), rate('2026-09-01', 80), rate('2026-10-01', 11)]
-    expect(usualRate(months)).toBe(11)
-  })
-
-  it('averages the two middle months of an even count', () => {
-    expect(
-      usualRate([rate('2026-09-01', 10), rate('2026-10-01', null), rate('2026-11-01', 15)]),
-    ).toBe(13)
-  })
-
-  it('leaves out the month still running, and has none before a month finishes', () => {
-    expect(usualRate([])).toBeNull()
-    expect(usualRate([rate('2026-11-01', 40, true)])).toBeNull()
-    expect(usualRate([rate('2026-10-01', 12), rate('2026-11-01', 40, true)])).toBe(12)
-  })
-
-  it('keeps a month that saved nothing it could see as unknown, not zero', () => {
-    expect(usualRate([rate('2026-10-01', null), rate('2026-09-01', 90)])).toBe(90)
-  })
 })
 
 describe('monthRates', () => {
@@ -244,8 +213,8 @@ describe('get_savings_rates', () => {
         { start: '2026-10-01', current: false, percent: 10, savedCents: 30000, payCents: 300000 },
         { start: '2026-11-01', current: true, percent: null, savedCents: 0, payCents: 0 },
       ],
-      // The one finished month is the usual one; the running month is left out.
-      usualPercent: 10,
+      // Pay filed by a rule is no employer's paycheck, so a typical month of pay is unknown.
+      usual: null,
       targetPercent: null,
       note: payrollNote({ pension: false, plan: false }),
       payEstimated: false,
@@ -255,6 +224,30 @@ describe('get_savings_rates', () => {
     expect((await call('get_savings_rates', {})).targetPercent).toBe(15)
     // Six months asked, but the history starts in October, so the months before it are left off.
     expect((await call('get_savings_rates', {})).months).toHaveLength(2)
+  })
+
+  it('gives the typical month the profile and the check-in give, to the cent', async () => {
+    const checking = await insertBiweeklyPay(ctx.db)
+    // The check-in gives its savings glance once there is somewhere savings sit.
+    await insertBankAccount(ctx.db, { subtype: 'savings' })
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, {
+        date,
+        name: 'To savings',
+        amountCents: 45_000,
+        detailed: 'TRANSFER_OUT_SAVINGS',
+      })
+    }
+    const { usual } = await call('get_savings_rates', { months: 3 })
+    const { savingsRate } = await call('summarize_savings')
+    expect(usual).not.toBeNull()
+    expect(usual).toEqual({
+      percent: savingsRate!.percent,
+      savedMonthlyCents: savingsRate!.savedMonthlyCents,
+      payMonthlyCents: savingsRate!.payMonthlyCents,
+    })
+    const { savings } = await call('get_checkin')
+    expect(savings?.bankSeenSavingsRatePercent).toBe(usual!.percent)
   })
 
   it('says pay is an estimate while a new employer has paid once', async () => {

@@ -36,7 +36,14 @@ function rates(
   const starts = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']
   return {
     months: percents.map((percent, index) => month(starts[index]!, percent)),
-    usualPercent,
+    usual:
+      usualPercent === null
+        ? null
+        : {
+            percent: usualPercent,
+            savedMonthlyCents: usualPercent * 4000,
+            payMonthlyCents: 400_000,
+          },
     targetPercent,
     note: 'Counts transfers your bank shows.',
     payEstimated: false,

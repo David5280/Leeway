@@ -1,7 +1,7 @@
 // "How much of your pay do you save?": the share of pay a usual month saves
-// (the middle finished month), then each month against the owner's own
-// target, or the usual month without one. The question and the answer open
-// the month-by-month math (lib/drills/rates.ts); the bars under them keep
+// (saved a month out of pay a month, the server's one figure), then each
+// month against the owner's own target, or the usual month without one. The
+// question and the answer open the math (lib/drills/rates.ts); the bars keep
 // their own readout under a finger. Under the bars, what was counted: bank
 // transfers to savings, plus the pension and the 401(k), 457 or 403(b) Leeway
 // knows, since money taken from pay never reaches the bank. Before any month
@@ -43,7 +43,7 @@ export function SavingsRateCard() {
     )
   }
   const shown = { ...rates.data, months: fromFirstMonth(rates.data.months) }
-  const usual = shown.usualPercent
+  const usual = shown.usual?.percent ?? null
   return (
     <Card
       drill={savingsRateDrill(shown, (iso) => monthYear(iso, settings.locale), money)}
