@@ -50,10 +50,10 @@ function DueRow({ bill }: { bill: Bill }) {
     <span className="due-soon-row">
       <span className="num small paycheck-when">{shortDate(bill.date, settings.locale)}</span>
       <span className="small ellipsis">{bill.name}</span>
-      <Money cents={leads ? statement : bill.amountCents} className="strong" />
+      <Money cents={leads ? statement : bill.amountCents} precision="cents" className="strong" />
       {leads && (
         <span className="small muted due-soon-detail">
-          Full statement, or <Money cents={bill.amountCents} /> minimum
+          Full statement, or <Money cents={bill.amountCents} precision="cents" /> minimum
         </span>
       )}
     </span>

@@ -27,8 +27,8 @@ export function BillsAhead({ flow }: { flow: CashFlow }) {
         <p className="muted">Nothing is left to pay before payday.</p>
       ) : (
         <p className="small muted">
-          <Money cents={flow.billsDueCents} /> in {dueWords(dues)} still to pay across {count}{' '}
-          {count === 1 ? 'payment' : 'payments'}.
+          <Money cents={flow.billsDueCents} precision="cents" /> in {dueWords(dues)} still to pay
+          across {count} {count === 1 ? 'payment' : 'payments'}.
         </p>
       )}
       {dues.map((due) => (

@@ -10,11 +10,15 @@
 // math is tested on its own and the sheet (DrillSheet) only draws it.
 
 import type { Category } from '../api/client'
-import type { MoneySign, MoneyTone } from './money'
+import type { MoneySign, MoneyTone, Precision } from './money'
 
-/** A value in a drill-down: an amount of money, or words for anything else ("4.0 months"). */
+/**
+ * A value in a drill-down: an amount of money, or words for anything else
+ * ("4.0 months"). `precision` is as on <Money>: `cents` for an amount owed or paid.
+ */
 export type DrillValue =
-  { cents: number; sign?: MoneySign; tone?: MoneyTone } | { text: string; tone?: MoneyTone }
+  | { cents: number; sign?: MoneySign; tone?: MoneyTone; precision?: Precision }
+  | { text: string; tone?: MoneyTone }
 
 /** How a term joins what came before: added, taken away, multiplied, divided, or listed beside it. */
 export type MathOp = 'plus' | 'minus' | 'times' | 'dividedBy' | 'and'

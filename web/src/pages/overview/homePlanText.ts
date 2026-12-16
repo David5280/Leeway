@@ -20,6 +20,7 @@ import {
   type PlanOption,
 } from '../plan/cards/planText'
 import { monthYear } from '../../lib/format'
+import type { MoneyText } from '../../lib/money'
 
 type Money = (cents: number) => string
 type Dates = (iso: string) => string
@@ -36,12 +37,12 @@ export const homeSteps = (split: TrackedSplit): TrackedLine[] =>
  * A step's one line: a card's minimum and extra and what the extra saves a
  * month, or the server's own short reason for anything else.
  */
-export function stepWords(line: TrackedLine, money: Money): string {
+export function stepWords(line: TrackedLine, { money, exact }: MoneyText): string {
   if (line.kind !== 'debt') return line.reason
   const extra = line.amountCents - line.minimumCents
   const parts: string[] = []
   if (line.minimumCents > 0 && extra > 0) {
-    parts.push(`${money(line.minimumCents)} minimum plus ${money(extra)} extra`)
+    parts.push(`${exact(line.minimumCents)} minimum plus ${exact(extra)} extra`)
   }
   if (line.interestSavedCents > 0) {
     parts.push(`saves about ${money(line.interestSavedCents)} a month in interest`)
@@ -56,8 +57,8 @@ export function stepWords(line: TrackedLine, money: Money): string {
  * toward it, or when it is due ("By Sat, Dec 20", or "Was due Fri, Dec 5"
  * once that day has passed).
  */
-export function stepState(line: TrackedLine, today: string, money: Money, date: Dates): string {
-  if (line.done || line.doneCents > 0 || !line.dueDate) return progressWords(line, money, 1)
+export function stepState(line: TrackedLine, today: string, text: MoneyText, date: Dates): string {
+  if (line.done || line.doneCents > 0 || !line.dueDate) return progressWords(line, text, 1)
   return line.dueDate < today ? `Was due ${date(line.dueDate)}` : `By ${date(line.dueDate)}`
 }
 

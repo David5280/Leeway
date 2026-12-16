@@ -14,6 +14,7 @@ import { SectionHead } from '../components/design/SectionHead'
 import { LoadingOrError } from '../components/ui'
 import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
+import type { MoneyText } from '../lib/money'
 import { paths } from '../routes'
 import { DueSoon } from './DueSoon'
 import { PaycheckBar } from './PaycheckBar'
@@ -33,7 +34,7 @@ const NAMED = 2
 
 export function ComingUpWidget() {
   const forecast = useAction('get_forecast')
-  const { money, settings } = useApp()
+  const { money, exact, settings } = useApp()
   if (!forecast.data) {
     return (
       <Card static="empty" label={NAME} className="stack-sm">
@@ -56,7 +57,7 @@ export function ComingUpWidget() {
   return (
     <Card to={paths.sixWeeks()} label={NAME} className="stack-sm">
       <SectionHead icon="plan" title={NAME} />
-      <p className="small muted">{stretchesInsight(stretches, payday, money, day)}</p>
+      <p className="small muted">{stretchesInsight(stretches, payday, { money, exact }, day)}</p>
       <span className="paycheck-rows">
         {stretches.map((one) => (
           <StretchRow key={one.payday ?? 'before'} stretch={one} scale={scale} />
@@ -69,7 +70,7 @@ export function ComingUpWidget() {
 
 /** One stretch: when, its bar, what is left (or due), then what is due by name. */
 function StretchRow({ stretch, scale }: { stretch: Stretch; scale: number }) {
-  const { settings, money } = useApp()
+  const { settings, money, exact } = useApp()
   const when = stretch.payday ? shortDate(stretch.payday, settings.locale) : 'Now'
   const overdue = stretch.bills.filter((bill) => bill.overdue)
   return (
@@ -77,7 +78,9 @@ function StretchRow({ stretch, scale }: { stretch: Stretch; scale: number }) {
       <span className="num small paycheck-when">{when}</span>
       <PaycheckBar stretch={stretch} scale={scale} />
       <Figure stretch={stretch} />
-      <span className="small muted paycheck-detail ellipsis">{detailText(stretch, money)}</span>
+      <span className="small muted paycheck-detail ellipsis">
+        {detailText(stretch, { money, exact })}
+      </span>
       {/* A bill past its date with no payment found is the one problem here, so the one red. */}
       {overdue.length > 0 && (
         <span className="small over paycheck-detail">
@@ -94,7 +97,7 @@ function Figure({ stretch }: { stretch: Stretch }) {
   if (left === null) {
     return (
       <span className="paycheck-figure">
-        <Money cents={dueCents(stretch)} className="strong" />
+        <Money cents={dueCents(stretch)} precision="cents" className="strong" />
         <span className="small muted">due</span>
       </span>
     )
@@ -111,12 +114,12 @@ function Figure({ stretch }: { stretch: Stretch }) {
  * What the bar shows, in words: "$2,000 in, $1,620 due: Rent, Phone and
  * events ahead", or "$40 due: Gym" before payday.
  */
-function detailText(stretch: Stretch, money: (cents: number) => string): string {
+function detailText(stretch: Stretch, { money, exact }: MoneyText): string {
   const named = stretch.bills.slice(0, NAMED).map((bill) => bill.name)
   const more = stretch.bills.length - named.length
   const what = [...named, ...(more > 0 ? [`${more} more`] : [])]
   if (stretch.setAsideCents > 0) what.push('events ahead')
-  const due = what.length > 0 ? `${money(dueCents(stretch))} due: ${listText(what)}` : 'nothing due'
+  const due = what.length > 0 ? `${exact(dueCents(stretch))} due: ${listText(what)}` : 'nothing due'
   return stretch.payCents === null ? due : `${money(stretch.payCents)} in, ${due}`
 }
 

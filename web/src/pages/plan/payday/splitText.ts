@@ -4,6 +4,7 @@
 // each card plan pays the cards.
 
 import type { Playbook } from '../../../api/client'
+import type { MoneyText, Precision } from '../../../lib/money'
 import { PLAN_NAMES, PLAN_ORDER } from '../cards/planText'
 
 export type TrackedSplit = NonNullable<Playbook['split']>
@@ -92,6 +93,17 @@ export const isLimit = (line: TrackedLine): boolean =>
   line.kind === 'essentials' || line.kind === 'fun'
 
 /** Whether a line is a step to take; a line that asks for nothing has nothing to do. */
+/**
+ * Bills and card payments are amounts owed, so they show to the cent; saving
+ * and spending are plans, so they round. The one place a paycheck's jobs
+ * decide how exact they read.
+ */
+export const jobPrecision = (job: string): Precision =>
+  job === 'bills' || job === 'debt' ? 'cents' : 'whole'
+
+/** How exact a line of the split reads, by the job it does. */
+export const linePrecision = (line: TrackedLine): Precision => jobPrecision(JOB_OF[line.kind])
+
 export const isStep = (line: TrackedLine): boolean => !isLimit(line) && line.amountCents > 0
 
 /** How many steps are done, of how many: "2 of 5 done". */
@@ -101,11 +113,11 @@ export function stepsDone(split: TrackedSplit): { done: number; of: number } {
 }
 
 /** A card's minimum and extra, what its debt costs a month, and how much of that the extra saves. */
-function cardWords(line: TrackedLine, money: Money): string[] {
+function cardWords(line: TrackedLine, { money, exact }: MoneyText): string[] {
   const extra = line.amountCents - line.minimumCents
   const words: string[] = []
   if (line.minimumCents > 0 && extra > 0) {
-    words.push(`${money(line.minimumCents)} minimum plus ${money(extra)} extra.`)
+    words.push(`${exact(line.minimumCents)} minimum plus ${exact(extra)} extra.`)
   }
   if (line.interestCents > 0) {
     const saves =
@@ -141,9 +153,9 @@ export function cardInterestWords(
 }
 
 /** Why a line has its amount, with a card's breakdown and a due date: "... Due Dec 3." */
-export function lineReason(line: TrackedLine, date: Dates, money: Money): string {
+export function lineReason(line: TrackedLine, date: Dates, text: MoneyText): string {
   const words = [line.reason]
-  if (line.kind === 'debt') words.push(...cardWords(line, money))
+  if (line.kind === 'debt') words.push(...cardWords(line, text))
   if (line.dueDate) words.push(`Due ${date(line.dueDate)}.`)
   return words.join(' ')
 }
@@ -163,13 +175,17 @@ function leftWords(line: TrackedLine, money: Money, days: number): string {
  * that much a day, a step done, or how much has gone toward it. Empty for a
  * line that asks for nothing.
  */
-export function progressWords(line: TrackedLine, money: Money, days: number): string {
+export function progressWords(
+  line: TrackedLine,
+  { money, exact }: MoneyText,
+  days: number,
+): string {
   if (isOver(line)) return `${money(line.doneCents - line.amountCents)} past it so far`
   if (isLimit(line)) return leftWords(line, money, days)
   if (line.amountCents === 0) return ''
   if (line.done) return line.kind === 'bill' ? 'Paid' : 'Done'
   if (line.doneCents === 0) return 'Not yet'
-  return `${money(line.doneCents)} of ${money(line.amountCents)} so far`
+  return `${exact(line.doneCents)} of ${exact(line.amountCents)} so far`
 }
 
 /** How full a line's bar is, from 0 to 100; anything toward a line that asks for nothing fills it. */

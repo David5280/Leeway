@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { splitDrill } from '../../../lib/drills/split'
+import { money as formatMoney } from '../../../lib/money'
 import { SPLIT } from '../../../test/playbook'
 import {
   carriedLabel,
@@ -13,6 +14,7 @@ import {
   isOver,
   isStep,
   jobTotals,
+  linePrecision,
   lineReason,
   moneyToPlan,
   progressPercent,
@@ -24,7 +26,10 @@ import {
 
 const money = (cents: number) => `$${cents / 100}`
 const date = (iso: string) => `day ${iso.slice(-2)}`
-const words = { money, date, days: 10 }
+/** To the cent, as for an amount owed or paid. */
+const exact = (cents: number) => formatMoney(cents, { currency: 'USD', locale: 'en-US' }, true)
+const text = { money, exact }
+const words = { ...text, date, days: 10 }
 
 /** The fixture's line with that label, changed as given. */
 const lineOf = (label: string, fields: Partial<TrackedLine> = {}): TrackedLine => ({
@@ -100,26 +105,34 @@ describe('steps', () => {
     expect(isStep(lineOf('Fun money'))).toBe(false)
     expect(isStep(lineOf('Store Card'))).toBe(false)
   })
+
+  it('shows a bill or a card payment to the cent, and the rest of the plan in whole units', () => {
+    expect(linePrecision(lineOf('Rent'))).toBe('cents')
+    expect(linePrecision(lineOf('Acme Card'))).toBe('cents')
+    expect(linePrecision(lineOf('Essentials'))).toBe('whole')
+    expect(linePrecision(lineOf('Fun money'))).toBe('whole')
+    expect(linePrecision(lineOf('Emergency fund'))).toBe('whole')
+  })
 })
 
 describe('lineReason', () => {
   it('adds the due date when the line has one', () => {
-    expect(lineReason(lineOf('Rent'), date, money)).toBe('Why Rent. Due day 20.')
-    expect(lineReason(lineOf('Emergency fund'), date, money)).toBe('Why Emergency fund.')
+    expect(lineReason(lineOf('Rent'), date, text)).toBe('Why Rent. Due day 20.')
+    expect(lineReason(lineOf('Emergency fund'), date, text)).toBe('Why Emergency fund.')
   })
 
   it("adds a card's minimum and extra, what it costs in interest and what the extra saves", () => {
-    expect(lineReason(lineOf('Acme Card'), date, money)).toBe(
-      'Why Acme Card. $40 minimum plus $160 extra. Costs about $40 a month in interest, and this extra saves about $3 of it. Due day 24.',
+    expect(lineReason(lineOf('Acme Card'), date, text)).toBe(
+      'Why Acme Card. $40.00 minimum plus $160.00 extra. Costs about $40 a month in interest, and this extra saves about $3 of it. Due day 24.',
     )
-    expect(lineReason(lineOf('Store Card'), date, money)).toBe('Why Store Card. Due day 02.')
+    expect(lineReason(lineOf('Store Card'), date, text)).toBe('Why Store Card. Due day 02.')
     const minimumOnly = lineOf('Acme Card', { amountCents: 4_000, interestSavedCents: 0 })
-    expect(lineReason(minimumOnly, date, money)).toBe(
+    expect(lineReason(minimumOnly, date, text)).toBe(
       'Why Acme Card. Costs about $40 a month in interest. Due day 24.',
     )
     const noInterest = lineOf('Acme Card', { interestCents: 0, interestSavedCents: 0 })
-    expect(lineReason(noInterest, date, money)).toBe(
-      'Why Acme Card. $40 minimum plus $160 extra. Due day 24.',
+    expect(lineReason(noInterest, date, text)).toBe(
+      'Why Acme Card. $40.00 minimum plus $160.00 extra. Due day 24.',
     )
   })
 })
@@ -142,32 +155,32 @@ describe('cardInterest and cardInterestWords', () => {
 
 describe('progressWords and progressPercent', () => {
   it('says a bill is paid and any other step done', () => {
-    expect(progressWords(lineOf('Phone'), money, 10)).toBe('Paid')
-    expect(progressWords(lineOf('Emergency fund'), money, 10)).toBe('Done')
+    expect(progressWords(lineOf('Phone'), text, 10)).toBe('Paid')
+    expect(progressWords(lineOf('Emergency fund'), text, 10)).toBe('Done')
   })
 
   it('says how far a step has got, or that nothing has gone toward it yet', () => {
-    expect(progressWords(lineOf('Acme Card'), money, 10)).toBe('$50 of $200 so far')
+    expect(progressWords(lineOf('Acme Card'), text, 10)).toBe('$50.00 of $200.00 so far')
     expect(progressPercent(lineOf('Acme Card'))).toBe(25)
-    expect(progressWords(lineOf('Rent'), money, 10)).toBe('Not yet')
+    expect(progressWords(lineOf('Rent'), text, 10)).toBe('Not yet')
     expect(progressPercent(lineOf('Rent'))).toBe(0)
   })
 
   it('says nothing about a line that asks for nothing', () => {
-    expect(progressWords(lineOf('Store Card'), money, 10)).toBe('')
+    expect(progressWords(lineOf('Store Card'), text, 10)).toBe('')
   })
 
   it('shows what is left of essentials and fun money a day, and how far over once past', () => {
-    expect(progressWords(lineOf('Essentials'), money, 10)).toBe(
+    expect(progressWords(lineOf('Essentials'), text, 10)).toBe(
       '$150 left, about $15 a day until payday',
     )
-    expect(progressWords(lineOf('Fun money'), money, 10)).toBe(
+    expect(progressWords(lineOf('Fun money'), text, 10)).toBe(
       '$40 left, about $4 a day until payday',
     )
     expect(isOver(lineOf('Fun money'))).toBe(false)
     const over = lineOf('Fun money', { doneCents: 16_000 })
     expect(isOver(over)).toBe(true)
-    expect(progressWords(over, money, 10)).toBe('$60 past it so far')
+    expect(progressWords(over, text, 10)).toBe('$60 past it so far')
     expect(progressPercent(over)).toBe(100)
   })
 
@@ -236,14 +249,14 @@ describe('splitDrill', () => {
     }
     const rows = splitDrill(over, words).items!.rows
     expect(rows.map((row) => [row.label, row.value])).toEqual([
-      ['Rent', { cents: 120_000, tone: 'neutral' }],
-      ['Phone', { cents: 6_000, tone: 'in' }],
-      ['Acme Card', { cents: 20_000, tone: 'neutral' }],
-      ['Store Card', { cents: 0, tone: 'neutral' }],
-      ['Fun money', { cents: 10_000, tone: 'warn' }],
+      ['Rent', { cents: 120_000, tone: 'neutral', precision: 'cents' }],
+      ['Phone', { cents: 6_000, tone: 'in', precision: 'cents' }],
+      ['Acme Card', { cents: 20_000, tone: 'neutral', precision: 'cents' }],
+      ['Store Card', { cents: 0, tone: 'neutral', precision: 'cents' }],
+      ['Fun money', { cents: 10_000, tone: 'warn', precision: 'whole' }],
     ])
     expect(rows[3]!.detail).toBe('Why Store Card. Due day 02.')
-    expect(rows[2]!.detail).toMatch(/^\$50 of \$200 so far\. Why Acme Card\./)
+    expect(rows[2]!.detail).toMatch(/^\$50\.00 of \$200\.00 so far\. Why Acme Card\./)
   })
 })
 

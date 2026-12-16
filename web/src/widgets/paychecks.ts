@@ -6,6 +6,7 @@
 
 import type { Forecast, ForecastItem } from '../api/client'
 import { addDays } from '../lib/dates'
+import type { MoneyText } from '../lib/money'
 
 type Bill = Extract<ForecastItem, { type: 'bill' }>
 
@@ -97,7 +98,7 @@ export function barScale(stretches: readonly Stretch[]): number {
 export function stretchesInsight(
   stretches: readonly Stretch[],
   payday: string,
-  money: (cents: number) => string,
+  { money, exact }: MoneyText,
   day: (iso: string) => string,
 ): string {
   if (!stretches.some((one) => one.payday)) {
@@ -106,7 +107,7 @@ export function stretchesInsight(
   const low = tightest(stretches)
   if (!low) {
     const due = stretches.reduce((sum, one) => sum + dueCents(one), 0)
-    return `${money(due)} is due across the paychecks ahead. Confirm your pay to see what each one leaves.`
+    return `${exact(due)} is due across the paychecks ahead. Confirm your pay to see what each one leaves.`
   }
   const when = day(low.payday!)
   if (low.leftCents! < 0) {
