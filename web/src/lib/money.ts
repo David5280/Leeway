@@ -117,6 +117,20 @@ export function toneOf(cents: number, sign: MoneySign): MoneyTone {
 }
 
 /** "$1,234" (whole units) or "$1,234.56" with exact: true. */
+/**
+ * The one rule for how exact an amount is: an amount owed or paid (a bill,
+ * a card's minimum or statement, a payment, what has gone toward one, or a
+ * sum of these) is shown to the cent; an estimate, an average, a budget or
+ * a plan is shown in whole units. On screen that is <Money precision="cents">;
+ * in a sentence, `exact` beside `money`, as useApp() gives them.
+ */
+export interface MoneyText {
+  /** Whole units: "$1,234". */
+  money: (cents: number) => string
+  /** To the cent: "$1,234.56". */
+  exact: (cents: number) => string
+}
+
 export function money(cents: number, options: MoneyOptions, exact = false): string {
   return formatMoney(cents, options, { precision: exact ? 'cents' : 'whole' })
 }

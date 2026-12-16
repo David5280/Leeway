@@ -48,8 +48,8 @@ describe('Six weeks ahead', () => {
     const thisWeek = await screen.findByRole('region', { name: 'This week' })
     expect(thisWeek).toHaveTextContent('PaydayFri, Nov 20+$2,500')
     const nextWeek = screen.getByRole('region', { name: 'Next week' })
-    expect(nextWeek).toHaveTextContent('$1,500 in bills')
-    expect(nextWeek).toHaveTextContent('RentDue Wed, Nov 25$1,500')
+    expect(nextWeek).toHaveTextContent('$1,500.00 in bills')
+    expect(nextWeek).toHaveTextContent('RentDue Wed, Nov 25$1,500.00')
     const birthday = screen.getByRole('region', { name: 'Week of Dec 1' })
     expect(birthday).toHaveTextContent(
       "Sam's birthdayBirthday, Tue, Dec 1. From 2 past birthdays$60set aside",
@@ -176,7 +176,7 @@ describe('Six weeks ahead', () => {
     })
     renderPlanning(paths.sixWeeks())
     expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent(
-      '$60 in bills, $60 to set aside',
+      '$60.00 in bills, $60 to set aside',
     )
     expect(await screen.findByText('No recent or coming trips.')).toBeVisible()
   })

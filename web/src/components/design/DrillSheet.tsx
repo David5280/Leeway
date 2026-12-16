@@ -98,7 +98,15 @@ function Value({ value, size }: { value: DrillValue; size?: 'md' | 'lg' | 'xl' }
       </span>
     )
   }
-  return <Money cents={value.cents} sign={value.sign} tone={value.tone} size={size} />
+  return (
+    <Money
+      cents={value.cents}
+      sign={value.sign}
+      tone={value.tone}
+      precision={value.precision}
+      size={size}
+    />
+  )
 }
 
 /** The math as an equation, one term a line, with the plain sentence read out. */

@@ -139,7 +139,7 @@ function WeekCard({ week, index, today }: { week: Week; index: number; today: st
           <span className="small muted">
             {week.billsCents > 0 && (
               <>
-                <Money cents={week.billsCents} /> in bills
+                <Money cents={week.billsCents} precision="cents" /> in bills
               </>
             )}
             {week.billsCents > 0 && week.setAsideCents > 0 && ', '}

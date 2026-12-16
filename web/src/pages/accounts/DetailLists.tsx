@@ -68,7 +68,7 @@ export function BillsCard({ bills }: { bills: readonly Bill[] }) {
           to={paths.bills()}
           name={bill.name}
           detail={`${BILL_STATUS[bill.status]}, next due ${shortDate(bill.nextDueDate, settings.locale)}`}
-          end={<Money cents={bill.amountCents} />}
+          end={<Money cents={bill.amountCents} precision="cents" />}
         />
       ))}
     />

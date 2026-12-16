@@ -31,7 +31,7 @@ describe('Your money now', () => {
     await within(list).findByText('Net worth')
     const facts = within(list).getAllByRole('link')
     expect(facts.map((fact) => [fact.textContent, fact.getAttribute('href')])).toEqual([
-      ['In checking$1,500$60 of bills before payday', '/plan'],
+      ['In checking$1,500$60.00 of bills before payday', '/plan'],
       ['Next paycheck$3,110Due Fri, Nov 27', '/plan/pay'],
       ['Owed$8,259On cards and loans', '/wealth/debts'],
       ['Net worth\u2212$200What you own, less what you owe', '/wealth'],

@@ -8,6 +8,8 @@
 
 import type { Playbook } from '../../../api/client'
 import { daysBetween } from '../../../lib/dates'
+import type { MoneyText } from '../../../lib/money'
+import { jobPrecision } from './splitText'
 
 export type PaycheckJob = Playbook['jobs'][number]
 type Money = (cents: number) => string
@@ -126,11 +128,12 @@ const DONE_WORD: Record<Exclude<PaycheckJob['kind'], 'spending'>, string> = {
 }
 
 /** A job's state on the key: spending spent so far; a step done, part done, or still to send. */
-export function jobState(job: PaycheckJob, money: Money): string {
+export function jobState(job: PaycheckJob, { money, exact }: MoneyText): string {
   if (job.kind === 'spending') return `${money(job.doneCents)} spent`
   const done = DONE_WORD[job.kind]
   if (job.doneCents >= job.cents) return done
-  return job.doneCents === 0 ? 'to send' : `${money(job.doneCents)} ${done}`
+  const sofar = jobPrecision(job.kind) === 'cents' ? exact(job.doneCents) : money(job.doneCents)
+  return job.doneCents === 0 ? 'to send' : `${sofar} ${done}`
 }
 
 /** How full a job's segment is, from 0 to 100. */
