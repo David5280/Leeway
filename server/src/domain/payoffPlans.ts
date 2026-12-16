@@ -32,7 +32,8 @@ export async function debtPlans(
     .filter((debt) => debt.carriedCents > 0)
     .map((debt) => carriedDebt(debt, debt.carriedCents))
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
-    const result = planPayoff(owing, extraCents, strategy)
+    // The month by month path is for the money plan's chart; the debt plans only compare.
+    const { owedByMonth: _path, ...result } = planPayoff(owing, extraCents, strategy)
     return { ...result, debtFreeDate: payoffMonth(today, result.months) }
   }
   return {

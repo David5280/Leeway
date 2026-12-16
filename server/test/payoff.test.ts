@@ -56,6 +56,17 @@ describe('planPayoff', () => {
     ])
   })
 
+  it('records what is owed in all, from the start to the month the last debt clears', () => {
+    const plan = planPayoff([loan, carLoan], 10000, 'avalanche')
+    expect(plan.owedByMonth).toHaveLength(plan.months! + 1)
+    expect(plan.owedByMonth[0]).toBe(250000)
+    expect(plan.owedByMonth.at(-1)).toBe(0)
+    // Each month pays more than its interest, so what is owed only falls.
+    plan.owedByMonth.slice(1).forEach((owed, month) => {
+      expect(owed).toBeLessThan(plan.owedByMonth[month]!)
+    })
+  })
+
   it('clears the smallest balance first with snowball, at a higher interest cost', () => {
     const plan = planPayoff([carLoan, loan], 10000, 'snowball')
     expect(plan.debts.map((d) => [d.id, d.months])).toEqual([
@@ -145,6 +156,7 @@ describe('planPayoff', () => {
       months: 0,
       totalInterestCents: 0,
       debts: [],
+      owedByMonth: [0],
     })
   })
 })
