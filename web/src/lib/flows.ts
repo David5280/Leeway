@@ -1,11 +1,11 @@
 // Money in against money out, month by month: the shape the income and
 // spending chart, its card and its drill-down read. Pure, so the math is
-// tested on its own. The month still running is shown but never averaged,
-// since its totals are only so far. A month the bank history starts partway
-// through is left off altogether: it holds only part of its money, so it
-// would read as a month of little in and out. Money in is filed income plus
-// unfiled deposits, so the chart shows every dollar that arrived; the savings
-// rate divides by filed income alone.
+// tested on its own. A month the bank history starts partway through is left
+// off altogether: it holds only part of its money, so it would read as a
+// month of little in and out. Money in is filed income plus unfiled deposits,
+// so the bars show every dollar that arrived. The usual month is the server's
+// one figure (a typical month's pay less usual spending), never worked out
+// again here, so this card and every other screen agree to the cent.
 
 import type { Output } from '../api/client'
 
@@ -22,17 +22,17 @@ export interface FlowMonth {
   current: boolean
 }
 
+/** A typical month's pay, usual spending and what they leave, from the server. */
+export type UsualMonth = NonNullable<MonthlyTotals['usual']>
+
 export interface Flows {
   months: FlowMonth[]
-  /** Averages over the finished months that had any money moving, or null before there is one. */
-  usual: { incomeCents: number; spentCents: number; keptCents: number; count: number } | null
+  /** The usual month, or null before there is pay and enough spending to go on. */
+  usual: UsualMonth | null
 }
 
-const average = (values: number[]) =>
-  Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
-
-/** Each month's money in, out and kept, and what a finished month usually comes to. */
-export function flowsFrom({ firstTransactionDate, months: totals }: MonthlyTotals): Flows {
+/** Each month's money in, out and kept, beside the usual month. */
+export function flowsFrom({ firstTransactionDate, months: totals, usual }: MonthlyTotals): Flows {
   // Empty months before the bank history starts are left off the chart, not drawn as zeros,
   // and so is a month it starts partway through.
   const inOf = (month: MonthTotals) => month.incomeCents + month.unfiledInCents
@@ -49,18 +49,7 @@ export function flowsFrom({ firstTransactionDate, months: totals }: MonthlyTotal
     keptCents: inOf(month) - month.spentCents,
     current: month.current,
   }))
-  // A month with nothing in or out is a gap in the history, not a month of zeros.
-  const finished = months.filter(
-    (month) => !month.current && (month.incomeCents !== 0 || month.spentCents !== 0),
-  )
-  if (finished.length === 0) return { months, usual: null }
-  const incomeCents = average(finished.map((month) => month.incomeCents))
-  const spentCents = average(finished.map((month) => month.spentCents))
-  // Kept is the two averages' difference, so the drill-down's math adds up to the cent.
-  return {
-    months,
-    usual: { incomeCents, spentCents, keptCents: incomeCents - spentCents, count: finished.length },
-  }
+  return { months, usual }
 }
 
 /**
@@ -71,10 +60,10 @@ export function overspent(month: FlowMonth): boolean {
   return !month.current && month.keptCents < 0
 }
 
-/** The card's answer in a few words: kept or short each month, on average. */
+/** The card's answer in a few words: what a usual month keeps, or how far it runs short. */
 export function flowsHeadline(flows: Flows): { cents: number; words: string } | null {
   if (!flows.usual) return null
   const { keptCents } = flows.usual
-  if (keptCents < 0) return { cents: -keptCents, words: 'more out than in, a month' }
-  return { cents: keptCents, words: 'kept a month, on average' }
+  if (keptCents < 0) return { cents: -keptCents, words: 'more out than in, a usual month' }
+  return { cents: keptCents, words: 'kept in a usual month' }
 }

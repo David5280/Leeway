@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { mathSentence } from './drill'
 import { flowsDrill } from './drills/flows'
-import { month, totalsOf } from '../test/months'
+import { month, totalsOf, usualOf } from '../test/months'
 import { flowsFrom, flowsHeadline, overspent } from './flows'
 import { formatMoney } from './money'
 
@@ -15,39 +15,32 @@ describe('flowsFrom', () => {
     expect(flowsHeadline(flowsFrom(totalsOf([])))).toBeNull()
   })
 
-  it('shows the running month but never averages it', () => {
-    const flows = flowsFrom(totalsOf([month('2026-11-01', 300000, 120000, true)]))
-    expect(flows.months[0]).toMatchObject({ keptCents: 180000, current: true })
-    expect(flows.usual).toBeNull()
+  it('shows the running month but never judges it', () => {
+    const flows = flowsFrom(totalsOf([month('2026-11-01', 300000, 420000, true)]))
+    expect(flows.months[0]).toMatchObject({ keptCents: -120000, current: true })
     expect(overspent(flows.months[0]!)).toBe(false)
   })
 
-  it('averages the finished months with money moving, leaving off empty ones from before the bank history', () => {
+  it("passes on the server's usual month as it is, never working it out from the bars", () => {
+    const usual = usualOf(420000, 300000)
     const flows = flowsFrom(
-      totalsOf([
-        month('2026-07-01', 0, 0),
-        month('2026-08-01', 0, 0),
-        month('2026-09-01', 300000, 100000),
-        month('2026-10-01', 0, 0),
-        month('2026-11-01', 0, 50000, true),
-      ]),
+      totalsOf(
+        [
+          month('2026-09-01', 900000, 100000),
+          month('2026-10-01', 0, 0),
+          month('2026-11-01', 0, 50000, true),
+        ],
+        null,
+        usual,
+      ),
     )
-    // A gap inside the history stays on the chart; it just is not averaged.
+    expect(flows.usual).toBe(usual)
+    expect(flowsHeadline(flows)).toEqual({ cents: 120000, words: 'kept in a usual month' })
+    // A gap inside the history stays on the chart.
     expect(flows.months.map((one) => one.start)).toEqual(['2026-09-01', '2026-10-01', '2026-11-01'])
     expect(
       flowsFrom(totalsOf([month('2026-10-01', 0, 0), month('2026-11-01', 0, 0, true)])).months,
     ).toHaveLength(1)
-    expect(flows.usual).toEqual({
-      incomeCents: 300000,
-      spentCents: 100000,
-      keptCents: 200000,
-      count: 1,
-    })
-    expect(flowsHeadline(flows)).toEqual({ cents: 200000, words: 'kept a month, on average' })
-    const two = flowsFrom(
-      totalsOf([month('2026-09-01', 300000, 100000), month('2026-10-01', 300000, 200001)]),
-    )
-    expect(two.usual).toMatchObject({ spentCents: 150001, keptCents: 149999, count: 2 })
   })
 
   it('leaves off the month the bank history starts partway through', () => {
@@ -60,25 +53,31 @@ describe('flowsFrom', () => {
     ]
     const flows = flowsFrom(totalsOf(totals, '2026-09-20'))
     expect(flows.months.map((one) => one.start)).toEqual(['2026-10-01', '2026-11-01'])
-    expect(flows.usual).toMatchObject({ incomeCents: 300000, count: 1 })
     // A history that starts on the first of a month covers it whole.
-    expect(flowsFrom(totalsOf(totals, '2026-09-01')).usual).toMatchObject({ count: 2 })
+    expect(flowsFrom(totalsOf(totals, '2026-09-01')).months).toHaveLength(3)
     // A history that starts this month leaves only the running month.
     expect(flowsFrom(totalsOf(totals, '2026-11-05')).months).toHaveLength(1)
   })
 
-  it('reads a month with more out than in as short, and a run of them as a problem', () => {
+  it('reads a month with more out than in as short, and a usual month that runs short', () => {
     const flows = flowsFrom(
-      totalsOf([month('2026-09-01', 100000, 150000), month('2026-10-01', 0, 20000)]),
+      totalsOf(
+        [month('2026-09-01', 100000, 150000), month('2026-10-01', 0, 20000)],
+        null,
+        usualOf(300000, 335000),
+      ),
     )
     expect(flows.months.map(overspent)).toEqual([true, true])
-    expect(flowsHeadline(flows)).toEqual({ cents: 35000, words: 'more out than in, a month' })
+    expect(flowsHeadline(flows)).toEqual({ cents: 35000, words: 'more out than in, a usual month' })
   })
 
   it('keeps refunds that outweigh spending as negative spending', () => {
     const flows = flowsFrom(totalsOf([month('2026-10-01', -5000, -20000)]))
-    expect(flows.months[0]!.keptCents).toBe(15000)
-    expect(flows.usual).toMatchObject({ incomeCents: -5000, spentCents: -20000 })
+    expect(flows.months[0]).toMatchObject({
+      incomeCents: -5000,
+      spentCents: -20000,
+      keptCents: 15000,
+    })
   })
 
   it('counts unfiled deposits as money in beside filed income', () => {
@@ -95,26 +94,33 @@ describe('flowsFrom', () => {
   it('keeps huge amounts exact', () => {
     const huge = 900_000_000_000_00
     const flows = flowsFrom(totalsOf([month('2026-10-01', huge, huge - 1)]))
-    expect(flows.usual!.keptCents).toBe(1)
+    expect(flows.months[0]!.keptCents).toBe(1)
   })
 })
 
 describe('flowsDrill', () => {
   const label = (iso: string) => iso.slice(0, 7)
 
-  it('gives the usual month as the answer, the math, then each month newest first', () => {
+  it('gives the usual month as the answer, its pay less its spending, then each month newest first', () => {
     const flows = flowsFrom(
-      totalsOf([
-        month('2026-09-01', 300000, 100000),
-        month('2026-10-01', 300000, 400000),
-        month('2026-11-01', 0, 50000, true),
-      ]),
+      totalsOf(
+        [
+          month('2026-09-01', 300000, 100000),
+          month('2026-10-01', 300000, 400000),
+          month('2026-11-01', 0, 50000, true),
+        ],
+        null,
+        usualOf(420000, 370000),
+      ),
     )
     const drill = flowsDrill(flows, label)
-    expect(drill.subtitle).toBe('A usual month, from the last 2 finished months')
+    expect(drill.subtitle).toBe('A usual month: your pay less your usual spending')
     expect(drill.figure).toEqual({ cents: 50000, tone: undefined })
     expect(mathSentence(drill.math, money)).toBe(
-      'Kept each month $500 = Money in $3,000 minus money out $2,500',
+      'Kept a month $500 = Pay a month $4,200 minus spending a month $3,700',
+    )
+    expect(drill.math.note).toBe(
+      'Pay is your paychecks alone; the bars count every dollar in. Transfers between your own accounts count as neither.',
     )
     expect(drill.items!.rows.map((row) => [row.label, row.detail, row.value])).toEqual([
       ['2026-11, so far', 'Short', { cents: 50000, tone: undefined }],
@@ -124,11 +130,15 @@ describe('flowsDrill', () => {
     expect(drill.more).toEqual({ to: '/spending/activity', label: 'Open activity' })
   })
 
-  it('says when no month has finished, and when a usual month runs short', () => {
-    expect(flowsDrill(flowsFrom(totalsOf([])), label).subtitle).toBe('No finished month yet')
-    const short = flowsDrill(flowsFrom(totalsOf([month('2026-10-01', 100000, 130000)])), label)
-    expect(short.subtitle).toBe('A usual month, from the last finished month')
+  it('says what it waits for, when a usual month runs short, and when its pay is an estimate', () => {
+    expect(flowsDrill(flowsFrom(totalsOf([])), label).subtitle).toBe(
+      'Shows once Leeway has seen your pay and a few weeks of spending',
+    )
+    const short = flowsDrill(flowsFrom(totalsOf([], null, usualOf(100000, 130000, true))), label)
     expect(short.figure).toEqual({ cents: 30000, tone: 'problem' })
-    expect(short.math.result.label).toBe('Short each month')
+    expect(short.math.result.label).toBe('Short a month')
+    expect(short.math.note).toContain(
+      'Pay is an estimate until your paydays settle into a schedule.',
+    )
   })
 })

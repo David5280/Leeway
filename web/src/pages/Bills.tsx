@@ -18,10 +18,9 @@ import { CardPayments } from './plan/CardPayments'
 import { FoundCharges } from './plan/FoundCharges'
 import { useSpendingSections } from './spending/sections'
 import { SubscriptionsPart } from './subscriptions/SubscriptionsPart'
-import { typicalMonthCents } from './subscriptions/summary'
 
-/** Whole months read for a typical one: three, and the one running. */
-const MONTHS_READ = 4
+/** Only the usual month is read, so the fewest months the action gives. */
+const MONTHS_READ = 2
 
 export function BillsPage() {
   const { settings } = useApp()
@@ -53,7 +52,7 @@ export function BillsPage() {
           />
           <SubscriptionsPart
             bills={bills.data.bills}
-            typicalMonthCents={totals.data ? typicalMonthCents(totals.data) : null}
+            typicalMonthCents={totals.data?.usual?.spentCents ?? null}
             // A new one starts as a subscription, so nothing needs switching in the form.
             onAdd={() => open({ initial: billFields({ kind: 'subscription' }, today) })}
           />
