@@ -3,7 +3,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { monthStarts, wholeMonths } from '../src/domain/monthlyTotals.js'
+import { typicalMonth } from '../src/domain/profile/income.js'
+import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
+import { insertBiweeklyPay } from './fixtures/pay.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -234,6 +237,26 @@ describe('get_monthly_totals', () => {
     expect(months[0]).toMatchObject({ start: '2025-12-01', spentCents: 0, categories: [] })
     // With no history yet, nothing is cut: every month is simply empty.
     expect(wholeMonths({ firstTransactionDate, months })).toHaveLength(12)
+  })
+
+  it('gives no usual month before there is pay and spending to go on', async () => {
+    expect((await call('get_monthly_totals', {})).usual).toBeNull()
+  })
+
+  it('gives the typical month the profile and the savings plan read, to the cent', async () => {
+    const checking = await insertBiweeklyPay(ctx.db)
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, { date, name: 'Grocer', amountCents: 90_000 })
+    }
+    const { usual } = await call('get_monthly_totals', { months: 6 })
+    const { monthly } = await typicalMonth(ctx.db, await getSettings(ctx.db), '2026-11-17')
+    expect(usual).not.toBeNull()
+    expect(usual).toEqual({
+      payCents: monthly.incomeCents,
+      spentCents: monthly.spendingCents,
+      keptCents: monthly.incomeCents! - monthly.spendingCents!,
+      payEstimated: monthly.incomeEstimated,
+    })
   })
 
   it('keeps the running month even when the history starts partway through it', () => {

@@ -1,5 +1,5 @@
 // "Are you spending less than you earn?": money in beside money out for the
-// last six months, with what a usual month keeps as the answer. The title and
+// last six months, with what a usual month keeps (its pay less its spending) as the answer. The title and
 // answer open each month and the math behind it (lib/drills/flows.ts); the
 // bars under them keep their own readout under a finger.
 
@@ -51,7 +51,9 @@ export function FlowsWidget() {
           <span className="muted">{headline.words}</span>
         </p>
       ) : (
-        <p className="small muted">Your first full month shows here once it ends.</p>
+        <p className="small muted">
+          Your usual month shows once Leeway has seen your pay and a few weeks of spending.
+        </p>
       )}
     </Card>
   )
