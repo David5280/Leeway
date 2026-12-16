@@ -31,12 +31,15 @@ describe('fromFirstMonth', () => {
   })
 })
 
+/** A usual month saving $320 of $4,000. */
+const EIGHT = { percent: 8, savedMonthlyCents: 32_000, payMonthlyCents: 400_000 }
+
 describe('rateLevel', () => {
   const months = [rate('2026-10-01', 8)]
 
   it('reads against the owner’s own target when they set one', () => {
     expect(
-      rateLevel({ months, usualPercent: 8, targetPercent: 15, note: '', payEstimated: false }),
+      rateLevel({ months, usual: EIGHT, targetPercent: 15, note: '', payEstimated: false }),
     ).toEqual({
       percent: 15,
       label: 'Your target',
@@ -47,7 +50,7 @@ describe('rateLevel', () => {
 
   it('reads against the usual month otherwise, and never judges one short', () => {
     expect(
-      rateLevel({ months, usualPercent: 8, targetPercent: null, note: '', payEstimated: false }),
+      rateLevel({ months, usual: EIGHT, targetPercent: null, note: '', payEstimated: false }),
     ).toEqual({
       percent: 8,
       label: 'Usual',
@@ -55,7 +58,7 @@ describe('rateLevel', () => {
     expect(
       rateLevel({
         months: [],
-        usualPercent: null,
+        usual: null,
         targetPercent: null,
         note: '',
         payEstimated: false,

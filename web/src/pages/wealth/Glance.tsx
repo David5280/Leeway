@@ -20,7 +20,7 @@ export function SavingGlance() {
   const name = 'Saving'
   if (!rates.data) return <TabCardWaiting name={name} error={rates.error} />
   const months = fromFirstMonth(rates.data.months)
-  const usual = rates.data.usualPercent
+  const usual = rates.data.usual?.percent ?? null
   const target = rates.data.targetPercent
   // Only months with a rate draw a point: an unknown one is not a zero.
   const known = months.flatMap((month) => (month.percent === null ? [] : [month.percent]))

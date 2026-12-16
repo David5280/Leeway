@@ -1,33 +1,19 @@
-// The drill-down behind the savings rate: the usual month as the answer, the
-// finished months' rates as the math (lowest to highest, the middle one
-// picked), what was counted, then each month, newest first. Pure.
+// The drill-down behind the savings rate: the usual month as the answer,
+// saved a month out of pay a month as the math (the server's one figure, the
+// same the profile and the check-in quote), what was counted, then each
+// month, newest first. Pure.
 
 import type { DrillDown, MathTerm } from '../drill'
-import { reachedTarget, whyNotKnown, type MonthRate, type SavingsRates } from '../rates'
+import { reachedTarget, whyNotKnown, type SavingsRates } from '../rates'
 import { paths } from '../../routes'
 
-/** What the usual month is made of, in a few words. */
-function subtitleFor(count: number): string {
-  if (count === 0) return 'No finished month with a rate yet'
-  if (count === 1) return 'A usual month: the one finished month so far'
-  return `A usual month: the middle of the last ${count} finished months`
-}
-
-/**
- * The finished months' rates, lowest first, so the usual month sits in the
- * middle of the list. An odd count has one middle month; an even count has
- * two, and the usual month is halfway between them.
- */
-function middleTerms(finished: MonthRate[], month: (iso: string) => string): MathTerm[] {
-  // Equal rates keep their calendar order, so the list reads the same each time.
-  const sorted = [...finished].sort((a, b) => a.percent! - b.percent!)
-  const middle = Math.floor(sorted.length / 2)
-  const middles = sorted.length % 2 ? [middle] : [middle - 1, middle]
-  return sorted.map((one, index) => ({
-    label: middles.includes(index) ? `${month(one.start)}, the middle` : month(one.start),
-    value: { text: `${one.percent}%` },
-    ...(index > 0 && { op: 'and' as const }),
-  }))
+/** Saved a month divided by pay a month, or what is missing before both are known. */
+function rateTerms(usual: SavingsRates['usual']): MathTerm[] {
+  if (usual === null) return [{ label: 'Saved out of pay', value: { text: 'Not known yet' } }]
+  return [
+    { label: 'Saved a month', value: { cents: usual.savedMonthlyCents } },
+    { label: 'Pay a month', value: { cents: usual.payMonthlyCents }, op: 'dividedBy' },
+  ]
 }
 
 export function savingsRateDrill(
@@ -35,23 +21,19 @@ export function savingsRateDrill(
   month: (iso: string) => string,
   money: (cents: number) => string,
 ): DrillDown {
-  const usual = rates.usualPercent
-  const finished = rates.months.filter((one) => !one.current && one.percent !== null)
-  const twoMiddles = finished.length > 0 && finished.length % 2 === 0
+  const usual = rates.usual
+  const figure = { text: usual === null ? 'Not known yet' : `${usual.percent}%` }
   return {
     title: 'Savings rate',
-    subtitle: subtitleFor(finished.length),
-    figure: { text: usual === null ? 'Not known yet' : `${usual}%` },
+    subtitle:
+      usual === null
+        ? 'Shows once both pay and saving do'
+        : 'A usual month: what you save a month out of your pay a month',
+    figure,
     math: {
-      terms:
-        finished.length > 0
-          ? middleTerms(finished, month)
-          : [{ label: 'Finished months', value: { text: 'None yet' } }],
-      result: {
-        label: twoMiddles ? 'Usual month, halfway between the two' : 'Usual month',
-        value: { text: usual === null ? 'Not known yet' : `${usual}%` },
-      },
-      note: `${rates.note} The usual month is the middle one, so one big month does not set it.`,
+      terms: rateTerms(usual),
+      result: { label: 'Usual month', value: figure },
+      note: rates.note,
     },
     items: {
       title: 'Each month',

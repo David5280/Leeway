@@ -189,6 +189,39 @@ export function savingsRate(
   }
 }
 
+/** What a typical month's savings rate is read from, wherever it is quoted. */
+export interface TypicalRateInput {
+  /** Take-home pay in a typical month (profile/income.ts), or null when unknown. */
+  incomeCents: number | null
+  /** Money moved to savings and investments over the last year (contributions.ts). */
+  contributions: BankContributions | null
+  /** Pension contributions a month the owner entered, or null for none known. */
+  pensionMonthlyCents: number | null
+  /** The 401(k), 457 or 403(b) a month a recent paystub shows, or null. */
+  planMonthlyCents?: number | null
+  /** The employer's match a month a recent confirmed paystub shows, or null. */
+  matchMonthlyCents?: number | null
+  /** A plan the newest paystub shows but is too old to count, by name, or null. */
+  stalePlan?: string | null
+}
+
+/**
+ * The savings rate of a typical month: the one figure the profile, the
+ * check-in and the savings rate screens all quote, so they cannot disagree.
+ */
+export function typicalSavingsRate(input: TypicalRateInput): SavingsRate | null {
+  const rate = savingsRate(
+    input.incomeCents,
+    savingSources(
+      input.contributions,
+      input.pensionMonthlyCents,
+      input.planMonthlyCents ?? null,
+      input.matchMonthlyCents ?? null,
+    ),
+  )
+  return rate && input.stalePlan ? { ...rate, stalePlan: input.stalePlan } : rate
+}
+
 /** Whether a rate counts anything taken from pay before the bank sees it. */
 export function countsPayroll(rate: SavingsRate): boolean {
   return rate.sources.some((source) => source.beforePaycheck)

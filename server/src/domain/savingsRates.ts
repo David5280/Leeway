@@ -25,7 +25,12 @@ import { latestPaystub } from './paystubs/paystubs.js'
 import { paidBetween } from './pay/current.js'
 import { typicalMonth } from './profile/income.js'
 import { pensionsOf } from './retirement/pensionStore.js'
-import { savingsTransferDestination, type TransferCandidate } from './savings/contributions.js'
+import { pensionMonthlyTotals } from './retirement/pensions.js'
+import {
+  bankContributions,
+  savingsTransferDestination,
+  type TransferCandidate,
+} from './savings/contributions.js'
 import {
   monthPayroll,
   payrollStreams,
@@ -33,9 +38,15 @@ import {
   streamKinds,
   type PayrollStream,
 } from './savings/payrollMonths.js'
-import { payrollNote, payrollSources, savingsRate, type SavingSource } from './savings/rate.js'
+import {
+  payrollNote,
+  payrollSources,
+  savingsRate,
+  typicalSavingsRate,
+  type SavingSource,
+} from './savings/rate.js'
 import { splitAccounts } from './savings/report.js'
-import { transferCandidates } from './savings/store.js'
+import { firstTransactionDate, transferCandidates } from './savings/store.js'
 import type { Settings } from './settings.js'
 
 export interface MonthRate {
@@ -53,11 +64,11 @@ export interface MonthRate {
 export interface SavingsRates {
   months: MonthRate[]
   /**
-   * The rate of a usual month: the middle of the finished months with a rate,
-   * so one month that moved a lump into savings does not set it. Null before
-   * a month with a rate has ended. Every screen and summary quotes this one.
+   * The rate of a typical month, with what it is a share of: the profile's
+   * and the check-in's rate (savings/rate.ts typicalSavingsRate), so every
+   * screen and summary quotes this one. Null when pay or saving is unknown.
    */
-  usualPercent: number | null
+  usual: UsualRate | null
   /** The rate the owner chose to aim for, or null when they set none. */
   targetPercent: number | null
   /** What was counted, said beside the chart, naming only what was not and how to add it. */
@@ -66,17 +77,11 @@ export interface SavingsRates {
   payEstimated: boolean
 }
 
-/** The middle rate of the finished months that have one (see SavingsRates.usualPercent). Pure. */
-export function usualRate(months: MonthRate[]): number | null {
-  const known = months
-    .filter((month) => !month.current && month.percent !== null)
-    .map((month) => month.percent!)
-    .sort((a, b) => a - b)
-  if (known.length === 0) return null
-  const middle = Math.floor(known.length / 2)
-  // An even count has two middles; their average is the median.
-  const median = known.length % 2 ? known[middle]! : (known[middle - 1]! + known[middle]!) / 2
-  return Math.round(median)
+/** A typical month's rate: saved a month out of pay a month, as a whole percent. */
+export interface UsualRate {
+  percent: number
+  savedMonthlyCents: number
+  payMonthlyCents: number
 }
 
 /** Net money moved to savings and investments in each month, never below zero. */
@@ -136,26 +141,33 @@ export async function savingsRates(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const totals = wholeMonths(await monthlyTotals(db, settings, now, count))
   const accounts = await listAccounts(db, false)
-  const transfers = await transferCandidates(
-    db,
-    splitAccounts(accounts).everydayIds,
-    settings.currency,
-    today,
-  )
+  const { everydayIds } = splitAccounts(accounts)
+  const transfers = await transferCandidates(db, everydayIds, settings.currency, today)
+  const historyStart = await firstTransactionDate(db, everydayIds)
   const pensions = await pensionsOf(db, accounts)
   const { pay, monthly, currentPay } = await typicalMonth(db, settings, today)
   const paystub = await latestPaystub(db)
-  const { matchMonthlyCents, stalePlan } = await readPaystubPayroll(db, today)
+  const { planMonthlyCents, matchMonthlyCents, stalePlan } = await readPaystubPayroll(db, today)
   const payroll = payrollStreams(pensions, pay.cadence, paystub, today, matchMonthlyCents)
   // Pay is paychecks alone, not every deposit filed as income.
   const months = totals.map((month) => ({
     ...month,
     incomeCents: paidBetween(currentPay, month.start, month.end),
   }))
-  const rates = monthRates(months, transfers, payroll, monthly.incomeCents)
+  const usual = typicalSavingsRate({
+    incomeCents: monthly.incomeCents,
+    contributions: bankContributions(transfers, historyStart, today),
+    pensionMonthlyCents: pensionMonthlyTotals(pensions, pay.cadence).memberCents,
+    planMonthlyCents,
+    matchMonthlyCents,
+  })
   return {
-    months: rates,
-    usualPercent: usualRate(rates),
+    months: monthRates(months, transfers, payroll, monthly.incomeCents),
+    usual: usual && {
+      percent: usual.percent,
+      savedMonthlyCents: usual.savedMonthlyCents,
+      payMonthlyCents: usual.payMonthlyCents,
+    },
     targetPercent: settings.savingsPlan.savingsRateTargetPercent,
     note: payrollNote({ ...streamKinds(payroll), stalePlan }),
     payEstimated: monthly.incomeEstimated,
