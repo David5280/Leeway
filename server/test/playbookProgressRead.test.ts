@@ -6,7 +6,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { NO_PAY } from '../src/domain/pay/current.js'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { keepSplit, readKept, readKeptSplit } from '../src/domain/playbook/keptPlans.js'
-import { paidDownBetween, readWindow, savedBetween } from '../src/domain/playbook/progressFacts.js'
+import {
+  paidDownBetween,
+  paidIntoBetween,
+  readWindow,
+  savedBetween,
+} from '../src/domain/playbook/progressFacts.js'
 import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
@@ -59,6 +64,22 @@ describe('paidDownBetween', () => {
     await spend(charged, '2026-11-15', 8_000)
     const paid = await paidDownBetween(ctx.db, [card, charged], PERIOD)
     expect(Object.fromEntries(paid)).toEqual({ [card]: 40_000, [charged]: 0 })
+  })
+})
+
+describe('paidIntoBetween', () => {
+  it('counts what was paid into each card in a pay period, new charges left out', async () => {
+    const { accountId: card } = await insertBankAccount(ctx.db, { type: 'credit' })
+    const { accountId: charged } = await insertBankAccount(ctx.db, { type: 'credit' })
+    await moveIn(card, '2026-11-14', 50_000)
+    await moveIn(card, '2026-11-15', 2_000, 'GENERAL_MERCHANDISE') // a refund
+    await moveIn(card, '2026-11-10', 9_000) // before payday
+    await moveIn(card, '2026-11-27', 7_000) // the next payday, so the next period
+    await spend(card, '2026-11-16', 12_000)
+    await spend(charged, '2026-11-15', 8_000)
+    const paid = await paidIntoBetween(ctx.db, [card, charged], PERIOD)
+    // A card with only new charges has nothing paid into it, so no entry.
+    expect(Object.fromEntries(paid)).toEqual({ [card]: 52_000 })
   })
 })
 
@@ -169,6 +190,23 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(
       saving.reduce((sum, line) => sum + (spending.has(line.kind) ? 0 : line.doneCents), 0),
     ).toBe(1_000)
+  })
+
+  it('checks off a card paid exactly its step, though it was charged again since payday', async () => {
+    await paidChecking()
+    const card = await owingCard()
+    expect(await keep()).toBe(true)
+    const debtLine = async () =>
+      (await call('get_payday_playbook')).split!.lines.find((line) => line.kind === 'debt')!
+    const planned = await debtLine()
+    // New charges are this paycheck's spending, not part of the card's step.
+    await spend(card, TODAY, 7_200)
+    await moveIn(card, TODAY, planned.amountCents)
+    expect(await debtLine()).toMatchObject({
+      amountCents: planned.amountCents,
+      doneCents: planned.amountCents,
+      done: true,
+    })
   })
 
   it('gives one paycheck everywhere once it lands, though the split planned for another', async () => {
