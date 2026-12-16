@@ -41,10 +41,13 @@ test.describe('cash that could earn more', () => {
       nextPayday,
     })
     // About $40 a day of everyday spending over the 9 days or so to payday and a
-    // 14-day cushion, whatever the months' lengths, keeps $2,800 or so back,
-    // leaving $7,000 and some dollars to round off. A payday that lands on a
-    // weekend is paid a day or two sooner, so on those days $100 more is spare.
-    expect([700_000, 710_000]).toContain(idle.idleCents)
+    // 14-day cushion keeps $2,800 or so back, leaving $7,000 and some dollars
+    // to round off. The seeded spending lands on set days of each finished
+    // month, so how many of them the usual month's window holds moves with the
+    // date (as does a payday moved off a weekend or holiday): $30 to $45 a day,
+    // which leaves $6,900 to $7,300. The math below is exact on any date.
+    expect(idle.idleCents).toBeGreaterThanOrEqual(690_000)
+    expect(idle.idleCents).toBeLessThanOrEqual(730_000)
     expect(idle.roundedOffCents).toBeGreaterThan(0)
     const kept =
       idle.billsCents +
