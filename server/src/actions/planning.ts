@@ -14,7 +14,7 @@ export const getNetWorthAction = defineAction({
   name: 'get_net_worth',
   title: 'Get net worth',
   description:
-    'Net worth from counted accounts: assets minus what is owed on cards and loans, in cents, plus its history (one point per day a balance changed) over the last `days`. Before Leeway first saw a balance, history is estimated: bank and card balances walked back through their transactions, and investment, loan and hand-kept accounts held at their first recorded balance. Points dated before estimatedBefore are such estimates (null when none are); say so when quoting them. historyStart is the first day history reaches, so a longer range shows nothing more.',
+    "Net worth from counted accounts: assets minus what is owed on cards and loans, in cents (a home or vehicle owned with someone else, and the loan tied to it, count at the owner's share), plus its history (one point per day a balance changed) over the last `days`. Before Leeway first saw a balance, history is estimated: bank and card balances walked back through their transactions, and investment, loan and hand-kept accounts held at their first recorded balance. Points dated before estimatedBefore are such estimates (null when none are); say so when quoting them. historyStart is the first day history reaches, so a longer range shows nothing more.",
   input: z.object({ days: z.number().int().min(7).max(3660).default(365) }),
   scope: 'read',
   surface: 'all',

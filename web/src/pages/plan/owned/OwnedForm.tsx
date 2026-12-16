@@ -56,6 +56,32 @@ function LoanField({
   )
 }
 
+/** The owner's share of a home or car, for one owned with someone else. */
+function ShareField({
+  share,
+  onChange,
+}: {
+  share: string
+  onChange: (change: Partial<OwnedText>) => void
+}) {
+  return (
+    <Setting label="Your share" hint="Less than 100% when you own it with someone">
+      <span className="row" style={{ gap: 4, alignItems: 'baseline' }}>
+        <input
+          className="input num"
+          style={{ width: 64 }}
+          inputMode="numeric"
+          required
+          aria-label="Your share, in percent"
+          value={share}
+          onChange={(e) => onChange({ share: e.target.value })}
+        />
+        %
+      </span>
+    </Setting>
+  )
+}
+
 /**
  * Adding, changing and deleting one, each closing the form once it is done.
  * Each clears the errors the others left, so only the latest try's error
@@ -183,11 +209,14 @@ export function OwnedForm({
       </Setting>
       {owed && <LoanTerms text={text} onChange={change} />}
       {carriesLoan(kind) && (
-        <LoanField
-          loanId={text.loanId}
-          loans={loanChoices(accounts.data ?? [], item, owned)}
-          onChange={change}
-        />
+        <>
+          <ShareField share={text.share} onChange={change} />
+          <LoanField
+            loanId={text.loanId}
+            loans={loanChoices(accounts.data ?? [], item, owned)}
+            onChange={change}
+          />
+        </>
       )}
       {problem && (
         <p className="notice error" role="alert">

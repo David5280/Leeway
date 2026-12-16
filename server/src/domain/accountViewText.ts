@@ -4,6 +4,7 @@
 
 import type { IsoDate } from '../lib/dates.js'
 import type { AccountAlert } from './accountAlerts.js'
+import { yourShare } from './accountSharing.js'
 import type { Account } from './accounts.js'
 import type { CategoryTotal } from './budget.js'
 import type { Category } from './categories.js'
@@ -14,7 +15,7 @@ type Money = (cents: number) => string
 /** What a balance needs, for adding several up. */
 export type BalanceAccount = Pick<
   Account,
-  'name' | 'type' | 'balanceCents' | 'availableCents' | 'creditLimitCents'
+  'name' | 'type' | 'balanceCents' | 'availableCents' | 'creditLimitCents' | 'ownedPercent'
 >
 
 /** Several accounts' balances added up. Cards and loans count as owed. */
@@ -63,7 +64,8 @@ export function combineBalances(accounts: BalanceAccount[]): CombinedBalances {
   const cash = accounts.filter((a) => a.type === 'depository')
   const debts = accounts.filter((a) => a.type === 'credit' || a.type === 'loan')
   const other = accounts.filter((a) => !cash.includes(a) && !debts.includes(a))
-  const balance = (a: BalanceAccount) => a.balanceCents ?? 0
+  // The owner's part: a home owned with someone else, and its loan, count only their share.
+  const balance = (a: BalanceAccount) => yourShare(a.balanceCents ?? 0, a.ownedPercent)
   // Only cards whose limit is known say how much credit is left.
   const limited = debts.filter((a) => a.type === 'credit' && a.creditLimitCents)
   const creditLimitCents = limited.length ? sum(limited.map((a) => a.creditLimitCents!)) : null

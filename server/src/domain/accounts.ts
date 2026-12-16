@@ -14,6 +14,7 @@ import {
 } from './liabilities/details.js'
 import { untieStaleLoans } from './loanLinks.js'
 import { possibleReturns } from './unshared.js'
+import { OWNED_PERCENT_COLUMN, OWNED_PERCENT_JOIN } from './ownedShare.js'
 import {
   ACCOUNT_KINDS,
   choiceThatFits,
@@ -98,6 +99,11 @@ export interface Account {
   kindChoice: AccountKind | null
   /** What kind of account this is (see accountKinds.ts). */
   kind: AccountKind
+  /**
+   * The owner's share in percent: 100, or less for a thing owned with someone
+   * else; a loan tied to that thing shares its percent (ownedShare.ts).
+   */
+  ownedPercent: number
 }
 
 const SELECT = `
@@ -115,9 +121,11 @@ const SELECT = `
     a.minimum_payment_cents IS NULL AND coalesce(l.minimum_payment_cents, 0) > 0
       AS "minimumFromBank",
     ${BANK_DETAILS_COLUMN} AS "bankDetails",
-    a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt"
+    a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt",
+    ${OWNED_PERCENT_COLUMN} AS "ownedPercent"
   FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id
-    LEFT JOIN account_liabilities l ON l.account_id = a.id`
+    LEFT JOIN account_liabilities l ON l.account_id = a.id
+    ${OWNED_PERCENT_JOIN}`
 
 /** An account as stored, before its name, kind and possible return are worked out. */
 type AccountRow = Omit<Account, 'name' | 'kind' | 'mayBeBackAs' | 'bankDetails'> & {

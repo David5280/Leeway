@@ -32,6 +32,26 @@ describe('things entered by hand', () => {
     expect(owed.getByText('Loan at 6.5%. Updated Sun, Nov 1')).toBeVisible()
   })
 
+  it("shows the owner's share of a home owned with someone else, and what it comes to", async () => {
+    const quarter = {
+      ...house,
+      loanId: null,
+      loanName: null,
+      equityCents: null,
+      ownedPercent: 25,
+      yoursCents: 8_000_000,
+    }
+    serve({ owned: [quarter], owed: [], ownedCents: 8_000_000, owedCents: 0 })
+    renderPlanning(paths.owned())
+    const card = within(await ownedCard())
+    // The total counts the owner's quarter; the row keeps what the whole home is worth.
+    expect(card.getByRole('group', { name: 'You own' })).toHaveTextContent(
+      /^You own\$80,000House\$320,000/,
+    )
+    expect(card.getByText(/^Home, 25% yours/)).toBeVisible()
+    expect(card.getByText(sentence('Yours: $80,000'))).toBeVisible()
+  })
+
   it('invites a first one when there is none', async () => {
     serve(NOTHING)
     renderPlanning(paths.owned())
@@ -44,7 +64,7 @@ describe('things entered by hand', () => {
     expect(card.queryByRole('group')).toBeNull()
   })
 
-  it('adds a home with the loan against it', async () => {
+  it('adds a home owned in part, with the loan against it', async () => {
     const server = serve(NOTHING)
     renderPlanning(paths.owned())
     const user = userEvent.setup()
@@ -52,11 +72,22 @@ describe('things entered by hand', () => {
     const form = within(screen.getByRole('form', { name: 'Add something' }))
     await user.type(form.getByRole('textbox', { name: 'Name' }), 'House')
     await user.type(form.getByRole('textbox', { name: 'Worth about' }), '320,000')
+    // A quarter of it is the owner's; the rest is someone else's.
+    const share = form.getByRole('textbox', { name: 'Your share, in percent' })
+    expect(share).toHaveValue('100')
+    await user.clear(share)
+    await user.type(share, '25')
     await user.selectOptions(form.getByRole('combobox', { name: 'Loan on it' }), 'Mortgage')
     await user.click(form.getByRole('button', { name: 'Add' }))
     await waitFor(() =>
       expect(server.actions('add_owned_or_owed')).toEqual([
-        { kind: 'home', name: 'House', amountCents: 32_000_000, loanId: mortgage.id },
+        {
+          kind: 'home',
+          name: 'House',
+          amountCents: 32_000_000,
+          loanId: mortgage.id,
+          ownedPercent: 25,
+        },
       ]),
     )
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Add something' })).toBeNull())

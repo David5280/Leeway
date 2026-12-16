@@ -3,14 +3,15 @@
 // account (accounts.ts), so it counts in net worth, debt plans and anywhere
 // else accounts do; this module only reads them as one list and adds and
 // changes them in the words a person uses. A home or car can name the loan
-// against it, to show what it is worth to the owner after that loan. The
+// against it, to show what it is worth to the owner after that loan, and a
+// share below 100% when it is owned with someone else (ownedShare.ts). The
 // rules for amounts and ties are in ownedRules.ts, the ties in loanLinks.ts.
 
 import { z } from 'zod'
 import type { Db } from '../db/pool.js'
 import { AppError, notFound } from '../errors.js'
 import { todayIn, type IsoDate } from '../lib/dates.js'
-import { isCounted } from './accountSharing.js'
+import { isCounted, yourShare } from './accountSharing.js'
 import {
   getAccount,
   insertManualAccount,
@@ -29,6 +30,7 @@ import {
   MAX_AMOUNT_CENTS,
   type ItemKind,
 } from './ownedRules.js'
+import { assertShareFits, ownedPercentField, saveOwnedPercent } from './ownedShare.js'
 
 /** What a thing entered by hand is, in everyday words. */
 export const HAND_ENTERED_KINDS = ['home', 'vehicle', 'other', 'loan'] as const
@@ -68,12 +70,15 @@ export const handEnteredInputSchema = z.object({
   aprPercent: termsFields.aprPercent.default(null),
   monthlyPaymentCents: termsFields.monthlyPaymentCents.default(null),
   loanId: termsFields.loanId.default(null),
+  /** For a home or vehicle owned with someone else: the owner's share, in percent. */
+  ownedPercent: ownedPercentField.default(100),
 })
 
 export const handEnteredPatchSchema = z
   .object({
     name: handEnteredInputSchema.shape.name,
     amountCents: handEnteredInputSchema.shape.amountCents,
+    ownedPercent: ownedPercentField,
     ...termsFields,
   })
   .partial()
@@ -96,7 +101,14 @@ export interface HandEnteredItem {
   /** For a home or car: the loan against it, and that loan's name. */
   loanId: string | null
   loanName: string | null
-  /** For something owned with a loan: its value less what the loan owes. */
+  /**
+   * The owner's share in percent: 100, or less for a home or vehicle owned
+   * with someone else; a loan tied to one shares its percent.
+   */
+  ownedPercent: number
+  /** The owner's part of amountCents, the figure net worth counts; null when not known. */
+  yoursCents: number | null
+  /** For something owned with a loan: the owner's part of its value less their part of the loan. */
   equityCents: number | null
   /** The day its amount was last entered. */
   updatedOn: IsoDate | null
@@ -135,6 +147,10 @@ function itemOf(account: Account, tied: Account | undefined, timeZone: string): 
   const owed = LIABILITY_TYPES.includes(account.type)
   const loan = tiedLoan(account, tied)
   const loanOwes = loan && isCounted(loan) ? loan.balanceCents : null
+  const yours = (cents: number | null) =>
+    cents === null ? null : yourShare(cents, account.ownedPercent)
+  const yoursCents = yours(account.balanceCents)
+  const loanYours = yours(loanOwes)
   return {
     id: account.id,
     name: account.name,
@@ -145,17 +161,18 @@ function itemOf(account: Account, tied: Account | undefined, timeZone: string): 
     monthlyPaymentCents: owed ? account.minimumPaymentCents : null,
     loanId: loan?.id ?? null,
     loanName: loan?.name ?? null,
-    equityCents:
-      account.balanceCents === null || loanOwes === null ? null : account.balanceCents - loanOwes,
+    ownedPercent: account.ownedPercent,
+    yoursCents,
+    equityCents: yoursCents === null || loanYours === null ? null : yoursCents - loanYours,
     updatedOn: enteredOn(account, timeZone),
     inNetWorth: isCounted(account),
     enteredByYou: true,
   }
 }
 
-/** The counted items' amounts added up. */
+/** The owner's part of the counted items' amounts, added up. */
 const totalOf = (items: HandEnteredItem[]) =>
-  items.reduce((sum, item) => (item.inNetWorth ? sum + (item.amountCents ?? 0) : sum), 0)
+  items.reduce((sum, item) => (item.inNetWorth ? sum + (item.yoursCents ?? 0) : sum), 0)
 
 /**
  * Every manual account but a pension (which has its own place under
@@ -182,6 +199,7 @@ async function itemById(db: Db, id: string, timeZone: string): Promise<HandEnter
 
 /** Refuses a change that does not fit what the item is, before anything is written. */
 function assertFits(item: Pick<Account, 'type' | 'subtype'>, change: HandEnteredPatch): void {
+  assertShareFits(item, change.ownedPercent)
   const kind = kindOfItem(item)
   const problem = change.amountCents === undefined ? null : amountProblem(kind, change.amountCents)
   if (problem) throw new AppError('invalid_input', problem)
@@ -264,6 +282,7 @@ export async function addHandEntered(
   })
   await stampAmount(db, account.id, now)
   await setTerms(db, account.id, input)
+  await saveOwnedPercent(db, account.id, input.ownedPercent)
   if (input.loanId !== null) await linkLoan(db, account, input.loanId)
   return itemById(db, account.id, timeZone)
 }
@@ -288,6 +307,7 @@ export async function updateHandEntered(
   // Only an amount given moves the day it was entered; a new name alone does not.
   if (patch.amountCents !== undefined) await stampAmount(db, id, now)
   await setTerms(db, id, patch)
+  await saveOwnedPercent(db, id, patch.ownedPercent)
   if (patch.loanId !== undefined) await linkLoan(db, account, patch.loanId)
   return itemById(db, id, timeZone)
 }

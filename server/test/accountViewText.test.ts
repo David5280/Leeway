@@ -17,6 +17,7 @@ function account(fields: Partial<BalanceAccount> = {}): BalanceAccount {
     balanceCents: 100000,
     availableCents: 90000,
     creditLimitCents: null,
+    ownedPercent: 100,
     ...fields,
   }
 }

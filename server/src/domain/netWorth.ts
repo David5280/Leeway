@@ -1,11 +1,15 @@
 // Net worth: what the owner has minus what they owe, now and over time. A
 // balance on the other side of zero counts on the other side: an overpaid
 // credit card (the bank owes the owner) is something owned, and an overdrawn
-// account is something owed, so neither total ever reads as a negative.
+// account is something owed, so neither total ever reads as a negative. A
+// home or vehicle owned with someone else counts only the owner's share, and
+// so does the loan tied to it (ownedShare.ts), today and in the history.
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
+import { yourShare } from './accountSharing.js'
 import { LIABILITY_TYPES } from './accounts.js'
+import { OWNED_PERCENT_COLUMN, OWNED_PERCENT_JOIN } from './ownedShare.js'
 import {
   historyStart,
   rebuildable,
@@ -104,17 +108,29 @@ export async function getNetWorth(
   days: number,
   { estimate = false }: { estimate?: boolean } = {},
 ): Promise<NetWorth> {
-  const { rows: accounts } = await db.query<RebuildAccount & { balanceCents: number | null }>(
-    `SELECT id, type, balance_cents AS "balanceCents", connection_id IS NOT NULL AS banked
-     FROM accounts WHERE NOT hidden AND unshared_at IS NULL`,
+  const { rows: accounts } = await db.query<
+    RebuildAccount & { balanceCents: number | null; ownedPercent: number }
+  >(
+    `SELECT a.id, a.type, a.balance_cents AS "balanceCents", a.connection_id IS NOT NULL AS banked,
+       ${OWNED_PERCENT_COLUMN} AS "ownedPercent"
+     FROM accounts a ${OWNED_PERCENT_JOIN} WHERE NOT a.hidden AND a.unshared_at IS NULL`,
   )
   const liabilities = new Set(
     accounts.filter((a) => LIABILITY_TYPES.includes(a.type)).map((a) => a.id),
   )
+  const percents = new Map(accounts.map((a) => [a.id, a.ownedPercent]))
+  const yours = (snapshot: BalanceSnapshot): BalanceSnapshot => ({
+    ...snapshot,
+    balanceCents: yourShare(snapshot.balanceCents, percents.get(snapshot.accountId) ?? 100),
+  })
   const totals = { assetsCents: 0, liabilitiesCents: 0 }
   for (const account of accounts) {
     if (account.balanceCents !== null)
-      tally(totals, liabilities.has(account.id), account.balanceCents)
+      tally(
+        totals,
+        liabilities.has(account.id),
+        yourShare(account.balanceCents, account.ownedPercent),
+      )
   }
   const { assetsCents, liabilitiesCents } = totals
 
@@ -130,7 +146,12 @@ export async function getNetWorth(
   const rebuilt = estimate
     ? rebuildBalances(accounts, real, movements, start !== null && start > from ? start : from)
     : { snapshots: [], estimatedBefore: null }
-  const history = netWorthSeries([...real, ...rebuilt.snapshots], liabilities, from, today)
+  const history = netWorthSeries(
+    [...real, ...rebuilt.snapshots].map(yours),
+    liabilities,
+    from,
+    today,
+  )
   return {
     assetsCents,
     liabilitiesCents,
