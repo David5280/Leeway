@@ -172,7 +172,7 @@ function serve() {
         savedCents: 40000,
         payCents: 400000,
       })),
-      usualPercent: 10,
+      usual: { percent: 10, savedMonthlyCents: 40000, payMonthlyCents: 400000 },
       targetPercent: null,
       note: 'Counts transfers your bank shows.',
       payEstimated: false,

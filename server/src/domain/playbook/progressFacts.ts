@@ -1,5 +1,5 @@
 // What the banks show over a pay period, for following the paycheck split
-// (progress.ts): bills paid, how far each card and loan came down, money put
+// (progress.ts): bills paid, what was paid into each card and loan, money put
 // by (savings, investments and wherever the emergency fund sits), and
 // spending as the budget's room counts it, with fun money's part of it. The
 // same read serves the pay period still running (up to today) and one that
@@ -39,6 +39,30 @@ export async function paidDownBetween(
     [accountIds, start, end],
   )
   return new Map(rows.map((row) => [row.accountId, Math.max(0, Number(row.cents))]))
+}
+
+/**
+ * What was paid into each card or loan over a window, by account id: every
+ * payment and refund in, with new charges left out. This is how far a card's
+ * step in the paycheck plan got. That step pays the statement balance or
+ * what was carried, and new charges are not part of it: they are this
+ * paycheck's spending already, and the next statement's to pay. A pending
+ * payment counts, as checking's balance already shows it gone.
+ */
+export async function paidIntoBetween(
+  db: Db,
+  accountIds: string[],
+  { start, end }: Window,
+): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ accountId: string; cents: string }>(
+    `SELECT account_id AS "accountId", -sum(amount_cents) AS cents
+     FROM transactions
+     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND date < $3 AND NOT excluded
+       AND amount_cents < 0
+     GROUP BY account_id`,
+    [accountIds, start, end],
+  )
+  return new Map(rows.map((row) => [row.accountId, Number(row.cents)]))
 }
 
 /**
@@ -155,7 +179,7 @@ export async function readProgressFacts(
     .reduce((sum, line) => sum + line.amountCents, 0)
   return {
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
-    paidByAccount: await paidDownBetween(db, ids(owing), balances),
+    paidByAccount: await paidIntoBetween(db, ids(owing), balances),
     savedCents: await savedBetween(db, saving, balances),
     spentCents: Math.max(0, everydaySpentCents(categories, totals, billCategories) - billsCents),
     funSpentCents: funSpent(totals, split.funCategoryIds),

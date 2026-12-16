@@ -4,9 +4,9 @@
 // pension and the 401(k), 457 or 403(b) Leeway knows from when each began)
 // and leaves off a month the bank history starts partway through. A month with
 // no rate is unknown, never zero, since a payroll deduction Leeway does not
-// know never reaches the bank. The usual month's rate (usualPercent) is the
-// server's: the middle one, so a single month that moved a lump into savings
-// does not set what usual means.
+// know never reaches the bank. The usual month's rate (usual) is the
+// server's: what is saved a month out of pay a month, the same figure the
+// profile and the check-in give.
 
 import type { Output } from '../api/client'
 
@@ -28,7 +28,7 @@ export function fromFirstMonth(months: MonthRate[]): MonthRate[] {
  */
 export function rateLevel(rates: SavingsRates): { percent: number; label: string } | null {
   if (rates.targetPercent !== null) return { percent: rates.targetPercent, label: 'Your target' }
-  const usual = rates.usualPercent
+  const usual = rates.usual?.percent ?? null
   return usual === null ? null : { percent: usual, label: 'Usual' }
 }
 
