@@ -11,6 +11,7 @@ import {
   TRIAL_LIMIT_NOTE,
 } from '../../components/bank/linking'
 import { ReconnectButton } from '../../components/bank/ReconnectButton'
+import { useSyncBanks } from '../../components/bank/useSyncBanks'
 import { sharesDetailsOnReconnect } from '../../components/bank/ShareDetailsPrompt'
 import { shareDetailsText } from '../../widgets/headsUp'
 import { BankKeysMissing, SandboxNote } from '../../components/PlaidHelp'
@@ -43,7 +44,7 @@ function ReconnectFor({ connection }: { connection: Connection }) {
 export function BanksSection() {
   const { status } = useApp()
   const connections = useAction('list_connections', undefined, { enabled: status.bank !== null })
-  const sync = useActionMutation('sync_banks')
+  const sync = useSyncBanks()
   const remove = useActionMutation('remove_connection')
   const [removing, setRemoving] = useState<string | null>(null)
   const hasBanks = Boolean(connections.data?.length)
@@ -109,22 +110,17 @@ export function BanksSection() {
           className="btn primary"
           beside={
             hasBanks && (
-              <button
-                type="button"
-                className="btn"
-                disabled={sync.isPending}
-                onClick={() => sync.mutate({})}
-              >
-                <Icon name="sync" size={16} /> {sync.isPending ? 'Syncing' : 'Sync now'}
+              <button type="button" className="btn" disabled={sync.syncing} onClick={sync.run}>
+                <Icon name="sync" size={16} /> {sync.syncing ? 'Syncing' : 'Sync now'}
               </button>
             )
           }
         />
       )}
-      {sync.data && (
+      {sync.result && (
         <p className="small muted">
-          {sync.data.reduce((n, r) => n + r.added, 0)} new,{' '}
-          {sync.data.reduce((n, r) => n + r.modified, 0)} updated.
+          {sync.result.reduce((n, r) => n + r.added, 0)} new,{' '}
+          {sync.result.reduce((n, r) => n + r.modified, 0)} updated.
         </p>
       )}
       <ErrorNote error={connections.error ?? sync.error ?? remove.error} />

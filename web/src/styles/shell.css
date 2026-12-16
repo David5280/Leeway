@@ -324,3 +324,50 @@
   justify-content: center;
   pointer-events: none;
 }
+
+/* Sync now (components/shell/SyncButton.tsx) ------------------------------- */
+
+/* The arrows turn while the banks sync, and stop the moment it is done. */
+.sync-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+.sync-icon.is-syncing {
+  animation: sync-turn 900ms linear infinite;
+}
+
+@keyframes sync-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sync-button:disabled,
+.sync-side:disabled {
+  cursor: progress;
+}
+
+/* The sidebar row is a button drawn like its links, with when under its name. */
+.sync-side {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sync-side-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+/* Less motion: the arrows hold still and dim while a sync runs. */
+@media (prefers-reduced-motion: reduce) {
+  .sync-icon.is-syncing {
+    animation: none;
+    opacity: 0.5;
+  }
+}
