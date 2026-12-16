@@ -8,12 +8,11 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bill, RecurringSeries } from '../../api/client'
 import { subscriptionsDrill } from '../../lib/drills/subscriptions'
-import type { MonthlyTotals } from '../../lib/flows'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { NO_BILLS } from '../../test/spending'
 import { BillsPage } from '../Bills'
 import { namesOf } from '../plan/FoundCharges'
-import { shareOfSpending, summarize, typicalMonthCents } from './summary'
+import { shareOfSpending, summarize } from './summary'
 
 /** A subscription tracked at `dollars`, monthly unless told otherwise. */
 function sub(name: string, dollars: number, fields: Partial<Bill> = {}): Bill {
@@ -103,26 +102,6 @@ describe('summarize', () => {
 })
 
 describe('a typical month', () => {
-  const totals = (months: ReturnType<typeof month>[], first: string | null = null) =>
-    ({ firstTransactionDate: first, months }) as MonthlyTotals
-
-  it('is the middle of the last three whole months, not the one running', () => {
-    const months = [
-      month('2026-07-01', 9000),
-      month('2026-08-01', 3000),
-      month('2026-09-01', 2000),
-      month('2026-10-01', 2500),
-      month('2026-11-01', 100, true),
-    ]
-    expect(typicalMonthCents(totals(months))).toBe(250000)
-  })
-
-  it('averages the middle two of an even count, and skips a month the history only half covers', () => {
-    const months = [month('2026-09-01', 500), month('2026-10-01', 2000), month('2026-11-01', 3000)]
-    expect(typicalMonthCents(totals(months, '2026-09-15'))).toBe(250000)
-    expect(typicalMonthCents(totals([month('2026-11-01', 100, true)]))).toBeNull()
-  })
-
   it('measures subscriptions against it, at least 1%', () => {
     expect(shareOfSpending(30000, 250000)).toBe("That's 12% of what you spend in a typical month.")
     expect(shareOfSpending(100, 1000000)).toBe("That's 1% of what you spend in a typical month.")
@@ -161,7 +140,8 @@ function renderPage(bills: Bill[], series: RecurringSeries[] = [], route = '/spe
     list_bills: () => ({ ...NO_BILLS, bills }),
     get_monthly_totals: () => ({
       firstTransactionDate: '2026-01-02',
-      months: [month('2026-09-01', 2000), month('2026-10-01', 2500), month('2026-11-01', 3000)],
+      months: [month('2026-10-01', 2500), month('2026-11-01', 3000, true)],
+      usual: { payCents: 500000, spentCents: 250000, keptCents: 250000, payEstimated: false },
     }),
     find_recurring: () => series,
     list_categories: () => [],

@@ -3,7 +3,6 @@
 // which were last charged more than tracked (a price that went up). Pure.
 
 import type { Bill } from '../../api/client'
-import type { MonthlyTotals } from '../../lib/flows'
 import { CATEGORY_COLORS } from '../../lib/theme'
 
 /** One subscription, priced a month and a year whatever its cadence. */
@@ -56,23 +55,4 @@ export function shareOfSpending(monthlyCents: number, spentMonthlyCents: number)
   if (monthlyCents === 0 || spentMonthlyCents <= 0) return null
   const percent = Math.max(1, Math.round((monthlyCents / spentMonthlyCents) * 100))
   return `That's ${percent}% of what you spend in a typical month.`
-}
-
-/** The months a typical one is taken from: the last few whole ones, not the one running. */
-const TYPICAL_MONTHS = 3
-
-/**
- * A typical month's spending: the middle of the last few whole months the
- * bank history fully covers, or null with none yet.
- */
-export function typicalMonthCents(totals: MonthlyTotals): number | null {
-  const first = totals.firstTransactionDate
-  const whole = totals.months
-    .filter((month) => !month.current && (first === null || month.start >= first))
-    .slice(-TYPICAL_MONTHS)
-    .map((month) => month.spentCents)
-    .sort((a, b) => a - b)
-  if (whole.length === 0) return null
-  const middle = Math.floor(whole.length / 2)
-  return whole.length % 2 ? whole[middle]! : Math.round((whole[middle - 1]! + whole[middle]!) / 2)
 }

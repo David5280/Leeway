@@ -1,5 +1,5 @@
 // The drill-down behind income against spending: the answer (what a usual
-// month keeps), the math (in less out), then each month, newest first.
+// month keeps), the math (its pay less its spending), then each month, newest first.
 
 import type { DrillDown } from '../drill'
 import type { Flows } from '../flows'
@@ -10,27 +10,25 @@ export function flowsDrill(flows: Flows, month: (iso: string) => string): DrillD
   const kept = usual?.keptCents ?? 0
   const short = kept < 0
   const tone = short ? ('problem' as const) : undefined
-  const count = usual?.count ?? 0
   return {
     title: 'Money in and out',
-    subtitle:
-      count === 0
-        ? 'No finished month yet'
-        : `A usual month, from the last ${count === 1 ? 'finished month' : `${count} finished months`}`,
+    subtitle: usual
+      ? 'A usual month: your pay less your usual spending'
+      : 'Shows once Leeway has seen your pay and a few weeks of spending',
     figure: { cents: Math.abs(kept), tone },
     math: {
       terms: [
         {
-          label: 'Money in',
-          value: { cents: usual?.incomeCents ?? 0, sign: 'change', tone: 'in' },
+          label: 'Pay a month',
+          value: { cents: usual?.payCents ?? 0, sign: 'change', tone: 'in' },
         },
-        { label: 'money out', value: { cents: usual?.spentCents ?? 0 }, op: 'minus' },
+        { label: 'spending a month', value: { cents: usual?.spentCents ?? 0 }, op: 'minus' },
       ],
       result: {
-        label: short ? 'Short each month' : 'Kept each month',
+        label: short ? 'Short a month' : 'Kept a month',
         value: { cents: Math.abs(kept), tone },
       },
-      note: 'Transfers between your own accounts count as neither. This month is left out until it ends.',
+      note: usualNote(usual),
     },
     items: {
       title: 'Each month',
@@ -46,4 +44,13 @@ export function flowsDrill(flows: Flows, month: (iso: string) => string): DrillD
     },
     more: { to: paths.activity(), label: 'Open activity' },
   }
+}
+
+/** What the usual month counts, and that its pay is an estimate while it is one. */
+function usualNote(usual: Flows['usual']): string {
+  const counted =
+    'Pay is your paychecks alone; the bars count every dollar in. Transfers between your own accounts count as neither.'
+  return usual?.payEstimated
+    ? `${counted} Pay is an estimate until your paydays settle into a schedule.`
+    : counted
 }
