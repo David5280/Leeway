@@ -3,7 +3,7 @@
 // picked), what was counted, then each month, newest first. Pure.
 
 import type { DrillDown, MathTerm } from '../drill'
-import { reachedTarget, usualRate, whyNotKnown, type MonthRate, type SavingsRates } from '../rates'
+import { reachedTarget, whyNotKnown, type MonthRate, type SavingsRates } from '../rates'
 import { paths } from '../../routes'
 
 /** What the usual month is made of, in a few words. */
@@ -35,7 +35,7 @@ export function savingsRateDrill(
   month: (iso: string) => string,
   money: (cents: number) => string,
 ): DrillDown {
-  const usual = usualRate(rates.months)
+  const usual = rates.usualPercent
   const finished = rates.months.filter((one) => !one.current && one.percent !== null)
   const twoMiddles = finished.length > 0 && finished.length % 2 === 0
   return {

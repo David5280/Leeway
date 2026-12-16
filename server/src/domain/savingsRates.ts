@@ -52,12 +52,31 @@ export interface MonthRate {
 
 export interface SavingsRates {
   months: MonthRate[]
+  /**
+   * The rate of a usual month: the middle of the finished months with a rate,
+   * so one month that moved a lump into savings does not set it. Null before
+   * a month with a rate has ended. Every screen and summary quotes this one.
+   */
+  usualPercent: number | null
   /** The rate the owner chose to aim for, or null when they set none. */
   targetPercent: number | null
   /** What was counted, said beside the chart, naming only what was not and how to add it. */
   note: string
   /** True while the current employer has paid once, so a typical month of pay is a projection. */
   payEstimated: boolean
+}
+
+/** The middle rate of the finished months that have one (see SavingsRates.usualPercent). Pure. */
+export function usualRate(months: MonthRate[]): number | null {
+  const known = months
+    .filter((month) => !month.current && month.percent !== null)
+    .map((month) => month.percent!)
+    .sort((a, b) => a - b)
+  if (known.length === 0) return null
+  const middle = Math.floor(known.length / 2)
+  // An even count has two middles; their average is the median.
+  const median = known.length % 2 ? known[middle]! : (known[middle - 1]! + known[middle]!) / 2
+  return Math.round(median)
 }
 
 /** Net money moved to savings and investments in each month, never below zero. */
@@ -133,8 +152,10 @@ export async function savingsRates(
     ...month,
     incomeCents: paidBetween(currentPay, month.start, month.end),
   }))
+  const rates = monthRates(months, transfers, payroll, monthly.incomeCents)
   return {
-    months: monthRates(months, transfers, payroll, monthly.incomeCents),
+    months: rates,
+    usualPercent: usualRate(rates),
     targetPercent: settings.savingsPlan.savingsRateTargetPercent,
     note: payrollNote({ ...streamKinds(payroll), stalePlan }),
     payEstimated: monthly.incomeEstimated,

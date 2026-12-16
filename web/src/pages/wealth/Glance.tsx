@@ -8,7 +8,7 @@ import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { Sparkline } from '../../components/design/Sparkline'
 import { Progress } from '../../components/ui'
-import { fromFirstMonth, notKnownYet, usualRate } from '../../lib/rates'
+import { fromFirstMonth, notKnownYet } from '../../lib/rates'
 import { paths } from '../../routes'
 import { TabCard, TabCardWaiting } from '../../widgets/TabCard'
 import { shareOf } from '../../widgets/TabVisuals'
@@ -20,7 +20,7 @@ export function SavingGlance() {
   const name = 'Saving'
   if (!rates.data) return <TabCardWaiting name={name} error={rates.error} />
   const months = fromFirstMonth(rates.data.months)
-  const usual = usualRate(months)
+  const usual = rates.data.usualPercent
   const target = rates.data.targetPercent
   // Only months with a rate draw a point: an unknown one is not a zero.
   const known = months.flatMap((month) => (month.percent === null ? [] : [month.percent]))
@@ -28,7 +28,7 @@ export function SavingGlance() {
     <TabCard
       name={name}
       to={paths.savings()}
-      figure={usual === null ? 'Not yet' : `${usual}%`}
+      figure={usual === null ? 'Not known yet' : `${usual}%`}
       visual={<Sparkline values={known} area />}
     >
       <span className="muted">

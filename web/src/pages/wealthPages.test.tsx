@@ -28,6 +28,7 @@ const saving = {
       savedCents: 40000,
       payCents: 400000,
     })),
+    usualPercent: 10,
     targetPercent: null,
     note: 'Counts transfers your bank shows.',
     payEstimated: false,
