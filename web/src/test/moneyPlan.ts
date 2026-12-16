@@ -5,6 +5,23 @@ import type { CardPlan, MoneyPlan, PlanOption } from '../pages/plan/cards/planTe
 
 type Outlook = PlanOption['outlook']
 
+/** What the cards owe at the start: $2,000 of statements. */
+export const OWED_CENTS = 200_000
+
+/** The months every plan's chart covers, as the server sends them: two years. */
+export const CHART_MONTHS = 24
+
+/**
+ * What is owed month by month over the chart, falling evenly to nothing in
+ * `months` (still owing at the chart's end when that is longer).
+ */
+export function owedPath(months: number): number[] {
+  const shown = Math.min(months, CHART_MONTHS)
+  return Array.from({ length: shown + 1 }, (_, month) =>
+    Math.round(OWED_CENTS * (1 - month / months)),
+  )
+}
+
 /** One plan as the server works it out, with Acme paid off first. */
 export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {}): PlanOption {
   const outlook: Outlook = {
@@ -14,6 +31,7 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
     totalInterestCents: 31_000,
     interestSavedCents: 120_000,
     firstMonthCents: 70_000,
+    owedByMonth: owedPath(8),
     debts: [
       {
         id: 'card-acme',
@@ -67,6 +85,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
           debtFreeDate: '2030-12-02',
           totalInterestCents: 151_000,
           interestSavedCents: 0,
+          owedByMonth: owedPath(48),
         },
       }),
       planOption('statement', {
@@ -79,6 +98,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
           debtFreeDate: '2027-06-02',
           totalInterestCents: 25_000,
           interestSavedCents: 126_000,
+          owedByMonth: owedPath(6),
         },
       }),
       withSavings,

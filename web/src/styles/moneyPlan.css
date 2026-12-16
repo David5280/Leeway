@@ -1,88 +1,9 @@
 /* The card plans (pages/plan/cards), on Paying off your cards: what the
-   cards cost, the three plan tiles that are also the picker, and when each
-   card is paid off under the chosen plan. The chosen tile carries the action
-   color; amber marks a plan this paycheck cannot keep. */
+   cards cost, the plans drawn one at a time (below), and when each card is
+   paid off under the chosen plan. Amber marks a plan this paycheck cannot
+   keep. */
 
-.plan-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-3);
-}
-
-/* A tile is a button, so its text keeps the page's look rather than a button's. */
-.plan-tile {
-  align-items: flex-start;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--duration-quick) ease,
-    background var(--duration-quick) ease;
-}
-
-/* Only where a pointer can hover, so a tap does not leave a tile looking picked. */
-@media (hover: hover) {
-  .plan-tile:hover {
-    border-color: var(--tone-action);
-  }
-}
-
-.plan-tile.chosen {
-  border: 2px solid var(--tone-action);
-  background: var(--tone-action-soft);
-}
-
-.plan-tile.short {
-  border-color: var(--tone-warn);
-}
-
-.plan-tile.short.chosen {
-  background: var(--tone-warn-soft);
-}
-
-/* The plan's name, with "Your plan" at the far end on the chosen tile. */
-.plan-tile-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.plan-tile-name {
-  font-weight: 600;
-}
-
-/* The month the debt ends, beside the bar it reads with. */
-.plan-tile-date {
-  font-weight: 600;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* How long the plan takes against the slowest, so the three compare at a glance. */
-.plan-tile-bar {
-  display: block;
-  width: 100%;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.plan-tile-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--tone-action);
-}
-
-.plan-tile.short .plan-tile-bar > span {
-  background: var(--tone-warn);
-}
-
-.plan-tile-warn {
+.plan-warn {
   color: var(--tone-warn);
 }
 
@@ -91,14 +12,6 @@
   /* Tall enough to hit with a thumb; the track itself stays thin. */
   min-height: 44px;
   accent-color: var(--tone-action);
-}
-
-/* A plan tile's bar with the month it ends the debt, so what the bar measures is said. */
-.plan-tile-time {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
 }
 
 /* Paying off your cards (pages/CardPayoff.tsx): the lead's figure, then each
@@ -213,5 +126,172 @@
     content: '';
     position: absolute;
     inset: calc(50% - 22.5px);
+  }
+}
+
+/* How to pay your cards, drawn (pages/plan/cards/CardPlanChart.tsx). Motion
+   carries the meaning: the paycheck bar's parts slide as money moves between
+   jobs, their stripes run toward where it goes, and the balance line draws
+   left to right as the months pass, ending on a dot once it is drawn. */
+
+.plan-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plan-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+/* A part with nothing in it shrinks away; the others slide to fill the bar. */
+.plan-bar-part {
+  min-width: 0;
+  background: var(--job);
+  transition: flex-grow var(--duration-count) var(--ease-out);
+}
+
+.plan-bar-part.job-debt,
+.plan-bar-part.job-saving {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 10px,
+    color-mix(in srgb, white 28%, transparent) 10px 12px
+  );
+  animation: plan-flow 1.2s linear infinite;
+}
+
+@keyframes plan-flow {
+  to {
+    background-position: 24px 0;
+  }
+}
+
+.plan-bar-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-bar-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-1);
+  border-radius: 2px;
+  background: var(--job);
+  vertical-align: -1px;
+}
+
+.plan-chart {
+  margin: 0;
+}
+
+.plan-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.plan-chart-base {
+  stroke: var(--line);
+}
+
+/* The balance carried, which is what charges interest. */
+.plan-chart-area {
+  fill: var(--tone-problem-soft);
+  opacity: 0;
+  animation: plan-fade var(--duration-enter) ease-out 300ms forwards;
+}
+
+/* pathLength is 1, so a dash of 1 is the whole line: it draws as the offset falls to 0. */
+.plan-chart-line {
+  fill: none;
+  stroke: var(--tone-action);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: plan-draw 900ms var(--ease-out) forwards;
+}
+
+.plan-chart-end,
+.plan-chart-label {
+  opacity: 0;
+  animation: plan-fade var(--duration-quick) ease-out 850ms forwards;
+}
+
+.plan-chart-end {
+  fill: var(--tone-action);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.plan-chart-label {
+  fill: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+@keyframes plan-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes plan-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.plan-chart-axis {
+  display: flex;
+  justify-content: space-between;
+}
+
+.plan-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.plan-figures > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.plan-figures dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Everything lands where it ends, without moving, for anyone who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .plan-bar-part {
+    transition: none;
+    animation: none;
+  }
+
+  .plan-chart-area,
+  .plan-chart-line,
+  .plan-chart-end,
+  .plan-chart-label {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
   }
 }

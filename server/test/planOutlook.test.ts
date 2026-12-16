@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import type { SplitDebt } from '../src/domain/playbook/split.js'
 import {
   cardOutlooks,
+  CHART_MONTHS,
+  chartMonths,
   extraWithCushion,
   type OutlookFacts,
 } from '../src/domain/savings/planOutlook.js'
@@ -38,6 +40,18 @@ describe('extraWithCushion', () => {
   })
 })
 
+describe('chartMonths', () => {
+  it('runs until the slower paying plan is done, two years at least', () => {
+    expect(chartMonths([3, 4])).toBe(CHART_MONTHS.least)
+    expect(chartMonths([30, 41])).toBe(41)
+  })
+
+  it('stops at ten years, also for a plan that never finishes', () => {
+    expect(chartMonths([200, 30])).toBe(CHART_MONTHS.most)
+    expect(chartMonths([null, 30])).toBe(CHART_MONTHS.most)
+  })
+})
+
 describe('cardOutlooks', () => {
   it('compares the three plans: paying more clears the cards sooner for less interest', () => {
     const plans = byPlan(FACTS)
@@ -58,6 +72,21 @@ describe('cardOutlooks', () => {
     // All the free money goes to cards in the first month of paying in full, half of what is above the minimums while the cushion fills.
     expect(statement!.firstMonthCents).toBe(60_000)
     expect(withSavings!.firstMonthCents).toBeLessThan(60_000)
+  })
+
+  it('draws every plan over the same months: the paying plans down to zero, minimums still owing', () => {
+    const { minimums, statement, split } = byPlan(FACTS)
+    const shown = chartMonths([statement!.months, split!.months])
+    expect(minimums!.owedByMonth).toHaveLength(shown + 1)
+    expect(minimums!.owedByMonth.at(-1)).toBeGreaterThan(0)
+    for (const plan of [statement!, split!]) {
+      expect(plan.owedByMonth).toHaveLength(plan.months! + 1)
+      expect(plan.owedByMonth.at(-1)).toBe(0)
+    }
+    // Every plan starts from the same balances, the low-rate loan left out.
+    expect(new Set([minimums, statement, split].map((plan) => plan!.owedByMonth[0]))).toEqual(
+      new Set([CARD.paydownCents + STORE_CARD.paydownCents]),
+    )
   })
 
   it('dates each card and the last one, leaving out low-rate debts', () => {

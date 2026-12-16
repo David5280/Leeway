@@ -14,6 +14,7 @@
 import type { IsoDate } from '../../lib/dates.js'
 import {
   carriedDebt,
+  MAX_MONTHS,
   payoffMonth,
   planPayoff,
   startingMinimums,
@@ -51,6 +52,25 @@ export interface CardOutlook {
   firstMonthCents: number
   /** Each card, in the order it is paid off. */
   debts: CardOutcome[]
+  /**
+   * What is owed in all at the start and after each month, over the months
+   * every plan's chart shares (chartMonths): the last entry is 0 once the
+   * plan is done within them.
+   */
+  owedByMonth: number[]
+}
+
+/** The shortest and longest stretch the plans' chart covers, in months. */
+export const CHART_MONTHS = { least: 24, most: 120 } as const
+
+/**
+ * The months the plans' chart covers: until the slower of the two plans that
+ * pay down early (their months, null for never) is done, so both end on it, at least two years so a quick
+ * payoff reads as quick, and at most ten (minimums alone can run for decades).
+ */
+export function chartMonths(paying: readonly (number | null)[]): number {
+  const slowest = Math.max(...paying.map((months) => months ?? MAX_MONTHS))
+  return Math.min(CHART_MONTHS.most, Math.max(CHART_MONTHS.least, slowest))
 }
 
 /** Whether a debt is worth paying down early, so the plans differ on it. */
@@ -106,6 +126,7 @@ export function cardOutlooks(facts: OutlookFacts): CardOutlook[] {
     ),
   }
   const dateIn = (months: number | null) => payoffMonth(facts.today, months)
+  const shown = chartMonths([plans.statement.months, plans.split.months])
   return (['minimums', 'statement', 'split'] as const).map((cardPlan) => {
     const plan = plans[cardPlan]
     return {
@@ -116,6 +137,7 @@ export function cardOutlooks(facts: OutlookFacts): CardOutlook[] {
       interestSavedCents: Math.max(0, minimums.totalInterestCents - plan.totalInterestCents),
       firstMonthCents: plan.monthlyPaymentCents,
       debts: plan.debts.map((debt) => ({ ...debt, paidOffDate: dateIn(debt.months) })),
+      owedByMonth: plan.owedByMonth.slice(0, shown + 1),
     }
   })
 }

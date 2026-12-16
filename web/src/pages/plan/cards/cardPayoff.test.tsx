@@ -1,5 +1,6 @@
 // Paying off your cards (pages/CardPayoff.tsx): what the cards cost a month
-// and how that adds up, the plan tiles that pick a plan, when each card is
+// and how that adds up, the plans drawn one at a time (where this paycheck
+// goes and how the balance falls) with the one to keep, when each card is
 // paid off under it, the interest paid this past year, and the payoff order.
 // The fixture's Split with savings pays off both cards in 8 months.
 
@@ -74,7 +75,7 @@ function show(plan: MoneyPlan | null = slowMinimums(), interest?: ReturnType<typ
   return { server, user: userEvent.setup() }
 }
 
-const tiles = async () =>
+const plans = async () =>
   within(await screen.findByRole('group', { name: 'How to pay your cards' }))
 const timeline = () => screen.findByRole('region', { name: 'When each card is paid off' })
 const cost = () => screen.findByRole('region', { name: 'What your cards cost' })
@@ -185,7 +186,7 @@ describe('Paying off your cards', () => {
 
   it('leaves the cost out when no card carries a balance', async () => {
     show()
-    await tiles()
+    await plans()
     expect(screen.queryByRole('region', { name: 'What your cards cost' })).toBeNull()
   })
 
@@ -198,34 +199,61 @@ describe('Paying off your cards', () => {
     )
   })
 
-  it('names each plan plainly, marks yours, and says when it ends the debt and what it costs', async () => {
+  it('shows your plan first: what it does, when it ends the debt and what it costs', async () => {
     show()
-    const group = await tiles()
-    const split = group.getByRole('button', { name: /^Split with savings/ })
-    expect(split).toHaveAttribute('aria-pressed', 'true')
-    expect(split).toHaveTextContent(
-      'Split with savingsYour planUntil your $1,000 safety fund is full, 50% of spare money goes to it.Debt free Aug 2027$310 interest in all, $1,200 less than minimum payments',
+    const group = await plans()
+    expect(group.getByRole('button', { name: 'Split with savings' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
-    const minimums = group.getByRole('button', { name: /^Minimum payments/ })
-    expect(minimums).toHaveTextContent('Debt free Dec 2030$1,510 interest in all')
-    expect(minimums).not.toHaveTextContent('Your plan')
-    const bars = ['Pay statements in full', 'Split with savings', 'Minimum payments'].map(
-      (name) =>
-        (
-          group
-            .getByRole('button', { name: new RegExp(`^${name}`) })
-            .querySelector('.plan-tile-bar > span') as HTMLElement
-        ).style.width,
+    const card = screen.getByRole('region', { name: 'How to pay them' })
+    expect(card).toHaveTextContent(
+      'Until your $1,000 safety fund is full, 50% of spare money goes to it.Your plan',
     )
-    expect(bars).toEqual(['13%', '17%', '100%'])
-    expect(screen.getByRole('region', { name: 'How to pay them' })).toHaveTextContent(
-      'Dates assume your pay, bills and budgets stay the same',
+    expect(card.querySelector('.plan-figures')).toHaveTextContent(
+      'WhenDebt free Aug 2027Interest in all$310',
     )
+    expect(card).toHaveTextContent('Dates assume your pay, bills and budgets stay the same')
   })
 
-  it('picks a plan by its tile, and the rest of the page follows it', async () => {
+  it('splits this paycheck in a bar: to cards to the cent, the safety fund and the rest', async () => {
+    show()
+    await plans()
+    const card = screen.getByRole('region', { name: 'How to pay them' })
+    expect(card.querySelector('.plan-bar-key')).toHaveTextContent(
+      'To cards $591.00To your safety fund $591Bills and spending $1,318',
+    )
+    const grows = [...card.querySelectorAll<HTMLElement>('.plan-bar-part')].map(
+      (part) => part.style.flexGrow,
+    )
+    expect(grows).toEqual(['59100', '59100', '131800'])
+  })
+
+  it('draws the balance falling to nothing over the same two years as every plan', async () => {
+    show()
+    await plans()
+    const chart = screen.getByRole('img', { name: 'Paid off. Debt free Aug 2027.' })
+    const line = chart.querySelector('.plan-chart-line')!.getAttribute('d')!
+    expect(line.startsWith('M0 0 L13.3 15 ')).toBe(true)
+    // Paid off at 8 of the 24 months: a third of the way across, at the bottom.
+    expect(line.endsWith('L106.7 120')).toBe(true)
+    expect(chart).toHaveTextContent('Paid off')
+    expect(screen.getByText('What your cards owe, from', { exact: false })).toHaveTextContent(
+      'What your cards owe, from $2,000.00 now',
+    )
+    expect(chart.closest('figure')).toHaveTextContent('NowIn 2 years')
+  })
+
+  it('looks at another plan without saving it, then keeps it from Make this my plan', async () => {
     const { server, user } = show()
-    await user.click((await tiles()).getByRole('button', { name: /^Minimum payments/ }))
+    await user.click((await plans()).getByRole('button', { name: 'Minimum payments' }))
+    const chart = screen.getByRole('img', { name: 'Still $1,000 owed. Debt free Dec 2030.' })
+    expect(chart).toHaveTextContent('Still $1,000 owed')
+    expect(screen.getByRole('region', { name: 'How to pay them' })).toHaveTextContent(
+      'Debt free Dec 2030Interest in all$1,510',
+    )
+    expect(server.actions('update_settings')).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Make this my plan' }))
     await waitFor(() =>
       expect(server.actions('update_settings')).toEqual([
         { savingsPlan: { cardPlan: 'minimums' } },
@@ -234,9 +262,8 @@ describe('Paying off your cards', () => {
     await waitFor(async () =>
       expect(await timeline()).toHaveTextContent('This paycheck sends $50 to cards and $1,132'),
     )
-    expect((await tiles()).getByRole('button', { name: /^Minimum payments/ })).toHaveTextContent(
-      'Your plan',
-    )
+    expect(screen.getByText('Your plan')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Make this my plan' })).toBeNull()
   })
 
   it('says why a plan could not be saved', async () => {
@@ -246,15 +273,15 @@ describe('Paying off your cards', () => {
     )
     renderPlanning(paths.cardPayoff())
     const user = userEvent.setup()
-    await user.click((await tiles()).getByRole('button', { name: /^Minimum payments/ }))
+    await user.click((await plans()).getByRole('button', { name: 'Minimum payments' }))
+    await user.click(screen.getByRole('button', { name: 'Make this my plan' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Settings are locked')
   })
 
   it('warns in amber when this paycheck cannot pay the statements in full', async () => {
-    show()
-    const full = (await tiles()).getByRole('button', { name: /^Pay statements in full/ })
-    expect(full).toHaveClass('short')
-    expect(full).toHaveTextContent(
+    const { user } = show()
+    await user.click((await plans()).getByRole('button', { name: 'Pay statements in full' }))
+    expect(screen.getByText(/Your statements come to/)).toHaveTextContent(
       'Your statements come to $2,000.00, and this paycheck can put $1,182.00 toward them.',
     )
   })
@@ -303,7 +330,10 @@ describe('Paying off your cards', () => {
     const plan = moneyPlan()
     for (const option of plan.options) option.outlook = { ...option.outlook, months: 0, debts: [] }
     show(plan)
-    expect((await tiles()).getAllByText('No card debt')).toHaveLength(3)
+    await plans()
+    expect(screen.getByText('No card debt')).toBeInTheDocument()
+    // Nothing to pay down draws no line.
+    expect(screen.queryByRole('img', { name: /Debt free|No card debt/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'When each card is paid off' })).toBeNull()
   })
 
@@ -343,7 +373,7 @@ describe('Paying off your cards', () => {
 
   it('shows no interest chart when the cards charged none', async () => {
     show()
-    await tiles()
+    await plans()
     expect(screen.queryByRole('region', { name: "Interest you've paid" })).toBeNull()
   })
 

@@ -48,6 +48,15 @@ export interface PayoffPlan {
   debts: DebtOutcome[]
 }
 
+/** A plan with the path it takes, month by month, for the screens that draw it. */
+export interface PayoffRun extends PayoffPlan {
+  /**
+   * What is owed in all at the start (index 0) and after each month, until
+   * every debt is paid (the last entry is 0) or the plan's limit.
+   */
+  owedByMonth: number[]
+}
+
 /** The plan stops here (50 years): a payment that barely beats interest never finishes. */
 export const MAX_MONTHS = 600
 
@@ -108,11 +117,13 @@ export type Extra = number | ((month: number) => number)
  * cushion takes part of the money until it fills. With strategy "minimums"
  * there is no extra and nothing rolls over.
  */
-export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy): PayoffPlan {
+export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy): PayoffRun {
   const order = targetOrder(debts, strategy)
   const balances = new Map(debts.map((d) => [d.id, d.balanceCents]))
   const interest = new Map(debts.map((d) => [d.id, 0]))
   const paidOffAt = new Map<string, number>()
+  const owedNow = () => [...balances.values()].reduce((sum, owed) => sum + Math.max(0, owed), 0)
+  const owedByMonth = [owedNow()]
   const minimums = startingMinimums(debts)
   const extraIn = typeof extraCents === 'number' ? () => extraCents : extraCents
   const budgetIn = (month: number) =>
@@ -141,6 +152,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
     for (const debt of order) {
       if (balances.get(debt.id)! <= 0 && !paidOffAt.has(debt.id)) paidOffAt.set(debt.id, month)
     }
+    owedByMonth.push(owedNow())
   }
 
   const outcomes = order
@@ -158,6 +170,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
     months: finished ? Math.max(0, ...paidOffAt.values()) : null,
     totalInterestCents: outcomes.reduce((sum, o) => sum + o.interestCents, 0),
     debts: outcomes,
+    owedByMonth,
   }
 }
 

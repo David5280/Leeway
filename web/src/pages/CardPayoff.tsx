@@ -1,6 +1,6 @@
 // Paying off your cards, a section of Plan: what the cards cost a month in
-// interest, the three plans side by side as the picker (the chosen one
-// marked), the month the owner wants them paid off by, when each card is
+// interest, the three plans drawn one at a time (where this paycheck goes
+// and how the balance falls, CardPlanChart), with the owner's own marked, the month the owner wants them paid off by, when each card is
 // paid off under the chosen plan, the interest the
 // cards actually charged this past year, and which card extra goes to first.
 // Settings keeps only the choice of plan; this is where the plans are
@@ -21,7 +21,7 @@ import { CardCost } from './plan/cards/CardCost'
 import { CardTimeline } from './plan/cards/CardTimeline'
 import { DebtFreeBy } from './plan/cards/DebtFreeBy'
 import { InterestPaid } from './plan/cards/InterestPaid'
-import { PlanTiles } from './plan/cards/PlanTiles'
+import { CardPlanChart } from './plan/cards/CardPlanChart'
 import {
   optionOf,
   OUTLOOK_NOTE,
@@ -81,7 +81,7 @@ function Plans({ plan }: { plan: MoneyPlan }) {
       <ErrorNote error={update.error} />
       <Card static="form" label="How to pay them" className="stack-sm">
         <SectionHead icon="sliders" title="How to pay them" />
-        <PlanTiles plan={plan} chosen={cardPlan} onPick={pick} />
+        <CardPlanChart plan={plan} chosen={cardPlan} onPick={pick} />
         <span className="small muted">{OUTLOOK_NOTE}</span>
       </Card>
       <DebtFreeBy plan={plan} />
