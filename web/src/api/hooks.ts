@@ -19,11 +19,13 @@ export function useAction<N extends ActionName>(
 /**
  * Changes something through an action. Afterwards every cached read is
  * refreshed: the data is small, and one change (a rule, a category) can
- * move numbers on every screen.
+ * move numbers on every screen. A `mutationKey` lets other screens see the
+ * change while it runs (useIsMutating), as the Sync button does.
  */
-export function useActionMutation<N extends ActionName>(name: N) {
+export function useActionMutation<N extends ActionName>(name: N, mutationKey?: readonly unknown[]) {
   const client = useQueryClient()
   return useMutation<Output<N>, Error, Input<N>>({
+    mutationKey,
     mutationFn: (input) => call(name, input),
     onSuccess: () => client.invalidateQueries({ queryKey: ['action'] }),
   })
