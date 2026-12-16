@@ -94,7 +94,7 @@ describe('Until payday', () => {
     await screen.findByText(/balance isn.t known yet/)
     const card = screen.getByRole('region', { name: 'Until payday' })
     expect(card).toHaveTextContent("Checking's balance isn't known yet.")
-    expect(card).toHaveTextContent('$60 in bills due before payday. Next payday Fri, Nov 27.')
+    expect(card).toHaveTextContent('$60.00 in bills due before payday. Next payday Fri, Nov 27.')
     expect(card).not.toHaveTextContent('safe to spend')
     expect(card).not.toHaveTextContent('in checking today')
     expect(card).not.toHaveTextContent('$0')

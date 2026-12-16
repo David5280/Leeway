@@ -24,14 +24,15 @@ interface Fact {
 /** The cash and the next paycheck, from the cash flow; nothing for cash no checking balance shows. */
 export function cashFacts(
   flow: CashFlow,
-  money: (cents: number) => string,
+  /** To the cent: bills due are amounts owed. */
+  exact: (cents: number) => string,
   date: (iso: string) => string,
 ): Fact[] {
   const facts: Fact[] = []
   if (flow.cashKnown) {
     const bills =
       flow.billsDueCents > 0
-        ? `${money(flow.billsDueCents)} of bills before payday`
+        ? `${exact(flow.billsDueCents)} of bills before payday`
         : 'No bills before payday'
     facts.push({ name: 'In checking', cents: flow.cashCents, line: bills, to: paths.plan() })
   }
@@ -62,13 +63,13 @@ export function worthFacts(worth: NetWorth): Fact[] {
 }
 
 export function MoneyNow() {
-  const { money, settings } = useApp()
+  const { exact, settings } = useApp()
   // The same reads as Home's Plan and Wealth cards, so these share their answers.
   const flow = useAction('get_cash_flow')
   const worth = useAction('get_net_worth', { days: 365 })
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const facts = [
-    ...(flow.data ? cashFacts(flow.data, money, date) : []),
+    ...(flow.data ? cashFacts(flow.data, exact, date) : []),
     ...(worth.data ? worthFacts(worth.data) : []),
   ]
   if (facts.length === 0) return null

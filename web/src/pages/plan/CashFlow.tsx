@@ -89,8 +89,8 @@ function UnknownCash({ flow }: { flow: CashFlow }) {
       <span className="small muted">
         {flow.billsDueCents > 0 && (
           <>
-            <Money cents={flow.billsDueCents} /> in {dueWords(flow.billsDue)} due before
-            payday.{' '}
+            <Money cents={flow.billsDueCents} precision="cents" /> in {dueWords(flow.billsDue)} due
+            before payday.{' '}
           </>
         )}
         {paydayText(flow, money, settings.locale)}

@@ -28,6 +28,7 @@ import {
   isOver,
   isStep,
   JOB_OF,
+  linePrecision,
   lineReason,
   moneyToPlan,
   progressPercent,
@@ -90,10 +91,10 @@ const fillTone = (line: TrackedLine): string => (isOver(line) ? 'over' : JOB_OF[
 
 /** One line: its mark, name and reason, its amount, and how far it has got. */
 function StepRow({ line, days }: { line: TrackedLine; days: number }) {
-  const { money, settings } = useApp()
+  const { money, exact, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const over = isOver(line)
-  const progress = progressWords(line, money, days)
+  const progress = progressWords(line, { money, exact }, days)
   // A bar only while there is something to fill: spending so far, or a step part way done.
   const bar = isLimit(line) || (!line.done && line.doneCents > 0)
   return (
@@ -101,7 +102,7 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
       <StepMark line={line} />
       <span className="grow playbook-row-words">
         <span className="playbook-row-name">{line.label}</span>
-        <span className="small muted">{lineReason(line, date, money)}</span>
+        <span className="small muted">{lineReason(line, date, { money, exact })}</span>
         {bar && (
           <span className="split-track" aria-hidden="true">
             <span
@@ -115,7 +116,7 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
         )}
       </span>
       <b className="num">
-        <Money cents={line.amountCents} />
+        <Money cents={line.amountCents} precision={linePrecision(line)} />
       </b>
     </span>
   )
@@ -131,12 +132,12 @@ export function PaycheckSplit({
   daysToSpend: number
 }) {
   const split = withBillsAsOne(planned)
-  const { money, settings } = useApp()
+  const { money, exact, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const steps = stepsDone(split)
   return (
     <Card
-      drill={splitDrill(split, { money, date, days })}
+      drill={splitDrill(split, { money, exact, date, days })}
       label="Every dollar's job"
       className="stack-sm"
       below={<CardPlanSwitch value={split.cardPlan} />}

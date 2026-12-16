@@ -3,6 +3,7 @@
 // the minimums.
 
 import { describe, expect, it } from 'vitest'
+import { money as formatMoney } from '../../lib/money'
 import { moneyPlan } from '../../test/moneyPlan'
 import { planOf, playbookOf, SPLIT } from '../../test/playbook'
 import type { TrackedLine } from '../plan/payday/splitText'
@@ -10,6 +11,9 @@ import { gainWords, homeSteps, planBars, showsPlan, stepState, stepWords } from 
 
 const money = (cents: number) => `$${cents / 100}`
 const date = (iso: string) => `day ${iso.slice(-2)}`
+/** To the cent, as for an amount owed or paid. */
+const exact = (cents: number) => formatMoney(cents, { currency: 'USD', locale: 'en-US' }, true)
+const text = { money, exact }
 
 /** The fixture's line with that label, changed as given. */
 const lineOf = (label: string, fields: Partial<TrackedLine> = {}): TrackedLine => ({
@@ -37,33 +41,33 @@ describe('homeSteps', () => {
 
 describe('stepWords', () => {
   it("says a card's minimum and extra and what the extra saves a month", () => {
-    expect(stepWords(lineOf('Acme Card'), money)).toBe(
-      '$40 minimum plus $160 extra, saves about $3 a month in interest.',
+    expect(stepWords(lineOf('Acme Card'), text)).toBe(
+      '$40.00 minimum plus $160.00 extra, saves about $3 a month in interest.',
     )
   })
 
   it('says only what the extra saves when no minimum is due', () => {
-    expect(stepWords(lineOf('Acme Card', { minimumCents: 0 }), money)).toBe(
+    expect(stepWords(lineOf('Acme Card', { minimumCents: 0 }), text)).toBe(
       'Saves about $3 a month in interest.',
     )
   })
 
   it('says only the minimum and extra when the extra saves nothing, as for a statement paid in full', () => {
-    expect(stepWords(lineOf('Acme Card', { interestSavedCents: 0 }), money)).toBe(
-      '$40 minimum plus $160 extra.',
+    expect(stepWords(lineOf('Acme Card', { interestSavedCents: 0 }), text)).toBe(
+      '$40.00 minimum plus $160.00 extra.',
     )
   })
 
   it("keeps the server's reason for a card paying just its minimum, and for every other step", () => {
     const minimum = lineOf('Acme Card', { amountCents: 4_000, interestSavedCents: 0 })
-    expect(stepWords(minimum, money)).toBe('Why Acme Card.')
-    expect(stepWords(lineOf('Emergency fund'), money)).toBe('Why Emergency fund.')
+    expect(stepWords(minimum, text)).toBe('Why Acme Card.')
+    expect(stepWords(lineOf('Emergency fund'), text)).toBe('Why Emergency fund.')
   })
 })
 
 describe('stepState', () => {
   const today = '2026-11-18'
-  const state = (line: TrackedLine) => stepState(line, today, money, date)
+  const state = (line: TrackedLine) => stepState(line, today, text, date)
 
   it('says a step is paid or done once the banks show it', () => {
     expect(state(lineOf('Phone'))).toBe('Paid')
@@ -71,7 +75,7 @@ describe('stepState', () => {
   })
 
   it('says how much has gone toward a step part way done', () => {
-    expect(state(lineOf('Acme Card'))).toBe('$50 of $200 so far')
+    expect(state(lineOf('Acme Card'))).toBe('$50.00 of $200.00 so far')
   })
 
   it('says when a step is due, and that it was due once the day has passed', () => {

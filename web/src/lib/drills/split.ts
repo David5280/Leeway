@@ -9,6 +9,7 @@ import {
   isOver,
   JOB_WORDS,
   jobTotals,
+  linePrecision,
   lineReason,
   moneyToPlan,
   progressWords,
@@ -21,6 +22,7 @@ import type { MoneyTone } from '../money'
 /** How the drill writes money and dates, and the days left until payday. */
 export interface SplitWords {
   money: (cents: number) => string
+  exact: (cents: number) => string
   date: (iso: string) => string
   days: number
 }
@@ -33,13 +35,13 @@ function stepTone(line: TrackedLine): MoneyTone {
 
 /** One line of the split: its name, how far it has got, and why. */
 function stepRow(line: TrackedLine, index: number, words: SplitWords): DrillItem {
-  const progress = progressWords(line, words.money, words.days)
-  const reason = lineReason(line, words.date, words.money)
+  const progress = progressWords(line, words, words.days)
+  const reason = lineReason(line, words.date, words)
   return {
     key: `${line.kind}-${index}`,
     label: line.label,
     detail: progress ? `${progress}. ${reason}` : reason,
-    value: { cents: line.amountCents, tone: stepTone(line) },
+    value: { cents: line.amountCents, tone: stepTone(line), precision: linePrecision(line) },
   }
 }
 

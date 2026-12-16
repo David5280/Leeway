@@ -17,7 +17,7 @@ import { planDrill } from '../../../lib/drills/playbook'
 import { dayLabel, shortDate } from '../../../lib/format'
 import { PlanRows } from './PlanRows'
 import { leftoverLabel } from './playbookText'
-import type { TrackedSplit } from './splitText'
+import { jobPrecision, type TrackedSplit } from './splitText'
 import {
   captionWords,
   FIGURE_LABEL,
@@ -31,7 +31,7 @@ import {
 
 /** The paycheck as one bar: a segment per job, as wide as its share, filled as far as it is done. */
 export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
-  const { money } = useApp()
+  const { money, exact } = useApp()
   return (
     <span className="pay-jobs">
       {/* The key below says the same in words, so the bar stays out of screen readers. */}
@@ -51,9 +51,9 @@ export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
           <span key={job.kind} className="pay-key-item small" role="listitem">
             <span className={`split-dot job-${job.kind}`} aria-hidden="true" />
             <span>
-              {JOB_LABEL[job.kind]} <Money cents={job.cents} />
+              {JOB_LABEL[job.kind]} <Money cents={job.cents} precision={jobPrecision(job.kind)} />
             </span>
-            <span className="muted">{jobState(job, money)}</span>
+            <span className="muted">{jobState(job, { money, exact })}</span>
           </span>
         ))}
       </span>

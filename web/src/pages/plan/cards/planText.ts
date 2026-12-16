@@ -82,9 +82,12 @@ export function interestWords(option: PlanOption, money: Money): string {
 export const fullPayShort = (plan: MoneyPlan, option: PlanOption): boolean =>
   option.cardPlan === 'statement' && option.toCardsCents < plan.statementsCents
 
-/** The amber line under Pay statements in full when this paycheck cannot cover the statements. */
-export function fullPayNote(plan: MoneyPlan, option: PlanOption, money: Money): string {
-  return `Your statements come to ${money(plan.statementsCents)}, and this paycheck can put ${money(option.toCardsCents)} toward them. The rest would carry interest.`
+/**
+ * The amber line under Pay statements in full when this paycheck cannot cover
+ * the statements. Both are payments, so both are written to the cent (`exact`).
+ */
+export function fullPayNote(plan: MoneyPlan, option: PlanOption, exact: Money): string {
+  return `Your statements come to ${exact(plan.statementsCents)}, and this paycheck can put ${exact(option.toCardsCents)} toward them. The rest would carry interest.`
 }
 
 /**

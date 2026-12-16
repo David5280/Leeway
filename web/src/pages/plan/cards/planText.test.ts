@@ -4,7 +4,7 @@
 // what this paycheck sends.
 
 import { describe, expect, it } from 'vitest'
-import { formatWholeCents } from '../../../../../server/src/lib/money'
+import { formatCents, formatWholeCents } from '../../../../../server/src/lib/money'
 import { moneyPlan, planOption } from '../../../test/moneyPlan'
 import {
   debtFreeWords,
@@ -22,6 +22,8 @@ import {
 } from './planText'
 
 const money = (cents: number) => formatWholeCents(cents)
+/** To the cent, as for an amount owed or paid. */
+const exact = (cents: number) => formatCents(cents)
 
 describe('planWords', () => {
   const choice = { starterCushionCents: 100_000, cushionSharePercent: 50 }
@@ -85,7 +87,7 @@ describe('paying in full', () => {
   })
 
   it('says how far short, and what that means', () => {
-    expect(fullPayNote(plan, statement, money)).toBe(
+    expect(fullPayNote(plan, statement, exact)).toBe(
       'Your statements come to $2,000, and this paycheck can put $1,182 toward them. The rest would carry interest.',
     )
   })

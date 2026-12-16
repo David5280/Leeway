@@ -255,7 +255,7 @@ describe('Paying off your cards', () => {
     const full = (await tiles()).getByRole('button', { name: /^Pay statements in full/ })
     expect(full).toHaveClass('short')
     expect(full).toHaveTextContent(
-      'Your statements come to $2,000, and this paycheck can put $1,182 toward them.',
+      'Your statements come to $2,000.00, and this paycheck can put $1,182.00 toward them.',
     )
   })
 

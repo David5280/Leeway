@@ -31,8 +31,8 @@ describe('HomePlan', () => {
     expect(card).toHaveTextContent('1 of 3 done')
     const rows = card.querySelectorAll('.job-row')
     expect([...rows].map((row) => row.textContent)).toEqual([
-      'Bills this paycheck pays2 bills, each listed under Spending.$1,260$60 of $1,260 so far',
-      'Acme Card$40 minimum plus $160 extra, saves about $3 a month in interest.$200$50 of $200 so far',
+      'Bills this paycheck pays2 bills, each listed under Spending.$1,260.00$60.00 of $1,260.00 so far',
+      'Acme Card$40.00 minimum plus $160.00 extra, saves about $3 a month in interest.$200.00$50.00 of $200.00 so far',
       'Emergency fundWhy Emergency fund.$140Done',
     ])
     expect(rows[2]).toHaveClass('is-done')

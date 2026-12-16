@@ -33,7 +33,7 @@ function PlanTile({
   chosen: boolean
   onPick: (cardPlan: CardPlan) => void
 }) {
-  const { settings, money } = useApp()
+  const { settings, money, exact } = useApp()
   const words = planWords(option.cardPlan, plan.choice, money)
   const short = fullPayShort(plan, option)
   const classes = ['tile', 'plan-tile', chosen && 'chosen', short && 'short'].filter(Boolean)
@@ -56,7 +56,7 @@ function PlanTile({
         <span className="plan-tile-date">{debtFreeWords(option, settings.locale)}</span>
       </span>
       <span className="small">{interestWords(option, money)}</span>
-      {short && <span className="small plan-tile-warn">{fullPayNote(plan, option, money)}</span>}
+      {short && <span className="small plan-tile-warn">{fullPayNote(plan, option, exact)}</span>}
     </button>
   )
 }

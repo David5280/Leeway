@@ -2,6 +2,7 @@
 // line under the figure at each one, the pace, and each job's state.
 
 import { describe, expect, it } from 'vitest'
+import { money as formatMoney } from '../../../lib/money'
 import {
   captionWords,
   fillPercent,
@@ -17,6 +18,9 @@ import {
 
 /** Amounts as plain dollars, cents only when there are some. */
 const money = (cents: number) => `$${(cents / 100).toLocaleString('en-US')}`
+/** To the cent, as for an amount owed or paid. */
+const exact = (cents: number) => formatMoney(cents, { currency: 'USD', locale: 'en-US' }, true)
+const text = { money, exact }
 
 const job = (kind: PaycheckJob['kind'], cents: number, doneCents = 0): PaycheckJob => ({
   kind,
@@ -102,13 +106,13 @@ describe('captionWords', () => {
 
 describe('jobState', () => {
   it('tells spending as spent, and a step as paid or saved, part done, or to send', () => {
-    expect(jobState(job('spending', 50_000, 12_000), money)).toBe('$120 spent')
-    expect(jobState(job('bills', 120_000, 120_000), money)).toBe('paid')
-    expect(jobState(job('debt', 10_000, 12_000), money)).toBe('paid')
-    expect(jobState(job('saving', 8_000, 8_000), money)).toBe('saved')
-    expect(jobState(job('bills', 120_000, 6_000), money)).toBe('$60 paid')
-    expect(jobState(job('saving', 8_000, 3_000), money)).toBe('$30 saved')
-    expect(jobState(job('debt', 10_000), money)).toBe('to send')
+    expect(jobState(job('spending', 50_000, 12_000), text)).toBe('$120 spent')
+    expect(jobState(job('bills', 120_000, 120_000), text)).toBe('paid')
+    expect(jobState(job('debt', 10_000, 12_000), text)).toBe('paid')
+    expect(jobState(job('saving', 8_000, 8_000), text)).toBe('saved')
+    expect(jobState(job('bills', 120_000, 6_000), text)).toBe('$60.00 paid')
+    expect(jobState(job('saving', 8_000, 3_000), text)).toBe('$30 saved')
+    expect(jobState(job('debt', 10_000), text)).toBe('to send')
   })
 
   it('fills a segment as far as it is done, never past full, and marks only overspending', () => {

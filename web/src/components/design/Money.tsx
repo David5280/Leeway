@@ -4,7 +4,8 @@
 // - a sign that says what the amount is (see MoneySign in lib/money.ts):
 //   "+" for money in, none for ordinary spending or a transfer;
 // - a tone that colors it by meaning (see MoneyTone), never by color alone;
-// - whole units unless cents matter (`precision`);
+// - whole units, or to the cent for an amount owed or paid (`precision`;
+//   the one rule is MoneyText in lib/money.ts);
 // - a size from the type scale, `xl` for a card's one key figure.
 // Pass `onOpen` to make the amount a button, for a breakdown of what makes it up.
 

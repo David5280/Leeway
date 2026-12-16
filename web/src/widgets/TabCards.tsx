@@ -27,7 +27,7 @@ export function CashToPaydayCard() {
     <TabCard
       name={name}
       to={paths.plan()}
-      figure={<Money cents={cash.data.billsDueCents} />}
+      figure={<Money cents={cash.data.billsDueCents} precision="cents" />}
       visual={<CashCover flow={cash.data} />}
     >
       <CashStatus flow={cash.data} />

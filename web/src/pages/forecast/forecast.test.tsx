@@ -158,7 +158,7 @@ describe('the Forecast section', () => {
       expect.stringMatching(/Fun\$60 to spare\$40of \$100/),
     ])
     const region = await screen.findByRole('region', { name: 'Due before payday' })
-    expect(region).toHaveTextContent('$60 in bills still to pay across 1 payment.')
+    expect(region).toHaveTextContent('$60.00 in bills still to pay across 1 payment.')
     expect(within(region).getByRole('link', { name: /Phone/ })).toHaveAttribute(
       'href',
       '/spending/bills?bill=bill-phone',
@@ -202,7 +202,7 @@ describe('the Forecast section', () => {
     )
     const region = await screen.findByRole('region', { name: 'Due before payday' })
     expect(region).toHaveTextContent(
-      '$100 in bills and card payments still to pay across 2 payments.',
+      '$100.00 in bills and card payments still to pay across 2 payments.',
     )
     expect(within(region).getByRole('link', { name: /Visa payment/ })).toHaveAttribute(
       'href',

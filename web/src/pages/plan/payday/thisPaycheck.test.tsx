@@ -39,8 +39,8 @@ describe('This paycheck', () => {
     show(playbookOf({ split: SPLIT }))
     const paycheck = await card()
     expect(keyItems(paycheck)).toEqual([
-      'Bills $1,260$60 paid',
-      'Cards $200$50 paid',
+      'Bills $1,260.00$60.00 paid',
+      'Cards $200.00$50.00 paid',
       'Saving $140saved',
       'Spending $500$310 spent',
     ])

@@ -24,7 +24,12 @@ import { goalWords } from '../plan/cards/debtFreeText'
 import { optionOf, type MoneyPlan } from '../plan/cards/planText'
 import { StepMark } from '../plan/payday/PaycheckSplit'
 import { PaycheckBar } from '../plan/payday/ThisPaycheck'
-import { stepsDone, withBillsAsOne, type TrackedSplit } from '../plan/payday/splitText'
+import {
+  linePrecision,
+  stepsDone,
+  withBillsAsOne,
+  type TrackedSplit,
+} from '../plan/payday/splitText'
 import {
   gainWords,
   homeSteps,
@@ -48,11 +53,12 @@ export function HomePlan() {
 
 /** This paycheck's jobs as one bar, then each step with its amount and where it stands. */
 function PayThese({ playbook, split }: { playbook: Playbook; split: TrackedSplit }) {
-  const { money, settings } = useApp()
+  const { money, exact, settings } = useApp()
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const steps = stepsDone(withBillsAsOne(split))
+  const text = { money, exact }
   const drill = splitDrill(withBillsAsOne(split), {
-    money,
+    ...text,
     date,
     days: playbook.daysToSpend,
   })
@@ -77,14 +83,14 @@ function PayThese({ playbook, split }: { playbook: Playbook; split: TrackedSplit
             <StepMark line={line} />
             <span className="grow playbook-row-words">
               <span className="playbook-row-name">{line.label}</span>
-              <span className="small muted">{stepWords(line, money)}</span>
+              <span className="small muted">{stepWords(line, text)}</span>
             </span>
             <span className="home-step-amount">
               <b className="num">
-                <Money cents={line.amountCents} />
+                <Money cents={line.amountCents} precision={linePrecision(line)} />
               </b>
               <span className="small split-progress">
-                {stepState(line, playbook.today, money, date)}
+                {stepState(line, playbook.today, text, date)}
               </span>
             </span>
           </span>
