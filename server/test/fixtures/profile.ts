@@ -79,6 +79,7 @@ export function emptyProfile(fields: Partial<FinancialProfile> = {}): FinancialP
       employers: [],
       since: null,
       entered: null,
+      year: null,
     },
     monthly: {
       incomeCents: null,

@@ -4,10 +4,14 @@
 // have a whole paycheck more than usual to give a job. Pay twice a month or
 // monthly lands the same number of times every month, so it has no such
 // months. Pure.
+//
+// The paydays come from the one payday rule (payday.ts paydaysAhead), never
+// stepped on here: a next payday a holiday moved early (Christmas on a
+// Friday paid Thursday Dec 24) would otherwise carry every payday after it
+// a day early and put the third paycheck in the wrong month.
 
-import { addMonths, dateParts, makeDate, type IsoDate } from '../../lib/dates.js'
+import { addDays, addMonths, dateParts, makeDate, type IsoDate } from '../../lib/dates.js'
 import type { Cadence } from '../../lib/periods.js'
-import { nextPaydayAfter } from './cadence.js'
 
 /** One month of the year ahead. */
 export interface PayMonth {
@@ -29,33 +33,28 @@ export interface PayYear {
 /** How many paychecks most months bring, for the cadences whose count varies. */
 const USUAL: Partial<Record<Cadence, number>> = { week: 4, biweek: 2 }
 
-/** The pay a year is projected from: its cadence, next payday and usual paycheck. */
+/** The pay a year is projected from: how often it comes and its usual paycheck. */
 export interface PayYearFrom {
   cadence: Cadence
-  nextPayday: IsoDate
   paycheckCents: number
 }
 
-/** Every payday from `from` up to but not including `until`, stepped on from the next one. */
-function paydaysBetween(pay: PayYearFrom, from: IsoDate, until: IsoDate): IsoDate[] {
-  const dates: IsoDate[] = []
-  let payday = pay.nextPayday
-  while (payday < until) {
-    if (payday >= from) dates.push(payday)
-    payday = nextPaydayAfter([pay.nextPayday], pay.cadence, payday)
-  }
-  return dates
-}
+/** Every payday after today up to and including `last`, by the one payday rule (payday.ts). */
+export type PaydaysThrough = (last: IsoDate) => IsoDate[]
 
 /** The year ahead for this pay, or null when every month brings the same number of paychecks. */
-export function payYearOf(pay: PayYearFrom, today: IsoDate): PayYear | null {
+export function payYearOf(
+  pay: PayYearFrom,
+  today: IsoDate,
+  paydaysThrough: PaydaysThrough,
+): PayYear | null {
   const usual = USUAL[pay.cadence]
   if (usual === undefined) return null
   const { year, month } = dateParts(today)
   // Whole months only: the one under way would count only the paydays still to come.
   const first = makeDate(year, month + 1, 1)
   const until = addMonths(first, 12)
-  const paydays = paydaysBetween(pay, first, until)
+  const paydays = paydaysThrough(addDays(until, -1)).filter((day) => day >= first)
   const months = Array.from({ length: 12 }, (_, index) => {
     const start = addMonths(first, index)
     const end = addMonths(first, index + 1)

@@ -12,6 +12,8 @@ import type { PayCadence } from '../src/domain/pay/cadence.js'
 import { withOwnersPay } from '../src/domain/pay/ownPay.js'
 import { paydayFrom, paydaysAhead } from '../src/domain/pay/payday.js'
 import { paycheckPeriod } from '../src/domain/pay/period.js'
+import { payYearOf } from '../src/domain/pay/payYear.js'
+import { payViewOf } from '../src/domain/pay/view.js'
 import { nextOwnPayday } from '../src/domain/pay/periodPayday.js'
 import { settingsSchema } from '../src/domain/settings.js'
 import { addDays } from '../src/lib/dates.js'
@@ -146,5 +148,42 @@ describe("the forecast's paydays ahead", () => {
         ])
       }
     }
+  })
+})
+
+/** The month (its first day) a date falls in. */
+const monthOf = (date: string) => `${date.slice(0, 7)}-01`
+
+describe('the year ahead by paychecks a month', () => {
+  const STEPPED = SCHEDULES.filter(({ cadence }) => cadence === 'week' || cadence === 'biweek')
+
+  it.each(STEPPED)('counts the plain rule in each month: $cadence from $nextPayday', (schedule) => {
+    const meant = meantFor(schedule).map(paid)
+    const settings = settingsFor(schedule, 'paycheck')
+    for (const today of YEAR.filter((_, i) => i % 9 === 0 && i < 120)) {
+      const pay = withOwnersPay(NO_PAY, settings.pay, today)
+      const year = payYearOf({ cadence: schedule.cadence, paycheckCents: 1 }, today, (last) =>
+        paydaysAhead(pay, settings, today, last),
+      )!
+      for (const { month, paydays } of year.months) {
+        expect([today, month, paydays]).toEqual([
+          today,
+          month,
+          meant.filter((day) => monthOf(day) === month),
+        ])
+      }
+    }
+  })
+
+  it('stays on Fridays after Christmas moves a payday to Thursday Dec 24', () => {
+    // Pay every two weeks on Fridays; seen on Dec 17, the next one is paid early, Dec 24.
+    const schedule = SCHEDULES.find((s) => s.cadence === 'biweek' && s.nextPayday === '2026-12-25')!
+    const settings = settingsFor(schedule, 'paycheck')
+    const view = payViewOf(NO_PAY, settings, '2026-12-17', () => null)
+    expect(view.pay!.nextPayday).toBe('2026-12-24')
+    const { months, usual } = view.year!
+    expect(months[0]).toEqual({ month: '2027-01-01', paydays: ['2027-01-08', '2027-01-22'] })
+    const fuller = months.filter((month) => month.paydays.length > usual).map((m) => m.month)
+    expect(fuller).toEqual(['2027-04-01', '2027-10-01'])
   })
 })
