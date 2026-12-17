@@ -104,10 +104,20 @@ describe('the projection', () => {
     expect(projection.getByText(/\$1,259 more than the \$4,000 you want/)).toBeVisible()
   })
 
+  it('asks for a pension or paystub, with no bar, before judging savings alone', async () => {
+    serve(retirementOf(SAVER, { birthYear: 1986 }))
+    renderPlanning('/wealth/retirement')
+    const projection = within(await card('Retirement projection'))
+    expect(projection.getByText('Add your pension or paystub')).toBeVisible()
+    expect(projection.queryByText('Below target')).toBeNull()
+    expect(projection.queryByRole('progressbar')).toBeNull()
+  })
+
   it('shows a shortfall in the plain color', async () => {
+    // A recent paystub says what pay puts in, so savings alone can be judged.
     serve(
       retirementOf(
-        { retirementCents: 1_000_000, recentMonthlySpendingCents: 400_000 },
+        { retirementCents: 1_000_000, recentMonthlySpendingCents: 400_000, paystubKnown: true },
         { birthYear: 1986 },
       ),
     )

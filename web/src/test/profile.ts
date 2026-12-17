@@ -124,6 +124,7 @@ export function retirementProfile(
       recentMonthlySpendingCents: null,
       pensions: [],
       payCadence: null,
+      paystubKnown: false,
       ...fields,
     }),
     goals: [],
