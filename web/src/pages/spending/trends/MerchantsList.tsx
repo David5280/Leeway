@@ -1,5 +1,5 @@
-// Top merchants for one budget period, the one Spending was showing: where
-// the most went, biggest first, each bar against the biggest. The card opens
+// Top merchants for one budget period, the one picked on Spending over time:
+// where the most went, biggest first, each bar against the biggest. It opens
 // the math behind the total, as Home's card does.
 
 import { useAction } from '../../../api/hooks'

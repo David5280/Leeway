@@ -39,7 +39,6 @@ export const LINKABLE_SCREENS = {
   Budgets: '/spending/budgets',
   'All activity': APP_PATHS.activity,
   'Spending over time': '/spending/over-time',
-  'Top merchants': '/spending/merchants',
   'Bills and subscriptions': APP_PATHS.bills,
   Forecast: '/spending/forecast',
   Plan: APP_PATHS.plan,

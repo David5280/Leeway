@@ -1,6 +1,6 @@
 // The merchants that took the most, each with its amount and a bar against the
-// biggest, so the order reads at a glance: Home's top merchants card and the
-// Top merchants page a tap deeper from Spending.
+// biggest, so the order reads at a glance: Home's top merchants card and
+// Spending over time, a tap deeper from Spending.
 
 import type { Output } from '../api/client'
 import { Money } from './design/Money'

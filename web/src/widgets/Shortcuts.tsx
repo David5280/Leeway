@@ -48,13 +48,13 @@ export function MerchantsWidget() {
   const top = merchants.data[0]
   if (!top) {
     return (
-      <TabCard name={name} to={paths.topMerchants()} figure="Nothing yet">
+      <TabCard name={name} to={paths.spendingOverTime()} figure="Nothing yet">
         <span className="muted">No spending yet this period</span>
       </TabCard>
     )
   }
   return (
-    <TabCard name={name} to={paths.topMerchants()} figure={<Money cents={top.spentCents} />}>
+    <TabCard name={name} to={paths.spendingOverTime()} figure={<Money cents={top.spentCents} />}>
       <span className="muted ellipsis">The most went to {top.merchant}</span>
     </TabCard>
   )

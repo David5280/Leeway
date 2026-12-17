@@ -1,6 +1,6 @@
 // Spending's sections, broadest first: the overview, every transaction, the
 // budgets, bills and subscriptions, where this period lands, then
-// spending over time and the top merchants. The
+// spending over time with the top merchants. The
 // budget period on screen (?period=) carries over to the sections that show
 // one, so stepping between them keeps the same period.
 
@@ -40,12 +40,6 @@ export function spendingSections(period: number): Sections {
         label: 'Over time',
         icon: 'growth',
         path: SCREEN_ROUTES.spendingOverTime,
-      },
-      {
-        to: paths.topMerchants(period),
-        label: 'Merchants',
-        icon: 'tag',
-        path: SCREEN_ROUTES.topMerchants,
       },
     ],
   }

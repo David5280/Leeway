@@ -105,7 +105,7 @@ describe('where the most went', () => {
     expect(region.querySelectorAll('.merchant-row')).toHaveLength(2)
     expect(within(region).getByRole('link', { name: 'Top merchants, last month' })).toHaveAttribute(
       'href',
-      '/spending/merchants?period=-1',
+      '/spending/over-time?period=-1',
     )
     expect(server.actions('top_merchants')).toEqual([{ offset: -1, limit: MERCHANTS_SHOWN }])
   })

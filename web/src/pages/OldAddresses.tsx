@@ -34,6 +34,8 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   goalsTrip: ({ start = '', end = '' }) => paths.trip(start, end),
   // The ?bill= that opened one subscription's form rides along and still does.
   subscriptions: () => paths.bills(),
+  // The ?period= it showed rides along, so the same period's merchants show.
+  topMerchants: () => paths.spendingOverTime(),
 }
 
 /** Replaces an old address with its new one, so Back never returns to the old one. */
