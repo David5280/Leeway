@@ -23,7 +23,7 @@ export const getTrendsAction = defineAction({
   name: 'get_trends',
   title: 'Spending over time',
   description:
-    'Spending, income and per-category totals for each of the last N budget periods, oldest first, ending with the current period. Use it to compare months, spot creep, and explain changes.',
+    'Spending, income and per-category totals for each of the last N budget periods, oldest first, ending with the current period. budgetedSpentCents is the part of spentCents in categories with a budget today, the part to compare with the budget total (get_budget totals.budgetedCents); the rest is spending outside any budget. Use it to compare months, spot creep, and explain changes.',
   input: z.object({ periods: z.number().int().min(2).max(36).default(6) }),
   scope: 'read',
   surface: 'all',

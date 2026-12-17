@@ -11,7 +11,7 @@ import {
   type CategoryBudget,
   type PeriodPosition,
 } from './budgetCategory.js'
-import type { Category } from './categories.js'
+import { hasBudget, type Category } from './categories.js'
 import { countsTowardTotals } from './counted.js'
 import { projectSpending, scheduledBefore, type RecentSpending } from './projection.js'
 import type { Settings } from './settings.js'
@@ -156,7 +156,7 @@ export function computeBudget(input: {
     .sort((a, b) => ALERT_ORDER.indexOf(a.level) - ALERT_ORDER.indexOf(b.level))
 
   const expenses = rows.filter((r) => r.kind === 'expense')
-  const budgeted = expenses.filter((r) => r.budgetCents !== null)
+  const budgeted = expenses.filter(hasBudget)
   const budgetedCents = sum(budgeted.map((r) => r.budgetCents!))
   const budgetedSpentCents = sum(budgeted.map((r) => r.spentCents))
   const projectedBudgetedCents = sum(

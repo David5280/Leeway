@@ -109,6 +109,22 @@ describe('insights', () => {
     expect(periods[1]).toMatchObject({ spentCents: 150000 - 300000 })
   })
 
+  it("splits each period's spending at the categories with a budget, as the budget counts it", async () => {
+    const fun = await call('create_category', { name: 'Fun' })
+    await call('create_rule', { pattern: 'cinema', field: 'description', categoryId: fun.id })
+    await spend('2026-11-02', 'Grocer', 4000)
+    await spend('2026-11-03', 'Cinema', 2500)
+    await spend('2026-11-04', 'Corner store', 700)
+    await recategorize()
+
+    const [current] = (await call('get_trends', { periods: 2 })).slice(-1)
+    // Food has a budget; Fun and the uncategorized purchase do not.
+    expect(current).toMatchObject({ spentCents: 7200, budgetedSpentCents: 4000 })
+    const { totals } = await call('get_budget')
+    expect(current.budgetedSpentCents).toBe(totals.budgetedSpentCents)
+    expect(current.spentCents).toBe(totals.spentCents)
+  })
+
   it('counts an income category as income and leaves transfers out of trends', async () => {
     const pay = (await call('list_categories')).find((c: { name: string }) => c.name === 'Pay')
     const transfers = await call('create_category', { name: 'Transfers', kind: 'transfer' })

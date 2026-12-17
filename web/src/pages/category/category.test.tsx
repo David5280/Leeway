@@ -37,6 +37,7 @@ function trends(amounts: Record<string, number[]>): Trends {
     start: `2026-${month}-01`,
     end: `2026-${month}-28`,
     spentCents: 0,
+    budgetedSpentCents: 0,
     incomeCents: 0,
     categories: Object.entries(amounts).map(([categoryId, cents]) => ({
       categoryId,

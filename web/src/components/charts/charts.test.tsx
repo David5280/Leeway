@@ -11,6 +11,7 @@ import { boxCorners, shapesMeet, turnedCorners, type Pace } from './pace'
 import { PaceChart } from './PaceChart'
 import { AXIS_FONT } from './parts'
 import { barTone, labelledBars, PeriodBars } from './PeriodBars'
+import { SpendingBars, spendingKey } from './SpendingBars'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -516,6 +517,89 @@ describe('PeriodBars colors and labels', () => {
     expect(document.querySelector('svg.chart-svg path')!.getAttribute('d')).not.toBe('')
     expect(screen.getByRole('img', { name: 'Dining' })).toHaveAccessibleDescription(
       'Oct $0, Nov $900 (over budget). Budget $800.',
+    )
+  })
+})
+
+describe('bars with only part covered by the level', () => {
+  const covered = [
+    { label: 'Oct', cents: 90_000, coveredCents: 50_000, current: false },
+    { label: 'Nov', cents: 120_000, coveredCents: 85_000, current: false },
+  ]
+
+  it('draws the covered part solid over the light whole, and judges it alone', () => {
+    fakeServer({})
+    renderSignedIn(
+      <PeriodBars bars={covered} budgetCents={80_000} label="Spending" overIsProblem />,
+    )
+    const paths = [...document.querySelectorAll('svg.chart-svg path[fill]')]
+    // Oct: light whole, then a plain part under the line. Nov: light whole, then red past it.
+    expect(paths.map((path) => path.getAttribute('fill'))).toEqual([
+      'var(--tone-muted)',
+      'var(--tone-muted)',
+      'var(--tone-muted)',
+      'var(--tone-problem)',
+    ])
+    expect(paths[0]).toHaveAttribute('fill-opacity', '0.35')
+    expect(screen.getByRole('img', { name: 'Spending' })).toHaveAccessibleDescription(
+      'Oct $900, $500 of it in budgets, Nov $1,200, $850 of it in budgets (over budget). Budget $800.',
+    )
+    point('last')
+    expect(readout()).toHaveTextContent('$1,200')
+    expect(readout()).toHaveTextContent('$850 in budgets')
+  })
+
+  it('draws one solid bar when the whole bar is covered', () => {
+    fakeServer({})
+    renderSignedIn(
+      <PeriodBars
+        bars={[{ label: 'Oct', cents: 50_000, coveredCents: 60_000, current: false }]}
+        budgetCents={80_000}
+        label="Spending"
+        overIsProblem
+      />,
+    )
+    expect(document.querySelectorAll('svg.chart-svg path[fill]')).toHaveLength(1)
+  })
+})
+
+describe('SpendingBars', () => {
+  const trends = [
+    {
+      offset: -1,
+      start: '2026-10-01',
+      end: '2026-10-31',
+      spentCents: 90_000,
+      budgetedSpentCents: 50_000,
+      incomeCents: 0,
+      categories: [],
+    },
+    {
+      offset: 0,
+      start: '2026-11-01',
+      end: '2026-11-30',
+      spentCents: 30_000,
+      budgetedSpentCents: 20_000,
+      incomeCents: 0,
+      categories: [],
+    },
+  ]
+
+  it('holds the part in budgets to the line, and says what solid and light mean', () => {
+    fakeServer({})
+    renderSignedIn(<SpendingBars trends={trends} budgetCents={80_000} />)
+    expect(screen.getByText(spendingKey(true))).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Spending by period' })).toHaveAccessibleDescription(
+      /\$900, \$500 of it in budgets/,
+    )
+  })
+
+  it('draws whole bars of all spending with no budget set', () => {
+    fakeServer({})
+    renderSignedIn(<SpendingBars trends={trends} budgetCents={null} />)
+    expect(screen.getByText('All spending, in a budget or not.')).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Spending by period' })).not.toHaveAccessibleDescription(
+      /in budgets/,
     )
   })
 })

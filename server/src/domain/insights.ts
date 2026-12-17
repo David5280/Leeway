@@ -16,7 +16,7 @@ import { perMonth, shiftPeriod } from '../lib/periods.js'
 import { currentPeriod, recentSpending } from './budgetReport.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { chooseCategory, loadOwnAccounts, type Categorizable } from './categorize.js'
-import { listCategories, type Category, type CategoryInput } from './categories.js'
+import { hasBudget, listCategories, type Category, type CategoryInput } from './categories.js'
 import { projectSpending, scheduledBefore } from './projection.js'
 import { withShownNames } from './ruleText.js'
 import { periodConfig, type Settings } from './settings.js'
@@ -27,6 +27,11 @@ export interface PeriodTrend {
   /** Last day of the period (inclusive). */
   end: IsoDate
   spentCents: number
+  /**
+   * The part of spentCents in categories with a budget today: what today's
+   * budget total covers, so a period is measured against it like for like.
+   */
+  budgetedSpentCents: number
   incomeCents: number
   /** Net amount per category; income categories are negative (money in). */
   categories: { categoryId: string | null; amountCents: number }[]
@@ -45,6 +50,7 @@ export async function trends(
   const offsets = Array.from({ length: count }, (_, i) => i - count + 1)
   const periods = offsets.map((offset) => shiftPeriod(current, offset, config))
   const totalsByPeriod = await categoryTotalsByRange(db, periods, settings.includePending)
+  const budgeted = new Set(categories.filter(hasBudget).map((category) => category.id))
   return periods.map((period, i) => {
     const totals = totalsByPeriod[i]!
     return {
@@ -52,6 +58,9 @@ export async function trends(
       start: period.start,
       end: addDays(period.end, -1),
       ...sumTotals(categories, totals),
+      budgetedSpentCents: totals
+        .filter(({ categoryId }) => categoryId !== null && budgeted.has(categoryId))
+        .reduce((sum, { amountCents }) => sum + amountCents, 0),
       categories: totals.map(({ categoryId, amountCents }) => ({ categoryId, amountCents })),
     }
   })
