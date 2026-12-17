@@ -63,6 +63,12 @@ export interface PaystubFigures {
 
 /** What the newest paystub gives the savings rate, and the profile's paystub figures. */
 export interface PaystubPayroll {
+  /**
+   * A paystub from the last six months shows what pay puts toward
+   * retirement, with no pension on it: a pension it shows counts only once
+   * the owner records it, so until then what pay saves is not yet known.
+   */
+  showsPayroll: boolean
   /** The 401(k), 457 or 403(b) a month (savings/payrollMonths.ts), or null. */
   planMonthlyCents: number | null
   /** The plan an old paystub shows but that is left out, by name, or null. */
@@ -140,6 +146,7 @@ export async function readPaystubPayroll(db: Db, today: IsoDate): Promise<Paystu
   const detail = fresh ? await detailOf(db, fresh.id) : null
   const figures = detail ? paystubFigures(detail) : null
   return {
+    showsPayroll: fresh !== null && !fresh.current.pension,
     planMonthlyCents: plan.monthlyCents,
     stalePlan: plan.stale,
     matchMonthlyCents: figures?.matchMonthlyCents ?? null,

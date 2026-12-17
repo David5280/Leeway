@@ -133,6 +133,24 @@ function laterPensionAnswer(
 }
 
 /**
+ * The answer while nothing says what pay puts toward retirement: what
+ * savings alone could give, and the pension or paystub that would let Leeway
+ * judge it. Never a shortfall, since payroll saving may cover the gap.
+ */
+function payrollAnswer(
+  projection: Projection,
+  target: NonNullable<Projection['target']>,
+  money: InsightFormat['money'],
+): LensAnswer {
+  return {
+    headline: 'Add your pension or paystub',
+    detail: `Savings alone could give ${range(projection.income.total, money)} a month ${when(projection)}, in today's dollars. A pension or 401(k) comes out of pay before your bank sees it, so Leeway compares with the ${money(target.monthlyCents)} a month you want once you add yours.`,
+    tone: 'neutral',
+    progress: null,
+  }
+}
+
+/**
  * The answer: "On track" with the share of the target covered, when Leeway
  * can judge it; otherwise the income as figures, with no verdict.
  */
@@ -152,6 +170,7 @@ function onTrackAnswer(
       progress: { value: coverage.mid, target: 100 },
     }
   }
+  if (projection.payrollUnknown && target) return payrollAnswer(projection, target, money)
   if (plan.pensionsWithoutBenefit > 0) {
     return {
       headline: null,
@@ -238,6 +257,9 @@ function incomeAgainst(
       : `${pension}.`
   }
   if (!target) return 'Set a target income to compare against.'
+  if (projection.payrollUnknown) {
+    return `Leeway compares it with the ${money(target.monthlyCents)} a month you want once your pension or paystub is added.`
+  }
   const from = target.source === 'spending' ? ', your recent spending' : ''
   return `Your target is ${money(target.monthlyCents)} a month${from}.`
 }

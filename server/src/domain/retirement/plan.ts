@@ -24,6 +24,10 @@
  * - A pension is retirement saving, so an owner with one is never told they
  *   fall short: the projection then says only when the target is met, and
  *   otherwise gives the figures without a verdict.
+ * - Saving taken from pay (a pension, a 401(k)) never reaches the bank. So
+ *   until a pension, a recent paystub or the owner's own monthly figure says
+ *   what pay puts in, there is no verdict either: savings alone would read
+ *   as a shortfall that payroll saving may well cover.
  * - An owner already past the planned retirement age is projected for the
  *   age they are now, never for an age behind them.
  */
@@ -88,6 +92,8 @@ export interface RetirementInput {
   pensions: Pension[]
   /** The pay cadence Leeway found, for pension contributions per month. */
   payCadence: Cadence | null
+  /** A paystub from the last six months shows what pay puts toward retirement. */
+  paystubKnown: boolean
 }
 
 /** What savings a projection starts from. */
@@ -133,12 +139,17 @@ export interface Projection {
    * projected. Its benefit is not in the income then, so no verdict is given.
    */
   laterPensionAge: number | null
+  /**
+   * Nothing says what pay puts toward retirement: no pension, no recent
+   * paystub and no monthly figure from the owner. No verdict is given then.
+   */
+  payrollUnknown: boolean
   /** Total income as a whole percent of the target; null when onTrack is. */
   coverage: Band | null
   /**
-   * Null without a target, while a pension's benefit is unknown or starts
-   * later, and whenever a pension is recorded and the middle case does not
-   * meet the target in full.
+   * Null without a target, while payroll saving is unknown, while a
+   * pension's benefit is unknown or starts later, and whenever a pension is
+   * recorded and the middle case does not meet the target in full.
    */
   onTrack: OnTrack | null
   /** How far the middle case falls short of the target a month; null when onTrack is. */
@@ -299,17 +310,28 @@ function laterAgeOf(
 }
 
 /**
- * Whether the income can be judged against the target. A pension with no
- * known benefit, or one that starts later, could cover the target alone. And
- * a pension is retirement saving: with one recorded, only a target met in
- * full is said, never a shortfall.
+ * Whether pay's part in retirement saving is unknown: no pension recorded, no
+ * recent paystub, and no monthly contribution the owner entered (which may be
+ * zero, for an owner with no plan at work).
+ */
+function payrollUnknownOf(input: RetirementInput, pensions: PensionInPlan[]): boolean {
+  if (pensions.length > 0 || input.paystubKnown) return false
+  return input.assumptions.monthlyContributionCents === null
+}
+
+/**
+ * Whether the income can be judged against the target. Saving from pay that
+ * Leeway cannot see could cover the gap, and so could a pension with no known
+ * benefit, or one that starts later. And a pension is retirement saving: with
+ * one recorded, only a target met in full is said, never a shortfall.
  */
 function canJudge(
   target: Projection['target'],
   pensions: PensionInPlan[],
   income: RetirementIncome,
+  payrollUnknown: boolean,
 ): target is NonNullable<Projection['target']> {
-  if (target === null) return false
+  if (target === null || payrollUnknown) return false
   if (pensions.length === 0) return true
   const allCounted = pensions.every((pension) => pension.counted)
   return allCounted && income.total.mid >= target.monthlyCents
@@ -323,7 +345,8 @@ function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: nu
   const band = growthTo(input, startingSavings, age, atAge)
   const savingsAtRetirement = finalBand(band)
   const income = incomeOf(input, savingsAtRetirement, pensions)
-  const judged = canJudge(target, pensions, income)
+  const payrollUnknown = payrollUnknownOf(input, pensions)
+  const judged = canJudge(target, pensions, income, payrollUnknown)
   const coverage = judged
     ? mapBand(income.total, (cents) => Math.round((cents / target.monthlyCents) * 100))
     : null
@@ -344,6 +367,7 @@ function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: nu
     band,
     income,
     laterPensionAge: laterPensionAgeOf(pensions),
+    payrollUnknown,
     coverage,
     onTrack: coverage ? onTrackOf(coverage.mid) : null,
     gapMonthlyCents: judged ? Math.max(0, target.monthlyCents - income.total.mid) : null,
