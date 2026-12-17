@@ -24,7 +24,8 @@ import type { CurrentPay, Employer } from '../pay/current.js'
 import { namesBusiness } from '../pay/deposits.js'
 import { ownMonthlyCents } from '../pay/ownPay.js'
 import { readCurrentPay } from '../pay/source.js'
-import { paydayFrom, type PaydaySource } from '../pay/payday.js'
+import { paydayFrom, paydaysAhead, type PaydaySource } from '../pay/payday.js'
+import { payYearOf, type PayYear } from '../pay/payYear.js'
 import { nextOwnPayday } from '../pay/periodPayday.js'
 import type { Settings } from '../settings.js'
 import { merchantDisplayName } from '../transactionName.js'
@@ -99,6 +100,12 @@ export interface PaySchedule {
   entered: EnteredPay | null
   /** The first paycheck from any employer paying now: where typical income starts. */
   since: IsoDate | null
+  /**
+   * The twelve months ahead by paychecks in each, at the main pay's paycheck
+   * (the owner's own when it stands in for no job): null when pay lands the
+   * same number of times every month, or none is known.
+   */
+  year: PayYear | null
 }
 
 export interface MonthlyAverages {
@@ -238,7 +245,22 @@ async function payScheduleOf(
     employers,
     entered: enteredPay(pay, settings, today),
     since: payingSince(pay),
+    year: yearAheadOf(pay, settings, today, source ? payday.cadence : null),
   }
+}
+
+/** The year ahead by paychecks a month, on the paydays get_pay and safe to spend go by. */
+function yearAheadOf(
+  pay: CurrentPay,
+  settings: Settings,
+  today: IsoDate,
+  cadence: Cadence | null,
+): PayYear | null {
+  const paycheckCents = enteredPay(pay, settings, today)?.typicalPayCents ?? pay.paycheckCents
+  if (!cadence || paycheckCents === null) return null
+  return payYearOf({ cadence, paycheckCents }, today, (last) =>
+    paydaysAhead(pay, settings, today, last),
+  )
 }
 
 /** The owner's typical month as of today: the one place income and spending are worked out. */

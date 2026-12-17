@@ -7,6 +7,8 @@ import {
   SPENDING_MIN_DAYS,
   spendingWindow,
 } from '../src/domain/profile/income.js'
+import { payYearOf } from '../src/domain/pay/payYear.js'
+import { everyDays } from './fixtures/pay.js'
 import { addDays } from '../src/lib/dates.js'
 import { averageEssentials, wholeMonthsBefore } from '../src/domain/monthlyEssentials.js'
 import { emergencyFund } from '../src/domain/savings/emergency.js'
@@ -182,6 +184,19 @@ describe('a typical month of essentials', () => {
   })
 })
 
+/**
+ * Pay every two weeks from Dec 4, 2026, as payday.ts gives it: New Year's
+ * Day moves the Friday Jan 1 payday to Thursday Dec 31, a third in December.
+ */
+const BIWEEKLY_PAYDAYS = everyDays('2026-12-04', 14, 30).map((day) =>
+  day === '2027-01-01' ? '2026-12-31' : day,
+)
+const BIWEEKLY_YEAR = payYearOf(
+  { cadence: 'biweek', paycheckCents: 240_000 },
+  '2026-11-19',
+  (last) => BIWEEKLY_PAYDAYS.filter((day) => day <= last),
+)
+
 describe('profileDigest', () => {
   it('says only that nothing is known yet for a new install', () => {
     expect(profileDigest(emptyProfile(), dollars)).toBe(
@@ -214,6 +229,7 @@ describe('profileDigest', () => {
           },
         ],
         since: '2026-06-05',
+        year: BIWEEKLY_YEAR,
       },
       monthly: {
         incomeCents: 520_000,
@@ -330,6 +346,7 @@ describe('profileDigest', () => {
           },
         ],
         since: '2026-11-14',
+        year: null,
       },
       monthly: {
         incomeCents: 500_000,
@@ -418,6 +435,7 @@ describe('profileDigest', () => {
           employer('Bluth Co Payroll', 'biweek', 60_000),
         ],
         since: '2026-09-25',
+        year: null,
       },
       monthly: {
         incomeCents: 530_446,
@@ -454,6 +472,7 @@ describe('profileDigest', () => {
         employer: null,
         employers: [unnamed('semimonth', 200_000), unnamed('biweek', 60_000)],
         since: '2026-09-25',
+        year: null,
       },
     })
     expect(profileDigest(profile, dollars).split('\n')).toContain(
@@ -477,6 +496,7 @@ describe('profileDigest', () => {
           { ...employer('Bluth Co Payroll', 'biweek', 60_000), estimate: true },
         ],
         since: '2026-09-25',
+        year: null,
       },
     })
     expect(profileDigest(profile, dollars).split('\n')).toContain(
@@ -496,6 +516,7 @@ describe('profileDigest', () => {
         employer: null,
         employers: [],
         since: null,
+        year: null,
       },
       monthly: {
         incomeCents: null,

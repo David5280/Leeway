@@ -24,7 +24,7 @@ import {
   type PayOverride,
   type PaySettings,
 } from './ownPay.js'
-import { paydayFrom } from './payday.js'
+import { paydayFrom, paydaysAhead } from './payday.js'
 import { nextOwnPayday } from './periodPayday.js'
 import { paycheckPeriod, type PaycheckPeriod } from './period.js'
 import { payerKeyOf, type Paycheck } from './paychecks.js'
@@ -251,7 +251,9 @@ export function payViewOf(
   const { override } = settings.pay
   const shown = foundOf(found, settings, name)
   const last = newestPaycheck(found)
-  const pay = inUseOf(withOwnersPay(found, settings.pay, today), settings, shown, today)
+  // The pay every figure goes by: the paychecks found, with the owner's word laid over.
+  const current = withOwnersPay(found, settings.pay, today)
+  const pay = inUseOf(current, settings, shown, today)
   return {
     found: shown,
     yours: yoursOf(found, settings.pay, today),
@@ -259,7 +261,7 @@ export function payViewOf(
     lastPaycheck: last ? { date: last.date, amountCents: last.amountCents } : null,
     paydays: mainPaychecks(found).map((paycheck) => paycheck.date),
     period: periodOfPay(found, override),
-    year: pay && payYearOf(pay, today),
+    year: pay && payYearOf(pay, today, (last) => paydaysAhead(current, settings, today, last)),
   }
 }
 

@@ -118,6 +118,7 @@ describe('getFinancialProfile', () => {
         employers: [],
         since: null,
         entered: null,
+        year: null,
       },
       monthly: {
         incomeCents: null,
@@ -353,6 +354,8 @@ describe('getFinancialProfile', () => {
       employers: [],
       since: null,
       entered: null,
+      // No paycheck known, so no year ahead to count paychecks in.
+      year: null,
     })
   })
 

@@ -95,6 +95,7 @@ export function retirementProfile(
       employers: [],
       since: null,
       entered: null,
+      year: null,
     },
     monthly: {
       incomeCents: null,

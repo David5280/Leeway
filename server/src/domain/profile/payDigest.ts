@@ -6,7 +6,6 @@
 
 import type { Cadence } from '../../lib/periods.js'
 import { shortDate } from '../../lib/words.js'
-import { payYearOf } from '../pay/payYear.js'
 import type { FinancialProfile } from './profile.js'
 
 type Money = (cents: number) => string
@@ -103,16 +102,11 @@ const monthWords = (month: string, locale: string) =>
  * what that paycheck is worth; null for pay that lands the same number of
  * times every month, or with no usual paycheck known.
  */
-export function fullerMonthsLine(
-  { pay, asOf, locale }: FinancialProfile,
-  money: Money,
-): string | null {
-  const paycheckCents = pay.entered?.typicalPayCents ?? pay.typicalPayCents
-  if (!pay.cadence || !pay.nextPayday || paycheckCents === null) return null
-  const year = payYearOf({ cadence: pay.cadence, nextPayday: pay.nextPayday, paycheckCents }, asOf)
+export function fullerMonthsLine({ pay, locale }: FinancialProfile, money: Money): string | null {
+  const { year } = pay
   if (!year) return null
   // 26 or 52 paydays in twelve months always leave some months with more.
   const fuller = year.months.filter((month) => month.paydays.length > year.usual)
   const names = fuller.map((month) => monthWords(month.month, locale)).join(', ')
-  return `Paychecks a month: most months bring ${year.usual}, but ${names} each bring ${year.usual + 1}, about ${money(paycheckCents)} beyond what monthly bills need, worth planning for cards, saving or a yearly cost.`
+  return `Paychecks a month: most months bring ${year.usual}, but ${names} each bring ${year.usual + 1}, about ${money(year.paycheckCents)} beyond what monthly bills need, worth planning for cards, saving or a yearly cost.`
 }
