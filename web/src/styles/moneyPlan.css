@@ -1,4 +1,4 @@
-/* The card plans (pages/plan/cards), on Paying off your cards: what the
+/* The card plans (pages/plan/cards), on Paying off your debts: what the
    cards cost, the plans drawn one at a time (below), and when each card is
    paid off under the chosen plan. Amber marks a plan this paycheck cannot
    keep. */
@@ -14,7 +14,7 @@
   accent-color: var(--tone-action);
 }
 
-/* Paying off your cards (pages/CardPayoff.tsx): the lead's figure, then each
+/* Paying off your debts (pages/CardPayoff.tsx): the lead's figure, then each
    card's row with its bar, in the lead and in when each card is paid off. */
 .cost-lead {
   display: flex;
@@ -280,6 +280,22 @@
 }
 
 /* Everything lands where it ends, without moving, for anyone who asks for less motion. */
+/* Every debt (pages/plan/Debts.tsx): each order of paying extra side by side,
+   the one the owner's plan follows tinted and named, never in red. */
+.strategy-tile {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.strategy-tile.is-yours {
+  background: var(--tone-action-soft);
+}
+
+.strategy-yours {
+  color: var(--tone-action);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .plan-bar-part {
     transition: none;

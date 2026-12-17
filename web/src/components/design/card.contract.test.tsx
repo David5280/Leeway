@@ -14,7 +14,7 @@ import type { Settings } from '../../api/client'
 import { AccountDetail } from '../../pages/AccountDetail'
 import { Overview } from '../../pages/Overview'
 import { forecastOf, ITEMS } from '../../test/calendar'
-import { IdleCashPage } from '../../pages/IdleCash'
+import { IdleCashCard } from '../../pages/plan/IdleCash'
 import { CashFlowCard } from '../../pages/plan/CashFlow'
 import { Transactions } from '../../pages/Transactions'
 import { Wealth } from '../../pages/Wealth'
@@ -300,8 +300,8 @@ describe('every card on the redesigned screens keeps the card contract', () => {
 
   it('on cash that could earn more', async () => {
     serve()
-    renderSignedIn(<IdleCashPage />, { route: paths.idleCash() })
-    await screen.findByRole('region', { name: 'Cash that could earn more' })
+    renderSignedIn(<IdleCashCard />, { route: paths.savings() })
+    await screen.findByRole('button', { name: /Cash that could earn more/ })
     expect((await checkEveryCard()).drill).toBe(1)
   })
 })

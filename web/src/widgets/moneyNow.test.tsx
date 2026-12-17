@@ -33,7 +33,7 @@ describe('Your money now', () => {
     expect(facts.map((fact) => [fact.textContent, fact.getAttribute('href')])).toEqual([
       ['In checking$1,500$60.00 of bills before payday', '/plan'],
       ['Next paycheck$3,110Due Fri, Nov 27', '/plan/pay'],
-      ['Owed$8,259On cards and loans', '/wealth/debts'],
+      ['Owed$8,259On cards and loans', '/plan/cards'],
       ['Net worth\u2212$200What you own, less what you owe', '/wealth'],
     ])
     // Red only for the net worth below zero.

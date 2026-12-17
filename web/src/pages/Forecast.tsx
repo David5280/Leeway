@@ -1,7 +1,10 @@
 // Forecast, a section of Spending: where this budget period lands at the
 // pace you are spending, the budgets together and each one, then the bills
-// and card payments still to pay before payday. It is always about the period running now;
-// looking back is Over time's. With no budget yet it says where to set one.
+// and card payments still to pay before payday, then the six weeks ahead
+// week by week: paydays, bills and, with a calendar linked, events likely to
+// cost money, and trips (plan/Ahead.tsx). It is always about now and what
+// comes next; looking back is Over time's. With no budget yet it says where
+// to set one, and the weeks ahead still show.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
@@ -11,6 +14,7 @@ import { Shell } from '../components/Shell'
 import { LoadingOrError } from '../components/ui'
 import { paths } from '../routes'
 import { BillsAhead } from './forecast/BillsAhead'
+import { AheadSection } from './plan/Ahead'
 import { CategoryForecasts } from './forecast/CategoryForecasts'
 import { categoryForecasts } from './forecast/forecast'
 import { ForecastLead } from './forecast/ForecastLead'
@@ -32,6 +36,7 @@ export function ForecastPage() {
         </>
       )}
       {flow.data && <BillsAhead flow={flow.data} />}
+      <AheadSection />
     </Shell>
   )
 }

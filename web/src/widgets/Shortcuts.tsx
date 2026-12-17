@@ -70,7 +70,7 @@ export function DebtsWidget() {
   if (minimumsOnly.debts.length === 0) {
     const missing = plans.data.needsDetails.length > 0
     return (
-      <TabCard name={name} to={paths.debts()} figure={missing ? 'Rates needed' : 'No debts'}>
+      <TabCard name={name} to={paths.cardPayoff()} figure={missing ? 'Rates needed' : 'No debts'}>
         <span className="muted">
           {missing ? 'Add interest rates to see when debts are paid off' : 'Nothing owed'}
         </span>
@@ -81,7 +81,7 @@ export function DebtsWidget() {
   return (
     <TabCard
       name={name}
-      to={paths.debts()}
+      to={paths.cardPayoff()}
       figure={
         plan.debtFreeDate ? monthYear(plan.debtFreeDate, settings.locale) : 'Not at these payments'
       }

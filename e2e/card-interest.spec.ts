@@ -35,14 +35,16 @@ test.describe('card interest', () => {
     const drill = page.getByRole('dialog', { name: 'Interest on this card' })
     await expect(drill).toContainText('divided by A year 12 months')
     await drill.getByRole('link', { name: /Change the APR/ }).click()
-    await expect(page).toHaveURL(/\/wealth\/debts$/)
-    await expect(page.getByRole('region', { name: 'Your debts' })).toContainText(
-      /Carrying (this balance|these balances) costs about \$[\d,]+ a month in interest/,
+    await expect(page).toHaveURL(/\/plan\/cards$/)
+    // Said once on the page, by What your cards cost, whether or not the card plans are worked out.
+    await expect(page.getByRole('region', { name: 'What your cards cost' })).toContainText(
+      /\$[\d,]+ a month in interest/,
     )
+    await expect(page.getByRole('region', { name: 'Your debts' })).toBeVisible()
 
     await page.goto('/')
     await expect(
       page.getByRole('link', { name: /a month in interest|cards' APRs/ }),
-    ).toHaveAttribute('href', '/wealth/debts')
+    ).toHaveAttribute('href', '/plan/cards')
   })
 })

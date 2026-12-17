@@ -32,7 +32,7 @@ export function cardInterestDrill(
       result: { label: 'Interest a month, about', value: { cents: card.monthlyInterestCents } },
       note: ESTIMATE_NOTE,
     },
-    more: { to: paths.debts(), label: 'Change the APR, or plan paying it off' },
+    more: { to: paths.cardPayoff(), label: 'Change the APR, or plan paying it off' },
   }
 }
 
@@ -88,6 +88,6 @@ export function cardsCostDrill(
         value: { cents: card.monthlyInterestCents ?? 0 },
       })),
     },
-    more: { to: paths.debts(), label: 'Change an APR, or see every debt' },
+    more: { to: paths.cardPayoff(), label: 'Change an APR, or see every debt' },
   }
 }

@@ -1,5 +1,5 @@
 // The planning cards on their new pages: cash until payday on Payday, and
-// Debts and net worth under Wealth.
+// every debt on Paying off your debts, and net worth under Wealth.
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -290,7 +290,7 @@ describe('Debts', () => {
 
   it('lists only cards and loans that are owed, with their terms', async () => {
     serve([rewards, loan, paidOff, hidden, unshared, checking])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const card = within(await debtsCard())
     expect(card.getAllByRole('form').map((f) => f.getAttribute('aria-label'))).toEqual([
       'Rewards card terms',
@@ -307,7 +307,7 @@ describe('Debts', () => {
 
   it('saves a debt’s rate and payment once something changed', async () => {
     const server = serve([rewards, loan])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const user = userEvent.setup()
     const terms = within(await screen.findByRole('form', { name: 'Personal loan terms' }))
     const save = terms.getByRole('button', { name: 'Save' })
@@ -325,7 +325,7 @@ describe('Debts', () => {
   it("shows a bank's rate and minimum as placeholders, and saves only what the owner typed", async () => {
     const fromBank = { ...rewards, aprFromBank: true, minimumFromBank: true }
     const server = serve([fromBank, loan])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const user = userEvent.setup()
     const terms = within(await screen.findByRole('form', { name: 'Rewards card terms' }))
     const rate = terms.getByRole('textbox', { name: 'Rewards card interest rate' })
@@ -349,7 +349,7 @@ describe('Debts', () => {
 
   it('saves a rate typed with a comma decimal as that rate, never as more digits', async () => {
     const server = serve([rewards, loan])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const user = userEvent.setup()
     const terms = within(await screen.findByRole('form', { name: 'Personal loan terms' }))
     await user.type(terms.getByRole('textbox', { name: 'Personal loan interest rate' }), '9,9')
@@ -361,7 +361,7 @@ describe('Debts', () => {
 
   it("won't save a rate that can't be one, which would clear the saved rate", async () => {
     serve([rewards, loan])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const user = userEvent.setup()
     const terms = within(await screen.findByRole('form', { name: 'Rewards card terms' }))
     const rate = terms.getByRole('textbox', { name: 'Rewards card interest rate' })
@@ -377,35 +377,44 @@ describe('Debts', () => {
     expect(terms.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
-  it('compares the strategies and lists the payoff order', async () => {
+  it('compares the orders in plain words and lists the payoff order', async () => {
     serve([rewards, loan])
-    renderPlanning('/wealth/debts')
-    const user = userEvent.setup()
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
-    expect(await plan.findByRole('group', { name: 'Avalanche plan' })).toHaveTextContent(
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
+    expect(await plan.findByRole('group', { name: 'Highest rate first plan' })).toHaveTextContent(
       'Aug 20303 years 9 months, $1,245 interest',
     )
+    expect(plan.getByRole('group', { name: 'Smallest balance first plan' })).toBeVisible()
+    expect(plan.getByRole('group', { name: 'Minimums only plan' })).toBeVisible()
+    // No jargon, and no second picker: the order is set once, in Extra goes first to.
+    expect(plan.queryByText(/Avalanche|Snowball/)).toBeNull()
+    expect(plan.queryByRole('group', { name: 'Strategy' })).toBeNull()
     expect(plan.getByText(/a month in all/)).toHaveTextContent('Paying $85 a month in all.')
     const order = () =>
       plan.getAllByText(/^(Rewards card|Personal loan)$/).map((e) => e.textContent)
     // Listed in the order they are paid off: the small loan clears before the card.
     expect(order()).toEqual(['Personal loan', 'Rewards card'])
-    await user.click(plan.getByRole('button', { name: 'Snowball' }))
-    expect(plan.getByText(/smallest balance first/)).toBeInTheDocument()
   })
 
-  it('opens on the strategy the money plan pays extra by', async () => {
+  it("marks the order the owner's plan pays extra by, and lists the debts in it", async () => {
     serve([rewards, loan], { ...debtPlans([rewardsDebt, loanDebt]), chosen: 'snowball' })
-    renderPlanning('/wealth/debts')
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
-    expect(await plan.findByText(/smallest balance first/)).toBeInTheDocument()
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
+    const yours = await plan.findByRole('group', { name: 'Smallest balance first plan' })
+    expect(yours).toHaveAttribute('aria-current', 'true')
+    expect(yours).toHaveTextContent(/^Smallest balance first.*Your order$/)
+    expect(screen.getAllByText('Your order')).toHaveLength(1)
+    expect(plan.getByRole('group', { name: 'Highest rate first plan' })).not.toHaveAttribute(
+      'aria-current',
+    )
+    expect(plan.getByText(/smallest balance first, so a debt is cleared sooner/)).toBeVisible()
   })
 
   it('asks for an extra amount and plans with it', async () => {
     const server = serve([rewards, loan])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     const user = userEvent.setup()
-    await screen.findByRole('region', { name: 'Payoff plan' })
+    await screen.findByRole('region', { name: 'Cards and loans, paid off' })
     await user.type(screen.getByRole('textbox', { name: 'Extra each month' }), '100')
     await waitFor(() =>
       expect(server.actions('plan_debt_payoff')).toContainEqual({ extraCents: 10000 }),
@@ -419,7 +428,7 @@ describe('Debts', () => {
         { id: loan.id, name: 'Personal loan', missing: ['aprPercent', 'minimumPaymentCents'] },
       ]),
     )
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     expect(
       await screen.findByText('Left out until they have terms: Personal loan.'),
     ).toBeInTheDocument()
@@ -427,7 +436,7 @@ describe('Debts', () => {
 
   it('asks for a rate when no debt can be planned yet', async () => {
     serve([loan], debtPlans([]))
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     expect(await screen.findByText(/Add an interest rate for a debt above/)).toBeInTheDocument()
   })
 
@@ -435,16 +444,16 @@ describe('Debts', () => {
     // A loan's payment stays the same, so one below the interest never clears it.
     const stuck = { ...loanDebt, balanceCents: 200000, aprBps: 3000, minimumCents: 3000 }
     serve([loan], debtPlans([stuck]))
-    renderPlanning('/wealth/debts')
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
-    expect(await plan.findByRole('group', { name: 'Minimum payments plan' })).toHaveTextContent(
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
+    expect(await plan.findByRole('group', { name: 'Minimums only plan' })).toHaveTextContent(
       'NeverNever, at these payments',
     )
   })
 
   it('shows why accounts could not load', async () => {
     planServer(quietBills, { '/api/actions/list_accounts': failing('Database is down', 500) })
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     expect(await screen.findByText('Database is down')).toBeInTheDocument()
   })
 })

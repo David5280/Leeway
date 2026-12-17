@@ -1,8 +1,8 @@
 // What credit card balances cost in interest, in dollars a month (the math is
 // the server's own, cardInterest.ts): on a card's page, its interest, or a
 // one-field way to add the APR that figure needs; on the Accounts screen, a
-// line under the credit cards with the total a month, worded the same as the
-// one atop Plan, Debts (CardsCostSentence). Interest applies only to a balance
+// line under the credit cards with the total a month (CardsCostSentence),
+// leading to Paying off your debts. Interest applies only to a balance
 // carried past the due date, so the wording always frames it as the cost of
 // carrying the balance.
 
@@ -88,14 +88,14 @@ function AddApr({ account }: { account: Account }) {
 
 /**
  * Under the credit cards on the Accounts screen: the interest they cost a
- * month, leading to Plan, Debts. Cards with no APR are named by count, or,
+ * month, leading to Paying off your debts. Cards with no APR are named by count, or,
  * when none has one, the line asks for them. Nothing when no card owes.
  */
 export function CardsInterestLine({ accounts }: { accounts: readonly Account[] }) {
   const total = cardInterestTotal(accounts)
   if (total.cards.length === 0) return null
   return (
-    <Link to={paths.debts()} className="group-note small muted">
+    <Link to={paths.cardPayoff()} className="group-note small muted">
       {/* One run of text, so the link's flex box wraps it as a sentence, not word by word. */}
       <span>
         {total.missingApr === total.cards.length ? (
@@ -109,25 +109,16 @@ export function CardsInterestLine({ accounts }: { accounts: readonly Account[] }
 }
 
 /**
- * What carrying the cards' balances costs a month, as one sentence, for the
- * Accounts line and Plan, Debts alike, so the two never word it apart. The
+ * What carrying the cards' balances costs a month, as one sentence. The
  * total counts only cards with an APR, so the rest are named by count rather
  * than quietly left out. For a total with at least one APR known.
  */
-export function CardsCostSentence({
-  total,
-  figureClassName,
-}: {
-  total: CardInterestTotal
-  /** How the dollar figure is drawn, such as larger atop Plan, Debts. */
-  figureClassName?: string
-}) {
+function CardsCostSentence({ total }: { total: CardInterestTotal }) {
   const { cards, monthlyInterestCents, missingApr } = total
   const balances = cards.length === 1 ? 'this balance' : 'these balances'
   return (
     <>
-      Carrying {balances} costs about{' '}
-      <Money cents={monthlyInterestCents} className={figureClassName} /> a month in interest
+      Carrying {balances} costs about <Money cents={monthlyInterestCents} /> a month in interest
       {missingApr > 0 &&
         `, not counting ${missingApr} ${missingApr === 1 ? 'card' : 'cards'} with no APR yet`}
       .

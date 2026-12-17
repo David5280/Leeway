@@ -1,4 +1,4 @@
-// The debt free date on Paying off your cards (DebtFreeBy.tsx): a month is
+// The debt free date on Paying off your debts (DebtFreeBy.tsx): a month is
 // previewed before it is used, saving it changes the plan, and it can be
 // removed. The words are tested in debtFreeText.test.ts.
 

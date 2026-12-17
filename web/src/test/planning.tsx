@@ -24,18 +24,23 @@ import type {
 } from '../api/client'
 import type { RetirementView } from '../pages/plan/retirement/fields'
 import { BillsPage } from '../pages/Bills'
-import { DebtsPage } from '../pages/Debts'
-import { IdleCashPage } from '../pages/IdleCash'
+import { ForecastPage } from '../pages/Forecast'
 import { OwnedPage } from '../pages/Owned'
 import { Plan } from '../pages/Plan'
 import { RetirementPage } from '../pages/Retirement'
 import { SavingsPage } from '../pages/Savings'
-import { SixWeeksPage } from '../pages/SixWeeks'
 import { Wealth } from '../pages/Wealth'
 import { CardPayoffPage } from '../pages/CardPayoff'
 import { YourPayPage } from '../pages/YourPay'
 import { paths, SCREEN_ROUTES } from '../routes'
-import { account as baseAccount, fakeServer, renderSignedIn, type Handlers } from './fake'
+import { checkIdleCash } from '../lib/idleCash'
+import {
+  account as baseAccount,
+  budgetFor,
+  fakeServer,
+  renderSignedIn,
+  type Handlers,
+} from './fake'
 import { fundsView } from './funds'
 import { noPay } from './pay'
 import { NO_PAYSTUB_IN_USE } from './paystub'
@@ -221,11 +226,33 @@ export function debtPlans(
  * calendar, no trips and no accounts' extras unless a test says otherwise;
  * the rest per test.
  */
+/** Idle cash inputs before any checking balance is known. */
+const NO_CHECKING = {
+  checkingCents: 0,
+  cashKnown: false,
+  billsCents: 0,
+  cardsOwedCents: 0,
+  dailySpendCents: 0,
+  daysToSpend: 0,
+  nextPayday: TODAY,
+  paydayKnown: false,
+  overdrawn: false,
+  tight: false,
+}
+
 export function planServer(handlers: Handlers, routes: Record<string, () => Response> = {}) {
   return fakeServer(
     {
       get_cash_flow: () => cashFlow(),
+      // No budgets yet, so Forecast opens on where to set one.
+      get_budget: () => budgetFor([], []),
+      // Checking's balance not known, so nothing is spare to suggest.
+      get_idle_cash: () => checkIdleCash(NO_CHECKING),
       get_pay: () => noPay,
+      // Before pay and spending are known, so the card plans are not worked out yet.
+      get_money_plan: () => null,
+      // No accounts, so Paying off your debts offers to connect a bank.
+      list_accounts: () => [],
       get_emergency_fund: () => null,
       get_goal_order: () => ({ monthlyCents: 0, source: 'none', goals: [] }),
       list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
@@ -251,8 +278,8 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
 
 /**
  * The planning screens at an address, with their routes as the app has them,
- * and the settings given: Plan with Your pay and the six weeks, Bills, and Wealth with Debts,
- * Retirement and cash that could earn more.
+ * and the settings given: Plan with Your pay and Paying off your debts, Bills
+ * and Forecast, and Wealth with Retirement and How much you save.
  */
 export function renderPlanning(path: string = paths.plan(), settings?: Settings) {
   return renderSignedIn(
@@ -261,13 +288,11 @@ export function renderPlanning(path: string = paths.plan(), settings?: Settings)
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
-      <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />
+      <Route path={SCREEN_ROUTES.forecast} element={<ForecastPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />
-      <Route path={SCREEN_ROUTES.debts} element={<DebtsPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
       <Route path={SCREEN_ROUTES.savings} element={<SavingsPage />} />
-      <Route path={SCREEN_ROUTES.idleCash} element={<IdleCashPage />} />
     </Routes>,
     { route: path, settings },
   )

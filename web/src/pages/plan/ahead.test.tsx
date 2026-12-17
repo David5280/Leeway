@@ -1,4 +1,4 @@
-// The six weeks ahead, a tap deeper from Plan: paydays and bills week by
+// The six weeks ahead, closing Spending's Forecast: paydays and bills week by
 // week, events too with a calendar linked, then trips.
 
 import { screen, within } from '@testing-library/react'
@@ -11,15 +11,15 @@ import { paths } from '../../routes'
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Six weeks ahead', () => {
-  it('lists paydays and bills with no calendar linked, as a section of Plan', async () => {
+describe("Forecast's six weeks ahead", () => {
+  it('lists paydays and bills with no calendar linked, as part of Forecast', async () => {
     const paydayAndRent = ITEMS.filter((item) => item.type !== 'event')
     planServer({
       get_forecast: () => ({ ...forecastOf(paydayAndRent), connected: false }),
     })
-    renderPlanning(paths.sixWeeks())
-    expect(screen.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Six weeks', current: 'page' })).toBeVisible()
+    renderPlanning(paths.forecast())
+    expect(screen.getByRole('heading', { level: 1, name: 'Forecast' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Forecast', current: 'page' })).toBeVisible()
     expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent(
       'PaydayFri, Nov 20+$2,500',
     )
@@ -44,7 +44,7 @@ describe('Six weeks ahead', () => {
         }),
       ],
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const thisWeek = await screen.findByRole('region', { name: 'This week' })
     expect(thisWeek).toHaveTextContent('PaydayFri, Nov 20+$2,500')
     const nextWeek = screen.getByRole('region', { name: 'Next week' })
@@ -82,7 +82,7 @@ describe('Six weeks ahead', () => {
 
   it('opens a bill’s own form, a trip’s page, and a purchase to save for an event', async () => {
     planServer({ get_forecast: () => forecastOf(ITEMS) })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const rent = await screen.findByRole('link', { name: /Rent/ })
     expect(rent).toHaveAttribute('href', '/spending/bills?bill=b1')
     // A trip is saved for on its page, by its budget: before, it opened a second "Trip" goal.
@@ -115,7 +115,7 @@ describe('Six weeks ahead', () => {
           },
         ]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const thisWeek = await screen.findByRole('region', { name: 'This week' })
     expect(thisWeek).toHaveTextContent('PhoneOverdue since Nov 10$60.00PaydayFri, Nov 20')
     expect(within(thisWeek).getByText('Overdue since Nov 10')).toHaveClass('over')
@@ -132,7 +132,7 @@ describe('Six weeks ahead', () => {
           { ...(ITEMS[4] as Extract<ForecastItem, { type: 'event' }>), id: 'comedy-2' },
         ]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     expect(await screen.findByRole('region', { name: 'This week' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Nothing due Nov 24 to Dec 14' })).toHaveTextContent(
       'Nothing due Nov 24 to Dec 14.',
@@ -153,7 +153,7 @@ describe('Six weeks ahead', () => {
           { ...birthday, id: 'bob 2026-12-01', title: "Bob's birthday" },
         ]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const week = await screen.findByRole('region', { name: 'Week of Dec 1' })
     expect(week).toHaveTextContent('$120 to set aside')
     const rows = within(week).getAllByRole('link')
@@ -174,7 +174,7 @@ describe('Six weeks ahead', () => {
           { ...ITEMS[2]!, date: '2026-11-19', endsOn: '2026-11-19' } as (typeof ITEMS)[number],
         ]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent(
       '$60.00 in bills, $60 to set aside',
     )
@@ -186,7 +186,7 @@ describe('Six weeks ahead', () => {
     planServer({
       get_forecast: () => forecastOf([{ ...birthday, suggestedCents: 0 }]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const week = await screen.findByRole('region', { name: 'Week of Dec 1' })
     expect(week).toHaveTextContent("Sam's birthdayBirthday, Tue, Dec 1. Nothing left to set aside")
     expect(week).not.toHaveTextContent('$0')
@@ -199,7 +199,7 @@ describe('Six weeks ahead', () => {
     planServer({
       get_forecast: () => forecastOf([{ ...lisbon, suggestedCents: 0, budgeted: true }]),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     const week = await screen.findByRole('region', { name: 'Week of Dec 8' })
     expect(week).toHaveTextContent('Lisbon tripTrip, Dec 10 to Dec 14. Trip budget planned')
     expect(week).not.toHaveTextContent('set aside')
@@ -213,7 +213,7 @@ describe('Six weeks ahead', () => {
     planServer({
       get_forecast: () => forecastOf(ITEMS, INCOMPLETE),
     })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     await screen.findByText('No recent or coming trips.')
     const note = screen.getByRole('status')
     expect(note).toHaveTextContent(INCOMPLETE)
@@ -223,14 +223,14 @@ describe('Six weeks ahead', () => {
 
   it('notes nothing when every event was read', async () => {
     planServer({ get_forecast: () => forecastOf(ITEMS) })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     await screen.findByRole('region', { name: 'This week' })
     expect(screen.queryByText(INCOMPLETE)).not.toBeInTheDocument()
   })
 
   it('says why the weeks ahead could not be read', async () => {
     planServer({}, { '/api/actions/get_forecast': failing('Forecast broke', 500) })
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     expect(await screen.findByRole('alert')).toHaveTextContent('Forecast broke')
   })
 
@@ -240,7 +240,7 @@ describe('Six weeks ahead', () => {
       { '/api/actions/list_trips': failing('Trips broke', 500) },
     )
     const answer = holdRequest('/api/actions/list_trips')
-    renderPlanning(paths.sixWeeks())
+    renderPlanning(paths.forecast())
     // Before, the weeks waited on trips, and failed whole with them.
     expect(await screen.findByRole('region', { name: 'This week' })).toBeVisible()
     const trips = within(screen.getByRole('region', { name: 'Trips' }))

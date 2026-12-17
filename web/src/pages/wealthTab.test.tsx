@@ -27,10 +27,8 @@ afterEach(() => {
 const SECTIONS = [
   ['Overview', SCREEN_ROUTES.wealth],
   ['Saving', SCREEN_ROUTES.savings],
-  ['Debts', SCREEN_ROUTES.debts],
   ['Retirement', SCREEN_ROUTES.retirement],
   ['Own and owe', SCREEN_ROUTES.owned],
-  ['Idle cash', SCREEN_ROUTES.idleCash],
 ] as const
 
 /** Net worth up $1,200 since June, with $300 owed on the card. */

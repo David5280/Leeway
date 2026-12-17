@@ -41,12 +41,11 @@ describe('which tab a page lights', () => {
     ['/spending/bills', 'Spending'],
     ['/plan', 'Plan'],
     ['/plan/pay', 'Plan'],
-    ['/plan/six-weeks', 'Plan'],
+    ['/plan/cards', 'Plan'],
     ['/plan/trips/2026-12-01/2026-12-05', 'Plan'],
     ['/wealth', 'Wealth'],
-    ['/wealth/debts', 'Wealth'],
+    ['/wealth/savings', 'Wealth'],
     ['/wealth/retirement', 'Wealth'],
-    ['/wealth/idle-cash', 'Wealth'],
   ])('%s lights %s', (pathname, label) => {
     expect(tabFor(pathname)?.label).toBe(label)
   })

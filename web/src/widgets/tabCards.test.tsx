@@ -208,7 +208,7 @@ describe('the optional shortcut cards', () => {
     renderSignedIn(<DebtsWidget />)
     const region = await card('Debt payoff')
     expect(region).toHaveTextContent('Paying only the minimums, from $60 a month')
-    expect(opens(region)).toBe('/wealth/debts')
+    expect(opens(region)).toBe('/plan/cards')
   })
 
   it("gives the date the owner's own plan pays the cards off, as the Cards page does", async () => {

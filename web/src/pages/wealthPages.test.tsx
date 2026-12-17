@@ -1,9 +1,9 @@
 // Wealth's sections that this tab added: How much you save and Things you
 // own and owe, each under its own heading with Wealth's sections beside it,
 // and Compare accounts, a tap deeper from Home's accounts, with a way back
-// to Home. What each card holds is tested beside the card. Also the
-// debts page's empty states, which offer the next step, and adding a loan
-// no bank sends from Debts.
+// to Home. What each card holds is tested beside the card. Also the empty
+// states of the debts on Paying off your debts, which offer the next step,
+// and adding a loan no bank sends there.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -98,24 +98,10 @@ describe('Compare accounts', () => {
   })
 })
 
-describe('Debts', () => {
-  it('opens the card plan each paycheck follows, first under its title', async () => {
-    planServer({ list_accounts: () => [] })
-    renderPlanning(paths.debts())
-    const plan = await screen.findByRole('region', { name: 'Your card plan' })
-    expect(within(plan).getByRole('link', { name: /Paying off your cards/ })).toHaveAttribute(
-      'href',
-      '/plan/cards',
-    )
-    const debts = await screen.findByRole('region', { name: 'Debts' })
-    expect(plan.compareDocumentPosition(debts)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-})
-
 describe('Debts with nothing to pay off', () => {
   it('says so plainly when no card or loan has a balance', async () => {
     planServer({ list_accounts: () => [{ ...card, balanceCents: 0 }] })
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     expect(await screen.findByRole('region', { name: 'Debts' })).toHaveTextContent(
       'No credit cards or loans with a balance, so nothing to pay off.',
     )
@@ -123,7 +109,7 @@ describe('Debts with nothing to pay off', () => {
 
   it('offers to connect a bank when there are no accounts yet', async () => {
     planServer({ list_accounts: () => [] })
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     const empty = await screen.findByRole('region', { name: 'Debts' })
     expect(within(empty).getByRole('link', { name: 'Connect a bank' })).toHaveAttribute(
       'href',
@@ -132,7 +118,7 @@ describe('Debts with nothing to pay off', () => {
   })
 })
 
-describe('Adding a loan from Debts', () => {
+describe('Adding a loan on Paying off your debts', () => {
   /** Debts' answers; a loan saved by the form comes back with the accounts after it. */
   function debtsServer(accounts: unknown[], routes = {}) {
     const all = [...accounts]
@@ -172,7 +158,7 @@ describe('Adding a loan from Debts', () => {
 
   it('opens a loan form beside your debts, saves it, closes, and lists the loan', async () => {
     const server = debtsServer([card])
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     const user = userEvent.setup()
     const debts = await screen.findByRole('region', { name: 'Your debts' })
     await user.click(within(debts).getByRole('button', { name: 'Add a loan' }))
@@ -191,7 +177,7 @@ describe('Adding a loan from Debts', () => {
     ['with no accounts at all', []],
   ])('offers it %s, and cancels', async (_, accounts) => {
     debtsServer(accounts)
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     const user = userEvent.setup()
     const empty = await screen.findByRole('region', { name: 'Debts' })
     expect(empty).toHaveTextContent('Owe someone your bank does not show?')
@@ -203,7 +189,7 @@ describe('Adding a loan from Debts', () => {
 
   it('keeps the form open and says why when the loan could not be saved', async () => {
     debtsServer([card], { '/api/actions/add_owned_or_owed': failing('Database is down') })
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     await addLoan('Your debts')
     expect(await screen.findByRole('alert')).toHaveTextContent('Database is down')
     expect(screen.getByRole('region', { name: 'Add a loan' })).toBeInTheDocument()
@@ -211,7 +197,7 @@ describe('Adding a loan from Debts', () => {
 
   it('still adds a loan when what you own could not be read', async () => {
     const server = debtsServer([card], { '/api/actions/list_owned_and_owed': failing('Down') })
-    renderPlanning(paths.debts())
+    renderPlanning(paths.cardPayoff())
     await addLoan('Your debts')
     await waitFor(() => expect(server.actions('add_owned_or_owed')).toEqual([loanAdded]))
   })

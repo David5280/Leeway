@@ -1,7 +1,7 @@
 // Home's Paycheck by paycheck card (ComingUp.tsx): the days before payday,
 // then each paycheck with its bar, what it leaves and its bills by name, and
 // the line naming the tightest one, then the next two weeks by day
-// (DueSoon.tsx). It opens Six weeks ahead.
+// (DueSoon.tsx). It opens Forecast, where the six weeks are listed.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -64,7 +64,7 @@ function show(items: ForecastItem[]) {
   renderSignedIn(<ComingUpWidget />)
 }
 
-/** The card once loaded: then its one link, to Six weeks ahead, is there. */
+/** The card once loaded: then its one link, to Forecast, is there. */
 const loaded = () =>
   waitFor(() => {
     const card = screen.getByRole('region', { name: NAME })
@@ -79,7 +79,7 @@ const dueRows = (card: HTMLElement) =>
   [...card.querySelectorAll('.due-soon-row')].map((row) => row.textContent)
 
 describe('Paycheck by paycheck', () => {
-  it('splits the weeks at each payday, names the tightest and opens Six weeks ahead', async () => {
+  it('splits the weeks at each payday, names the tightest and opens Forecast', async () => {
     show(AHEAD)
     const card = await loaded()
     expect(card).toHaveTextContent(
@@ -91,7 +91,7 @@ describe('Paycheck by paycheck', () => {
       'Nov 20$380left$2,000 in, $1,620.00 due: Rent, Phone and events ahead',
       'Dec 4$1,575left$2,000 in, $425.00 due: Car',
     ])
-    expect(within(card).getByRole('link')).toHaveAttribute('href', '/plan/six-weeks')
+    expect(within(card).getByRole('link')).toHaveAttribute('href', '/spending/forecast')
   })
 
   it('draws each bar to one scale, what is due and what is left', async () => {

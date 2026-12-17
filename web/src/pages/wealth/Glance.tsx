@@ -44,13 +44,13 @@ export function IdleCashGlance() {
   const idle = useAction('get_idle_cash')
   const name = 'Idle cash'
   if (!idle.data) return <TabCardWaiting name={name} error={idle.error} />
-  // As on Idle cash itself: saying nothing is the answer when no cash is spare.
+  // Saying nothing is the answer here when no cash is spare; How much you save says why.
   if (!idle.data.suggested) return null
   const check = idle.data
   return (
     <TabCard
       name={name}
-      to={paths.idleCash()}
+      to={paths.savings()}
       figure={<Money cents={check.idleCents} />}
       visual={
         <>

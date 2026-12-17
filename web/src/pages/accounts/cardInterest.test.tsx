@@ -1,6 +1,6 @@
 // What credit card balances cost in interest: on a card's page (or a
-// one-field prompt for its APR), under the cards on Accounts, and atop
-// Plan, Debts.
+// one-field prompt for its APR), under the cards on Accounts, and said once
+// on Paying off your debts.
 
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -97,7 +97,7 @@ describe("a card's interest on its page", () => {
     )
     expect(within(drill).getByRole('link', { name: /Change the APR/ })).toHaveAttribute(
       'href',
-      '/wealth/debts',
+      '/plan/cards',
     )
   })
 
@@ -129,7 +129,7 @@ describe('the interest line under the cards on Accounts', () => {
       owing({ aprPercent: 24.99 }),
       owing({ id: 'b', name: 'Store card', aprPercent: null }),
     ])
-    expect(link).toHaveAttribute('href', '/wealth/debts')
+    expect(link).toHaveAttribute('href', '/plan/cards')
     expect(link).toHaveTextContent(
       'Carrying these balances costs about $50 a month in interest, not counting 1 card with no APR yet.',
     )
@@ -165,33 +165,13 @@ describe('the interest line under the cards on Accounts', () => {
   })
 })
 
-describe('what the cards cost, atop Plan, Debts', () => {
+describe('what the cards cost, on Paying off your debts', () => {
   const serve = (accounts: Account[]) =>
     planServer({ ...quietBills, list_accounts: () => accounts, plan_debt_payoff: () => null })
 
-  it('leads the debts with the interest a month', async () => {
+  it('is said once, by What your cards cost, and not again under Your debts', async () => {
     serve([owing({ aprPercent: 24.99 })])
-    renderPlanning('/wealth/debts')
-    expect(await screen.findByRole('region', { name: 'Your debts' })).toHaveTextContent(
-      'Carrying this balance costs about $50 a month in interest.',
-    )
-  })
-
-  it('names the cards left out of the total, worded as on Accounts', async () => {
-    // $100 at 24.99% is about $2 a month; the $9,000 card has no APR, so it can't be counted.
-    serve([
-      owing({ balanceCents: 10_000, aprPercent: 24.99 }),
-      owing({ id: 'big', name: 'Store card', balanceCents: 900_000, aprPercent: null }),
-    ])
-    renderPlanning('/wealth/debts')
-    expect(await screen.findByRole('region', { name: 'Your debts' })).toHaveTextContent(
-      'Carrying these balances costs about $2 a month in interest, not counting 1 card with no APR yet.',
-    )
-  })
-
-  it('waits for an APR before saying it', async () => {
-    serve([owing({ aprPercent: null })])
-    renderPlanning('/wealth/debts')
+    renderPlanning('/plan/cards')
     expect(await screen.findByRole('region', { name: 'Your debts' })).not.toHaveTextContent(
       'a month in interest',
     )

@@ -2,7 +2,7 @@
 // interest, then each card with its balance drawn against all the cards owe,
 // its rate and its own interest a month. A pencil by each name renames the
 // card in place (CardName.tsx). Every figure is the server's own
-// (get_card_interest), the same the Accounts screen and Plan, Debts use.
+// (get_card_interest), the same the Accounts screen uses.
 // Tapping it opens the interest added up card by card (lib/drills/cardInterest.ts).
 
 import type { CSSProperties } from 'react'

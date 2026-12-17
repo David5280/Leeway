@@ -46,7 +46,7 @@ test.describe('a goal named as an emergency fund', () => {
 test('a credit card balance shows under debts and in net worth', async ({ page }) => {
   await addAccount(page, { name: 'Travel card', type: 'Credit card', balance: '800' })
 
-  await page.goto('/wealth/debts')
+  await page.goto('/plan/cards')
   await expect(page.getByText('Travel card').first()).toBeVisible()
 
   // The Wealth tab opens on its overview, which leads with net worth.

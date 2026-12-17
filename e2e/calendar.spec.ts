@@ -27,11 +27,11 @@ test('with no calendar linked, it is one quiet entry in Settings and nowhere els
   // Home's bills are under Paycheck by paycheck; nothing on Home says something is coming up.
   await expect(page.getByText(/coming up/i)).toHaveCount(0)
   await expect(page.getByRole('link', { name: /calendar/i })).toHaveCount(0)
-  // The six weeks ahead list paydays and bills, and say nothing of a calendar.
+  // Forecast's six weeks ahead list paydays and bills, and say nothing of a calendar.
   const forecast = page.waitForResponse('**/api/actions/get_forecast')
-  await page.goto('/plan/six-weeks')
+  await page.goto('/spending/forecast')
   await forecast
-  await expect(page.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Forecast' })).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
   await expect(page.getByText(/calendar/i)).toHaveCount(0)
   await page.goto('/settings/calendar')
@@ -55,8 +55,8 @@ test('a calendar link is checked before anything is saved', async ({ page }) => 
 
 test('the weeks ahead show paydays, bills and events, and open a trip', async ({ page }) => {
   await pretendCalendar(page)
-  await page.goto('/plan/six-weeks')
-  await expect(page.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
+  await page.goto('/spending/forecast')
+  await expect(page.getByRole('heading', { level: 1, name: 'Forecast' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'This week' })).toContainText('Payday')
   await expect(page.getByRole('region', { name: 'Next week' })).toContainText(LONG_TRIP)
   await expect(page.getByRole('region', { name: 'Next week' })).toContainText('to set aside')

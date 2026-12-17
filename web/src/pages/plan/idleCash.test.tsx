@@ -1,14 +1,16 @@
-// Cash that could earn more, a section of Wealth: shown only when
+// Cash that could earn more, on How much you save: the spare cash when
 // checking holds well more than it needs before payday, with the savings rate
 // it assumes in the card's own words, opening math that adds up to the figure.
-// Never red. Otherwise the page says in words why nothing is suggested.
+// Never red. Otherwise the card says in one line why nothing is suggested.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkIdleCash } from '../../lib/idleCash'
+import { paths } from '../../routes'
+import { failing, holdRequest } from '../../test/fake'
 import { planServer, renderPlanning } from '../../test/planning'
-import { NOT_SUGGESTED } from '../IdleCash'
+import { NOT_SUGGESTED } from './IdleCash'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -43,12 +45,15 @@ const quietBills = {
 }
 
 /** The card, once it has loaded, by the one name it goes by everywhere. */
-const findCard = async () => screen.findByRole('region', { name: NAME })
+async function findCard() {
+  await waitFor(() => expect(screen.queryByText(/^Loading cash/)).not.toBeInTheDocument())
+  return screen.findByRole('region', { name: NAME })
+}
 
-describe('cash that could earn more, under Wealth', () => {
+describe('cash that could earn more, on How much you save', () => {
   it('says how much could sit in savings and what it would earn, at the rate it assumes', async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning('/wealth/idle-cash')
+    renderPlanning(paths.savings())
     const card = within(await findCard()).getByRole('button')
     expect(within(card).getByRole('heading', { name: NAME })).toBeInTheDocument()
     expect(card).toHaveTextContent("$5,600 in checking isn't needed before payday.")
@@ -61,7 +66,7 @@ describe('cash that could earn more, under Wealth', () => {
 
   it('opens the math under the same name, with the rounding as its own row', async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning('/wealth/idle-cash')
+    renderPlanning(paths.savings())
     await userEvent.click(within(await findCard()).getByRole('button'))
     const drill = screen.getByRole('dialog', { name: NAME })
     const math = within(drill).getByRole('region', { name: 'How it adds up' })
@@ -82,20 +87,36 @@ describe('cash that could earn more, under Wealth', () => {
       NOT_SUGGESTED.no_balance,
     ],
     ['cash is tight', { ...flush, tight: true }, NOT_SUGGESTED.tight],
-  ])('shows no card when %s, and says why instead', async (_, inputs, why) => {
+  ])('says in one quiet line why nothing is suggested when %s', async (_, inputs, why) => {
     const server = planServer({ ...quietBills, get_idle_cash: () => checkIdleCash(inputs) })
-    renderPlanning('/wealth/idle-cash')
-    expect(await screen.findByText(why)).toBeVisible()
+    renderPlanning(paths.savings())
+    const card = await findCard()
+    expect(within(card).getByRole('heading', { name: NAME })).toBeInTheDocument()
+    expect(within(card).getByText(why)).toHaveClass('muted')
     expect(server.actions('get_idle_cash')).toHaveLength(1)
-    expect(screen.queryByRole('region', { name: NAME })).not.toBeInTheDocument()
+    // Nothing to open, and nothing drawn red: holding cash is not a problem.
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument()
+    expect(card.querySelector('.over, .money-problem, .error')).toBeNull()
   })
 
-  it("heads the page with its name, lit among Wealth's sections", async () => {
+  it('shows its name while it loads, then says why it could not be read', async () => {
+    planServer(quietBills, {
+      '/api/actions/get_idle_cash': failing('Database unavailable', 500),
+    })
+    const answer = holdRequest('/api/actions/get_idle_cash')
+    renderPlanning(paths.savings())
+    const card = await screen.findByRole('region', { name: NAME })
+    expect(within(card).getByText('Loading cash that could earn more')).toBeInTheDocument()
+    answer()
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Database unavailable')
+  })
+
+  it("sits on How much you save, lit as Saving among Wealth's sections", async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning('/wealth/idle-cash')
-    expect(screen.getByRole('heading', { level: 1, name: NAME })).toBeInTheDocument()
+    renderPlanning(paths.savings())
+    expect(screen.getByRole('heading', { level: 1, name: 'How much you save' })).toBeInTheDocument()
     const sections = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
-    expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Idle cash')
+    expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Saving')
     expect(await findCard()).toBeVisible()
     // A suggestion needs no excuse.
     for (const why of Object.values(NOT_SUGGESTED)) {

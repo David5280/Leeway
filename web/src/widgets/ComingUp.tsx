@@ -2,8 +2,8 @@
 // the next payday, then each paycheck, with a bar for what it brings against
 // what is due before the next one, what is left, and the bills by name. A
 // line on top names the tightest paycheck, and the next two weeks' bills and
-// card payments follow by day (DueSoon.tsx). The whole card opens Six weeks
-// ahead, where each week's bills and events are listed. Before pay is set up
+// card payments follow by day (DueSoon.tsx). The whole card opens Forecast,
+// where each of the six weeks' bills and events are listed. Before pay is set up
 // there is no payday to split at, so one calm line opens Your pay instead.
 
 import { Link } from 'react-router-dom'
@@ -55,7 +55,7 @@ export function ComingUpWidget() {
   const scale = barScale(stretches)
   const day = (iso: string) => shortDate(iso, settings.locale)
   return (
-    <Card to={paths.sixWeeks()} label={NAME} className="stack-sm">
+    <Card to={paths.forecast()} label={NAME} className="stack-sm">
       <SectionHead icon="plan" title={NAME} />
       <p className="small muted">{stretchesInsight(stretches, payday, { money, exact }, day)}</p>
       <span className="paycheck-rows">

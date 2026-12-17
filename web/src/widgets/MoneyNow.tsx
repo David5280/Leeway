@@ -51,7 +51,7 @@ export function worthFacts(worth: NetWorth): Fact[] {
       name: 'Owed',
       cents: worth.liabilitiesCents,
       line: 'On cards and loans',
-      to: paths.debts(),
+      to: paths.cardPayoff(),
     },
     {
       name: 'Net worth',

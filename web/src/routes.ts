@@ -32,22 +32,17 @@ export const SCREEN_ROUTES = {
   plan: '/plan',
   /** Your pay: what Leeway found, confirm or change it, and what the paystub shows. */
   pay: '/plan/pay',
-  /** Paying off your cards: the three card plans side by side, and when each card is clear. */
+  /** Paying off your debts: the card plans drawn, when each card is clear, and every card's and loan's terms. */
   cardPayoff: '/plan/cards',
-  /** The six weeks ahead: paydays, bills and calendar events, week by week. */
-  sixWeeks: '/plan/six-weeks',
   /** One trip, by its first and last day. */
   trip: '/plan/trips/:start/:end',
   /** Wealth: what I'm worth, owe and will retire with. */
   wealth: '/wealth',
   /** Things the owner enters by hand: a home, a car, a loan. */
   owned: '/wealth/owned',
-  debts: '/wealth/debts',
   retirement: '/wealth/retirement',
-  /** How much you save: the savings rate, with money in and out by month. */
+  /** How much you save: the savings rate, cash that could earn more, and money in and out by month. */
   savings: '/wealth/savings',
-  /** Cash in checking that could earn more in savings. */
-  idleCash: '/wealth/idle-cash',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
   inbox: '/inbox',
   /** Chat with Leeway about the owner's money, only when the server has an AI key. */
@@ -107,6 +102,12 @@ export const OLD_ROUTES = {
   subscriptions: '/spending/subscriptions',
   /** Top merchants had a page of their own before Spending over time held them. */
   topMerchants: '/spending/merchants',
+  /** The six weeks ahead had a page under Plan before Forecast held them. */
+  sixWeeks: '/plan/six-weeks',
+  /** Debts had a page under Wealth before Paying off your debts held them. */
+  debts: '/wealth/debts',
+  /** Cash that could earn more had a page before How much you save held it. */
+  idleCash: '/wealth/idle-cash',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const
@@ -161,15 +162,12 @@ export const paths = {
   forecast: () => SCREEN_ROUTES.forecast,
   pay: () => SCREEN_ROUTES.pay,
   cardPayoff: () => SCREEN_ROUTES.cardPayoff,
-  sixWeeks: () => SCREEN_ROUTES.sixWeeks,
   trip: (startsOn: string, endsOn: string) =>
     `${SCREEN_ROUTES.plan}/trips/${segment(startsOn)}/${segment(endsOn)}`,
   wealth: () => SCREEN_ROUTES.wealth,
   owned: () => SCREEN_ROUTES.owned,
-  debts: () => SCREEN_ROUTES.debts,
   retirement: () => SCREEN_ROUTES.retirement,
   savings: () => SCREEN_ROUTES.savings,
-  idleCash: () => SCREEN_ROUTES.idleCash,
   inbox: () => SCREEN_ROUTES.inbox,
   chat: () => SCREEN_ROUTES.chat,
   /** Settings, opening on the group used last (settingsPath links to one group). */
@@ -184,10 +182,10 @@ const PLAN_SECTIONS: Record<string, () => string> = {
   payday: () => paths.plan(),
   bills: () => SCREEN_ROUTES.bills,
   goals: () => paths.plan(),
-  debts: paths.debts,
+  debts: paths.cardPayoff,
   'net-worth': paths.wealth,
   retirement: paths.retirement,
-  ahead: paths.sixWeeks,
+  ahead: paths.forecast,
 }
 
 /** The new home of an old Plan section, by the section's name in the old address. */
