@@ -70,13 +70,13 @@ test.describe('cash that could earn more', () => {
       dollars(idle.billsCents),
     )
 
-    // It is one of Wealth's sections.
+    // It is on How much you save, one of Wealth's sections.
     await page.goto('/wealth')
     await page
       .getByRole('navigation', { name: 'Wealth sections' })
-      .getByRole('link', { name: 'Idle cash' })
+      .getByRole('link', { name: 'Saving' })
       .click()
-    await expect(page).toHaveURL(/\/wealth\/idle-cash$/)
+    await expect(page).toHaveURL(/\/wealth\/savings$/)
     const card = page.getByRole('region', { name: NAME })
     await expect(card).toContainText(`${dollars(idle.idleCents)} in checking isn't needed`)
     await expect(card).toContainText('In savings at an assumed 4% APY')

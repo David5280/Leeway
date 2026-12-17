@@ -1,4 +1,4 @@
-// Amounts typed on Plan, Debts that cannot be read: a debt's monthly payment
+// Amounts typed on Paying off your debts that cannot be read: a debt's monthly payment
 // is never saved as none, which would clear it, and the payoff plan says why
 // it counts no extra.
 
@@ -50,7 +50,7 @@ function serve(yourPlan: DebtPlans['yourPlan'] = null) {
 }
 
 async function rewardsTerms() {
-  renderPlanning('/wealth/debts')
+  renderPlanning('/plan/cards')
   const terms = within(await screen.findByRole('form', { name: 'Rewards card terms' }))
   return {
     terms,
@@ -114,7 +114,7 @@ describe("a debt's monthly payment", () => {
 })
 
 describe('the extra each month', () => {
-  it("leads with the date the owner's own plan pays the cards off, at its pace until an extra is typed", async () => {
+  it("plans at the pace the owner's own plan keeps until an extra is typed", async () => {
     const server = serve({
       cardPlan: 'split',
       debtFreeDate: '2027-08-01',
@@ -122,12 +122,11 @@ describe('the extra each month', () => {
       totalInterestCents: 62_502,
       monthlyPaymentCents: 62_258,
     })
-    renderPlanning('/wealth/debts')
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
-    expect(
-      await plan.findByText(/Your plan, Split with savings, pays off your cards by/),
-    ).toHaveTextContent('Aug 2027')
-    expect(plan.getByText(/a month in all/)).toHaveTextContent('the pace your plan keeps')
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
+    expect(await plan.findByText(/a month in all/)).toHaveTextContent('the pace your plan keeps')
+    // The date the cards are paid off is said once, by Debt free by, not again here.
+    expect(plan.queryByText(/pays off your cards by/)).toBeNull()
     expect(server.actions('plan_debt_payoff')).toEqual([{}])
     const user = userEvent.setup()
     await user.type(plan.getByRole('textbox', { name: 'Extra each month' }), '100')
@@ -139,8 +138,8 @@ describe('the extra each month', () => {
 
   it('says it could not read "1.5mm", and plans with no extra rather than $1.50', async () => {
     const server = serve()
-    renderPlanning('/wealth/debts')
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
     const user = userEvent.setup()
     await user.type(plan.getByRole('textbox', { name: 'Extra each month' }), '1.5mm')
     await user.tab()
@@ -153,8 +152,8 @@ describe('the extra each month', () => {
 
   it('says a negative extra, "-50", is not one, rather than plan with none quietly', async () => {
     const server = serve()
-    renderPlanning('/wealth/debts')
-    const plan = within(await screen.findByRole('region', { name: 'Payoff plan' }))
+    renderPlanning('/plan/cards')
+    const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
     const user = userEvent.setup()
     await user.type(plan.getByRole('textbox', { name: 'Extra each month' }), '-50')
     await user.tab()

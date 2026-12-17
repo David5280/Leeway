@@ -103,7 +103,7 @@ const flush = {
 }
 
 describe('Idle cash', () => {
-  it('shows the spare cash, how much of checking payday needs, and opens Idle cash', async () => {
+  it('shows the spare cash, how much of checking payday needs, and opens How much you save', async () => {
     const spare = checkIdleCash(flush)
     expect(spare.suggested).toBe(true)
     fakeServer({ get_idle_cash: () => spare })
@@ -116,7 +116,7 @@ describe('Idle cash', () => {
     const share = (spare.neededCents / spare.checkingCents) * 100
     const width = parseFloat((track.firstElementChild as HTMLElement).style.width)
     expect(width).toBeCloseTo(share, 3)
-    expect(opens(region)).toBe('/wealth/idle-cash')
+    expect(opens(region)).toBe('/wealth/savings')
   })
 
   it('shows nothing when no cash is spare', async () => {

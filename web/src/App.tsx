@@ -19,8 +19,6 @@ import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
 import { Connect, ConnectProblem } from './pages/Connect'
-import { DebtsPage } from './pages/Debts'
-import { IdleCashPage } from './pages/IdleCash'
 import { ImportTransactions } from './pages/ImportTransactions'
 import { Inbox } from './pages/Inbox'
 import { Login } from './pages/Login'
@@ -31,7 +29,6 @@ import { Plan } from './pages/Plan'
 import { RetirementPage } from './pages/Retirement'
 import { SavingsPage } from './pages/Savings'
 import { SettingsPage } from './pages/Settings'
-import { SixWeeksPage } from './pages/SixWeeks'
 import { Spending } from './pages/Spending'
 import { SpendingOverTimePage } from './pages/SpendingOverTime'
 import { Setup } from './pages/Setup'
@@ -68,14 +65,11 @@ function Screens() {
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
-      <Route path={SCREEN_ROUTES.sixWeeks} element={<SixWeeksPage />} />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />
-      <Route path={SCREEN_ROUTES.debts} element={<DebtsPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
       <Route path={SCREEN_ROUTES.savings} element={<SavingsPage />} />
-      <Route path={SCREEN_ROUTES.idleCash} element={<IdleCashPage />} />
       <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />
       <Route path={SCREEN_ROUTES.chat} element={<ChatPage />} />
       <Route path={SCREEN_ROUTES.settings} element={<SettingsPage />} />

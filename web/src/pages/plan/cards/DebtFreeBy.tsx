@@ -1,4 +1,4 @@
-// The debt free date on Paying off your cards: the month the owner wants
+// The debt free date on Paying off your debts: the month the owner wants
 // every card paid off by. Picking a month previews it first (get_money_plan
 // with that date, nothing saved): whether the plan gets there and how much
 // fun money each paycheck gives up for it. Saving it makes each paycheck

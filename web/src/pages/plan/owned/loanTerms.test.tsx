@@ -23,7 +23,7 @@ async function openLoanForm(owed?: string) {
     add_owned_or_owed: (input) => ({ id: 'loan-family', ...input }),
     plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
   })
-  renderPlanning(paths.debts())
+  renderPlanning(paths.cardPayoff())
   const user = userEvent.setup()
   const debts = await screen.findByRole('region', { name: 'Your debts' })
   await user.click(within(debts).getByRole('button', { name: 'Add a loan' }))

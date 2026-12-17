@@ -67,7 +67,7 @@ describe('format', () => {
   })
 })
 
-// Reading a typed interest rate, shared by a debt's terms on Plan, Debts and
+// Reading a typed interest rate, shared by a debt's terms on Paying off your debts and
 // the APR prompt on a card's page.
 describe('parseRate', () => {
   it('reads a dot decimal, with or without a percent sign, to the hundredth', () => {

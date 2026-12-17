@@ -14,9 +14,9 @@ export const CALENDAR_SCREENS: Screen[] = [
     before: (page) => pretendCalendar(page),
   },
   {
-    name: '/plan/six-weeks with a calendar linked, noting events left out',
-    route: 'sixWeeks',
-    path: () => '/plan/six-weeks',
+    name: '/spending/forecast with a calendar linked, noting events left out',
+    route: 'forecast',
+    path: () => '/spending/forecast',
     before: (page) => pretendCalendar(page),
   },
   {

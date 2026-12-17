@@ -137,7 +137,6 @@ export const SCREENS: Screen[] = [
     name: '/plan/pay changing the pay',
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
   }),
-  at('sixWeeks', '/plan/six-weeks'),
   at('cardPayoff', '/plan/cards'),
   at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
@@ -176,10 +175,8 @@ export const SCREENS: Screen[] = [
     then: open('Edit figures', (page) => page.getByRole('form', { name: 'Pension figures' })),
   }),
   ...PAYSTUB_SCREENS,
-  at('debts', '/wealth/debts'),
-  at('idleCash', '/wealth/idle-cash'),
-  at('idleCash', '/wealth/idle-cash', {
-    name: '/wealth/idle-cash with cash that could earn more',
+  at('savings', '/wealth/savings', {
+    name: '/wealth/savings with cash that could earn more',
     // The shared install holds an overdrawn account, which hides the card, so
     // the answer is stood in for (idle-cash.spec.ts reads the server's own).
     before: fakeIdleCash,

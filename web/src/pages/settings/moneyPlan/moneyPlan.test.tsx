@@ -35,7 +35,7 @@ describe('Card payments', () => {
       'href',
       '/plan/cards',
     )
-    // The figures and the payoff order live on Paying off your cards.
+    // The figures and the payoff order live on Paying off your debts.
     expect(screen.queryByRole('group', { name: 'Extra goes first to' })).toBeNull()
   })
 

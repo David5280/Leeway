@@ -47,11 +47,11 @@ const everything: DrillDown = {
   items: {
     title: 'When each clears',
     rows: [
-      { key: 'card', label: 'Rewards card', detail: '58 months', to: '/wealth/debts' },
+      { key: 'card', label: 'Rewards card', detail: '58 months', to: '/plan/cards' },
       { key: 'loan', label: 'Car loan', value: { text: 'Paid off', tone: 'in' } },
     ],
   },
-  more: { to: '/wealth/debts', label: 'Plan it' },
+  more: { to: '/plan/cards', label: 'Plan it' },
 }
 
 describe('DrillSheet', () => {
@@ -92,7 +92,7 @@ describe('DrillSheet', () => {
     )
     expect(within(sheet).getByRole('link', { name: 'Plan it' })).toHaveAttribute(
       'href',
-      '/wealth/debts',
+      '/plan/cards',
     )
   })
 
@@ -101,7 +101,7 @@ describe('DrillSheet', () => {
     const rows = screen.getByRole('region', { name: 'When each clears' })
     expect(within(rows).getByRole('link', { name: /Rewards card/ })).toHaveAttribute(
       'href',
-      '/wealth/debts',
+      '/plan/cards',
     )
     expect(within(rows).queryByRole('link', { name: /Car loan/ })).not.toBeInTheDocument()
     expect(within(rows).getByText('Paid off')).toHaveClass('money-in')

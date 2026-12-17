@@ -1,50 +1,64 @@
-// Debt payoff: what the cards cost in interest a month, the terms of each
-// card and loan, and how fast each strategy clears them. A loan no bank
-// sends, like one from family, is added here by hand.
+// Every debt on Paying off your debts: the terms of each card and loan, and
+// how fast each order of paying extra clears them all, loans included. The
+// order the owner's plan follows is set once, in Extra goes first to beside
+// it, and marked here; this only compares. A loan no bank sends, like one
+// from family, is added here by hand.
 
 import { Card } from '../../components/design/Card'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { Account, DebtPlans } from '../../api/client'
+import type { DebtPlans } from '../../api/client'
 import { useAction } from '../../api/hooks'
-import { LoadingOrError, Segmented, Setting } from '../../components/ui'
+import { LoadingOrError, Setting } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
-import { cardInterestTotal, isCounted, isOwed } from '../../lib/accounts'
+import { isCounted, isOwed } from '../../lib/accounts'
 import { useApp } from '../../lib/app'
 import { monthYear, parseMoney } from '../../lib/format'
 import { useDebounced } from '../../lib/useDebounced'
 import { DebtTerms } from './DebtTerms'
 import { AddLoanForm } from './owned/AddLoanForm'
-import { PLAN_NAMES } from './cards/planText'
 import { durationText } from './text'
 import { Money } from '../../components/design/Money'
-import { CardsCostSentence } from '../accounts/CardInterest'
 import { settingsPath } from '../settings/paths'
 
 type Strategy = 'avalanche' | 'snowball' | 'minimumsOnly'
 
+/** Each order of paying extra, named as Extra goes first to names it, then minimums alone. */
 const STRATEGIES = [
   {
     value: 'avalanche',
-    label: 'Avalanche',
-    about: 'Extra money goes to the highest interest rate first. Costs the least.',
+    label: 'Highest rate first',
+    about: 'Extra goes to the highest interest rate first, which costs the least.',
   },
   {
     value: 'snowball',
-    label: 'Snowball',
-    about: 'Extra money goes to the smallest balance first, for quicker wins.',
+    label: 'Smallest balance first',
+    about: 'Extra goes to the smallest balance first, so a debt is cleared sooner.',
   },
-  { value: 'minimumsOnly', label: 'Minimum payments', about: 'Only the required payments.' },
+  { value: 'minimumsOnly', label: 'Minimums only', about: 'Only the required payments.' },
 ] as const
 
-/** One strategy's result: when it is all paid off and the interest it costs. */
-function StrategyTile({ plans, strategy }: { plans: DebtPlans; strategy: Strategy }) {
+/** One order's result: when it is all paid off and the interest it costs; the owner's is marked. */
+function StrategyTile({
+  plans,
+  strategy,
+  yours,
+}: {
+  plans: DebtPlans
+  strategy: Strategy
+  yours: boolean
+}) {
   const { settings } = useApp()
   const plan = plans[strategy]
   const { label } = STRATEGIES.find((s) => s.value === strategy)!
   return (
-    <div className="span-4 stack-sm" role="group" aria-label={`${label} plan`}>
+    <div
+      className={`span-4 stack-sm strategy-tile${yours ? ' is-yours' : ''}`}
+      role="group"
+      aria-label={`${label} plan`}
+      aria-current={yours ? 'true' : undefined}
+    >
       <span className="eyebrow">{label}</span>
       <span className="num mid-number">
         {plan.debtFreeDate ? monthYear(plan.debtFreeDate, settings.locale) : 'Never'}
@@ -52,27 +66,17 @@ function StrategyTile({ plans, strategy }: { plans: DebtPlans; strategy: Strateg
       <span className="small muted">
         {durationText(plan.months)}, <Money cents={plan.totalInterestCents} /> interest
       </span>
+      {/* Its own line, so a long name never crowds it on a narrow card. */}
+      {yours && <span className="small strategy-yours">Your order</span>}
     </div>
   )
 }
 
-/** The one debt-free date: when the owner's own money plan clears the cards, as the Cards page says. */
-function YourPlanLead({ plans }: { plans: DebtPlans }) {
-  const { settings } = useApp()
-  const plan = plans.yourPlan
-  if (!plan?.debtFreeDate) return null
-  return (
-    <p style={{ fontSize: 17 }}>
-      Your plan, {PLAN_NAMES[plan.cardPlan]}, pays off your cards by{' '}
-      <strong className="num">{monthYear(plan.debtFreeDate, settings.locale)}</strong>.
-    </p>
-  )
-}
-
-/** The plans at an extra the owner typed, or, with none, at the pace of their money plan. */
+/**
+ * The plans at an extra the owner typed, or, with none, at the pace of their
+ * money plan, each debt listed in the order the owner's own setting clears it.
+ */
 function PayoffPlan({ extraCents }: { extraCents: number | null }) {
-  // Opens on the strategy the money plan pays extra by, until the owner picks another here.
-  const [picked, setPicked] = useState<Strategy | null>(null)
   const input = extraCents === null ? {} : { extraCents }
   const plans = useAction('plan_debt_payoff', input, { placeholderData: keepPreviousData })
   if (!plans.data) return <LoadingOrError error={plans.error} />
@@ -80,23 +84,26 @@ function PayoffPlan({ extraCents }: { extraCents: number | null }) {
   if (data.debts.length === 0) {
     return <p className="empty">Add an interest rate for a debt above to see a plan.</p>
   }
-  const strategy = picked ?? data.chosen
+  const strategy = data.chosen
   const plan = data[strategy]
   // Soonest paid off first; a debt that never clears goes last.
   const order = [...plan.debts].sort((a, b) => (a.months ?? Infinity) - (b.months ?? Infinity))
   return (
     <>
-      <YourPlanLead plans={data} />
       <div className="grid">
         {STRATEGIES.map((s) => (
-          <StrategyTile key={s.value} plans={data} strategy={s.value} />
+          <StrategyTile
+            key={s.value}
+            plans={data}
+            strategy={s.value}
+            yours={s.value === strategy}
+          />
         ))}
       </div>
       <span className="small muted">
         Paying <Money cents={plan.monthlyPaymentCents} /> a month in all
         {extraCents === null && data.yourPlan ? ', the pace your plan keeps.' : '.'}
       </span>
-      <Segmented label="Strategy" value={strategy} options={STRATEGIES} onChange={setPicked} />
       <span className="small">{STRATEGIES.find((s) => s.value === strategy)!.about}</span>
       {order.map((debt, index) => (
         <div key={debt.id} className="list-row">
@@ -113,17 +120,6 @@ function PayoffPlan({ extraCents }: { extraCents: number | null }) {
         </p>
       )}
     </>
-  )
-}
-
-/** What carrying the cards' balances costs a month, once at least one has its APR. */
-function CardsCost({ accounts }: { accounts: Account[] }) {
-  const total = cardInterestTotal(accounts)
-  if (total.cards.length === total.missingApr) return null
-  return (
-    <p style={{ fontSize: 17 }}>
-      <CardsCostSentence total={total} figureClassName="mid-number" />
-    </p>
   )
 }
 
@@ -166,7 +162,6 @@ export function DebtsSection() {
           <h2>Your debts</h2>
           {addButton}
         </div>
-        <CardsCost accounts={debts} />
         <p className="small muted">
           Banks rarely send interest rates. Find them on each statement and add them here.
         </p>
@@ -174,9 +169,9 @@ export function DebtsSection() {
           <DebtTerms key={account.id} account={account} />
         ))}
       </Card>
-      <Card static="pending" label="Payoff plan" className="stack">
+      <Card static="pending" label="Cards and loans, paid off" className="stack">
         <div className="row-between wrap">
-          <h2>Payoff plan</h2>
+          <h2>Cards and loans, paid off</h2>
           <Setting label="Extra each month">
             <input
               className="input num"

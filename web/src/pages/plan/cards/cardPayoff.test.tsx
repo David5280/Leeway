@@ -1,4 +1,4 @@
-// Paying off your cards (pages/CardPayoff.tsx): what the cards cost a month
+// Paying off your debts (pages/CardPayoff.tsx): what the cards cost a month
 // and how that adds up, the plans drawn one at a time (where this paycheck
 // goes and how the balance falls) with the one to keep, when each card is
 // paid off under it, the interest paid this past year, and the payoff order.
@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { moneyPlan } from '../../../test/moneyPlan'
-import { planServer, renderPlanning } from '../../../test/planning'
+import { account, planServer, renderPlanning } from '../../../test/planning'
 import { failing, settingsHandlers } from '../../../test/fake'
 import { paths } from '../../../routes'
 import type { MoneyPlan, PlanOption } from './planText'
@@ -80,7 +80,7 @@ const plans = async () =>
 const timeline = () => screen.findByRole('region', { name: 'When each card is paid off' })
 const cost = () => screen.findByRole('region', { name: 'What your cards cost' })
 
-describe('Paying off your cards', () => {
+describe('Paying off your debts', () => {
   it('leads with what the cards cost a month, each card drawn against what they all owe', async () => {
     show(undefined, interestPaid(7_000))
     const card = await cost()
@@ -95,9 +95,17 @@ describe('Paying off your cards', () => {
     )
     expect(widths).toEqual(['75%', '25%'])
     // A section of Plan, lit among its others.
-    expect(screen.getByRole('link', { name: 'Cards', current: 'page' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Debts', current: 'page' })).toHaveAttribute(
       'href',
       '/plan/cards',
+    )
+  })
+
+  it('shows what the cards cost before the card plans are worked out', async () => {
+    show(null, interestPaid(7_000))
+    expect(await cost()).toHaveTextContent('Your cards cost you$70 a month in interest')
+    expect(screen.getByRole('region', { name: 'Card plans' })).toHaveTextContent(
+      'Once Leeway knows your pay schedule',
     )
   })
 
@@ -190,13 +198,16 @@ describe('Paying off your cards', () => {
     expect(screen.queryByRole('region', { name: 'What your cards cost' })).toBeNull()
   })
 
-  it('opens every debt, loans included, under Wealth', async () => {
+  it('lists every debt, loans included, after the card plans, under one heading', async () => {
     show()
-    const every = await screen.findByRole('region', { name: 'Every debt' })
-    expect(within(every).getByRole('link', { name: /All your debts/ })).toHaveAttribute(
-      'href',
-      '/wealth/debts',
-    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Paying off your debts' })).toBeVisible()
+    // No accounts yet: the debts still say so, and still offer to add a loan.
+    const debts = await screen.findByRole('region', { name: 'Debts' })
+    expect(within(debts).getByRole('button', { name: 'Add a loan' })).toBeVisible()
+    const plans = screen.getByRole('region', { name: 'How to pay them' })
+    expect(plans.compareDocumentPosition(debts)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // The old way there, a link to another page, is gone.
+    expect(screen.queryByRole('region', { name: 'Every debt' })).toBeNull()
   })
 
   it('shows your plan first: what it does, when it ends the debt and what it costs', async () => {
@@ -348,6 +359,27 @@ describe('Paying off your cards', () => {
       ]),
     )
     expect(await screen.findByText(/a card is cleared sooner/)).toBeInTheDocument()
+  })
+
+  it("asks for the debts' plans again when the order changes, so the mark follows it", async () => {
+    const owed = account({
+      id: 'acct-acme',
+      name: 'Acme Card',
+      type: 'credit',
+      balanceCents: 90_000,
+    })
+    const server = planServer({
+      ...settingsHandlers(),
+      get_money_plan: () => slowMinimums(),
+      list_accounts: () => [owed],
+      plan_debt_payoff: () => null,
+    })
+    renderPlanning(paths.cardPayoff())
+    const user = userEvent.setup()
+    await waitFor(() => expect(server.actions('plan_debt_payoff')).toHaveLength(1))
+    const order = within(await screen.findByRole('group', { name: 'Extra goes first to' }))
+    await user.click(order.getByRole('button', { name: 'Smallest balance' }))
+    await waitFor(() => expect(server.actions('plan_debt_payoff')).toHaveLength(2))
   })
 
   it('charts the interest the cards charged each month this past year, with no paragraph', async () => {

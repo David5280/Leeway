@@ -1,7 +1,7 @@
 // The Your money plan group: how each paycheck is shared out, which every
 // number in Leeway follows (safe to spend, card dues, the check-in, the debt
 // planner and Ask Leeway). Each card here is one choice; the card plans are
-// compared with the owner's own figures on Paying off your cards.
+// compared with the owner's own figures on Paying off your debts.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../../../api/hooks'
@@ -14,7 +14,7 @@ import { Section, useSave } from '../Section'
 import { CushionControls } from './CushionControls'
 import { PLAN_NAMES, PLAN_ORDER, planWords, type CardPlan } from '../../plan/cards/planText'
 
-/** The plans as a switch: the figures that compare them are on Paying off your cards. */
+/** The plans as a switch: the figures that compare them are on Paying off your debts. */
 const PLAN_OPTIONS = PLAN_ORDER.map((value) => ({ value, label: PLAN_NAMES[value] }))
 
 export function CardPaymentsSection() {

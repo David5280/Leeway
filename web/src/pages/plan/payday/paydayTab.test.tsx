@@ -85,16 +85,15 @@ describe('Plan', () => {
     await screen.findByRole('region', { name: 'Yearly costs' })
     await screen.findByRole('region', { name: 'Your goals' })
     expect(regionNames()).toEqual(PLAN_REGIONS)
-    // The cards, pay and six weeks ahead are sections beside the overview, broadest first.
+    // Debts and pay are sections beside the overview, broadest first; the weeks ahead are Forecast's.
     const sections = within(screen.getByRole('navigation', { name: 'Plan sections' }))
     expect(sections.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       paths.plan(),
       paths.cardPayoff(),
       paths.pay(),
-      paths.sixWeeks(),
     ])
     expect(sections.getByRole('link', { name: 'Overview', current: 'page' })).toBeVisible()
-    // Pay and the weeks ahead live in their own sections, not here.
+    // Pay and the weeks ahead live on their own pages, not here.
     expect(screen.queryByRole('region', { name: 'Your pay' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'This week' })).toBeNull()
   })
@@ -134,17 +133,5 @@ describe('Your pay', () => {
     expect(within(paystub).getByRole('link')).toHaveAttribute('href', '/settings/paystub')
     await user.click(screen.getByRole('link', { name: 'Overview' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeVisible()
-  })
-})
-
-describe('Six weeks ahead', () => {
-  it('lists the weeks as a section of Plan', async () => {
-    planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
-    renderPlanning(paths.sixWeeks())
-    expect(screen.getByRole('heading', { level: 1, name: 'Six weeks ahead' })).toBeVisible()
-    expect(await screen.findByRole('region', { name: 'Week of Dec 1' })).toHaveTextContent(
-      'Comedy show',
-    )
-    expect(screen.getByRole('link', { name: 'Six weeks', current: 'page' })).toBeVisible()
   })
 })

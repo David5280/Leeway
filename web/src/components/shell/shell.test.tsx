@@ -179,7 +179,7 @@ describe('the lit tab', () => {
     ['/plan/pay', 'Plan'],
     ['/plan/trips/2026-12-10/2026-12-14', 'Plan'],
     ['/accounts/acct-1', 'Home'],
-    ['/wealth/debts', 'Wealth'],
+    ['/wealth/retirement', 'Wealth'],
   ])('on %s is %s, marked as the current page', (route, label) => {
     renderShell(route)
     const current = mainMenu()
@@ -223,7 +223,7 @@ describe('place colors', () => {
     ['/plan/pay', 'pay'],
     ['/plan/trips/2026-12-10/2026-12-14', 'pay'],
     ['/wealth', 'wealth'],
-    ['/wealth/debts', 'wealth'],
+    ['/wealth/retirement', 'wealth'],
   ])('set the page on %s to the %s place, its deeper pages included', (route, place) => {
     renderShell(route)
     expect(page()).toHaveAttribute('data-place', place)
