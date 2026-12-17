@@ -119,7 +119,8 @@ describe('delivering', () => {
         message: {
           title: 'Overdrawn',
           body: 'Test Everyday is below zero.',
-          url: '/inbox',
+          // A tap opens the overdrawn account's own page.
+          url: expect.stringMatching(/^\/accounts\/[^/?]+$/),
           tag: 'leeway-overdrawn',
         },
       },

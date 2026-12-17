@@ -67,7 +67,8 @@ describe('the inbox', () => {
       kind: 'overdrawn',
       title: 'Overdrawn',
       message: 'Test Joint is overdrawn by $1.',
-      link: '/inbox',
+      // The account's own page, which explains what went wrong there.
+      link: expect.stringMatching(/^\/accounts\/[^/?]+$/),
       createdAt: ctx.now(),
       readAt: null,
       resolvedAt: null,

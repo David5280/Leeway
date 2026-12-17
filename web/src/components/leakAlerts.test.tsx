@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { duplicateAlert, priceRiseAlert } from '../../../server/src/domain/leaks/leakAlerts'
+import { accountAlertLink } from '../../../server/src/domain/notifications/words'
 import type { AccountAlert } from '../api/client'
 import { budgetFor, fakeServer, renderSignedIn } from '../test/fake'
 import { homeAlertHandlers } from '../test/homeAlerts'
@@ -77,6 +78,19 @@ describe('a leak alert', () => {
     expect(alertPath(unnamed)).toBe(
       '/spending/activity?account=chk&range=all&merchant=44444444-4444-4444-8444-444444444444',
     )
+  })
+
+  it('opens the same screen as its notification, as every other alert does', () => {
+    const low: AccountAlert = { ...twice, kind: 'low_balance', charge: undefined }
+    const bill: AccountAlert = {
+      ...low,
+      kind: 'bill_change',
+      bill: { id: 'bill-1', name: 'Comcast', usualCents: 8_900 },
+    }
+    expect(alertPath(low)).toBe('/accounts/chk')
+    for (const alert of [twice, rise, unnamed, low, bill]) {
+      expect(accountAlertLink(alert)).toBe(alertPath(alert))
+    }
   })
 
   it('is a warning, never red, with a word for its kind', () => {

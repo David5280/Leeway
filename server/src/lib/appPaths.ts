@@ -13,6 +13,14 @@ export const APP_PATHS = {
   plan: '/plan',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
   inbox: '/inbox',
+  /** One account's own page. */
+  account: (id: string) => `/accounts/${encodeURIComponent(id)}`,
+  /** All activity on one account, every date, narrowed to one charge's merchant. */
+  merchantActivity: (accountId: string, charge: { id: string; merchant: string | null }) => {
+    const query = new URLSearchParams({ account: accountId, range: 'all', merchant: charge.id })
+    if (charge.merchant !== null) query.set('merchantName', charge.merchant)
+    return `/spending/activity?${query.toString()}`
+  },
   /** One category's own page, under Spending. */
   category: (id: string) => `/spending/${encodeURIComponent(id)}`,
   /** One group of Settings, like /settings/banks. */

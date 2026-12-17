@@ -15,7 +15,7 @@ import { useWidth } from '../../lib/useWidth'
 import { Money } from '../design/Money'
 import { monthLabel } from './FlowBars'
 import { ChartFrame, EndLabel, PointerLayer, Readout, usePointer, ValueAxis } from './parts'
-import { barLayout, barPath } from './PeriodBars'
+import { barLayout, barPath, END_LABEL_GAP } from './PeriodBars'
 
 const percentText = (value: number) => `${value}%`
 
@@ -42,7 +42,7 @@ export function RateBars({
     months.length,
     width,
     axis.values.map(percentText),
-    level ? percentText(level.percent) : '',
+    level ? [level.label, percentText(level.percent)] : [],
   )
   const { height, left, right, top, bottom, slot, barWidth } = layout
   const y = (percent: number) => bottom - ((bottom - top) * Math.max(0, percent)) / axis.high
@@ -117,7 +117,7 @@ export function RateBars({
             className="chart-line budget"
           />
           <EndLabel
-            x={right + 10}
+            x={right + END_LABEL_GAP}
             y={y(level.percent) - 6}
             name={level.label}
             value={percentText(level.percent)}

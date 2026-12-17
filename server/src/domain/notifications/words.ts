@@ -92,6 +92,19 @@ export function accountAlertSubject(
   return alert.kind === 'overdraft_fee' ? `${alert.accountId}:${alert.date}` : alert.accountId
 }
 
+/**
+ * The screen that explains an account alert: a bill's change opens Bills, a
+ * leak opens the charge's merchant on its account, and every other alert its
+ * account. The app's own alert rows open the same screens (a web test checks).
+ */
+export function accountAlertLink(
+  alert: Pick<AccountAlert, 'accountId' | 'bill' | 'charge'>,
+): string {
+  if (alert.bill) return APP_PATHS.bills
+  if (alert.charge) return APP_PATHS.merchantActivity(alert.accountId, alert.charge)
+  return APP_PATHS.account(alert.accountId)
+}
+
 /** The account alerts the dashboard shows, one notification each (see accountAlertSubject). */
 export function accountCandidates(alerts: AccountAlert[]): Candidate[] {
   return alerts.map((alert) => ({
@@ -100,7 +113,7 @@ export function accountCandidates(alerts: AccountAlert[]): Candidate[] {
     title: ALERT_WORDS[alert.kind].title,
     message: alert.message,
     pushBody: ALERT_WORDS[alert.kind].push(alert),
-    link: alert.kind === 'bill_change' ? APP_PATHS.bills : APP_PATHS.inbox,
+    link: accountAlertLink(alert),
   }))
 }
 

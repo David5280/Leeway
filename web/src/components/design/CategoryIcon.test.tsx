@@ -37,6 +37,10 @@ describe('categoryLook', () => {
       'bag bolt book burger car card cart cash coffee dumbbell fuel gift glass hammer heart inbox key landmark paw plane receipt repeat send shield shirt sparkle swap ticket tool utensils wallet wrench'
     for (const name of starters.split(' ')) expect(CATEGORY_GLYPHS).toHaveProperty(name)
   })
+
+  it('draws a house for the home icon older starter sets gave Home and utilities', () => {
+    expect(categoryLook(category('Home and utilities', { icon: 'home' })).glyph).toBe('home')
+  })
 })
 
 describe('CategoryIcon', () => {

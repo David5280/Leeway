@@ -35,9 +35,11 @@ test.describe('the inbox', () => {
     await expect(item).toContainText('Unread')
     await expect(page.getByRole('link', { name: /^Inbox, \d+ unread$/ })).toBeVisible()
 
-    // An account alert opens where every alert needing the owner is listed: here.
+    // An account alert opens the account it is about, and is read from then on.
     await item.getByRole('link', { name: /^Open Overdrawn: / }).click()
-    await expect(page).toHaveURL(/\/inbox$/)
+    await expect(page).toHaveURL(new RegExp(`/accounts/${account.id}$`))
+    await page.goto('/inbox')
+    await expect(item).toContainText('Overdrawn')
     await expect(item).not.toContainText('Unread')
 
     await item.getByRole('button', { name: /^Dismiss Overdrawn: / }).click()

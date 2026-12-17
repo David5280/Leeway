@@ -6,6 +6,7 @@ import type { AccountAlert } from '../src/domain/accountAlerts.js'
 import type { CategoryBudget } from '../src/domain/budgetCategory.js'
 import { isQuiet, localHour } from '../src/domain/notifications/quietHours.js'
 import {
+  accountAlertLink,
   accountCandidates,
   aiLimitCandidate,
   bankLoginCandidates,
@@ -57,32 +58,46 @@ describe('account alerts', () => {
         subject: 'acct-1',
         title: 'Overdrawn',
         pushBody: 'Everyday is below zero.',
-        link: '/inbox',
+        link: '/accounts/acct-1',
       },
       {
         kind: 'over_limit',
         subject: 'card',
         title: 'Over credit limit',
         pushBody: 'Travel card is past its limit.',
-        link: '/inbox',
+        link: '/accounts/card',
       },
       {
         kind: 'low_balance',
         subject: 'acct-1',
         title: 'Low balance',
         pushBody: 'Everyday is below your warning amount.',
-        link: '/inbox',
+        link: '/accounts/acct-1',
       },
       {
         kind: 'overdraft_fee',
         subject: 'acct-1:2026-11-15',
         title: 'Overdraft fee',
         pushBody: 'Everyday was charged a fee.',
-        link: '/inbox',
+        link: '/accounts/acct-1',
       },
     ])
     // The app keeps the full sentence, amount and all.
     expect(found[0]!.message).toBe('Everyday: overdrawn by $42.10.')
+  })
+
+  it('opens Bills for a bill, the charges for a leak, and the account for the rest', () => {
+    const leak = { id: 'tx 1', merchant: 'Corner & Co', previousCents: null, previousId: null }
+    expect(
+      accountAlertLink(alert('bill_change', { bill: { id: 'b', name: 'Comcast', usualCents: 1 } })),
+    ).toBe('/spending/bills')
+    expect(accountAlertLink(alert('duplicate_charge', { charge: leak }))).toBe(
+      '/spending/activity?account=acct-1&range=all&merchant=tx+1&merchantName=Corner+%26+Co',
+    )
+    expect(accountAlertLink(alert('price_rise', { charge: { ...leak, merchant: null } }))).toBe(
+      '/spending/activity?account=acct-1&range=all&merchant=tx+1',
+    )
+    expect(accountAlertLink(alert('low_balance', { accountId: 'a/b' }))).toBe('/accounts/a%2Fb')
   })
 })
 
