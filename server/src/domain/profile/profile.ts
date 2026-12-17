@@ -268,6 +268,7 @@ export async function getFinancialProfile(
     recentMonthlySpendingCents: monthly.spendingCents,
     pensions,
     payCadence: pay.cadence,
+    paystubKnown: paystub.showsPayroll,
   })
   return {
     asOf: today,

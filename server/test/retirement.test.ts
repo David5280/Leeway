@@ -458,10 +458,42 @@ describe('what an assistant reads when a pension is recorded', () => {
     },
   )
 
-  it('finds those words for savings alone, so the check above can fail', async () => {
+  it('asks for a pension or paystub before judging savings alone, then judges them', async () => {
     await paid()
     await call('update_settings', {
       retirement: { birthYear: 1990, retirementAge: 60, targetMonthlyIncomeCents: 900_000 },
+    })
+    const unknown = await call('project_retirement')
+    expect(unknown.lens.answer.headline).toBe('Add your pension or paystub')
+    expect(unknown.plan.projection).toMatchObject({ payrollUnknown: true, onTrack: null })
+    expect(shortBars([unknown])).toEqual([])
+
+    // A paystub with a pension on it still waits for that pension to be recorded.
+    const stub = confirmedPaystub({ payDate: '2026-11-13' })
+    await call('save_paystub', { paystub: stub })
+    expect((await call('project_retirement')).plan.projection!.payrollUnknown).toBe(true)
+
+    // One with no pension shows all pay puts in, so the same savings now get a verdict.
+    const noPension = {
+      ...stub,
+      payDate: '2026-11-14',
+      current: { ...stub.current, pension: null },
+    }
+    await call('save_paystub', { paystub: noPension })
+    const known = await call('project_retirement')
+    expect(known.plan.projection).toMatchObject({ payrollUnknown: false, onTrack: 'below_target' })
+  })
+
+  it('finds those words for savings alone, so the check above can fail', async () => {
+    await paid()
+    // The owner says nothing goes in from pay, so savings alone are judged.
+    await call('update_settings', {
+      retirement: {
+        birthYear: 1990,
+        retirementAge: 60,
+        targetMonthlyIncomeCents: 900_000,
+        monthlyContributionCents: 0,
+      },
     })
     const results = [await call('project_retirement'), await call('summarize_savings')]
     expect(wordsIn(results).filter((words) => SHORTFALL.test(words))).toContain('Below target')

@@ -50,6 +50,7 @@ function acmeDetail(fields: Partial<ConfirmedDetail> = {}): ConfirmedDetail {
 describe('readPaystubPayroll: staleness', () => {
   it('gives nothing with no paystub saved', async () => {
     expect(await readPaystubPayroll(ctx.db, TODAY)).toEqual({
+      showsPayroll: false,
       planMonthlyCents: null,
       stalePlan: null,
       matchMonthlyCents: null,
@@ -60,14 +61,27 @@ describe('readPaystubPayroll: staleness', () => {
   it('gives the figures and the match of a recent confirmed paystub', async () => {
     await saveDetail(ctx.db, acmeDetail())
     const payroll = await readPaystubPayroll(ctx.db, TODAY)
+    // Its PERA line counts only once the owner records the pension.
+    expect(payroll.showsPayroll).toBe(false)
     expect(payroll.figures?.paidOn).toBe('2026-11-13')
     expect(payroll.matchMonthlyCents).toBeGreaterThan(0)
     expect(payroll.planMonthlyCents).not.toBeNull()
   })
 
+  it('shows what pay saves from a recent paystub with no pension on it', async () => {
+    const paystub = confirmedPaystub({ payDate: '2026-11-14' })
+    await insertPaystub(
+      ctx.db,
+      { ...paystub, current: { ...paystub.current, pension: null } },
+      null,
+    )
+    expect((await readPaystubPayroll(ctx.db, TODAY)).showsPayroll).toBe(true)
+  })
+
   it('gives no figures from a paystub over six months old', async () => {
     await saveDetail(ctx.db, acmeDetail({ payDate: '2026-04-10' }))
     const payroll = await readPaystubPayroll(ctx.db, TODAY)
+    expect(payroll.showsPayroll).toBe(false)
     expect(payroll.figures).toBeNull()
     expect(payroll.matchMonthlyCents).toBeNull()
     expect(payroll.stalePlan).not.toBeNull()
@@ -77,6 +91,8 @@ describe('readPaystubPayroll: staleness', () => {
     await saveDetail(ctx.db, acmeDetail())
     await insertPaystub(ctx.db, confirmedPaystub({ payDate: '2026-11-14' }), null)
     const payroll = await readPaystubPayroll(ctx.db, TODAY)
+    // The city paystub shows a pension the owner has not recorded, so pay's part waits on it.
+    expect(payroll.showsPayroll).toBe(false)
     expect(payroll.figures).toBeNull()
     expect(payroll.matchMonthlyCents).toBeNull()
   })

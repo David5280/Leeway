@@ -48,7 +48,10 @@ const oldPlan = pension(
 
 const owner = { birthYear: 1990, retirementAge: 60, targetMonthlyIncomeCents: 420_000 }
 
-/** $70,000 in retirement accounts, $2,000 of cash beyond the emergency fund, and these pensions. */
+/**
+ * $70,000 in retirement accounts, $2,000 of cash beyond the emergency fund,
+ * these pensions, and a recent paystub saying what pay puts in.
+ */
 function profileWith(pensions = [pera, oldPlan], assumptions: object = owner) {
   return emptyProfile({
     savings: savingsReport([kindReport('retirement', 7_000_000)]),
@@ -60,6 +63,7 @@ function profileWith(pensions = [pera, oldPlan], assumptions: object = owner) {
         emergencyTargetCents: 1_800_000,
         foundMonthlyContributionCents: 46_300,
         pensions,
+        paystubKnown: true,
       },
       assumptions,
     ),
@@ -250,10 +254,35 @@ describe('the retirement lens', () => {
     )
   })
 
+  it('asks for a pension or paystub, not a verdict, while pay saving is unknown', () => {
+    const unknown = emptyProfile({
+      retirement: retirement(
+        { retirementCents: 7_000_000, recentMonthlySpendingCents: 300_000 },
+        owner,
+      ),
+    })
+    const { lens } = retirementView(unknown, format)
+    expect(lens.answer).toEqual({
+      headline: 'Add your pension or paystub',
+      detail:
+        "Savings alone could give $331 to $818 a month at 60, in today's dollars. A pension or 401(k) comes out of pay before your bank sees it, so Leeway compares with the $4,200 a month you want once you add yours.",
+      tone: 'neutral',
+      progress: null,
+    })
+    const income = lens.meters.find((meter) => meter.id === 'retirement_income')!
+    expect(income.detail).toMatch(
+      /Leeway compares it with the \$4,200 a month you want once your pension or paystub is added\.$/,
+    )
+    // No bar and no insight, since either would show a shortfall Leeway does not say.
+    expect(income.progress).toBeNull()
+    expect(lens.insight).toBeNull()
+    expect(retirementInsight(unknown, format)).toBeNull()
+  })
+
   it('names recent spending as the target when the owner set none', () => {
     const spending = emptyProfile({
       retirement: retirement(
-        { recentMonthlySpendingCents: 300_000 },
+        { recentMonthlySpendingCents: 300_000, paystubKnown: true },
         { birthYear: 1950, retirementAge: 65 },
       ),
     })

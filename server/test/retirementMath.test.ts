@@ -86,7 +86,12 @@ describe('retirementPlan', () => {
     statementBenefitMonthlyCents: 218_000,
   })
   const owner = { birthYear: 1990, retirementAge: 60, targetMonthlyIncomeCents: 420_000 }
-  const saved = { retirementCents: 7_000_000, foundMonthlyContributionCents: 46_300 }
+  // A recent paystub shows what pay puts in, so the savings can be judged.
+  const saved = {
+    retirementCents: 7_000_000,
+    foundMonthlyContributionCents: 46_300,
+    paystubKnown: true,
+  }
 
   it('waits for a birth year, and treats a year still to come as a typo', () => {
     expect(retirement({ retirementCents: 7_000_000 }).projection).toBeNull()
@@ -287,15 +292,42 @@ describe('retirementPlan', () => {
     })
   })
 
+  it('gives no verdict while nothing says what pay puts toward retirement', () => {
+    const unknown = retirement({ ...saved, paystubKnown: false }, owner).projection!
+    expect(unknown).toMatchObject({
+      payrollUnknown: true,
+      coverage: null,
+      onTrack: null,
+      gapMonthlyCents: null,
+      laterAge: null,
+    })
+    // The income is still worked out, only not judged.
+    expect(unknown.income.total.mid).toBeGreaterThan(0)
+  })
+
+  it('judges savings once a paystub, a pension or the owner says what pay puts in', () => {
+    const noPaystub = { ...saved, paystubKnown: false }
+    // An owner with no plan at work can say so with a contribution of zero.
+    const none = retirement(noPaystub, { ...owner, monthlyContributionCents: 0 }).projection!
+    expect(none).toMatchObject({ payrollUnknown: false, onTrack: 'below_target' })
+    expect(retirement(saved, owner).projection!.payrollUnknown).toBe(false)
+    const withPension = retirement({ ...noPaystub, pensions: [pera] }, owner).projection!
+    expect(withPension.payrollUnknown).toBe(false)
+  })
+
   it('handles nothing saved at all', () => {
-    const empty = retirement({}, owner).projection!
+    const empty = retirement({ paystubKnown: true }, owner).projection!
     expect(empty.savingsAtRetirement).toEqual({ low: 0, mid: 0, high: 0 })
     expect(empty.coverage).toEqual({ low: 0, mid: 0, high: 0 })
   })
 
   it('projects an owner already past the retirement age for the age they are now', () => {
     const pastOwner = { birthYear: 1955, retirementAge: 65, targetMonthlyIncomeCents: 180_000 }
-    const savedNow = { retirementCents: 50_000_000, foundMonthlyContributionCents: 100_000 }
+    const savedNow = {
+      retirementCents: 50_000_000,
+      foundMonthlyContributionCents: 100_000,
+      paystubKnown: true,
+    }
     const past = retirement(savedNow, pastOwner)
     expect(past.projection).toMatchObject({
       age: 71,
