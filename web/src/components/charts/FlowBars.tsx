@@ -16,7 +16,10 @@ import { monthYear } from '../../lib/format'
 import { useWidth } from '../../lib/useWidth'
 import { Money } from '../design/Money'
 import { ChartFrame, EndLabel, PointerLayer, Readout, usePointer, ValueAxis } from './parts'
-import { barLayout, barPath } from './PeriodBars'
+import { barLayout, barPath, END_LABEL_GAP } from './PeriodBars'
+
+/** The name of the level each month's money out reads against. */
+const USUAL_OUT = 'Usual out'
 
 /** "Oct", the month alone, for the axis under each pair of bars. */
 export function monthLabel(start: string, locale: string): string {
@@ -56,7 +59,7 @@ export function FlowBars({
     months.length,
     width,
     axis.values.map(format),
-    usual === null ? '' : money(usual),
+    usual === null ? [] : [USUAL_OUT, money(usual)],
   )
   const { height, left, right, top, bottom, slot } = layout
   const { bar, gap } = pairWidths(slot)
@@ -135,9 +138,9 @@ export function FlowBars({
         <>
           <line x1={left} x2={right} y1={y(usual)} y2={y(usual)} className="chart-line budget" />
           <EndLabel
-            x={right + 10}
+            x={right + END_LABEL_GAP}
             y={y(usual) - 6}
-            name="Usual out"
+            name={USUAL_OUT}
             value={<Money as="tspan" cents={usual} />}
           />
         </>

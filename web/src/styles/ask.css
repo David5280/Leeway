@@ -38,6 +38,10 @@
 
 .shell-sidebar.shell-ask .page {
   padding-bottom: calc(24px + 72px + 16px + var(--sab));
+  /* On a computer the button floats by the page's right edge as it scrolls,
+     so the page keeps a strip clear for it (its 24px inset, its 60px and a
+     16px gap), and no amount at the end of a row or chart sits under it. */
+  padding-right: calc(24px + 60px + 16px + var(--sar));
 }
 
 /* On a phone turned sideways the open box spans the page's height, so the

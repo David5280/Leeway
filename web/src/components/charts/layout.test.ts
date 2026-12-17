@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { textWidth } from '../../lib/chartScale'
 import { addDays } from '../../lib/dates'
 import { lineFrame } from './LineChart'
-import { labelSide, lineYsAcross, timeLabels, timeTickLabel } from './lineParts'
+import { labelSide, labelSpot, lineYsAcross, timeLabels, timeTickLabel } from './lineParts'
 import {
   boxCorners,
   edgeAnchor,
@@ -21,7 +21,7 @@ import {
   type Point,
 } from './pace'
 import { AXIS_FONT } from './parts'
-import { barAxis, barLayout, barPath, barPrecision } from './PeriodBars'
+import { barAxis, barLayout, barPath, barPrecision, endGutter } from './PeriodBars'
 
 const usd = { currency: 'USD', locale: 'en-US' }
 
@@ -156,19 +156,20 @@ describe('barAxis', () => {
 
 describe('barLayout', () => {
   it('shares the plot evenly between the bars, keeping gutters for the labels', () => {
-    expect(barLayout(6, 540, ['$0', '$1,000'], '$800')).toEqual({
+    expect(barLayout(6, 540, ['$0', '$1,000'], ['Budget', '$800'])).toEqual({
       height: 230,
       left: 56,
-      right: 476,
+      // "Budget" is the longer line, so it sets the right gutter: 67.
+      right: 473,
       top: 22,
       bottom: 202,
-      slot: 70,
-      barWidth: 43.4,
+      slot: 69.5,
+      barWidth: expect.closeTo(43.09),
     })
   })
 
   it('needs no right gutter without a budget, and caps the bar width', () => {
-    expect(barLayout(2, 300, [], '')).toMatchObject({
+    expect(barLayout(2, 300, [], [])).toMatchObject({
       height: 200,
       left: 12,
       right: 292,
@@ -284,6 +285,51 @@ describe('labelSide', () => {
     expect(labelSide([140, 155, 160], 150, 0, 300)).toBe('above')
     expect(labelSide([140, 155], 290, 0, 300)).toBe('above')
     expect(labelSide([140, 155], 5, 0, 300)).toBe('below')
+  })
+})
+
+describe('endGutter', () => {
+  it("leaves room for the level's longer line, its name or its amount, past the plot", () => {
+    // "Budget $2,061": "$2,061" is 6 characters, 51 wide a size up, with the gap and a margin.
+    expect(endGutter(['Budget', '$2,061'])).toBe(67)
+    // A long name sets the room, not the amount.
+    expect(endGutter(['Usual period', '$2,373'])).toBe(117)
+    expect(endGutter(['Budget', '$8'])).toBe(67)
+    expect(endGutter(['', '$8'])).toBe(64)
+    expect(endGutter([])).toBe(8)
+  })
+})
+
+describe('labelSpot', () => {
+  const box = { left: 0, right: 300, top: 0, bottom: 300 }
+  const flat = [
+    { x: 0, y: 250 },
+    { x: 300, y: 250 },
+  ]
+  /** A line that ends wavering across the level at 150, as net worth can. */
+  const wavers = [
+    { x: 0, y: 250 },
+    { x: 150, y: 250 },
+    { x: 200, y: 140 },
+    { x: 250, y: 160 },
+    { x: 300, y: 140 },
+  ]
+
+  it('writes at the end asked for when the line keeps clear there', () => {
+    expect(labelSpot(flat, 150, 100, box, 'end')).toEqual({ end: 'end', side: 'above' })
+  })
+
+  it('moves to the other end when the line runs through both sides of the words', () => {
+    expect(labelSpot(wavers, 150, 100, box, 'end')).toEqual({ end: 'start', side: 'above' })
+  })
+
+  it('stays at the end asked for, on its less crossed side, when neither end is clear', () => {
+    const everywhere = [0, 50, 100, 150, 200, 250, 300].map((x, i) => ({
+      x,
+      y: i % 2 === 0 ? 140 : 160,
+    }))
+    const side = labelSide(lineYsAcross(everywhere, 200, 300), 150, 0, 300)
+    expect(labelSpot(everywhere, 150, 100, box, 'end')).toEqual({ end: 'end', side })
   })
 })
 

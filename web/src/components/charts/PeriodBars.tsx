@@ -36,15 +36,29 @@ export function barAxis(values: number[], budget: number | null): Ticks {
   return niceTicks(0, Math.max(budget ?? 0, ...values) * 1.12, 4)
 }
 
+/** How far a level's words (EndLabel) start past the plot's right edge. */
+export const END_LABEL_GAP = 10
+
+/**
+ * The right gutter a level's words need: its name and its amount, each
+ * measured a size up so bold figures never run off the edge, or a sliver
+ * when the chart has no level.
+ */
+export function endGutter(endLines: string[]): number {
+  if (endLines.length === 0) return 8
+  const widest = Math.max(...endLines.map((line) => textWidth(line, 14)))
+  return Math.max(64, END_LABEL_GAP + widest + 6)
+}
+
 /**
  * Where the bars go in a chart `width` pixels wide: the plot's edges and each
  * bar's slot and width, leaving gutters for the value labels on the left and
- * the budget's label on the right.
+ * the level's words (`endLines`: its name and amount, or none) on the right.
  */
-export function barLayout(count: number, width: number, tickLabels: string[], budgetLabel: string) {
+export function barLayout(count: number, width: number, tickLabels: string[], endLines: string[]) {
   const height = width < 420 ? 200 : 230
   const left = Math.max(0, ...tickLabels.map((label) => textWidth(label))) + 12
-  const right = width - (budgetLabel ? Math.max(64, textWidth(budgetLabel, 13) + 14) : 8)
+  const right = width - endGutter(endLines)
   // Each bar gets an equal slot and fills at most 62% of it.
   const slot = (right - left) / Math.max(1, count)
   return {
@@ -132,7 +146,7 @@ export function PeriodBars({
     bars.length,
     width,
     axis.values.map(format),
-    budget === null ? '' : money(budget),
+    budget === null ? [] : [levelName, money(budget)],
   )
   const { height, left, right, top, bottom, slot, barWidth } = layout
   const y = (cents: number) => bottom - ((bottom - top) * cents) / axis.high
@@ -195,7 +209,7 @@ export function PeriodBars({
         <>
           <line x1={left} x2={right} y1={y(budget)} y2={y(budget)} className="chart-line budget" />
           <EndLabel
-            x={right + 10}
+            x={right + END_LABEL_GAP}
             y={y(budget) - 6}
             name={levelName}
             value={<Money as="tspan" cents={budget} />}

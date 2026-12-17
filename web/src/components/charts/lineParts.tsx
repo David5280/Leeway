@@ -122,25 +122,70 @@ export function lineYsAcross(points: Placed[], x0: number, x1: number): number[]
 const ABOVE = { from: -18, to: -2 }
 const BELOW = { from: 2, to: 18 }
 
+type Side = 'above' | 'below'
+
+/** How often the line runs through words on one side of a level at `at`. */
+const hitsOn = (ys: number[], at: number, band: { from: number; to: number }) =>
+  ys.filter((y) => y >= at + band.from && y <= at + band.to).length
+
+/** Whether words on each side of a level at `at` stay inside the plot (`top` to `bottom`). */
+const fitsIn = (at: number, top: number, bottom: number) => ({
+  above: at + ABOVE.from >= top,
+  below: at + BELOW.to <= bottom,
+})
+
+/** The side of a level whose words the line keeps clear of, above first, or null for neither. */
+function clearSide(ys: number[], at: number, top: number, bottom: number): Side | null {
+  const fits = fitsIn(at, top, bottom)
+  if (fits.above && hitsOn(ys, at, ABOVE) === 0) return 'above'
+  if (fits.below && hitsOn(ys, at, BELOW) === 0) return 'below'
+  return null
+}
+
 /**
  * Which side of a level at `at` its words go: above unless the line runs
  * through the words there, then below, then whichever side the line crosses
  * less. A side that would leave the plot (`top` to `bottom`) is never clear.
  */
-export function labelSide(
-  ys: number[],
-  at: number,
-  top: number,
-  bottom: number,
-): 'above' | 'below' {
-  const hits = (band: { from: number; to: number }) =>
-    ys.filter((y) => y >= at + band.from && y <= at + band.to).length
-  const fits = { above: at + ABOVE.from >= top, below: at + BELOW.to <= bottom }
-  if (fits.above && hits(ABOVE) === 0) return 'above'
-  if (fits.below && hits(BELOW) === 0) return 'below'
+export function labelSide(ys: number[], at: number, top: number, bottom: number): Side {
+  const clear = clearSide(ys, at, top, bottom)
+  if (clear) return clear
+  const fits = fitsIn(at, top, bottom)
   if (!fits.below) return 'above'
   if (!fits.above) return 'below'
-  return hits(BELOW) < hits(ABOVE) ? 'below' : 'above'
+  return hitsOn(ys, at, BELOW) < hitsOn(ys, at, ABOVE) ? 'below' : 'above'
+}
+
+/** The plot's edges, in SVG units. */
+export interface PlotBox {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/**
+ * Where a level's words go, `reach` wide: at the end asked for, or at the
+ * other end when the line runs through both sides there but leaves the other
+ * end clear. Failing both, the end asked for, on its less crossed side.
+ */
+export function labelSpot(
+  line: Placed[],
+  at: number,
+  reach: number,
+  box: PlotBox,
+  prefer: 'start' | 'end',
+): { end: 'start' | 'end'; side: Side } {
+  const ysAt = (end: 'start' | 'end') =>
+    end === 'end'
+      ? lineYsAcross(line, box.right - reach, box.right)
+      : lineYsAcross(line, box.left, box.left + reach)
+  const other = prefer === 'end' ? 'start' : 'end'
+  for (const end of [prefer, other] as const) {
+    const side = clearSide(ysAt(end), at, box.top, box.bottom)
+    if (side) return { end, side }
+  }
+  return { end: prefer, side: labelSide(ysAt(prefer), at, box.top, box.bottom) }
 }
 
 /** A level a line should stay on one side of, such as where net worth started. */
@@ -174,10 +219,10 @@ export function ReferenceLine({
   const { money } = useApp()
   if (!reference) return null
   const at = y(reference.cents)
-  const end = reference.at === 'end'
   const reach = textWidth(`${reference.label}: ${money(reference.cents)}`) + 4
-  const [x0, x1] = end ? [right - reach, right] : [left, left + reach]
-  const side = labelSide(lineYsAcross(line, x0, x1), at, top, bottom)
+  const spot = labelSpot(line, at, reach, { left, right, top, bottom }, reference.at ?? 'start')
+  const end = spot.end === 'end'
+  const side = spot.side
   return (
     <g aria-hidden="true">
       <line x1={left} x2={right} y1={at} y2={at} className="chart-line budget" />
