@@ -15,7 +15,6 @@ const SCREEN_NAMES: Record<ScreenName, string> = {
   activity: 'All activity',
   importTransactions: 'Import transactions',
   spendingOverTime: 'Spending over time',
-  topMerchants: 'Top merchants',
   category: 'Category',
   bills: 'Bills and subscriptions',
   forecast: 'Forecast',

@@ -42,7 +42,6 @@ describe('the route list', () => {
       'activity',
       'importTransactions',
       'spendingOverTime',
-      'topMerchants',
       'category',
       'bills',
       'forecast',
@@ -74,8 +73,7 @@ describe('the link builders', () => {
     [paths.activity(), 'activity'],
     [paths.importTransactions(), 'importTransactions'],
     [paths.spendingOverTime(), 'spendingOverTime'],
-    [paths.topMerchants(), 'topMerchants'],
-    [paths.topMerchants(-2), 'topMerchants'],
+    [paths.spendingOverTime(-2), 'spendingOverTime'],
     [paths.spending(-1), 'spending'],
     [paths.category('cat-1'), 'category'],
     [paths.bills(), 'bills'],
@@ -125,8 +123,6 @@ describe('the link builders', () => {
     expect(paths.spending()).toBe('/spending')
     expect(paths.spending(0)).toBe('/spending')
     expect(paths.spending(-1)).toBe('/spending?period=-1')
-    expect(paths.topMerchants()).toBe('/spending/merchants')
-    expect(paths.topMerchants(-3)).toBe('/spending/merchants?period=-3')
     expect(paths.spendingOverTime()).toBe('/spending/over-time')
     expect(paths.spendingOverTime(-2)).toBe('/spending/over-time?period=-2')
     expect(paths.category('cat-1', 0)).toBe('/spending/cat-1')
@@ -181,7 +177,6 @@ describe("the server's links into the app", () => {
       Budgets: paths.budgets(),
       'All activity': paths.activity(),
       'Spending over time': paths.spendingOverTime(),
-      'Top merchants': paths.topMerchants(),
       'Bills and subscriptions': paths.bills(),
       Forecast: paths.forecast(),
       Plan: paths.plan(),

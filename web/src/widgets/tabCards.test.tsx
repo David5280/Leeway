@@ -187,12 +187,12 @@ describe('the optional shortcut cards', () => {
     expect(againstUsual(periods, 0)?.usualCents).toBe(60000)
   })
 
-  it('names where the most went and opens Top merchants', async () => {
+  it('names where the most went and opens Spending over time', async () => {
     fakeServer({ top_merchants: () => [{ merchant: 'Costco', spentCents: 12000, count: 2 }] })
     renderSignedIn(<MerchantsWidget />)
     const region = await card('Top merchants')
     expect(region).toHaveTextContent('$120The most went to Costco')
-    expect(opens(region)).toBe('/spending/merchants')
+    expect(opens(region)).toBe('/spending/over-time')
   })
 
   it('says when the debts are gone and opens Debts', async () => {

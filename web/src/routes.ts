@@ -24,10 +24,8 @@ export const SCREEN_ROUTES = {
   /** Every transaction, with filters in the query (see paths.activity). */
   activity: '/spending/activity',
   importTransactions: '/spending/activity/import',
-  /** Spending each period, each opening Spending on it; Back returns to the query's period. */
+  /** Spending each period, and where the most went in the one picked, the period in the query. */
   spendingOverTime: '/spending/over-time',
-  /** Where the most went: a period's top merchants, the period in the query. */
-  topMerchants: '/spending/merchants',
   /** One category's own page. Static paths above win over this one. */
   category: '/spending/:id',
   /** Plan: where does this paycheck go, and am I on track for what I'm saving for? */
@@ -107,6 +105,8 @@ export const OLD_ROUTES = {
   goalsTrip: '/goals/trips/:start/:end',
   /** Subscriptions had a page of their own before Bills and subscriptions held them. */
   subscriptions: '/spending/subscriptions',
+  /** Top merchants had a page of their own before Spending over time held them. */
+  topMerchants: '/spending/merchants',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const
@@ -148,11 +148,9 @@ export const paths = {
   /** All activity, narrowed by any filters (account, category, merchant, range). */
   activity: (filters?: Query) => withQuery(SCREEN_ROUTES.activity, filters),
   importTransactions: () => SCREEN_ROUTES.importTransactions,
-  /** Spending over time, opened from the period Spending was on, which its way back keeps. */
+  /** Spending over time, on the period Spending was on, whose merchants it lists. */
   spendingOverTime: (period?: number) =>
     withQuery(SCREEN_ROUTES.spendingOverTime, periodQuery(period)),
-  /** The top merchants of a budget period, the current one unless given another. */
-  topMerchants: (period?: number) => withQuery(SCREEN_ROUTES.topMerchants, periodQuery(period)),
   /** One category's page, on an earlier budget period when given one, as Spending is. */
   category: (id: string, period?: number) =>
     withQuery(`${SCREEN_ROUTES.spending}/${segment(id)}`, periodQuery(period)),

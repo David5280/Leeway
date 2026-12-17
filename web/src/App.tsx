@@ -35,7 +35,6 @@ import { SixWeeksPage } from './pages/SixWeeks'
 import { Spending } from './pages/Spending'
 import { SpendingOverTimePage } from './pages/SpendingOverTime'
 import { Setup } from './pages/Setup'
-import { TopMerchantsPage } from './pages/TopMerchants'
 import { Transactions } from './pages/Transactions'
 import { TripPage } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
@@ -62,7 +61,6 @@ function Screens() {
       <Route path={SCREEN_ROUTES.activity} element={<Transactions />} />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
       <Route path={SCREEN_ROUTES.spendingOverTime} element={<SpendingOverTimePage />} />
-      <Route path={SCREEN_ROUTES.topMerchants} element={<TopMerchantsPage />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
       <Route path={SCREEN_ROUTES.budgets} element={<BudgetsPage />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />

@@ -117,3 +117,13 @@
     color: var(--tone-action);
   }
 }
+
+/* Spending over time: the period whose merchants show is marked (OverTime.tsx). */
+.period-row[aria-current='true'] {
+  background: var(--tone-action-soft);
+}
+
+.period-row[aria-current='true'] .link-row-label {
+  color: var(--tone-action);
+  font-weight: 600;
+}

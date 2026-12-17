@@ -120,7 +120,9 @@ export const SCREENS: Screen[] = [
   at('spending', '/spending?period=-1', { name: '/spending on the last period' }),
   at('budgets', '/spending/budgets?period=-1', { name: '/spending/budgets on the last period' }),
   at('spendingOverTime', '/spending/over-time'),
-  at('topMerchants', '/spending/merchants'),
+  at('spendingOverTime', '/spending/over-time?period=-1', {
+    name: '/spending/over-time on the last period',
+  }),
   { name: 'a category page', route: 'category', path: categoryPage },
   {
     name: 'a category page making a rule',

@@ -1,8 +1,8 @@
 // Spending's two trend cards, drawn in place rather than as rows to open: the
 // last few periods as bars against today's budgets, with how the period on
 // screen compares to what came before it, and the merchants that took the most
-// in that period, with how much of all spending the biggest one took. Each
-// leads on to its own page for the full view.
+// in that period, with how much of all spending the biggest one took. Both
+// lead on to Spending over time, which holds the full view of each.
 
 import { Link } from 'react-router-dom'
 import type { Budget } from '../../api/client'
@@ -101,7 +101,7 @@ export function MerchantsCard({ period, budget }: { period: number; budget: Budg
       <SectionHead icon="moneyOut" title="Where the most went" />
       <MerchantsBody merchants={merchants.data} error={merchants.error} budget={budget} />
       <MoreLink
-        to={paths.topMerchants(period)}
+        to={paths.spendingOverTime(period)}
         label={`Top merchants, ${periodDistance(period, word).toLowerCase()}`}
       />
     </Card>

@@ -13,7 +13,6 @@ const SCREENS = [
   { path: '/spending/budgets', heading: 'Budgets' },
   { path: '/spending/activity/import', heading: 'Import transactions' },
   { path: '/spending/over-time', heading: 'Spending over time' },
-  { path: '/spending/merchants', heading: 'Top merchants' },
   { path: '/plan', heading: 'Plan' },
   { path: '/spending/bills', heading: 'Bills and subscriptions' },
   { path: '/spending/forecast', heading: 'Forecast' },

@@ -186,7 +186,7 @@ describe('the period arrows', () => {
     )
     expect(
       within(region('Top merchants')).getByRole('link', { name: /Top merchants/ }),
-    ).toHaveAttribute('href', '/spending/merchants?period=-2')
+    ).toHaveAttribute('href', '/spending/over-time?period=-2')
 
     await user.click(screen.getByRole('button', { name: 'Next period' }))
     await user.click(screen.getByRole('button', { name: 'Next period' }))
@@ -230,8 +230,8 @@ describe('the latest transactions and the trend cards', () => {
 
   it.each([
     ['Spending over time', /^Each month/, '/spending/over-time'],
-    ['Top merchants', /^Top merchants, this month/, '/spending/merchants'],
-  ])('opens %s on its own page', async (name, link, address) => {
+    ['Top merchants', /^Top merchants, this month/, '/spending/over-time'],
+  ])('opens %s on Spending over time', async (name, link, address) => {
     serveSpending()
     renderSpending()
     const card = within(await screen.findByRole('region', { name }))
