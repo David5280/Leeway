@@ -11,6 +11,7 @@ const trends = (...spent: number[]) =>
     start: `2026-${String(index + 6).padStart(2, '0')}-01`,
     end: `2026-${String(index + 6).padStart(2, '0')}-28`,
     spentCents,
+    budgetedSpentCents: spentCents,
     incomeCents: 0,
     categories: [],
   }))

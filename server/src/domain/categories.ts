@@ -30,6 +30,14 @@ export interface Category {
   position: number
 }
 
+/**
+ * A spending category with a budget: the ones the budget's total covers, so
+ * spending in them is what that total is measured against.
+ */
+export function hasBudget(category: Pick<Category, 'kind' | 'budgetCents'>): boolean {
+  return category.kind === 'expense' && category.budgetCents !== null
+}
+
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(1).max(60),
   color: z

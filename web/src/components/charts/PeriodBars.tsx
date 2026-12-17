@@ -1,7 +1,9 @@
 // Bars per budget period, each labeled with its amount, against the budget.
 // Bars are plain, green for money in, and red only where spending went over
-// its budget. A period with nothing in it keeps a stub on the baseline, so the
-// gap reads as $0 rather than a missing period.
+// its budget. When only part of a bar is what the budget covers, that part is
+// drawn solid over the whole bar drawn light, and only that part is judged
+// against the line. A period with nothing in it keeps a stub on the baseline,
+// so the gap reads as $0 rather than a missing period.
 
 import { useApp } from '../../lib/app'
 import {
@@ -21,7 +23,16 @@ export interface PeriodBar {
   cents: number
   /** The period still running; it is drawn lighter, as it is still filling up. */
   current: boolean
+  /**
+   * The part of the bar the level covers, such as spending in categories with
+   * a budget: drawn solid and alone judged against the level. Left out, the
+   * whole bar is.
+   */
+  coveredCents?: number
 }
+
+/** How strongly the part of a bar the level does not cover is drawn. */
+const UNCOVERED_OPACITY = 0.35
 
 /** A bar with rounded top corners only, so it sits flat on the baseline. */
 export function barPath(x: number, y: number, width: number, bottom: number): string {
@@ -158,9 +169,15 @@ export function PeriodBars({
   // Each date label needs its own width and a gap, so neighbors never touch.
   const labelRoom = Math.max(0, ...bars.map((bar) => textWidth(bar.label))) + 12
   const dateLabels = labelledBars(bars.length, slot, labelRoom)
-  const over = (cents: number) => overIsProblem && budget !== null && cents > budget
+  // What each bar is judged by: the part the level covers, never more than the bar.
+  const covered = bars.map((bar, i) =>
+    Math.max(0, Math.min(values[i]!, bar.coveredCents ?? values[i]!)),
+  )
+  const over = (i: number) => overIsProblem && budget !== null && covered[i]! > budget
   const budgetText = budget !== null ? `. ${levelName} ${money(budget)}.` : ''
   const empty = values.every((v) => v === 0)
+  const coveredWords = (bar: PeriodBar, i: number) =>
+    bar.coveredCents === undefined ? '' : `, ${money(covered[i]!)} of it in budgets`
 
   return (
     <ChartFrame
@@ -168,7 +185,7 @@ export function PeriodBars({
       width={width}
       height={height}
       name={label}
-      description={`${bars.map((b) => `${b.label} ${money(b.cents)}${over(b.cents) ? ' (over budget)' : ''}`).join(', ')}${budgetText}`}
+      description={`${bars.map((b, i) => `${b.label} ${money(b.cents)}${coveredWords(b, i)}${over(i) ? ' (over budget)' : ''}`).join(', ')}${budgetText}`}
       readout={
         hovered && (
           <Readout
@@ -180,6 +197,13 @@ export function PeriodBars({
                 <Money cents={hovered.cents} />
                 {hovered.current ? ' so far' : ''}
               </>,
+              ...(hovered.coveredCents === undefined
+                ? []
+                : [
+                    <>
+                      <Money cents={covered[pointer.active]!} /> in budgets
+                    </>,
+                  ]),
             ]}
           />
         )
@@ -188,21 +212,29 @@ export function PeriodBars({
       {/* With nothing to measure the scale means nothing, and its labels would crowd the note. */}
       {!empty && <ValueAxis ticks={axis.values} y={y} left={left} right={right} format={format} />}
       {bars.map((bar, i) => {
-        const fill = barTone(values[i]!, budget, moneyIn, overIsProblem)
+        const fill = barTone(covered[i]!, budget, moneyIn, overIsProblem)
+        const x = center(i) - barWidth / 2
         // An empty period still gets a stub, so it reads as $0 and not as a gap.
-        const top = values[i]! > 0 ? y(values[i]!) : bottom - STUB_HEIGHT
+        const whole = values[i]! > 0 ? y(values[i]!) : bottom - STUB_HEIGHT
+        const part = covered[i]! < values[i]!
         return (
-          <path
-            key={bar.label}
-            d={barPath(center(i) - barWidth / 2, top, barWidth, bottom)}
-            fill={fill}
-            // The running period is drawn lighter and outlined: it is still filling up.
-            fillOpacity={bar.current ? RUNNING_FILL_OPACITY : 1}
-            stroke={bar.current ? fill : 'none'}
-            strokeWidth="1.5"
-            opacity={hovered && hovered !== bar ? 0.55 : 1}
-            aria-hidden="true"
-          />
+          <g key={bar.label} opacity={hovered && hovered !== bar ? 0.55 : 1} aria-hidden="true">
+            {part && (
+              <path
+                d={barPath(x, whole, barWidth, bottom)}
+                fill="var(--tone-muted)"
+                fillOpacity={UNCOVERED_OPACITY}
+              />
+            )}
+            <path
+              d={barPath(x, part ? y(covered[i]!) : whole, barWidth, bottom)}
+              fill={fill}
+              // The running period is drawn lighter and outlined: it is still filling up.
+              fillOpacity={bar.current ? RUNNING_FILL_OPACITY : 1}
+              stroke={bar.current ? fill : 'none'}
+              strokeWidth="1.5"
+            />
+          </g>
         )
       })}
       {budget !== null && (

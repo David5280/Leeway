@@ -158,6 +158,7 @@ describe('the optional shortcut cards', () => {
       start: '2026-11-01',
       end: '2026-11-30',
       spentCents,
+      budgetedSpentCents: spentCents,
       incomeCents: 0,
       categories: [],
     })
@@ -174,6 +175,7 @@ describe('the optional shortcut cards', () => {
       start: '2026-11-01',
       end: '2026-11-30',
       spentCents,
+      budgetedSpentCents: spentCents,
       incomeCents: 0,
       categories: [],
     })

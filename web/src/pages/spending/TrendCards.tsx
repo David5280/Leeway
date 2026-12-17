@@ -45,7 +45,6 @@ export function SpendingTrendCard({ period, budget }: { period: number; budget: 
           <UsualLine compare={againstUsual(trends.data, period)} isCurrent={period === 0} />
           {/* The line is today's budgets, the one each period is held to now. */}
           <SpendingBars trends={trends.data} budgetCents={budget.totals.budgetedCents || null} />
-          <p className="small muted">All spending, in a budget or not.</p>
         </>
       ) : (
         <LoadingOrError error={trends.error} label="Loading spending over time" />

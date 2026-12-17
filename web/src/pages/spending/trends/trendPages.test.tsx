@@ -10,6 +10,7 @@ import { groceries, serveSpending } from '../../../test/spending'
 import { Spending } from '../../Spending'
 import { SpendingOverTimePage } from '../../SpendingOverTime'
 import { TopMerchantsPage } from '../../TopMerchants'
+import { spendingKey } from '../../../components/charts/SpendingBars'
 import { OVER_TIME_PERIODS } from './OverTime'
 import { MERCHANTS_LISTED } from './MerchantsList'
 
@@ -86,8 +87,8 @@ describe('Spending over time', () => {
       ['October 2026Last month$630all spending', '/spending?period=-1'],
       ['September 20262 months ago$510all spending', '/spending?period=-2'],
     ])
-    // All spending, unlike the spent in budgets Spending leads with, and said so.
-    expect(screen.getByText('All spending, in a budget or not.')).toBeInTheDocument()
+    // The bars hold the part in budgets to the line, like for like, and the key says so.
+    expect(await screen.findByText(spendingKey(true))).toBeInTheDocument()
   })
 
   it('keeps the period Spending was on in its Overview sub-tab', async () => {
