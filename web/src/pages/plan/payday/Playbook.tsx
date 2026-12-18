@@ -7,7 +7,6 @@
 // opens its math. Whether checking dips before payday is the cash line's
 // job, just below. The playbook only suggests: Leeway never moves money.
 
-import { Link } from 'react-router-dom'
 import type { CloseOut, LeftoverSuggestion } from '../../../api/client'
 import { usePaydayPlaybook } from '../../../api/playbook'
 import { Card } from '../../../components/design/Card'
@@ -18,7 +17,6 @@ import { LoadingOrError } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { closeOutDrill, suggestionsDrill } from '../../../lib/drills/playbook'
 import { longDate, periodLabel } from '../../../lib/format'
-import { paths } from '../../../routes'
 import { PaycheckSplit } from './PaycheckSplit'
 import { ThisPaycheck } from './ThisPaycheck'
 import {
@@ -90,17 +88,6 @@ function LeftoverIdeas({ ideas, leftover }: { ideas: LeftoverSuggestion[]; lefto
   )
 }
 
-/** While pay is unknown, the way to add it; outside the card, which is one button itself. */
-function AddPay() {
-  return (
-    <p className="small">
-      <Link to={paths.pay()} className="linkbtn">
-        Add your pay
-      </Link>
-    </p>
-  )
-}
-
 /**
  * The lead: this paycheck, or on payday the close-out first. Between paydays
  * the last period is old news, so it stays out of the way.
@@ -123,7 +110,6 @@ export function Playbook() {
       {ideas && <LeftoverIdeas ideas={data.suggestions} leftover={leftover} />}
       <ThisPaycheck playbook={data} />
       {data.split && <PaycheckSplit split={data.split} daysToSpend={data.daysToSpend} />}
-      {data.plan.paycheckCents === null && <AddPay />}
     </>
   )
 }

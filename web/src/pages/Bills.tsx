@@ -1,9 +1,11 @@
-// Bills and subscriptions, a section of Spending: everything that repeats, in
-// one place. The bills, then the subscriptions (what they cost a year, each
-// one biggest first with any price that went up), then what each card still
-// owes, then charges in your history that repeat but are not tracked yet.
-// Every row opens its form right here, and "?bill=<id>" opens straight onto
-// that one (paths.bills), which is how Coming up's rows get here.
+// Bills and ahead, a section of Spending: everything that repeats, and what
+// is coming. Checking until payday leads, as a line down through each bill
+// due before it (plan/CashFlow.tsx). Then the bills, the subscriptions (what
+// they cost a year, each one biggest first with any price that went up), what
+// each card still owes, and the six weeks ahead week by week (plan/Ahead.tsx),
+// then charges in your history that repeat but are not tracked yet. Every
+// bill opens its form right here, and "?bill=<id>" opens straight onto that
+// one (paths.bills), which is how Coming up's rows get here.
 
 import { useAction } from '../api/hooks'
 import { Shell } from '../components/Shell'
@@ -13,8 +15,10 @@ import { useApp } from '../lib/app'
 import { isoDaysAgo } from '../lib/dates'
 import { billFields } from './plan/BillForm'
 import { BillEditor, useBillEditing } from './plan/BillEditor'
+import { AheadSection } from './plan/Ahead'
 import { BillList } from './plan/Bills'
 import { CardPayments } from './plan/CardPayments'
+import { CashFlowCard } from './plan/CashFlow'
 import { FoundCharges } from './plan/FoundCharges'
 import { useSpendingSections } from './spending/sections'
 import { SubscriptionsPart } from './subscriptions/SubscriptionsPart'
@@ -31,7 +35,7 @@ export function BillsPage() {
   const { editing, open, close } = useBillEditing(bills.data?.bills, today)
   return (
     <Shell columns sections={useSpendingSections()}>
-      <h1>Bills and subscriptions</h1>
+      <h1>Bills and ahead</h1>
       {!bills.data || !categories.data ? (
         <LoadingOrError error={bills.error ?? categories.error} />
       ) : (
@@ -45,6 +49,7 @@ export function BillsPage() {
               onClose={close}
             />
           )}
+          <CashFlowCard />
           <BillList
             totals={bills.data}
             onOpen={(bill) => open({ bill, initial: billFields(bill, today) })}
@@ -57,6 +62,7 @@ export function BillsPage() {
             onAdd={() => open({ initial: billFields({ kind: 'subscription' }, today) })}
           />
           <CardPayments payments={bills.data.cardPayments} today={today} />
+          <AheadSection />
           <ShareDetailsPrompt detail="liabilities" />
           <FoundCharges />
         </>

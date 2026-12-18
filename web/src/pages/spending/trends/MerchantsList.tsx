@@ -1,4 +1,4 @@
-// Top merchants for one budget period, the one picked on Spending over time:
+// Top merchants for one budget period, the one picked on Activity:
 // where the most went, biggest first, each bar against the biggest. It opens
 // the math behind the total, as Home's card does.
 

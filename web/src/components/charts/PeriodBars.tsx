@@ -99,6 +99,15 @@ export function barPrecision(
   return fits('compact') ? 'compact' : null
 }
 
+/**
+ * Where the amount over a bar is centered: over the bar, moved in just enough
+ * to stay inside the plot, so the newest bar's figure never runs into the
+ * level's words at the right edge, nor the oldest into the value labels.
+ */
+export function amountCenter(center: number, labelWidth: number, left: number, right: number) {
+  return Math.min(Math.max(center, left + labelWidth / 2), right - labelWidth / 2)
+}
+
 /** A bar's fill: green for money in, red for spending over its budget, plain otherwise. */
 export function barTone(
   cents: number,
@@ -166,6 +175,10 @@ export function PeriodBars({
   const pointer = usePointer(positions, width)
   const hovered = bars[pointer.active]
   const precision = barPrecision(values, slot, settings)
+  // When the amounts crowd, only the running period's is written, shortened.
+  const amountPrecision = (bar: PeriodBar) => precision ?? (bar.current ? 'compact' : null)
+  const amountWidth = (cents: number, p: Precision) =>
+    textWidth(formatMoney(cents, settings, { precision: p }), 13)
   // Each date label needs its own width and a gap, so neighbors never touch.
   const labelRoom = Math.max(0, ...bars.map((bar) => textWidth(bar.label))) + 12
   const dateLabels = labelledBars(bars.length, slot, labelRoom)
@@ -249,33 +262,33 @@ export function PeriodBars({
         </>
       )}
       <g aria-hidden="true">
-        {bars.map((bar, i) => (
-          <g key={bar.label}>
-            {values[i]! > 0 && (
-              <text
-                x={center(i)}
-                y={y(values[i]!) - 7}
-                textAnchor="middle"
-                className="chart-value ink halo"
-              >
-                <BarAmount
-                  cents={values[i]!}
-                  precision={precision ?? (bar.current ? 'compact' : null)}
-                />
-              </text>
-            )}
-            {dateLabels.has(i) && (
-              <text
-                x={center(i)}
-                y={height - 8}
-                textAnchor="middle"
-                className={bar.current ? 'chart-axis strong-label' : 'chart-axis'}
-              >
-                {bar.label}
-              </text>
-            )}
-          </g>
-        ))}
+        {bars.map((bar, i) => {
+          const amount = values[i]! > 0 ? amountPrecision(bar) : null
+          return (
+            <g key={bar.label}>
+              {amount && (
+                <text
+                  x={amountCenter(center(i), amountWidth(values[i]!, amount), left, right)}
+                  y={y(values[i]!) - 7}
+                  textAnchor="middle"
+                  className="chart-value ink halo"
+                >
+                  <Money as="tspan" cents={values[i]!} precision={amount} />
+                </text>
+              )}
+              {dateLabels.has(i) && (
+                <text
+                  x={center(i)}
+                  y={height - 8}
+                  textAnchor="middle"
+                  className={bar.current ? 'chart-axis strong-label' : 'chart-axis'}
+                >
+                  {bar.label}
+                </text>
+              )}
+            </g>
+          )
+        })}
       </g>
       {empty && (
         <text
@@ -296,9 +309,4 @@ export function PeriodBars({
       />
     </ChartFrame>
   )
-}
-
-/** The amount over a bar, or nothing when there is no room for it. */
-function BarAmount({ cents, precision }: { cents: number; precision: Precision | null }) {
-  return precision && <Money as="tspan" cents={cents} precision={precision} />
 }

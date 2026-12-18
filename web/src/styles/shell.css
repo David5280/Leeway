@@ -293,7 +293,7 @@
 }
 
 /* A figure at a row's end with a word of what it counts under it, both
-   lined up on the right (Spending over time's periods). */
+   lined up on the right (Activity's periods to pick). */
 .link-row-figure {
   display: flex;
   flex-direction: column;

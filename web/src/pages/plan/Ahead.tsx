@@ -4,8 +4,8 @@
 // its page, where its budget is planned; any other event opens a purchase
 // goal to save for it, unless nothing is left to set aside.
 // Weeks with nothing in them fold into one quiet line. Recent and coming
-// trips follow, each opening its own page. It closes Spending's Forecast,
-// a tap deeper from Home's Paycheck by paycheck (Forecast.tsx).
+// trips follow, each opening its own page. It follows the bills on Bills
+// and ahead (Bills.tsx), a tap deeper from Home's Coming up.
 
 import { Link } from 'react-router-dom'
 import type { Forecast, ForecastItem } from '../../api/client'

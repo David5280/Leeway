@@ -87,7 +87,7 @@ describe('pressing and holding a card', () => {
     await user.type(await within(askBox).findByRole('textbox'), 'Why so low?{Enter}')
     await waitFor(() => expect(asked).toHaveLength(1))
     expect(asked[0]!.context).toEqual({
-      screen: 'Plan',
+      screen: 'Your plan',
       card: { label: 'Until payday', figure: '$1,180' },
     })
   })
@@ -106,7 +106,7 @@ describe('pressing and holding a card', () => {
     const askBox = await screen.findByRole('dialog', { name: 'Ask Leeway' })
     await user.click(await within(askBox).findByRole('button', { name: 'Not about Until payday' }))
     await user.type(await within(askBox).findByRole('textbox'), 'Hi{Enter}')
-    await waitFor(() => expect(asked[0]?.context).toEqual({ screen: 'Plan' }))
+    await waitFor(() => expect(asked[0]?.context).toEqual({ screen: 'Your plan' }))
   })
 })
 

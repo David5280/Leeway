@@ -42,7 +42,7 @@ test('pay found in the paychecks is confirmed in one tap, then replaced by the o
   const accountId = await payrollAccount(page)
   // One paycheck so far: how often it comes is only a guess, whatever today is.
   await addPaychecks(page, accountId, [0])
-  await page.goto('/plan/pay')
+  await page.goto('/plan')
   const pay = page.getByRole('region', { name: 'Your pay', exact: true })
   await expect(pay.getByText('Estimate')).toBeVisible()
 

@@ -125,7 +125,7 @@ function renderCategory(
   return renderSignedIn(
     <Routes>
       <Route path="/spending/:id" element={<CategoryPage />} />
-      <Route path="/spending/budgets" element={<Landed name="budgets" />} />
+      <Route path="/spending" element={<Landed name="spending" />} />
       <Route path="/spending/activity" element={<Landed name="transactions" />} />
     </Routes>,
     { route: `/spending/${id}`, ...options },
@@ -296,7 +296,7 @@ describe('Category page', () => {
     renderCategory('cat-deleted')
     expect(await screen.findByText(/That category is gone/)).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('link', { name: 'All categories' }))
-    expect(await screen.findByText('Landed on budgets')).toBeInTheDocument()
+    expect(await screen.findByText('Landed on spending')).toBeInTheDocument()
   })
 
   it('shows loading until the category and budget arrive', async () => {
@@ -324,7 +324,7 @@ describe('Category page', () => {
     serve()
     renderCategory()
     await userEvent.setup().click(await screen.findByRole('link', { name: 'All categories' }))
-    expect(await screen.findByText('Landed on budgets')).toBeInTheDocument()
+    expect(await screen.findByText('Landed on spending')).toBeInTheDocument()
   })
 
   describe('this period', () => {
@@ -742,14 +742,14 @@ describe('Category page', () => {
       expect(server.actions('delete_category')).toEqual([])
     })
 
-    it('deletes after confirming and goes to all budgets', async () => {
+    it('deletes after confirming and goes back to Spending', async () => {
       const server = serve({ delete_category: () => ({ deleted: true }) })
       renderCategory()
       const user = userEvent.setup()
       const card = await screen.findByRole('region', { name: 'Delete category' })
       await user.click(within(card).getByRole('button', { name: 'Delete category' }))
       await user.click(within(card).getByRole('button', { name: 'Delete Groceries' }))
-      expect(await screen.findByText('Landed on budgets')).toBeInTheDocument()
+      expect(await screen.findByText('Landed on spending')).toBeInTheDocument()
       expect(server.actions('delete_category')).toEqual([{ id: groceries.id }])
     })
 
@@ -761,7 +761,7 @@ describe('Category page', () => {
       await user.click(within(card).getByRole('button', { name: 'Delete category' }))
       await user.click(within(card).getByRole('button', { name: 'Delete Groceries' }))
       expect(await within(card).findByRole('alert')).toHaveTextContent('Category is in use')
-      expect(screen.queryByText('Landed on budgets')).not.toBeInTheDocument()
+      expect(screen.queryByText('Landed on spending')).not.toBeInTheDocument()
       expect(within(card).getByRole('button', { name: 'Delete Groceries' })).toBeEnabled()
     })
   })

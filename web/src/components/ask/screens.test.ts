@@ -27,9 +27,8 @@ describe('screenName', () => {
 
   it('prefers a fixed address over one with an id', () => {
     expect(screenName('/spending/activity')).toBe('All activity')
-    expect(screenName('/spending/over-time')).toBe('Spending over time')
     expect(screenName('/spending/c1')).toBe('Category')
-    expect(screenName('/wealth/savings')).toBe('How much you save')
+    expect(screenName('/wealth/retirement')).toBe('Retirement')
     expect(screenName('/accounts/compare')).toBe('Compare accounts')
     expect(screenName('/accounts/a1')).toBe('Account')
     expect(screenName('/settings')).toBe('Settings')

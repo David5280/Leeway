@@ -1,6 +1,6 @@
 // What went out in each budget period, oldest first, as get_trends returns
 // them, drawn against today's total budget: Home's Spending over time card and
-// the Spending over time page a tap deeper from Spending. Like is held to
+// Activity's bars, a tap deeper from This month. Like is held to
 // like: the solid part of each bar is spending in the categories that have a
 // budget, the part the line covers, and only it turns red past the line. The
 // rest of the bar, drawn light, is spending outside any budget.

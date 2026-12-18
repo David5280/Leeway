@@ -12,7 +12,6 @@ import {
   settings,
   status,
 } from '../test/fake'
-import { BudgetsPage } from './Budgets'
 import { Spending } from './Spending'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -111,13 +110,13 @@ describe('spending', () => {
     expect(screen.getByRole('region', { name: 'Spent this month' })).toHaveTextContent('$800')
   })
 
-  it('shows each category with its status under Budgets', async () => {
+  it('shows each category with its status under Budgets by category', async () => {
     fakeServer({
       get_budget: () => budgetFor(categories, [{ categoryId: dining.id, amountCents: 24000 }]),
       list_categories: () => categories,
     })
-    renderSignedIn(<BudgetsPage />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Budgets' })).toBeInTheDocument()
+    renderSignedIn(<Spending />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument()
     expect(await screen.findByText('Over by $40')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 // Optional Home cards that bring a page a tap deeper one tap closer: spending
-// over time and top merchants (drawn on Spending's overview) and debt payoff (a row
+// over time and top merchants (drawn on This month) and debt payoff (a row
 // on Wealth). Each is a summary that opens its page, never a second place to
 // act, and none is on Home until the owner adds it.
 
@@ -23,11 +23,7 @@ export function TrendsWidget() {
   // The same usual the Spending page's trend card gives.
   const usual = againstUsual(trends.data, 0)?.usualCents ?? null
   return (
-    <TabCard
-      name={name}
-      to={paths.spendingOverTime()}
-      figure={<Money cents={current?.spentCents ?? 0} />}
-    >
+    <TabCard name={name} to={paths.overTime()} figure={<Money cents={current?.spentCents ?? 0} />}>
       <span className="muted">
         So far this {word}
         {usual !== null && (
@@ -48,13 +44,13 @@ export function MerchantsWidget() {
   const top = merchants.data[0]
   if (!top) {
     return (
-      <TabCard name={name} to={paths.spendingOverTime()} figure="Nothing yet">
+      <TabCard name={name} to={paths.overTime()} figure="Nothing yet">
         <span className="muted">No spending yet this period</span>
       </TabCard>
     )
   }
   return (
-    <TabCard name={name} to={paths.spendingOverTime()} figure={<Money cents={top.spentCents} />}>
+    <TabCard name={name} to={paths.overTime()} figure={<Money cents={top.spentCents} />}>
       <span className="muted ellipsis">The most went to {top.merchant}</span>
     </TabCard>
   )

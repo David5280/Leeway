@@ -2,14 +2,32 @@
    rows, and the pieces of a transaction's sheet. Shared pieces (amounts,
    icons, pills, sheets, chips, menus) are in design.css. */
 
-/* The screen keeps to a readable width on a wide screen, so a row's name
-   and amount stay close enough to read together. */
+/* The screen keeps the list to a readable width, so a row's name and amount
+   stay close enough to read together. Spending over time's merchants, the
+   periods to pick and the rules follow the list on a phone; on a wide
+   screen they sit in a column beside it, so neither leaves bare space. */
 .act-page {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-5);
   width: 100%;
   max-width: 860px;
+}
+
+.act-main,
+.act-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .shell-sidebar .act-page {
+    grid-template-columns: minmax(0, 860px) minmax(280px, 380px);
+    max-width: none;
+  }
 }
 
 /* Header ----------------------------------------------------------------- */

@@ -300,7 +300,7 @@ describe('every card on the redesigned screens keeps the card contract', () => {
 
   it('on cash that could earn more', async () => {
     serve()
-    renderSignedIn(<IdleCashCard />, { route: paths.savings() })
+    renderSignedIn(<IdleCashCard />, { route: paths.wealth() })
     await screen.findByRole('button', { name: /Cash that could earn more/ })
     expect((await checkEveryCard()).drill).toBe(1)
   })

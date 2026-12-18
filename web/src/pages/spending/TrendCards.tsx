@@ -2,7 +2,7 @@
 // last few periods as bars against today's budgets, with how the period on
 // screen compares to what came before it, and the merchants that took the most
 // in that period, with how much of all spending the biggest one took. Both
-// lead on to Spending over time, which holds the full view of each.
+// lead on to Activity, which holds the full view of each.
 
 import { Link } from 'react-router-dom'
 import type { Budget } from '../../api/client'
@@ -49,7 +49,7 @@ export function SpendingTrendCard({ period, budget }: { period: number; budget: 
       ) : (
         <LoadingOrError error={trends.error} label="Loading spending over time" />
       )}
-      <MoreLink to={paths.spendingOverTime(period)} label={`Each ${word}`} />
+      <MoreLink to={paths.overTime(period)} label={`Each ${word}`} />
     </Card>
   )
 }
@@ -101,7 +101,7 @@ export function MerchantsCard({ period, budget }: { period: number; budget: Budg
       <SectionHead icon="moneyOut" title="Where the most went" />
       <MerchantsBody merchants={merchants.data} error={merchants.error} budget={budget} />
       <MoreLink
-        to={paths.spendingOverTime(period)}
+        to={paths.overTime(period)}
         label={`Top merchants, ${periodDistance(period, word).toLowerCase()}`}
       />
     </Card>

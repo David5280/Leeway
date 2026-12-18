@@ -273,7 +273,7 @@ describe('Paying off your debts', () => {
     await waitFor(async () =>
       expect(await timeline()).toHaveTextContent('This paycheck sends $50 to cards and $1,132'),
     )
-    expect(screen.getByText('Your plan')).toBeInTheDocument()
+    expect(screen.getByText('Your plan', { selector: '.badge' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Make this my plan' })).toBeNull()
   })
 

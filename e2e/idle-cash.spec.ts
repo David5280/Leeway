@@ -61,7 +61,7 @@ test.describe('cash that could earn more', () => {
 
   test('the card agrees with cash until payday, and opens its math', async ({ page, request }) => {
     const idle = await action<IdleCash>(request, 'get_idle_cash')
-    await page.goto('/plan')
+    await page.goto('/spending/bills')
     const cash = page.getByRole('region', { name: 'Until payday' })
     await expect(cash).toContainText(`${dollars(idle.checkingCents)} in checking`)
     // The bills behind it are in the card's math.
@@ -70,13 +70,8 @@ test.describe('cash that could earn more', () => {
       dollars(idle.billsCents),
     )
 
-    // It is on How much you save, one of Wealth's sections.
+    // It is on Net worth, Wealth's first section.
     await page.goto('/wealth')
-    await page
-      .getByRole('navigation', { name: 'Wealth sections' })
-      .getByRole('link', { name: 'Saving' })
-      .click()
-    await expect(page).toHaveURL(/\/wealth\/savings$/)
     const card = page.getByRole('region', { name: NAME })
     await expect(card).toContainText(`${dollars(idle.idleCents)} in checking isn't needed`)
     await expect(card).toContainText('In savings at an assumed 4% APY')

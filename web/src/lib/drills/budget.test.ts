@@ -48,7 +48,7 @@ describe('leewayDrill', () => {
     expect(drill.math.note).toBe('That is about $19 a day for the next 14 days.')
     // Only categories with a budget are listed; Fun has none.
     expect(drill.items!.rows.map((one) => one.label)).toEqual(['Groceries', 'Dining out'])
-    expect(drill.more).toEqual({ to: '/spending/budgets', label: 'Open budgets' })
+    expect(drill.more).toEqual({ to: '/spending', label: 'Open budgets' })
   })
 
   it('says how far over the budgets are, in red', () => {
@@ -145,7 +145,8 @@ describe('paceDrill', () => {
       'Lands near $960 = Spent so far $440 plus the rest at your last 4 weeks’ rate $520',
     )
     expect(drill.figure).toEqual({ cents: 96000, tone: 'warn' })
-    expect(drill.more?.to).toBe('/spending/budgets')
+    // It opens on Spending, which holds the budgets, so it leads nowhere else.
+    expect(drill.more).toBeUndefined()
     // It is measured against the budget, not a usual month, and says so.
     expect(drill.usual).toMatchObject({ usualCents: 80000, heading: 'Compared with the budget' })
     expect(drill.items!.rows.map((one) => one.label)).toEqual(['Groceries', 'Dining out'])

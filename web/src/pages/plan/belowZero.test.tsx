@@ -1,4 +1,4 @@
-// The below zero warning on Payday's cash until payday: when checking
+// The below zero warning on Bills and ahead's cash until payday: when checking
 // first goes below $0 and the move that would cover it, worked out by the
 // server's own math (belowZero.ts) from the same cash flow the card shows.
 // Red only for a real problem. Every name is made up.
@@ -36,7 +36,7 @@ async function show(flow: CashFlow) {
     find_recurring: () => [],
     get_cash_flow: () => flow,
   })
-  renderPlanning('/plan')
+  renderPlanning('/spending/bills')
   // The card is drawn anew once the numbers arrive, so it is found after them.
   await screen.findByText(/in checking/)
   return screen.getByRole('region', { name: 'Until payday' })

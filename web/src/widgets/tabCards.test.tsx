@@ -166,7 +166,7 @@ describe('the optional shortcut cards', () => {
     renderSignedIn(<TrendsWidget />)
     const region = await card('Spending over time')
     expect(region).toHaveTextContent('$200So far this month, usually $600')
-    expect(opens(region)).toBe('/spending/over-time')
+    expect(opens(region)).toBe('/spending/activity')
   })
 
   it('reads the usual as the Spending page does, leaving out periods before the history', async () => {
@@ -187,12 +187,12 @@ describe('the optional shortcut cards', () => {
     expect(againstUsual(periods, 0)?.usualCents).toBe(60000)
   })
 
-  it('names where the most went and opens Spending over time', async () => {
+  it('names where the most went and opens Activity', async () => {
     fakeServer({ top_merchants: () => [{ merchant: 'Costco', spentCents: 12000, count: 2 }] })
     renderSignedIn(<MerchantsWidget />)
     const region = await card('Top merchants')
     expect(region).toHaveTextContent('$120The most went to Costco')
-    expect(opens(region)).toBe('/spending/over-time')
+    expect(opens(region)).toBe('/spending/activity')
   })
 
   it('says when the debts are gone and opens Debts', async () => {

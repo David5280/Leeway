@@ -13,36 +13,36 @@ export const SCREEN_ROUTES = {
   account: '/accounts/:id',
   /** Pick accounts to add up, with their money in and out together. Static, so it wins over :id. */
   compareAccounts: '/accounts/compare',
-  /** Spending: am I on budget, and where did it go? */
+  /** Spending this period: am I on budget, where is it landing, and every category's budget. */
   spending: '/spending',
-  /** Every category's budget for a period, changed in place: static, so it wins over :id. */
-  budgets: '/spending/budgets',
-  /** Bills and subscriptions, with what each costs and when it is due: static, so it wins over :id. */
+  /**
+   * Bills and subscriptions, checking until payday and the weeks ahead: static,
+   * so it wins over :id.
+   */
   bills: '/spending/bills',
-  /** Where this period lands at this pace: static, so it wins over :id. */
-  forecast: '/spending/forecast',
-  /** Every transaction, with filters in the query (see paths.activity). */
+  /**
+   * Every transaction, with filters in the query (see paths.activity), and
+   * spending period by period, the one picked in the query too.
+   */
   activity: '/spending/activity',
   importTransactions: '/spending/activity/import',
-  /** Spending each period, and where the most went in the one picked, the period in the query. */
-  spendingOverTime: '/spending/over-time',
   /** One category's own page. Static paths above win over this one. */
   category: '/spending/:id',
-  /** Plan: where does this paycheck go, and am I on track for what I'm saving for? */
+  /**
+   * Plan: where does this paycheck go, and am I on track for what I'm saving
+   * for? Your pay and the paystub are here too.
+   */
   plan: '/plan',
-  /** Your pay: what Leeway found, confirm or change it, and what the paystub shows. */
-  pay: '/plan/pay',
   /** Paying off your debts: the card plans drawn, when each card is clear, and every card's and loan's terms. */
   cardPayoff: '/plan/cards',
   /** One trip, by its first and last day. */
   trip: '/plan/trips/:start/:end',
-  /** Wealth: what I'm worth, owe and will retire with. */
+  /**
+   * Wealth: net worth and what it is made of, the things entered by hand,
+   * and how much you save.
+   */
   wealth: '/wealth',
-  /** Things the owner enters by hand: a home, a car, a loan. */
-  owned: '/wealth/owned',
   retirement: '/wealth/retirement',
-  /** How much you save: the savings rate, cash that could earn more, and money in and out by month. */
-  savings: '/wealth/savings',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
   inbox: '/inbox',
   /** Chat with Leeway about the owner's money, only when the server has an AI key. */
@@ -100,14 +100,21 @@ export const OLD_ROUTES = {
   goalsTrip: '/goals/trips/:start/:end',
   /** Subscriptions had a page of their own before Bills and subscriptions held them. */
   subscriptions: '/spending/subscriptions',
-  /** Top merchants had a page of their own before Spending over time held them. */
+  /** Top merchants had a page of their own before Activity held them. */
   topMerchants: '/spending/merchants',
-  /** The six weeks ahead had a page under Plan before Forecast held them. */
+  /** The six weeks ahead had a page under Plan before Bills and ahead held them. */
   sixWeeks: '/plan/six-weeks',
   /** Debts had a page under Wealth before Paying off your debts held them. */
   debts: '/wealth/debts',
-  /** Cash that could earn more had a page before How much you save held it. */
+  /** Cash that could earn more had a page before Net worth held it. */
   idleCash: '/wealth/idle-cash',
+  /** Each page below had its own address before the eight-page map folded it in. */
+  spendingBudgets: '/spending/budgets',
+  forecast: '/spending/forecast',
+  spendingOverTime: '/spending/over-time',
+  pay: '/plan/pay',
+  owned: '/wealth/owned',
+  savings: '/wealth/savings',
 } as const
 
 export const ROUTES = { ...SCREEN_ROUTES, ...CONNECT_ROUTES } as const
@@ -144,14 +151,11 @@ export const paths = {
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,
   /** Spending, on an earlier budget period when given one (-1 is the last). */
   spending: (period?: number) => withQuery(SCREEN_ROUTES.spending, periodQuery(period)),
-  /** Budgets by category, on an earlier budget period when given one, as Spending is. */
-  budgets: (period?: number) => withQuery(SCREEN_ROUTES.budgets, periodQuery(period)),
   /** All activity, narrowed by any filters (account, category, merchant, range). */
   activity: (filters?: Query) => withQuery(SCREEN_ROUTES.activity, filters),
+  /** Activity with spending over time on the period given, whose merchants it lists. */
+  overTime: (period?: number) => withQuery(SCREEN_ROUTES.activity, periodQuery(period)),
   importTransactions: () => SCREEN_ROUTES.importTransactions,
-  /** Spending over time, on the period Spending was on, whose merchants it lists. */
-  spendingOverTime: (period?: number) =>
-    withQuery(SCREEN_ROUTES.spendingOverTime, periodQuery(period)),
   /** One category's page, on an earlier budget period when given one, as Spending is. */
   category: (id: string, period?: number) =>
     withQuery(`${SCREEN_ROUTES.spending}/${segment(id)}`, periodQuery(period)),
@@ -159,15 +163,11 @@ export const paths = {
   plan: (query?: Query) => withQuery(SCREEN_ROUTES.plan, query),
   /** Bills and subscriptions, opened onto one bill's form when given its id. */
   bills: (billId?: string) => withQuery(SCREEN_ROUTES.bills, billId ? { bill: billId } : {}),
-  forecast: () => SCREEN_ROUTES.forecast,
-  pay: () => SCREEN_ROUTES.pay,
   cardPayoff: () => SCREEN_ROUTES.cardPayoff,
   trip: (startsOn: string, endsOn: string) =>
     `${SCREEN_ROUTES.plan}/trips/${segment(startsOn)}/${segment(endsOn)}`,
   wealth: () => SCREEN_ROUTES.wealth,
-  owned: () => SCREEN_ROUTES.owned,
   retirement: () => SCREEN_ROUTES.retirement,
-  savings: () => SCREEN_ROUTES.savings,
   inbox: () => SCREEN_ROUTES.inbox,
   chat: () => SCREEN_ROUTES.chat,
   /** Settings, opening on the group used last (settingsPath links to one group). */
@@ -185,7 +185,7 @@ const PLAN_SECTIONS: Record<string, () => string> = {
   debts: paths.cardPayoff,
   'net-worth': paths.wealth,
   retirement: paths.retirement,
-  ahead: paths.forecast,
+  ahead: () => SCREEN_ROUTES.bills,
 }
 
 /** The new home of an old Plan section, by the section's name in the old address. */

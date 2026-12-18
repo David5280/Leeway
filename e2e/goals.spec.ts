@@ -14,7 +14,7 @@ function aYearFromNow(): string {
 
 /** A spending category with a budget, so there is a leeway for goals to hold money from. */
 async function addBudget(page: Page, name: string, amount: string) {
-  await page.goto('/spending/budgets')
+  await page.goto('/spending')
   await page.getByRole('button', { name: 'New category' }).click()
   const form = page.getByRole('form', { name: 'New category' })
   await form.getByRole('textbox', { name: 'Name' }).fill(name)
@@ -23,9 +23,9 @@ async function addBudget(page: Page, name: string, amount: string) {
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 }
 
-test('a budget changes in place on the Budgets list', async ({ page }) => {
+test('a budget changes in place on the Spending list', async ({ page }) => {
   await addBudget(page, 'Fun money', '500')
-  await page.goto('/spending/budgets')
+  await page.goto('/spending')
   const row = page.getByRole('group', { name: 'Fun money' })
   const shown = row.getByRole('button', { name: 'Change Fun money budget' })
   // The row shows this period's share, which differs from $500 when periods are not months.

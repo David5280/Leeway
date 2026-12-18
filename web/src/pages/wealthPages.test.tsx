@@ -1,6 +1,5 @@
-// Wealth's sections that this tab added: How much you save and Things you
-// own and owe, each under its own heading with Wealth's sections beside it,
-// and Compare accounts, a tap deeper from Home's accounts, with a way back
+// What Net worth holds besides its lead: how much you save, and what you own
+// and owe entered by hand, with Wealth's sections beside it, and Compare accounts, a tap deeper from Home's accounts, with a way back
 // to Home. What each card holds is tested beside the card. Also the empty
 // states of the debts on Paying off your debts, which offer the next step,
 // and adding a loan no bank sends there.
@@ -47,18 +46,21 @@ async function goesBack(to: string, path: string) {
   expect(await screen.findByRole('heading', { level: 1, name: to })).toBeInTheDocument()
 }
 
-/** Wealth's sections beside the page, this one lit, and the overview a tap away. */
-function inWealthSections(label: string) {
+/** Wealth's sections beside the page, Net worth lit, and Retirement a tap away. */
+function inWealthSections() {
   const sections = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
-  expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent(label)
-  expect(sections.getByRole('link', { name: /Overview/ })).toHaveAttribute('href', '/wealth')
+  expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Net worth')
+  expect(sections.getByRole('link', { name: /Retirement/ })).toHaveAttribute(
+    'href',
+    '/wealth/retirement',
+  )
 }
 
-describe('How much you save', () => {
-  it('leads with the savings rate, then money in and out by month', async () => {
+describe('How much you save, on Net worth', () => {
+  it('shows the savings rate, then money in and out by month', async () => {
     planServer({ ...saving, list_accounts: () => [], get_net_worth: () => ({ history: [] }) })
-    renderPlanning(paths.savings())
-    expect(screen.getByRole('heading', { level: 1, name: 'How much you save' })).toBeVisible()
+    renderPlanning(paths.wealth())
+    expect(screen.getByRole('heading', { level: 1, name: 'Net worth' })).toBeVisible()
     // The card is drawn anew once the rates arrive, so it is found again after.
     const rateCard = () => screen.getByRole('region', { name: 'Savings rate' })
     await waitFor(() => expect(rateCard()).toHaveTextContent('10%of pay, in a usual month'))
@@ -67,18 +69,17 @@ describe('How much you save', () => {
     expect(rate.compareDocumentPosition(flows)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // Never a verdict on the rate: it leaves out some money taken from pay.
     expect(rate).not.toHaveTextContent(/low|too little|not enough/i)
-    inWealthSections('Saving')
+    inWealthSections()
   })
 })
 
-describe('Things you own and owe', () => {
-  it('holds what is entered by hand, under its own heading', async () => {
+describe('Things you own and owe, on Net worth', () => {
+  it('holds what is entered by hand, with a way to add more', async () => {
     planServer({ list_accounts: () => [], get_net_worth: () => ({ history: [] }) })
-    renderPlanning(paths.owned())
-    expect(screen.getByRole('heading', { level: 1, name: 'Things you own and owe' })).toBeVisible()
+    renderPlanning(paths.wealth())
     const card = await screen.findByRole('region', { name: 'Entered by you' })
     expect(within(card).getByRole('button', { name: 'Add' })).toBeInTheDocument()
-    inWealthSections('Own and owe')
+    inWealthSections()
   })
 })
 

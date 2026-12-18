@@ -45,7 +45,7 @@ describe("Plan's goals", () => {
       get_goal_order: () => order,
       list_sinking_funds: () => fundsView([fund({ name: 'Car insurance', amountCents: 78_000 })]),
     })
-    expect(screen.getByRole('heading', { level: 1, name: 'Plan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Your plan' })).toBeInTheDocument()
     expect(await sectionsInOrder()).toEqual(SECTIONS)
     // The fund has its own place, so the goals list holds only the others, in order.
     const goals = within(screen.getByRole('region', { name: 'Your goals' }))

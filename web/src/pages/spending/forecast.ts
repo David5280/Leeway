@@ -1,6 +1,6 @@
 // Where this budget period is heading: each budgeted category's spending so
-// far and where it lands at its recent daily rate, against its budget. The
-// bills still to pay come from the cash flow (BillsAhead.tsx). A fixed
+// far and where it lands at its recent daily rate, against its budget, for
+// the landing card on This month (Landing.tsx) and its drill-down. A fixed
 // category (one that does not track pace, like rent) lands on its budget, or
 // on what it already spent if more, as the budget's own total counts it. Pure.
 
@@ -45,24 +45,6 @@ export function categoryForecasts(budget: Budget): CategoryForecast[] {
       }
     })
     .sort((a, b) => share(b) - share(a) || a.row.name.localeCompare(b.row.name))
-}
-
-/**
- * A forecast as three widths on one track, as percents of the larger of what
- * it lands at and its budget: spent, the rest still to come, and the budget's tick.
- */
-export function forecastBar(one: CategoryForecast): {
-  spent: number
-  toCome: number
-  budget: number
-} {
-  const scale = Math.max(one.landsCents, one.budgetCents)
-  const percent = (cents: number) => (scale > 0 ? (cents / scale) * 100 : 0)
-  return {
-    spent: percent(one.spentCents),
-    toCome: percent(one.landsCents - one.spentCents),
-    budget: percent(one.budgetCents),
-  }
 }
 
 /**

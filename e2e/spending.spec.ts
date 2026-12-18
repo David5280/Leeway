@@ -23,8 +23,11 @@ test('cash spending added by hand shows everywhere it counts', async ({ page }) 
     await search.fill('corner')
     await expect(list.getByText('Corner market')).toBeVisible()
 
-    await page.goto('/spending/budgets')
-    await page.getByRole('link', { name: /^Groceries/ }).click()
+    await page.goto('/spending')
+    await page
+      .getByRole('region', { name: 'Spending categories' })
+      .getByRole('link', { name: /^Groceries/ })
+      .click()
     await expect(page.getByRole('heading', { level: 1, name: 'Groceries' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'In this category' })).toContainText(
       'Corner market',

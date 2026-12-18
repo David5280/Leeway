@@ -1,7 +1,10 @@
-// The Activity screen, a section of Spending: every transaction, newest
-// first, grouped by day. Filters narrow the list; a row opens its sheet,
-// where its category, rule, note and the rest are changed. Adding by hand
-// and importing sit behind the "+" menu, and rules are listed below.
+// The Activity screen, a section of Spending: spending in each of the last
+// twelve periods as bars, then every transaction, newest first, grouped by
+// day. Filters narrow the list; a row opens its sheet, where its category,
+// rule, note and the rest are changed. Adding by hand and importing sit
+// behind the "+" menu. Where the most went in a period, with every period to
+// pick from (?period=, which This month's arrows set too), and the rules
+// follow the list, beside it on a wide screen (spending/trends/OverTime.tsx).
 
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -28,7 +31,9 @@ import {
   type ActivityFilters,
 } from './transactions/useActivityFilters'
 import { paths } from '../routes'
+import { useSpendingPeriod } from './spending/period'
 import { useSpendingSections } from './spending/sections'
+import { OverTimeBars, OverTimePicks } from './spending/trends/OverTime'
 
 const NEW_RULE: RuleDraft = {
   field: 'merchant',
@@ -47,6 +52,7 @@ export function Transactions() {
   const [adding, setAdding] = useState(false)
   const [rule, setRule] = useState<RuleDraft | null>(null)
   const sections = useSpendingSections()
+  const [period] = useSpendingPeriod()
 
   const budget = useAction('get_budget', { offset: 0 })
   const categories = useAction('list_categories')
@@ -65,57 +71,63 @@ export function Transactions() {
   return (
     <Shell sections={sections}>
       <div className="act-page">
-        <div className="act-head">
-          {/* Focusable from code only: where focus lands when nothing nearer is left. */}
-          <h1 ref={heading} tabIndex={-1} className="page-title">
-            <Icon name="activity" size={22} />
-            Activity
-          </h1>
-          <Menu
-            label="Add or import"
-            buttonClassName="iconbtn act-add"
-            button={<Icon name="plus" />}
-            items={[
-              { key: 'add', label: 'Add by hand', onSelect: () => setAdding(true) },
-              {
-                key: 'import',
-                label: 'Import a file',
-                onSelect: () => navigate(paths.importTransactions()),
-              },
-            ]}
-          />
+        <div className="act-main">
+          <div className="act-head">
+            {/* Focusable from code only: where focus lands when nothing nearer is left. */}
+            <h1 ref={heading} tabIndex={-1} className="page-title">
+              <Icon name="activity" size={22} />
+              Activity
+            </h1>
+            <Menu
+              label="Add or import"
+              buttonClassName="iconbtn act-add"
+              button={<Icon name="plus" />}
+              items={[
+                { key: 'add', label: 'Add by hand', onSelect: () => setAdding(true) },
+                {
+                  key: 'import',
+                  label: 'Import a file',
+                  onSelect: () => navigate(paths.importTransactions()),
+                },
+              ]}
+            />
+          </div>
+
+          {budget.data && <PeriodSpent budget={budget.data} />}
+          <OverTimeBars />
+
+          <FilterBar filters={filters} categories={all} />
+
+          <section className="act-list" aria-label="Transaction list" aria-busy={list.isFetching}>
+            {list.isPending && <SkeletonRows label="Loading transactions" />}
+            {list.isError && (
+              <div className="act-state">
+                <ErrorNote error={list.error} />
+                <button type="button" className="btn" onClick={() => void list.refetch()}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {list.data && (
+              <ListBody
+                result={list.data}
+                filters={filters}
+                categories={byId}
+                onOpen={(tx) => {
+                  const shown = list.data.transactions
+                  const at = shown.findIndex((row) => row.id === tx.id)
+                  setFollowing(shown.slice(at + 1).map((row) => row.id))
+                  setOpened(tx)
+                }}
+              />
+            )}
+          </section>
         </div>
 
-        {budget.data && <PeriodSpent budget={budget.data} />}
-
-        <FilterBar filters={filters} categories={all} />
-
-        <section className="act-list" aria-label="Transaction list" aria-busy={list.isFetching}>
-          {list.isPending && <SkeletonRows label="Loading transactions" />}
-          {list.isError && (
-            <div className="act-state">
-              <ErrorNote error={list.error} />
-              <button type="button" className="btn" onClick={() => void list.refetch()}>
-                Try again
-              </button>
-            </div>
-          )}
-          {list.data && (
-            <ListBody
-              result={list.data}
-              filters={filters}
-              categories={byId}
-              onOpen={(tx) => {
-                const shown = list.data.transactions
-                const at = shown.findIndex((row) => row.id === tx.id)
-                setFollowing(shown.slice(at + 1).map((row) => row.id))
-                setOpened(tx)
-              }}
-            />
-          )}
-        </section>
-
-        <RulesList categories={all} onNew={() => setRule(NEW_RULE)} />
+        <aside className="act-side" aria-label="Over time and rules">
+          <OverTimePicks period={period} />
+          <RulesList categories={all} onNew={() => setRule(NEW_RULE)} />
+        </aside>
       </div>
 
       {opened && (

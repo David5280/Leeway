@@ -83,10 +83,10 @@ describe('without an AI key', () => {
 
 describe('opening the box', () => {
   it.each([
-    ['/plan', 'Plan'],
+    ['/plan', 'Your plan'],
     ['/', 'Home'],
     ['/spending/activity', 'All activity'],
-    ['/spending/bills', 'Bills and subscriptions'],
+    ['/spending/bills', 'Bills and ahead'],
     ['/settings/banks', 'Settings'],
   ])('on %s focuses the field, which asks about %s', async (route, name) => {
     const user = userEvent.setup()

@@ -1,5 +1,5 @@
 // What Ask Leeway knows about where it is: each screen's name, for the bar
-// ("Ask about Plan") and the question's context, and which addresses in an
+// ("Ask about Your plan") and the question's context, and which addresses in an
 // answer are this app's own screens, so only those become links. Pure.
 
 import { matchRoutes } from 'react-router-dom'
@@ -11,23 +11,17 @@ type ScreenName = keyof typeof SCREEN_ROUTES
 const SCREEN_NAMES: Record<ScreenName, string> = {
   home: 'Home',
   spending: 'Spending',
-  budgets: 'Budgets',
   activity: 'All activity',
   importTransactions: 'Import transactions',
-  spendingOverTime: 'Spending over time',
   category: 'Category',
-  bills: 'Bills and subscriptions',
-  forecast: 'Forecast',
-  plan: 'Plan',
-  pay: 'Your pay',
+  bills: 'Bills and ahead',
+  plan: 'Your plan',
   cardPayoff: 'Paying off your debts',
   trip: 'Trip',
-  wealth: 'Wealth',
+  wealth: 'Net worth',
   account: 'Account',
   compareAccounts: 'Compare accounts',
-  owned: 'Things you own and owe',
   retirement: 'Retirement',
-  savings: 'How much you save',
   inbox: 'Inbox',
   chat: 'Chat',
   settings: 'Settings',
@@ -44,7 +38,7 @@ function screenAt(pathname: string): ScreenName | undefined {
   return matchRoutes(ROUTE_LIST, pathname)?.[0]?.route.name
 }
 
-/** The screen's name for a path, like "Plan"; "Leeway" for anything else. */
+/** The screen's name for a path, like "Your plan"; "Leeway" for anything else. */
 export function screenName(pathname: string): string {
   const screen = screenAt(pathname)
   return screen ? SCREEN_NAMES[screen] : 'Leeway'

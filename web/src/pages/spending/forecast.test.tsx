@@ -1,16 +1,14 @@
-// Forecast: where each budget lands (forecast.ts), the bills and card
-// payments still due before payday (the cash flow's own list), the drill-down
-// behind the lead, and the Spending section that shows them.
+// Where this period lands: each budget's landing (forecast.ts), the
+// drill-down behind it, and the card on This month that shows them, with the
+// flexible pace's chart under it (Landing.tsx).
 
-import { screen, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router-dom'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Budget, CashFlow, CategoryBudget } from '../../api/client'
+import type { Budget, CategoryBudget } from '../../api/client'
 import { forecastDrill } from '../../lib/drills/forecast'
-import { budgetFor, category, fakeServer, renderSignedIn } from '../../test/fake'
-import { cashFlow } from '../../test/planning'
-import { ForecastPage } from '../Forecast'
-import { categoryForecasts, forecastBar, forecastInsight, type CategoryForecast } from './forecast'
+import { budgetFor, category } from '../../test/fake'
+import { NO_PACE, renderSpending, serveSpending } from '../../test/spending'
+import { categoryForecasts, forecastInsight, type CategoryForecast } from './forecast'
 
 const money = (cents: number) => `$${cents / 100}`
 
@@ -87,15 +85,6 @@ describe('categoryForecasts', () => {
   })
 })
 
-describe('forecastBar', () => {
-  it('measures spent, still to come and the budget against the larger end', () => {
-    const [over] = categoryForecasts(budgetOf([row('Dining', 100, 400, 200)]))
-    expect(forecastBar(over!)).toEqual({ spent: 25, toCome: 75, budget: 50 })
-    const [under] = categoryForecasts(budgetOf([row('Fun', 10, 40, 100)]))
-    expect(forecastBar(under!)).toEqual({ spent: 10, toCome: 30, budget: 100 })
-  })
-})
-
 describe('forecastInsight', () => {
   const insight = (...rows: Partial<CategoryBudget>[]) =>
     forecastInsight(categoryForecasts(budgetOf(rows)), money)
@@ -124,99 +113,70 @@ describe('forecastDrill', () => {
     expect(drill.figure).toEqual({ cents: 30000, tone: 'warn' })
     expect(drill.math.terms.map((term) => term.value)).toEqual([{ cents: 10000 }, { cents: 20000 }])
     expect(drill.items!.rows[0]!.detail).toBe('Lands near $300 of $200')
-    expect(drill.more).toEqual({ to: '/spending/budgets', label: 'Open budgets' })
+    // Every budget is on the same page as the card, so the sheet leads nowhere else.
+    expect(drill.more).toBeUndefined()
   })
 })
 
-/** The Forecast section on this budget, with this cash flow. */
-function renderPage(budget: Budget, flow: CashFlow = cashFlow()) {
-  fakeServer({
+/** This month on this budget for every period, with this pace. */
+function renderMonth(budget: Budget, route = '/spending', pace: object = NO_PACE) {
+  serveSpending([category('Base', { budgetCents: 100 })], {
     get_budget: () => budget,
-    get_cash_flow: () => flow,
+    get_spending_pace: () => pace,
   })
-  return renderSignedIn(
-    <Routes>
-      <Route path="*" element={<ForecastPage />} />
-    </Routes>,
-    { route: '/spending/forecast' },
-  )
+  return renderSpending(route)
 }
 
-describe('the Forecast section', () => {
-  it('leads with where the budgets land, then each budget, then the bills still due', async () => {
+/** A pace following one category, Dining, $90 in by day 2 against $400. */
+const DINING_PACE = {
+  ...NO_PACE,
+  categoryIds: ['cat-0'],
+  budgetCents: 40000,
+  cumulative: [
+    { date: '2026-11-01', cents: 3000 },
+    { date: '2026-11-02', cents: 9000 },
+  ],
+  projectedCents: 45000,
+}
+
+describe('where this period lands, on This month', () => {
+  it('leads with where the budgets land, over and by how much, with the pace drawn under it', async () => {
     const budget = budgetOf([row('Dining', 100, 300, 200), row('Fun', 10, 40, 100)], {
       budgetedCents: 30000,
       budgetedSpentCents: 11000,
       projectedBudgetedCents: 34000,
     })
-    renderPage(budget)
+    renderMonth(budget, '/spending', DINING_PACE)
     const lead = await screen.findByRole('button', { name: /Your budgets land near/ })
+    expect(lead).toHaveTextContent('Where this month lands')
     expect(lead).toHaveTextContent('Of $300 budgeted, $40 over. Dining lands $100 past its budget.')
-    const rows = within(screen.getByRole('region', { name: "Each budget's forecast" }))
-    expect(rows.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      expect.stringMatching(/Dining\$100 past its budget\$300of \$200/),
-      expect.stringMatching(/Fun\$60 to spare\$40of \$100/),
-    ])
-    const region = await screen.findByRole('region', { name: 'Due before payday' })
-    expect(region).toHaveTextContent('$60.00 in bills still to pay across 1 payment.')
-    expect(within(region).getByRole('link', { name: /Phone/ })).toHaveAttribute(
-      'href',
-      '/spending/bills?bill=bill-phone',
-    )
+    expect(await screen.findByText('Flexible spending, day by day: Dining')).toBeInTheDocument()
+    // One card for where the period lands: the pace has no card of its own beside it.
+    expect(screen.queryByRole('region', { name: 'Spending pace' })).not.toBeInTheDocument()
   })
 
-  it('shows budgets landing inside as to spare, and every bill paid', async () => {
-    renderPage(
+  it('shows budgets landing inside as to spare, with no chart while no category follows pace', async () => {
+    renderMonth(
       budgetOf([row('Fun', 10, 40, 100)], {
         budgetedCents: 10000,
         budgetedSpentCents: 1000,
         projectedBudgetedCents: 4000,
       }),
-      cashFlow({
-        billsDue: [
-          {
-            billId: 'bill-power',
-            name: 'Power',
-            dueDate: '2026-11-01',
-            amountCents: 5000,
-            overdue: true,
-          },
-        ],
-        billsDueCents: 5000,
-      }),
     )
     const lead = await screen.findByRole('button', { name: /Your budgets land near/ })
     expect(lead).toHaveTextContent('Of $100 budgeted, $60 to spare.')
-    expect(await screen.findByText(/Overdue since/)).toHaveClass('over')
+    expect(screen.queryByText(/Flexible spending, day by day/)).not.toBeInTheDocument()
   })
 
-  it('counts card payments with the bills, as safe to spend does, each opening its card', async () => {
-    const card = { billId: null, accountId: 'acct-card', name: 'Visa payment', amountCents: 4000 }
-    const flow = cashFlow()
-    renderPage(
-      budgetOf([row('Fun', 10, 40, 100)]),
-      cashFlow({
-        billsDue: [...flow.billsDue, { ...card, dueDate: '2026-11-25', overdue: false }],
-        billsDueCents: 10000,
-      }),
-    )
-    const region = await screen.findByRole('region', { name: 'Due before payday' })
-    expect(region).toHaveTextContent(
-      '$100.00 in bills and card payments still to pay across 2 payments.',
-    )
-    expect(within(region).getByRole('link', { name: /Visa payment/ })).toHaveAttribute(
-      'href',
-      '/accounts/acct-card',
-    )
+  it('shows the pace card alone before any category has a budget', async () => {
+    renderMonth(budgetOf([row('Gifts', 50, 50, null)]))
+    expect(await screen.findByRole('region', { name: 'Spending pace' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Your budgets land near/ })).not.toBeInTheDocument()
   })
 
-  it('says nothing is left to pay, and where to set a budget before there is one', async () => {
-    renderPage(budgetOf([row('Gifts', 50, 50, null)]), cashFlow({ billsDue: [], billsDueCents: 0 }))
-    expect(await screen.findByText('Nothing to forecast yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute(
-      'href',
-      '/spending/budgets',
-    )
-    expect(await screen.findByText('Nothing is left to pay before payday.')).toBeInTheDocument()
+  it('looks back with the pace card, as a past period has nothing left to land', async () => {
+    renderMonth(budgetOf([row('Fun', 10, 40, 100)]), '/spending?period=-1')
+    expect(await screen.findByRole('region', { name: 'Spending pace' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Your budgets land near/ })).not.toBeInTheDocument()
   })
 })
