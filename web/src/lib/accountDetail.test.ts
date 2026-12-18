@@ -50,6 +50,19 @@ describe('billMatches', () => {
     expect(billMatches({ ...rent, matchPattern: null }, charge('MAPLE COURT'))).toBe(false)
     expect(billMatches({ ...rent, matchPattern: '1204' }, charge('MAPLE COURT 1204'))).toBe(false)
   })
+
+  it('takes a charge in its category at its exact amount for a bill with no pattern', () => {
+    const loan = { ...rent, matchPattern: null, categoryId: 'debt', amountCents: 77753 }
+    const venmo = (fields: Partial<Transaction>) =>
+      charge('VENMO', { categoryId: 'debt', amountCents: 77753, ...fields })
+    expect(billMatches(loan, venmo({}))).toBe(true)
+    expect(billMatches(loan, venmo({ amountCents: 77752 }))).toBe(false)
+    expect(billMatches(loan, venmo({ categoryId: 'people' }))).toBe(false)
+    expect(billMatches(loan, venmo({ excluded: true }))).toBe(false)
+    expect(billMatches({ ...loan, categoryId: null }, venmo({ categoryId: null }))).toBe(false)
+    // A bill with a pattern goes by its pattern alone.
+    expect(billMatches({ ...loan, matchPattern: 'lender' }, venmo({}))).toBe(false)
+  })
 })
 
 describe('billsPaidFrom and recurringFrom', () => {

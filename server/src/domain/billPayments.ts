@@ -1,17 +1,16 @@
 // Finding the payment for a bill that reads shown names: one an assistant
 // added or re-patterned (see the reads column, migration 016). Bills that
-// read the bank's text are matched in SQL (bills.ts).
+// read the bank's text, or match by category, are matched in SQL
+// (billMatchSql.ts).
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
+import { PAYMENT } from './billMatchSql.js'
 import { textKey } from './merchantKey.js'
 import { shownNamesOf } from './ruleText.js'
 import type { RuleReads } from './rules.js'
 import type { Movement } from './transfers.js'
-
-/** A payment as a bill counts it: money out, not excluded, on an account that is shown. */
-export const PAYMENT = 't.amount_cents > 0 AND NOT t.excluded AND NOT a.hidden'
 
 /** What matching a bill reads and fills in. */
 interface MatchingBill {

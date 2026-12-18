@@ -19,26 +19,43 @@ import { UTILIZATION_WATCH } from './accountCards'
 
 type Charge = Pick<
   Transaction,
-  'name' | 'merchantName' | 'displayName' | 'amountCents' | 'excluded' | 'bankCategory'
+  | 'name'
+  | 'merchantName'
+  | 'displayName'
+  | 'amountCents'
+  | 'excluded'
+  | 'bankCategory'
+  | 'categoryId'
 >
 
 /** A payment as a bill counts one: money out that is not excluded (server: billPayments.ts). */
 const isPayment = (charge: Charge) => charge.amountCents > 0 && !charge.excluded
 
 /**
- * Whether a charge pays this bill, as the server finds a bill's payment: the
- * pattern inside the bank's text, or inside the shown name for a bill that
- * reads shown names. Both are compared as merchant keys.
+ * Whether a charge pays this bill, as the server finds a bill's payment
+ * (billMatchSql.ts): the pattern inside the bank's text, or inside the shown
+ * name for a bill that reads shown names, both compared as merchant keys; or,
+ * for a bill with no pattern, a charge filed under its category at its exact
+ * amount.
  */
-export function billMatches(bill: Pick<Bill, 'matchPattern' | 'reads'>, charge: Charge): boolean {
-  if (!bill.matchPattern || !isPayment(charge)) return false
+export function billMatches(
+  bill: Pick<Bill, 'matchPattern' | 'reads' | 'categoryId' | 'amountCents'>,
+  charge: Charge,
+): boolean {
+  if (!isPayment(charge)) return false
+  if (!bill.matchPattern) {
+    return (
+      bill.categoryId !== null &&
+      charge.categoryId === bill.categoryId &&
+      charge.amountCents === bill.amountCents
+    )
+  }
   const pattern = textKey(bill.matchPattern)
   const text =
     bill.reads === 'shown_name' ? charge.displayName : `${charge.merchantName ?? ''} ${charge.name}`
   return pattern !== '' && textKey(text).includes(pattern)
 }
 
-/** The bills paid from this account: any of its payments matches the bill. */
 export function billsPaidFrom(bills: readonly Bill[], charges: readonly Charge[]): Bill[] {
   return bills.filter((bill) => charges.some((charge) => billMatches(bill, charge)))
 }
