@@ -150,7 +150,9 @@ describe('splitPaycheck saving', () => {
   it('says where the fund should go while no account holds it', () => {
     const facts = { ...BASE, emergency: { ...FUND, homed: false } }
     const fund = splitPaycheck({ ...facts, paycheckCents: 250_000 }).lines.at(-1)
-    expect(fund?.reason).toMatch(/^Keep it apart from spending money: open a savings account/)
+    expect(fund?.reason).toBe(
+      'Keep it apart from spending money: link a savings account and move it there.',
+    )
   })
 
   it('fills the rest of the fund once costly debt is covered, then goals, then savings', () => {

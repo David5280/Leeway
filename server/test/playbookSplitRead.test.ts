@@ -208,6 +208,15 @@ describe('get_payday_playbook split', () => {
     expect(JSON.stringify(split)).not.toContain('4321')
   })
 
+  it("moves the saving job's amount into savings, the one figure both read", async () => {
+    await paidChecking()
+    await owingCard()
+    const { jobs, toSavings } = await call('get_payday_playbook')
+    const saving = jobs.find((job) => job.kind === 'saving')
+    expect(toSavings.cents).toBe(saving?.cents ?? 0)
+    expect(toSavings.doneCents).toBe(saving?.doneCents ?? 0)
+  })
+
   it('has no split while no pay is known', async () => {
     await insertBankAccount(ctx.db, { subtype: 'checking' })
     expect((await call('get_payday_playbook')).split).toBeNull()

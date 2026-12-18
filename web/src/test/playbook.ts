@@ -5,6 +5,7 @@
 
 import type { CloseOut, LeftoverSuggestion, PaycheckPlan, PlanLine, Playbook } from '../api/client'
 import { daysToSpend } from '../../../server/src/domain/cashFlow'
+import { toSavings as toSavingsOf } from '../../../server/src/domain/playbook/toSavings'
 
 /** The same day the Plan screen's tests are set on (planning.tsx). */
 const TODAY = '2026-11-17'
@@ -237,6 +238,8 @@ interface PlaybookFacts {
   jobs?: Playbook['jobs']
   /** The next paycheck's plan, read early in the last days before it lands. */
   ahead?: Playbook['ahead']
+  /** What to move into savings; by default as the server reads it from the split and jobs. */
+  toSavings?: Playbook['toSavings']
 }
 
 /** The playbook from these facts; budgets null means no pay schedule is known. */
@@ -250,6 +253,7 @@ export function playbookOf({
   split = null,
   jobs = split ? SPLIT_JOBS : [],
   ahead = null,
+  toSavings = toSavingsOf(split, jobs),
 }: PlaybookFacts = {}): Playbook {
   return {
     today,
@@ -264,6 +268,7 @@ export function playbookOf({
     plan,
     split,
     jobs,
+    toSavings,
     ahead,
   }
 }
