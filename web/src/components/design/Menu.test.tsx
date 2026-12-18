@@ -148,6 +148,27 @@ describe('Menu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
+  it('stays open through a scroll that leaves its button where it was', async () => {
+    const trigger = renderMenu(actions())
+    await userEvent.click(trigger)
+    // Elsewhere on the page, like a chart sliding sideways, or the menu's own list.
+    fireEvent.scroll(screen.getByText('Elsewhere'))
+    fireEvent.scroll(screen.getByRole('menu'))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    // The row the button sits in moves it, so the menu closes.
+    fireEvent.scroll(trigger.parentElement!.parentElement!)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('focuses its first item without scrolling the page', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    await userEvent.click(renderMenu(actions()))
+    const item = screen.getByRole('menuitem', { name: 'Add by hand' })
+    expect(focus.mock.contexts.at(-1)).toBe(item)
+    expect(focus.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
+    focus.mockRestore()
+  })
+
   it('toggles closed from its own button', async () => {
     const trigger = renderMenu(actions())
     await userEvent.click(trigger)

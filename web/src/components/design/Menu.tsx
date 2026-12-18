@@ -115,22 +115,27 @@ export function Menu({
     menu.style.maxHeight = `${place.maxHeight}px`
   }, [open])
 
-  // Focus the current choice, or the first item, when the menu opens. A
-  // press elsewhere closes it, and so does scrolling the page, which would
-  // leave it floating away from its button.
+  // Focus the current choice, or the first item, when the menu opens, without
+  // scrolling anything: the menu is already placed in view. A press elsewhere
+  // closes it, and so does a scroll that moves its button (the page, or the
+  // row of chips it sits in), which would leave it floating away. A scroll
+  // anywhere else, like a chart sliding sideways, leaves it open.
   useEffect(() => {
     if (!open) return
     const entries = itemsIn(list.current!)
     const current = entries.find((entry) => entry.getAttribute('aria-checked') === 'true')
-    ;(current ?? entries[0])?.focus()
+    ;(current ?? entries[0])?.focus({ preventScroll: true })
     const outside = (event: Event) => {
       if (!wrap.current!.contains(event.target as Node)) setOpen(false)
     }
+    const moved = (event: Event) => {
+      if ((event.target as Node).contains(trigger.current)) setOpen(false)
+    }
     document.addEventListener('pointerdown', outside)
-    document.addEventListener('scroll', outside, true)
+    document.addEventListener('scroll', moved, true)
     return () => {
       document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('scroll', outside, true)
+      document.removeEventListener('scroll', moved, true)
     }
   }, [open])
 
