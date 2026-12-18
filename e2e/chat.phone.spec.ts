@@ -65,6 +65,9 @@ for (const [name, viewport] of PHONES) {
     test('Ask Leeway sits above the tabs and opens a box inside the screen', async ({ page }) => {
       await pretendChatOn(page)
       await page.goto('/plan')
+      // Every card in first, so none landing late moves the page under the test.
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('.spinner')).toHaveCount(0)
       const askButton = page.getByRole('button', { name: 'Ask Leeway' })
       const button = (await askButton.boundingBox())!
       expect(button.height).toBeGreaterThanOrEqual(44)

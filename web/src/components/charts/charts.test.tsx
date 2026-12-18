@@ -10,7 +10,7 @@ import { LineChart } from './LineChart'
 import { boxCorners, shapesMeet, turnedCorners, type Pace } from './pace'
 import { PaceChart } from './PaceChart'
 import { AXIS_FONT } from './parts'
-import { barTone, labelledBars, PeriodBars } from './PeriodBars'
+import { amountCenter, barTone, labelledBars, PeriodBars } from './PeriodBars'
 import { SpendingBars, spendingKey } from './SpendingBars'
 
 afterEach(() => {
@@ -495,6 +495,16 @@ describe('PeriodBars colors and labels', () => {
     expect([...labelledBars(6, 60, 40)].sort()).toEqual([0, 1, 2, 3, 4, 5])
     expect([...labelledBars(6, 34, 47)].sort()).toEqual([1, 3, 5])
     expect([...labelledBars(6, 0, 47)].sort()).toEqual([5])
+  })
+
+  it('centers an amount over its bar, moved in only as far as the plot needs', () => {
+    // Room either side: over the bar.
+    expect(amountCenter(100, 36, 40, 200)).toBe(100)
+    // The newest bar at the right edge: its figure ends where the plot does,
+    // clear of the level's words past it.
+    expect(amountCenter(193, 36, 40, 200)).toBe(182)
+    // The oldest at the left edge: clear of the value labels.
+    expect(amountCenter(47, 36, 40, 200)).toBe(58)
   })
 
   it('keeps a stub for an empty period, and draws the bar over budget red', () => {

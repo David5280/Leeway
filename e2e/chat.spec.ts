@@ -28,7 +28,7 @@ test('with a key, it opens in the corner of any screen and answers a starter', a
   await expect(box.getByRole('heading', { name: 'Ask anything about your money' })).toBeVisible()
   await expect(box.getByRole('textbox', { name: 'Your question' })).toHaveAttribute(
     'placeholder',
-    'Ask about Plan',
+    'Ask about Your plan',
   )
   await expect(page).toHaveURL(/\/plan$/)
   // About 400px wide, anchored to the bottom right, inside the window, once

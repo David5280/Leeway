@@ -29,9 +29,10 @@ export const at = (route: RouteName, path: string, more: Partial<Screen> = {}): 
 })
 
 /**
- * Presses a button, then waits for what it opens. The button is scrolled into
- * view a frame ahead, as a finger would find it first, so the scroll is over
- * before the press: a menu closes when the page or its row scrolls.
+ * Presses a button, then waits for what it opens. The button is scrolled to
+ * the middle of the screen a frame ahead, as a finger would find it first,
+ * clear of the header and tab bar, so the press needs no scroll of its own:
+ * a menu closes when the page or its row scrolls.
  */
 export const open = (
   button: string | RegExp,
@@ -39,7 +40,7 @@ export const open = (
 ) =>
   async function (page: Page) {
     const pressed = page.getByRole('button', { name: button }).first()
-    await pressed.scrollIntoViewIfNeeded()
+    await pressed.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await page.evaluate(
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
     )

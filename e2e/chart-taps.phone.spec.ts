@@ -1,6 +1,6 @@
 // On a phone a finger on a chart reads the chart: the readout shows under it
-// and no sheet opens. Spending pace is on Spending, money in and out on
-// Net worth. The title and figure above the chart are what open the
+// and no sheet opens. The flexible spending pace is drawn under where the
+// budgets land on Spending, money in and out on Net worth. The title and figure above the chart are what open the
 // drill-down. A finger that starts on a chart to scroll the page leaves no
 // readout behind.
 
@@ -9,9 +9,9 @@ import { action, emptySeed, removeSeed, seedEveryScreen, type Seeded } from './s
 
 const CHARTS = [
   {
-    region: 'Spending pace',
+    region: 'Where your budgets land',
     page: '/spending',
-    title: /Flexible spending pace/,
+    title: /Where this \w+ lands/,
     reads: async (readout: Locator) => {
       await expect(readout).toContainText(/\$[1-9][\d,]* spent/)
     },
