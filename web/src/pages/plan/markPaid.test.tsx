@@ -50,7 +50,7 @@ describe('Mark paid', () => {
     const box = within(notice()!)
     expect(box.getByText(/No payment found/)).toHaveTextContent(
       'No payment found for the Nov 5 due date, so it is still held back from safe to spend. ' +
-        'Add words to Match payments by below and Leeway will spot the next payment itself.',
+        'Add words to Match payments by below, or pick a category, and Leeway will spot the next payment itself.',
     )
     await user.click(box.getByRole('button', { name: 'Mark paid' }))
     await waitFor(() => expect(server.actions('mark_bill_paid')).toEqual([{ id: loan.id }]))
@@ -62,6 +62,15 @@ describe('Mark paid', () => {
     renderPlanning('/spending/bills')
     await open(/Loan/)
     expect(notice()).toHaveTextContent(/held back from safe to spend\.Mark paid$/)
+  })
+
+  it('says a bill with a category is found by its category and amount', async () => {
+    serve([{ ...loan, categoryId: 'debt' }])
+    renderPlanning('/spending/bills')
+    await open(/Loan/)
+    expect(notice()).toHaveTextContent(
+      'Leeway counts the next payment filed under its category at exactly this amount.',
+    )
   })
 
   it('is not offered for a bill that is not overdue', async () => {

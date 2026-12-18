@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   billPaidByRange,
-  type PatternBill,
-  type PatternPayment,
+  type MatchedBill,
+  type MatchedPayment,
 } from '../src/domain/paidToBills.js'
 
 /** August, September and October 2026. */
@@ -18,7 +18,7 @@ const MONTHS = [
 ]
 
 /** Rent: $1,500 due on the 1st of every month. */
-const rent: PatternBill = {
+const rent: MatchedBill = {
   id: 'rent',
   amountCents: 150_000,
   cadence: 'month',
@@ -27,7 +27,7 @@ const rent: PatternBill = {
 }
 
 let paymentCount = 0
-const payment = (billId: string, date: string, amountCents: number): PatternPayment => {
+const payment = (billId: string, date: string, amountCents: number): MatchedPayment => {
   paymentCount += 1
   return { id: `t${paymentCount}`, billId, date, amountCents }
 }

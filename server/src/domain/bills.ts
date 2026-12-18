@@ -9,7 +9,8 @@ import { convertCadence, type Cadence } from '../lib/periods.js'
 import { lastBefore, nextOnOrAfter, occurrences } from '../lib/schedule.js'
 import { patchOf } from '../lib/schemas.js'
 import { withMarkedPayment } from './billMarks.js'
-import { paidByShownName, PAYMENT } from './billPayments.js'
+import { MATCHED_IN_SQL, PAYMENT, PAYS_BILL } from './billMatchSql.js'
+import { paidByShownName } from './billPayments.js'
 import { assertCategoryExists } from './categories.js'
 import type { RuleAuthor, RuleReads } from './rules.js'
 
@@ -101,9 +102,10 @@ export function covers(bill: BillRow, due: IsoDate): boolean {
 
 /**
  * Whether the most recent past due date still needs paying. Autopay bills are
- * assumed paid. One with no match pattern stays open until the owner marks it
- * paid, so its money is still held back; only due dates from before it was
- * tracked are taken as paid, since Leeway never saw them.
+ * assumed paid. One with no match pattern stays open until a payment in its
+ * category at its amount shows up or the owner marks it paid, so its money is
+ * still held back; only due dates from before it was tracked are taken as
+ * paid, since Leeway may never have seen them.
  */
 function previousIsOpen(bill: BillRow, today: IsoDate): IsoDate | null {
   if (bill.anchorDate >= today || bill.autopay) return null
@@ -158,16 +160,13 @@ const SELECT = `
     b.marked_paid_on AS "markedPaidOn",
     paid.date AS "lastPaidDate", paid.amount_cents AS "lastPaidCents"
   FROM bills b
-  -- The newest payment whose merchant or description contains the pattern;
-  -- the bill follows the account it came out of, as a moved bill does.
-  -- Bills that read shown names are matched afterwards (paidByShownName).
+  -- The newest payment that pays it (billPayments.ts): its pattern in the
+  -- bank's text, or its category at its exact amount. The bill follows the
+  -- account it came out of, as a moved bill does. Bills that read shown
+  -- names are matched afterwards (paidByShownName).
   LEFT JOIN LATERAL (
     SELECT t.date, t.amount_cents, t.account_id FROM transactions t JOIN accounts a ON a.id = t.account_id
-    WHERE b.match_pattern IS NOT NULL AND b.reads = 'bank_text' AND ${PAYMENT}
-      AND t.date <= $1
-      AND position(
-        merchant_key(b.match_pattern) IN merchant_key(coalesce(t.merchant_name, '') || ' ' || t.name)
-      ) > 0
+    WHERE ${MATCHED_IN_SQL} AND ${PAYMENT} AND t.date <= $1 AND ${PAYS_BILL}
     ORDER BY t.date DESC LIMIT 1
   ) paid ON true`
 

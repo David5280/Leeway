@@ -173,6 +173,27 @@ describe('get_checkin', () => {
     ])
   })
 
+  it('waits calmly on an overdue bill Leeway can only find by category, or not at all', async () => {
+    const bill = await call('create_bill', {
+      name: 'Loan',
+      amountCents: 77753,
+      cadence: 'month',
+      anchorDate: '2026-11-05',
+    })
+    // Tracked before its due date, so Leeway had to see that one paid.
+    await ctx.db.query(`UPDATE bills SET created_at = '2026-11-01T12:00:00Z' WHERE id = $1`, [
+      bill.id,
+    ])
+    const { attention } = await call('get_checkin')
+    expect(attention.filter((a) => a.topic === 'bill')).toEqual([
+      expect.objectContaining({
+        priority: 'soon',
+        message:
+          'Leeway has not seen a payment for Loan ($777.53), due 2026-11-05. If it went out some other way, it can be marked paid.',
+      }),
+    ])
+  })
+
   it('counts several debts, transactions and charges in plain words', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 500000 })
     await insertBankAccount(ctx.db, { name: 'Store card', type: 'credit', balanceCents: 30000 })
