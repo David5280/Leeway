@@ -260,3 +260,30 @@
   font-size: 0.7rem;
   color: var(--muted);
 }
+
+/* How much to move to savings, under the steps: set apart as the one
+   transfer to make, with how full the emergency fund is. */
+.split-savings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.split-savings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--good);
+}
+
+.split-savings-head .playbook-row-name {
+  color: var(--ink);
+}
+
+.split-savings-fund {
+  display: block;
+  margin-top: 4px;
+}

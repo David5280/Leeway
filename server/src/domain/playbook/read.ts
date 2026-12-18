@@ -32,6 +32,7 @@ import { readProgressFacts } from './progressFacts.js'
 import { SPLIT_VERSION, splitPaycheck } from './split.js'
 import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
+import { toSavings, type ToSavings } from './toSavings.js'
 import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
 
 /** Days after a payday that the playbook greets its paycheck as new. */
@@ -62,6 +63,8 @@ export interface Playbook {
   split: TrackedSplit | null
   /** The split, or the plan without one, gathered into four jobs (jobs.ts). */
   jobs: PaycheckJob[]
+  /** What the paycheck moves into savings, from its saving job, and why when it is $0 (toSavings.ts). */
+  toSavings: ToSavings
   /**
    * The next paycheck's plan, worked out early in the last days before it
    * lands (ahead.ts); null any other day.
@@ -229,6 +232,7 @@ export async function readPlaybook(
           await readSuggestionFacts(db, settings, today, now, period.cadence),
         )
       : []
+  const jobs = paycheckJobs(split, plan)
   return {
     today,
     lastPayday,
@@ -241,7 +245,8 @@ export async function readPlaybook(
     suggestions,
     plan,
     split,
-    jobs: paycheckJobs(split, plan),
+    jobs,
+    toSavings: toSavings(split, jobs),
     ahead:
       pay &&
       (await readAhead(db, settings, today, pay, {

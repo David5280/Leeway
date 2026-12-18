@@ -250,6 +250,8 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       // No accounts, so Paying off your debts offers to connect a bank.
       list_accounts: () => [],
       get_emergency_fund: () => null,
+      // Nothing owed, so no plan clears the cards on a date.
+      plan_debt_payoff: () => debtPlans([]),
       get_goal_order: () => ({ monthlyCents: 0, source: 'none', goals: [] }),
       list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
       list_trips: () => [],

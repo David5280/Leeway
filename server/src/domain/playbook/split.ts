@@ -201,7 +201,7 @@ function emergencyLine(
 /** Why the fund gets money, and where it goes while no account holds it yet. */
 function emergencyReason(homed: boolean, rest: number): string {
   if (!homed) {
-    return 'Keep it apart from spending money: open a savings account, or pick a checking account for it on the Emergency fund card, and move it there.'
+    return 'Keep it apart from spending money: link a savings account and move it there.'
   }
   return rest === 0
     ? "A starter safety fund, so a surprise bill doesn't land on a card."

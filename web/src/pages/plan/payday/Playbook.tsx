@@ -109,7 +109,13 @@ export function Playbook() {
       )}
       {ideas && <LeftoverIdeas ideas={data.suggestions} leftover={leftover} />}
       <ThisPaycheck playbook={data} />
-      {data.split && <PaycheckSplit split={data.split} daysToSpend={data.daysToSpend} />}
+      {data.split && (
+        <PaycheckSplit
+          split={data.split}
+          daysToSpend={data.daysToSpend}
+          toSavings={data.toSavings}
+        />
+      )}
     </>
   )
 }

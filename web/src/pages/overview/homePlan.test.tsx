@@ -36,6 +36,10 @@ describe('HomePlan', () => {
       'Emergency fundWhy Emergency fund.$140Done',
     ])
     expect(rows[2]).toHaveClass('is-done')
+    // How much to move to savings, the same row Plan shows.
+    expect(within(card).getByRole('group', { name: 'Move to savings' })).toHaveTextContent(
+      'Move to savings$140',
+    )
     // The paycheck as one bar of its jobs, keyed in words.
     expect(within(card).getByRole('list', { name: 'Where this paycheck goes' })).toBeInTheDocument()
   })

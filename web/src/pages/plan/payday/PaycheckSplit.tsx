@@ -7,8 +7,9 @@
 // the ones kept on payday, so they hold still while the owner follows them.
 // Essentials and fun money are limits, so they show what is left, and that
 // much a day until payday, instead of a checkmark. What the cards cost a
-// month in interest sits above the steps. Suggestions only: Leeway never
-// moves money.
+// month in interest sits above the steps, and how much to move to savings,
+// even $0 and why, below them (ToSavings.tsx). Suggestions only: Leeway
+// never moves money.
 
 import { Card } from '../../../components/design/Card'
 import { Money } from '../../../components/design/Money'
@@ -19,6 +20,8 @@ import { splitDrill } from '../../../lib/drills/split'
 import { dayLabel } from '../../../lib/format'
 import { CardPlanSwitch } from './CardPlanSwitch'
 import { SUGGESTIONS_ONLY } from './playbookText'
+import { ToSavingsRow } from './ToSavings'
+import type { ToSavings } from './toSavingsText'
 import {
   carriedLabel,
   cardInterest,
@@ -126,10 +129,13 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
 export function PaycheckSplit({
   split: planned,
   daysToSpend: days,
+  toSavings,
 }: {
   split: TrackedSplit
   /** The days until payday the money is spread over (get_payday_playbook's daysToSpend). */
   daysToSpend: number
+  /** What to move into savings, and why when it is $0 (get_payday_playbook's toSavings). */
+  toSavings: ToSavings
 }) {
   const split = withBillsAsOne(planned)
   const { money, exact, settings } = useApp()
@@ -163,6 +169,7 @@ export function PaycheckSplit({
           <StepRow key={`${line.kind}-${index}`} line={line} days={days} />
         ))}
       </span>
+      <ToSavingsRow toSavings={toSavings} />
       <span className="small muted playbook-note">
         {CHECKS_OFF} {SUGGESTIONS_ONLY}
       </span>
