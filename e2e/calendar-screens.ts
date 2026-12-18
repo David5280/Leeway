@@ -1,6 +1,6 @@
 // The calendar screens the phone layout guard checks (guarded-screens.ts). A
 // calendar cannot be linked in the tests, so each is stood in for at the
-// network (calendar.ts): Plan's next two weeks and the six weeks ahead with
+// network (calendar.ts): Plan's next two weeks, Bills and ahead's six weeks with
 // events left out, and a trip's page, ahead with no budget and under way over one.
 
 import type { Screen } from './screen'
@@ -14,9 +14,9 @@ export const CALENDAR_SCREENS: Screen[] = [
     before: (page) => pretendCalendar(page),
   },
   {
-    name: '/spending/forecast with a calendar linked, noting events left out',
-    route: 'forecast',
-    path: () => '/spending/forecast',
+    name: '/spending/bills with a calendar linked, noting events left out',
+    route: 'bills',
+    path: () => '/spending/bills',
     before: (page) => pretendCalendar(page),
   },
   {

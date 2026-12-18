@@ -54,9 +54,7 @@ describe('Bills', () => {
   it('lists bills with how often, when due and the monthly totals, subscriptions apart', async () => {
     serve()
     renderPlanning('/spending/bills')
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bills and subscriptions' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bills and ahead' })).toBeVisible()
     const card = within(await billsCard())
     expect(card.getByText(/a month,/)).toHaveTextContent(
       'About $60 a month, $75 with subscriptions',

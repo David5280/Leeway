@@ -99,8 +99,6 @@ export const SCREENS: Screen[] = [
   },
   at('compareAccounts', '/accounts/compare'),
   at('wealth', '/wealth'),
-  at('owned', '/wealth/owned'),
-  at('savings', '/wealth/savings'),
   at('inbox', '/inbox'),
   ...TRANSACTION_SCREENS,
   at('importTransactions', '/spending/activity/import'),
@@ -112,16 +110,13 @@ export const SCREENS: Screen[] = [
     },
   }),
   at('spending', '/spending'),
-  at('budgets', '/spending/budgets'),
-  at('budgets', '/spending/budgets', {
-    name: '/spending/budgets adding a category',
+  at('spending', '/spending', {
+    name: '/spending adding a category',
     then: open('New category', (page) => page.getByRole('region', { name: 'New category' })),
   }),
   at('spending', '/spending?period=-1', { name: '/spending on the last period' }),
-  at('budgets', '/spending/budgets?period=-1', { name: '/spending/budgets on the last period' }),
-  at('spendingOverTime', '/spending/over-time'),
-  at('spendingOverTime', '/spending/over-time?period=-1', {
-    name: '/spending/over-time on the last period',
+  at('activity', '/spending/activity?period=-1', {
+    name: '/spending/activity on the last period',
   }),
   { name: 'a category page', route: 'category', path: categoryPage },
   {
@@ -132,9 +127,8 @@ export const SCREENS: Screen[] = [
   },
   ...CHAT_SCREENS,
   at('plan', '/plan'),
-  at('pay', '/plan/pay'),
-  at('pay', '/plan/pay', {
-    name: '/plan/pay changing the pay',
+  at('plan', '/plan', {
+    name: '/plan changing the pay',
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
   }),
   at('cardPayoff', '/plan/cards'),
@@ -143,7 +137,6 @@ export const SCREENS: Screen[] = [
     name: '/plan what this paycheck covers',
     then: open(/This paycheck/, (page) => page.getByRole('dialog', { name: 'This paycheck' })),
   }),
-  at('forecast', '/spending/forecast'),
   at('bills', '/spending/bills'),
   at('bills', '/spending/bills', {
     name: '/spending/bills adding a bill',
@@ -175,18 +168,18 @@ export const SCREENS: Screen[] = [
     then: open('Edit figures', (page) => page.getByRole('form', { name: 'Pension figures' })),
   }),
   ...PAYSTUB_SCREENS,
-  at('savings', '/wealth/savings', {
-    name: '/wealth/savings with cash that could earn more',
+  at('wealth', '/wealth', {
+    name: '/wealth with cash that could earn more',
     // The shared install holds an overdrawn account, which hides the card, so
     // the answer is stood in for (idle-cash.spec.ts reads the server's own).
     before: fakeIdleCash,
   }),
-  at('owned', '/wealth/owned', {
-    name: '/wealth/owned adding something owned or owed',
+  at('wealth', '/wealth', {
+    name: '/wealth adding something owned or owed',
     then: open(/^Add$/, (page) => page.getByRole('form', { name: 'Add something' })),
   }),
-  at('owned', '/wealth/owned', {
-    name: '/wealth/owned changing a loan entered by hand',
+  at('wealth', '/wealth', {
+    name: '/wealth changing a loan entered by hand',
     then: open(/^Car loan/, (page) => page.getByRole('form', { name: 'Edit Car loan' })),
   }),
   ...CALENDAR_SCREENS,

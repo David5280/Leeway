@@ -17,7 +17,7 @@ const yours = { amountCents: 250_000, cadence: 'semimonth' as const, nextPayday:
 
 function show(view: PayView, more: Parameters<typeof planServer>[0] = {}) {
   const server = planServer({ get_pay: () => view, ...more })
-  renderPlanning(paths.pay())
+  renderPlanning(paths.plan())
   return { server, user: userEvent.setup() }
 }
 
@@ -224,7 +224,7 @@ describe('Your pay', () => {
 
   it('shows why the pay could not load', async () => {
     planServer({}, { '/api/actions/get_pay': failing('Server is down', 500) })
-    renderPlanning(paths.pay())
+    renderPlanning(paths.plan())
     expect(await screen.findByText('Server is down')).toBeVisible()
   })
 })

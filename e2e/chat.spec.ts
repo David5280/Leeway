@@ -81,12 +81,12 @@ test('it closes on Escape and carries the screen it was opened on', async ({ pag
   const box = page
     .getByRole('dialog', { name: 'Ask Leeway' })
     .getByRole('textbox', { name: 'Your question' })
-  await expect(box).toHaveAttribute('placeholder', 'Ask about Wealth')
+  await expect(box).toHaveAttribute('placeholder', 'Ask about Net worth')
   const asked = page.waitForRequest('**/api/chat')
   await box.fill('Am I on track?')
   await page.keyboard.press('Enter')
   expect((await asked).postDataJSON()).toEqual({
     message: 'Am I on track?',
-    context: { screen: 'Wealth' },
+    context: { screen: 'Net worth' },
   })
 })

@@ -1,6 +1,6 @@
-// Spending over time, the page both of Spending's trend cards open: each
-// period as a bar and a row, and where the most went in the period picked.
-// It is reached from Spending, shows its figures, and leads back.
+// Spending over time, on Activity, which both of This month's trend cards
+// open: each period as a bar and a row, and where the most went in the period
+// picked. It is reached from This month, shows its figures, and leads back.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, failing, renderSignedIn } from '../../../test/fake'
 import { groceries, serveSpending } from '../../../test/spending'
 import { Spending } from '../../Spending'
-import { SpendingOverTimePage } from '../../SpendingOverTime'
+import { Transactions } from '../../Transactions'
 import { spendingKey } from '../../../components/charts/SpendingBars'
 import { OVER_TIME_PERIODS } from './OverTime'
 import { MERCHANTS_LISTED } from './MerchantsList'
@@ -35,12 +35,12 @@ const october = (() => {
   return { ...budget, period }
 })()
 
-/** Spending and the pages its trend cards open, as the app routes them. */
+/** This month and Activity, which its trend cards open, as the app routes them. */
 function renderPages(route: string) {
   return renderSignedIn(
     <Routes>
       <Route path="/spending" element={<Spending />} />
-      <Route path="/spending/over-time" element={<SpendingOverTimePage />} />
+      <Route path="/spending/activity" element={<Transactions />} />
     </Routes>,
     { route },
   )
@@ -50,41 +50,41 @@ function serve(extra = {}) {
   return serveSpending([groceries], {
     get_trends: () => TRENDS,
     top_merchants: () => MERCHANTS,
+    list_rules: () => [],
     ...extra,
   })
 }
 
-/** The Overview sub-tab, Spending's own first page, which these pages lead back to. */
+/** The This month sub-tab, Spending's own first page, which Activity leads back to. */
 const backLink = () =>
   within(screen.getByRole('navigation', { name: 'Spending sections' })).getByRole('link', {
-    name: 'Overview',
+    name: 'This month',
   })
+const activityHeading = () => screen.findByRole('heading', { level: 1, name: 'Activity' })
 const spendingHeading = () => screen.findByRole('heading', { level: 1, name: 'Spending' })
 
 describe('Spending over time', () => {
-  it('opens from Spending, whose Overview sub-tab leads back', async () => {
+  it('opens Activity from This month, whose sub-tab leads back', async () => {
     serve()
     renderPages('/spending')
     const user = userEvent.setup()
     const trends = within(await screen.findByRole('region', { name: 'Spending over time' }))
     await user.click(trends.getByRole('link', { name: /^Each month/ }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Spending over time' }),
-    ).toBeInTheDocument()
+    expect(await activityHeading()).toBeInTheDocument()
     await user.click(backLink())
     expect(await spendingHeading()).toBeInTheDocument()
   })
 
   it('draws each period, and lists them newest first, each picking itself here', async () => {
     const server = serve()
-    renderPages('/spending/over-time')
+    renderPages('/spending/activity')
     expect(await screen.findByRole('region', { name: 'Spending by period' })).toBeInTheDocument()
-    expect(server.actions('get_trends')).toEqual([{ periods: OVER_TIME_PERIODS }])
+    expect(server.actions('get_trends')).toContainEqual({ periods: OVER_TIME_PERIODS })
     const rows = within(await screen.findByRole('region', { name: 'Periods' })).getAllByRole('link')
     expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual([
-      ['November 2026This month$240all spending', '/spending/over-time'],
-      ['October 2026Last month$630all spending', '/spending/over-time?period=-1'],
-      ['September 20262 months ago$510all spending', '/spending/over-time?period=-2'],
+      ['November 2026This month$240all spending', '/spending/activity'],
+      ['October 2026Last month$630all spending', '/spending/activity?period=-1'],
+      ['September 20262 months ago$510all spending', '/spending/activity?period=-2'],
     ])
     // The period whose merchants show is the one marked.
     expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual(['true', null, null])
@@ -92,7 +92,7 @@ describe('Spending over time', () => {
     expect(await screen.findByText(spendingKey(true))).toBeInTheDocument()
   })
 
-  it('keeps the period Spending was on in its Overview sub-tab', async () => {
+  it('keeps the period This month was on in its sub-tab', async () => {
     serve({
       get_budget: (input: { offset?: number }) =>
         input.offset ? october : budgetFor([groceries], []),
@@ -106,15 +106,30 @@ describe('Spending over time', () => {
     expect(await screen.findByText('October 2026 · Last month')).toBeInTheDocument()
   })
 
+  it('keeps the filters Activity has when another period is picked', async () => {
+    serve()
+    renderPages('/spending/activity?range=all&period=-1')
+    const rows = within(await screen.findByRole('region', { name: 'Periods' })).getAllByRole('link')
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      '/spending/activity?range=all',
+      '/spending/activity?range=all&period=-1',
+      '/spending/activity?range=all&period=-2',
+    ])
+  })
+
   it('says why spending over time could not load', async () => {
-    serveSpending([groceries], {}, { '/api/actions/get_trends': failing('Trends are down', 500) })
-    renderPages('/spending/over-time')
+    serveSpending(
+      [groceries],
+      { list_rules: () => [] },
+      { '/api/actions/get_trends': failing('Trends are down', 500) },
+    )
+    renderPages('/spending/activity')
     expect(await screen.findByRole('alert')).toHaveTextContent('Trends are down')
   })
 })
 
-describe('Where the most went, on Spending over time', () => {
-  it('opens from Spending on the period it shows, and its Overview sub-tab keeps it', async () => {
+describe('Where the most went, on Activity', () => {
+  it('opens from This month on the period it shows, and its sub-tab keeps it', async () => {
     serve({
       get_budget: (input: { offset?: number }) =>
         input.offset ? october : budgetFor([groceries], []),
@@ -123,9 +138,7 @@ describe('Where the most went, on Spending over time', () => {
     const user = userEvent.setup()
     const trends = within(await screen.findByRole('region', { name: 'Top merchants' }))
     await user.click(trends.getByRole('link', { name: /^Top merchants/ }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Spending over time' }),
-    ).toBeInTheDocument()
+    expect(await activityHeading()).toBeInTheDocument()
     const region = await screen.findByRole('region', { name: 'Top merchants' })
     expect(await within(region).findByText('October 2026')).toBeInTheDocument()
     expect(backLink()).toHaveAttribute('href', '/spending?period=-1')
@@ -135,7 +148,7 @@ describe('Where the most went, on Spending over time', () => {
 
   it("lists the period's merchants, biggest first, each against the biggest", async () => {
     const server = serve({ get_budget: () => october })
-    renderPages('/spending/over-time?period=-1')
+    renderPages('/spending/activity?period=-1')
     // The card is drawn anew once the merchants arrive, so it is found after them.
     await screen.findByText('Corner market')
     const region = screen.getByRole('region', { name: 'Top merchants' })
@@ -151,7 +164,7 @@ describe('Where the most went, on Spending over time', () => {
 
   it("shows another period's merchants when its row is picked, marking that row", async () => {
     const server = serve()
-    renderPages('/spending/over-time')
+    renderPages('/spending/activity')
     const user = userEvent.setup()
     const periods = within(await screen.findByRole('region', { name: 'Periods' }))
     await user.click(periods.getByRole('link', { name: /^September 2026/ }))
@@ -165,23 +178,23 @@ describe('Where the most went, on Spending over time', () => {
       'aria-current',
       'true',
     )
-    // The Overview sub-tab now opens Spending on the period picked here.
+    // The This month sub-tab now opens on the period picked here.
     expect(backLink()).toHaveAttribute('href', '/spending?period=-2')
   })
 
   it('says when nothing went to a merchant in the period', async () => {
     serve({ top_merchants: () => [] })
-    renderPages('/spending/over-time')
+    renderPages('/spending/activity')
     expect(await screen.findByText('No spending at a merchant in this period.')).toBeInTheDocument()
   })
 
   it('still lists the merchants when the periods could not load', async () => {
     serveSpending(
       [groceries],
-      { top_merchants: () => MERCHANTS },
+      { top_merchants: () => MERCHANTS, list_rules: () => [] },
       { '/api/actions/get_trends': failing('Trends are down', 500) },
     )
-    renderPages('/spending/over-time')
+    renderPages('/spending/activity')
     expect(await screen.findByText('Corner market')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Periods' })).not.toBeInTheDocument()
   })

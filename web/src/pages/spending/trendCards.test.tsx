@@ -37,7 +37,7 @@ describe('spending over time', () => {
     within(region).getByRole('img', { name: 'Spending by period' })
     expect(within(region).getByRole('link', { name: /^Each month/ })).toHaveAttribute(
       'href',
-      '/spending/over-time',
+      '/spending/activity',
     )
     expect(server.actions('get_trends')).toEqual([{ periods: 6 }])
   })
@@ -60,7 +60,7 @@ describe('spending over time', () => {
     )
     expect(within(region).getByRole('link', { name: /^Each month/ })).toHaveAttribute(
       'href',
-      '/spending/over-time?period=-1',
+      '/spending/activity?period=-1',
     )
   })
 
@@ -105,7 +105,7 @@ describe('where the most went', () => {
     expect(region.querySelectorAll('.merchant-row')).toHaveLength(2)
     expect(within(region).getByRole('link', { name: 'Top merchants, last month' })).toHaveAttribute(
       'href',
-      '/spending/over-time?period=-1',
+      '/spending/activity?period=-1',
     )
     expect(server.actions('top_merchants')).toEqual([{ offset: -1, limit: MERCHANTS_SHOWN }])
   })

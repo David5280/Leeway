@@ -80,7 +80,7 @@ describe('moving between tabs', () => {
     const after = document.querySelector<HTMLElement>('.chat-scroll')!
     expect(after).not.toBe(before)
     expect(after.scrollTop).toBe(120)
-    expect(await field()).toHaveAttribute('placeholder', 'Ask about Wealth')
+    expect(await field()).toHaveAttribute('placeholder', 'Ask about Net worth')
     expect(server.actions('get_chat')).toHaveLength(1)
   })
 })
@@ -92,7 +92,7 @@ describe('the screen sent with each question', () => {
     await user.click(await button())
     await user.type(await field(), 'Why so low?{Enter}')
     await waitFor(() => expect(asked).toHaveLength(1))
-    expect(asked[0]).toEqual({ message: 'Why so low?', context: { screen: 'Plan' } })
+    expect(asked[0]).toEqual({ message: 'Why so low?', context: { screen: 'Your plan' } })
   })
 
   it('names none from the full Chat page', async () => {

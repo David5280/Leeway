@@ -4,8 +4,7 @@
 // lands. Pure.
 
 import type { Budget } from '../../api/client'
-import type { CategoryForecast } from '../../pages/forecast/forecast'
-import { paths } from '../../routes'
+import type { CategoryForecast } from '../../pages/spending/forecast'
 import type { DrillDown } from '../drill'
 import { categoryItem } from './budget'
 
@@ -37,6 +36,5 @@ export function forecastDrill(budget: Budget, list: CategoryForecast[], money: M
         categoryItem(one.row, `Lands near ${money(one.landsCents)} of ${money(one.budgetCents)}`),
       ),
     },
-    more: { to: paths.budgets(), label: 'Open budgets' },
   }
 }

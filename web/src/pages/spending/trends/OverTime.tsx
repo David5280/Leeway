@@ -1,12 +1,13 @@
-// Spending over time: what went out in each of the last twelve budget periods
-// as bars against today's budgets (the part in budgets held to the line, see
-// SpendingBars), then where the most went in one period, then each period as
-// a row, newest first, that picks it. The period picked rides in the query
-// (?period=), so the sections and Back keep it. The rows are all spending, in
-// a budget or not, while Spending leads with spent in your budgets, so each
-// is labeled to keep the two from reading as a mismatch.
+// Spending over time, on Activity: what went out in each of the last twelve
+// budget periods as bars against today's budgets (the part in budgets held to
+// the line, see SpendingBars), then where the most went in one period beside
+// each period as a row, newest first, that picks it. The period picked rides
+// in the query (?period=) with Activity's filters, so the sections and Back
+// keep it. The rows are all spending, in a budget or not, while This month
+// leads with spent in your budgets, so each is labeled to keep the two from
+// reading as a mismatch.
 
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAction } from '../../../api/hooks'
 import { SpendingBars, type Trends } from '../../../components/charts/SpendingBars'
 import { Card } from '../../../components/design/Card'
@@ -22,35 +23,56 @@ import { MerchantsList } from './MerchantsList'
 /** How many budget periods the page reaches back, the current one included. */
 export const OVER_TIME_PERIODS = 12
 
-/** The page's cards: the bars across the top, then one period's merchants beside the periods. */
-export function OverTime({ period, when }: { period: number; when: string }) {
+/** The period `period` back in words: its dates once its budget loads, how far back until then. */
+export function usePeriodWhen(period: number): string {
+  const { settings } = useApp()
+  // The same read This month made, so the dates come from its cache.
+  const budget = useAction('get_budget', { offset: period })
+  return budget.data
+    ? periodLabel(budget.data.period.start, budget.data.period.end, settings.locale)
+    : periodDistance(period, periodWord(settings.period.kind))
+}
+
+/** Spending in each of the last twelve periods as bars, the line at today's budgets. */
+export function OverTimeBars() {
   const trends = useAction('get_trends', { periods: OVER_TIME_PERIODS })
   const budget = useAction('get_budget', { offset: 0 })
   const { settings } = useApp()
+  if (!trends.data) {
+    return <LoadingOrError error={trends.error} label="Loading spending over time" />
+  }
+  return (
+    <Card static="chart" label="Spending by period" className="stack-sm">
+      <SectionHead icon="growth" title={`Each ${periodWord(settings.period.kind)}`} />
+      {/* The line is today's budgets; until they load the bars stand alone. */}
+      <SpendingBars trends={trends.data} budgetCents={budget.data?.totals.budgetedCents || null} />
+    </Card>
+  )
+}
+
+/** Where the most went in the period picked, then every period to pick from. */
+export function OverTimePicks({ period }: { period: number }) {
+  const trends = useAction('get_trends', { periods: OVER_TIME_PERIODS })
   return (
     <>
-      {trends.data ? (
-        // The bars run across a wide page, so the two lists sit side by side under them.
-        <Card static="chart" label="Spending by period" className="stack-sm page-across">
-          <SectionHead icon="growth" title={`Each ${periodWord(settings.period.kind)}`} />
-          {/* The line is today's budgets; until they load the bars stand alone. */}
-          <SpendingBars
-            trends={trends.data}
-            budgetCents={budget.data?.totals.budgetedCents || null}
-          />
-        </Card>
-      ) : (
-        <LoadingOrError error={trends.error} label="Loading spending over time" />
-      )}
-      <MerchantsList period={period} when={when} />
+      <MerchantsList period={period} when={usePeriodWhen(period)} />
       {trends.data && <PeriodRows trends={trends.data} picked={period} />}
     </>
   )
 }
 
+/** Activity's address on the period `offset` back, keeping the filters it has. */
+function periodSearch(current: URLSearchParams, offset: number): string {
+  const next = new URLSearchParams(current)
+  if (offset === 0) next.delete('period')
+  else next.set('period', String(offset))
+  return paths.activity(next)
+}
+
 /** Each period, newest first; a tap shows where its money went, the picked one marked. */
 function PeriodRows({ trends, picked }: { trends: Trends; picked: number }) {
   const { settings } = useApp()
+  const [params] = useSearchParams()
   const word = periodWord(settings.period.kind)
   const newestFirst = [...trends].reverse()
   return (
@@ -59,8 +81,8 @@ function PeriodRows({ trends, picked }: { trends: Trends; picked: number }) {
       {newestFirst.map((period) => (
         <Link
           key={period.start}
-          to={paths.spendingOverTime(period.offset)}
-          // Picking another period swaps this page's lists; Back still leaves the page.
+          to={periodSearch(params, period.offset)}
+          // Picking another period swaps the merchants; Back still leaves the page.
           replace
           aria-current={period.offset === picked ? 'true' : undefined}
           className="list-row clickrow link-row period-row"

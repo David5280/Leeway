@@ -133,7 +133,7 @@ describe('This paycheck', () => {
     expect(card).toHaveTextContent('PayAn estimate until more paychecks show+$2,100')
   })
 
-  it('leads with safe to spend while pay is unknown, with plain totals and a way to add pay', async () => {
+  it('leads with safe to spend while pay is unknown, with plain totals and a nudge to add pay', async () => {
     show(playbookOf({ plan: planOf(undefined, null) }))
     const card = await region('This paycheck')
     expect(card).toHaveTextContent('Safe to spend now$450')
@@ -141,6 +141,7 @@ describe('This paycheck', () => {
     expect(card).toHaveTextContent('Bills this pay periodRent and Phone$1,260')
     expect(card).not.toHaveTextContent('−')
     expect(card).not.toHaveTextContent('Left for everyday spending')
-    expect(screen.getByRole('link', { name: 'Add your pay' })).toHaveAttribute('href', '/plan/pay')
+    // Your pay sits just below on the same page, so the card links nowhere for it.
+    expect(screen.queryByRole('link', { name: 'Add your pay' })).not.toBeInTheDocument()
   })
 })

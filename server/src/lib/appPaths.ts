@@ -5,11 +5,11 @@
 // links already stored or sent keep working.
 
 export const APP_PATHS = {
-  /** Bills and subscriptions, under Spending. */
+  /** Bills and ahead, under Spending: bills, subscriptions and what is due before payday. */
   bills: '/spending/bills',
   /** All activity, under Spending. */
   activity: '/spending/activity',
-  /** Plan, where the payday playbook is. */
+  /** Your plan, where the payday playbook and your pay are. */
   plan: '/plan',
   /** The Inbox: what needs the owner now, then every alert as it happened. */
   inbox: '/inbox',
@@ -36,18 +36,12 @@ export const LINKABLE_SCREENS = {
   Home: '/',
   'Compare accounts': '/accounts/compare',
   Spending: '/spending',
-  Budgets: '/spending/budgets',
   'All activity': APP_PATHS.activity,
-  'Spending over time': '/spending/over-time',
-  'Bills and subscriptions': APP_PATHS.bills,
-  Forecast: '/spending/forecast',
-  Plan: APP_PATHS.plan,
-  'Your pay': '/plan/pay',
+  'Bills and ahead': APP_PATHS.bills,
+  'Your plan': APP_PATHS.plan,
   'Paying off your debts': '/plan/cards',
-  Wealth: '/wealth',
-  'Things you own and owe': '/wealth/owned',
+  'Net worth': '/wealth',
   Retirement: '/wealth/retirement',
-  'How much you save': '/wealth/savings',
   Inbox: APP_PATHS.inbox,
   Settings: '/settings',
 } as const satisfies Record<string, string>

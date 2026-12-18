@@ -21,7 +21,7 @@ describe('things entered by hand', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-17T18:00:00Z'))
     serve(BOTH)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const card = within(await ownedCard())
     expect(card.getByText('Not from your bank. Update them now and then.')).toBeVisible()
     expect(card.getByRole('group', { name: 'You own' })).toHaveTextContent(/^You own\$320,000/)
@@ -42,7 +42,7 @@ describe('things entered by hand', () => {
       yoursCents: 8_000_000,
     }
     serve({ owned: [quarter], owed: [], ownedCents: 8_000_000, owedCents: 0 })
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const card = within(await ownedCard())
     // The total counts the owner's quarter; the row keeps what the whole home is worth.
     expect(card.getByRole('group', { name: 'You own' })).toHaveTextContent(
@@ -54,7 +54,7 @@ describe('things entered by hand', () => {
 
   it('invites a first one when there is none', async () => {
     serve(NOTHING)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const card = within(await ownedCard())
     expect(
       card.getByText(
@@ -66,7 +66,7 @@ describe('things entered by hand', () => {
 
   it('adds a home owned in part, with the loan against it', async () => {
     const server = serve(NOTHING)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const user = userEvent.setup()
     await user.click(within(await ownedCard()).getByRole('button', { name: 'Add' }))
     const form = within(screen.getByRole('form', { name: 'Add something' }))
@@ -95,7 +95,7 @@ describe('things entered by hand', () => {
 
   it('adds a loan with its rate and payment', async () => {
     const server = serve(NOTHING)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const user = userEvent.setup()
     await user.click(within(await ownedCard()).getByRole('button', { name: 'Add' }))
     const form = within(screen.getByRole('form', { name: 'Add something' }))
@@ -120,7 +120,7 @@ describe('things entered by hand', () => {
 
   it('changes one from its row, and closes on cancel', async () => {
     const server = serve(BOTH)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const user = userEvent.setup()
     const card = within(await ownedCard())
     await user.click(card.getByRole('button', { name: /^House/ }))
@@ -146,7 +146,7 @@ describe('things entered by hand', () => {
 
   it('deletes one', async () => {
     const server = serve(BOTH)
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const user = userEvent.setup()
     await user.click(within(await ownedCard()).getByRole('button', { name: /^Mortgage/ }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -157,7 +157,7 @@ describe('things entered by hand', () => {
     serve(BOTH, {
       '/api/actions/update_owned_or_owed': failing('Mortgage is not a loan'),
     })
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     const user = userEvent.setup()
     await user.click(within(await ownedCard()).getByRole('button', { name: /^House/ }))
     const form = within(screen.getByRole('form', { name: 'Edit House' }))
@@ -167,7 +167,7 @@ describe('things entered by hand', () => {
 
   it('says why the list could not load', async () => {
     serve(BOTH, { '/api/actions/list_owned_and_owed': failing('Database is down', 500) })
-    renderPlanning(paths.owned())
+    renderPlanning(paths.wealth())
     expect(await screen.findByText(/Database is down/)).toBeVisible()
   })
 })

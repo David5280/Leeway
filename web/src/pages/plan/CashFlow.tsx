@@ -1,8 +1,8 @@
-// Cash until payday, on the Payday tab after this paycheck: checking as a
+// Cash until payday, leading Bills and ahead (Bills.tsx): checking as a
 // line, from what it holds today down through each bill to payday
 // (get_cash_flow's path), with the day it would go below $0 if it would. That dip
-// is a status, said in words with what would cover it (BelowZeroWarning), on
-// Payday and the Home widget alike; without one the card stays calm and
+// is a status, said in words with what would cover it (BelowZeroWarning),
+// here and on the Home widget alike; without one the card stays calm and
 // names the lowest point. Savings is left out, as money set aside rather
 // than what the bills come out of. The card opens the math behind safe to
 // spend (lib/drills/plan.ts, server/src/domain/cashFlow.ts).
@@ -114,7 +114,7 @@ function PlanShare({ flow }: { flow: CashFlow }) {
   )
 }
 
-/** Payday's card: where checking starts and how low it goes, any dip in words, and when payday is. */
+/** The card's words: where checking starts and how low it goes, any dip in words, and when payday is. */
 function LineFacts({ flow }: { flow: CashFlow }) {
   const { money, settings } = useApp()
   if (!flow.cashKnown) return <UnknownCash flow={flow} />
@@ -154,7 +154,7 @@ function CashDetails({ flow }: { flow: CashFlow }) {
 
 const TITLE = 'Cash until payday'
 
-/** The Until payday card on the Payday tab: the words open the math, the line reads under a finger. */
+/** The Until payday card on Bills and ahead: the words open the math, the line reads under a finger. */
 export function CashFlowCard() {
   const { settings } = useApp()
   const cash = useAction('get_cash_flow')

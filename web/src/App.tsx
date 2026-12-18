@@ -13,8 +13,6 @@ import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
 import { BillsPage } from './pages/Bills'
-import { BudgetsPage } from './pages/Budgets'
-import { ForecastPage } from './pages/Forecast'
 import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
@@ -24,19 +22,15 @@ import { Inbox } from './pages/Inbox'
 import { Login } from './pages/Login'
 import { Moved, NEW_HOMES } from './pages/OldAddresses'
 import { Overview } from './pages/Overview'
-import { OwnedPage } from './pages/Owned'
 import { Plan } from './pages/Plan'
 import { RetirementPage } from './pages/Retirement'
-import { SavingsPage } from './pages/Savings'
 import { SettingsPage } from './pages/Settings'
 import { Spending } from './pages/Spending'
-import { SpendingOverTimePage } from './pages/SpendingOverTime'
 import { Setup } from './pages/Setup'
 import { Transactions } from './pages/Transactions'
 import { TripPage } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
 import { CardPayoffPage } from './pages/CardPayoff'
-import { YourPayPage } from './pages/YourPay'
 import { CONNECT_ROUTES, OLD_ROUTES, paths, SCREEN_ROUTES } from './routes'
 import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 
@@ -57,19 +51,13 @@ function Screens() {
       <Route path={SCREEN_ROUTES.spending} element={<Spending />} />
       <Route path={SCREEN_ROUTES.activity} element={<Transactions />} />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
-      <Route path={SCREEN_ROUTES.spendingOverTime} element={<SpendingOverTimePage />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
-      <Route path={SCREEN_ROUTES.budgets} element={<BudgetsPage />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
-      <Route path={SCREEN_ROUTES.forecast} element={<ForecastPage />} />
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
-      <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
-      <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
-      <Route path={SCREEN_ROUTES.savings} element={<SavingsPage />} />
       <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />
       <Route path={SCREEN_ROUTES.chat} element={<ChatPage />} />
       <Route path={SCREEN_ROUTES.settings} element={<SettingsPage />} />

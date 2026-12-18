@@ -1,5 +1,5 @@
-// The Wealth tab's overview in the map's order: net worth and its trend
-// lead, then what it is made of, with Wealth's sections beside it. The
+// The Wealth tab's first page, Net worth, in the map's order: net worth and
+// its trend lead, then what it is made of, with Wealth's sections beside it. The
 // accounts are on Home (widgets/accountList.test.tsx), so Wealth lists none
 // of its own.
 
@@ -25,10 +25,8 @@ afterEach(() => {
 
 /** Wealth's sections, broadest first, by the page each one opens. */
 const SECTIONS = [
-  ['Overview', SCREEN_ROUTES.wealth],
-  ['Saving', SCREEN_ROUTES.savings],
+  ['Net worth', SCREEN_ROUTES.wealth],
   ['Retirement', SCREEN_ROUTES.retirement],
-  ['Own and owe', SCREEN_ROUTES.owned],
 ] as const
 
 /** Net worth up $1,200 since June, with $300 owed on the card. */
@@ -66,16 +64,14 @@ const before = (first: HTMLElement, second: HTMLElement) =>
 describe('Wealth', () => {
   it('reads top to bottom as the map says: net worth, its trend, then what it is made of', async () => {
     renderWealth()
-    const title = screen.getByRole('heading', { level: 1, name: 'Wealth' })
+    const title = screen.getByRole('heading', { level: 1, name: 'Net worth' })
     const lead = await screen.findByRole('region', { name: 'Net worth' })
     const trend = screen.getByRole('region', { name: 'Net worth over time' })
     const makeup = await screen.findByRole('region', { name: "What it's made of" })
     expect(before(title, lead)).toBe(true)
     expect(before(lead, trend)).toBe(true)
     expect(before(trend, makeup)).toBe(true)
-    // Each feature has one home: these are sections of their own, and the accounts on Home.
-    expect(screen.queryByRole('region', { name: 'Savings rate' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Entered by you' })).not.toBeInTheDocument()
+    // Each feature has one home: the accounts are on Home.
     expect(screen.queryByRole('region', { name: 'Accounts' })).not.toBeInTheDocument()
   })
 
@@ -115,13 +111,13 @@ describe('Wealth', () => {
     expect(screen.queryByRole('region', { name: "What it's made of" })).not.toBeInTheDocument()
   })
 
-  it('offers its sections, broadest first, the overview lit', () => {
+  it('offers its sections, broadest first, Net worth lit', () => {
     renderWealth()
     const nav = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
     expect(
       nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual(SECTIONS.map(([label, path]) => [label, path]))
-    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Overview')
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Net worth')
   })
 
   it.each(SECTIONS.slice(1))('opens %s from its section', async (label) => {

@@ -1,8 +1,10 @@
 // Flexible spending so far against an even pace, with where it is heading.
 // The chart is drawn as it always has been, with its readout under a finger;
 // the title and sentence above it open the math behind where spending lands
-// (lib/drills/pace.ts). Spending shows it for whichever period its arrows are
-// on; Home's Spending pace card sums it up in one line (TabCards.tsx).
+// (lib/drills/pace.ts). Spending shows it for a past period, and for a
+// current one with no budget to land against yet; otherwise its chart sits
+// under where the budgets land (pages/spending/Landing.tsx). Home's Spending
+// pace card sums it up in one line (TabCards.tsx).
 
 import { Card } from '../components/design/Card'
 import type { Budget, SpendingPace } from '../api/client'
@@ -16,9 +18,7 @@ import { ErrorNote, Loading } from '../components/ui'
 /** The pace of the period `offset` periods back (0 is now), with that period's budget. */
 export function PaceCard({ budget, offset }: { budget: Budget; offset: number }) {
   const pace = useAction('get_spending_pace', { offset })
-  const names = budget.categories
-    .filter((c) => pace.data?.categoryIds.includes(c.categoryId))
-    .map((c) => c.name)
+  const names = followedNames(budget, pace.data)
   const head = (
     <div className="stack-sm" style={{ gap: 2 }}>
       <SectionHead icon="pace" title="Flexible spending pace" />
@@ -49,6 +49,13 @@ export function PaceCard({ budget, offset }: { budget: Budget; offset: number })
       <PaceSummary pace={pace.data} isCurrent={offset === 0} />
     </Card>
   )
+}
+
+/** The names of the budget's categories the pace follows, none until the pace loads. */
+export function followedNames(budget: Budget, pace: SpendingPace | undefined): string[] {
+  return budget.categories
+    .filter((row) => pace?.categoryIds.includes(row.categoryId))
+    .map((row) => row.name)
 }
 
 /** The categories the pace follows: all of a few, or the first two and a count of the rest. */

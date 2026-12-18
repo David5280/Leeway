@@ -1,10 +1,9 @@
-// The Plan tab in the map's order: this paycheck (or on payday the close-out
-// first), cash until payday, the goals it feeds, then the pages a tap deeper.
-// Bills live under Spending, so none is listed here. And those pages: Your
-// pay and the six weeks ahead, each reachable from Plan with a way back.
+// Your plan in the map's order: this paycheck (or on payday the close-out
+// first), your pay and paystub, then what to set aside and the goals it
+// feeds, under its two sections. Bills and cash until payday live under
+// Spending's Bills and ahead, so none is listed here.
 
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ForecastItem } from '../../../api/client'
 import { paths } from '../../../routes'
@@ -26,10 +25,11 @@ const quietBills = {
   find_recurring: () => [],
 }
 
-/** Plan's regions, top to bottom: the paycheck and cash, then its goals, then a tap deeper. */
+/** Your plan's regions, top to bottom: the paycheck and the pay behind it, then its goals. */
 const PLAN_REGIONS = [
   'This paycheck',
-  'Until payday',
+  'Your pay',
+  'Your paystub',
   'Set aside',
   'Can I afford it?',
   'Yearly costs',
@@ -72,7 +72,7 @@ const SOON: ForecastItem[] = [
 ]
 
 describe('Plan', () => {
-  it('reads top to bottom as the map says: paycheck, cash, then the goals, under its sections', async () => {
+  it('reads top to bottom as the map says: paycheck, pay, then the goals, under its sections', async () => {
     planServer({
       ...quietBills,
       list_goals: () => [],
@@ -81,27 +81,25 @@ describe('Plan', () => {
     })
     renderPlanning(paths.plan())
     await screen.findByRole('region', { name: 'This paycheck' })
-    await screen.findByRole('region', { name: 'Until payday' })
+    await screen.findByRole('region', { name: 'Your pay' })
     await screen.findByRole('region', { name: 'Yearly costs' })
     await screen.findByRole('region', { name: 'Your goals' })
     expect(regionNames()).toEqual(PLAN_REGIONS)
-    // Debts and pay are sections beside the overview, broadest first; the weeks ahead are Forecast's.
+    // Debts is the section beside Your plan; cash until payday and the weeks ahead are Bills and ahead's.
     const sections = within(screen.getByRole('navigation', { name: 'Plan sections' }))
     expect(sections.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       paths.plan(),
       paths.cardPayoff(),
-      paths.pay(),
     ])
-    expect(sections.getByRole('link', { name: 'Overview', current: 'page' })).toBeVisible()
-    // Pay and the weeks ahead live on their own pages, not here.
-    expect(screen.queryByRole('region', { name: 'Your pay' })).toBeNull()
+    expect(sections.getByRole('link', { name: 'Your plan', current: 'page' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Until payday' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'This week' })).toBeNull()
   })
 
   it('lists no bill and leads to none: bills live under Spending', async () => {
     planServer({ ...quietBills, get_forecast: () => forecastOf(SOON) })
     renderPlanning(paths.plan())
-    await screen.findByRole('region', { name: 'Until payday' })
+    await screen.findByRole('region', { name: 'Your pay' })
     expect(screen.queryByRole('region', { name: 'Next two weeks' })).toBeNull()
     expect(screen.queryByText('Rent')).toBeNull()
     expect(screen.queryByRole('link', { name: /Bills and subscriptions/ })).toBeNull()
@@ -111,18 +109,15 @@ describe('Plan', () => {
     planServer({ ...quietBills, get_payday_playbook: () => playbookOf({ justPaid: true }) })
     renderPlanning(paths.plan())
     await screen.findByRole('region', { name: 'Last paycheck' })
-    await screen.findByRole('region', { name: 'Until payday' })
-    expect(regionNames().slice(0, 3)).toEqual(['Last paycheck', 'This paycheck', 'Until payday'])
+    await screen.findByRole('region', { name: 'Your pay' })
+    expect(regionNames().slice(0, 3)).toEqual(['Last paycheck', 'This paycheck', 'Your pay'])
   })
 })
 
 describe('Your pay', () => {
-  it('opens from Plan with the pay, its choices and the paystub, and back to the overview', async () => {
+  it('shows on Your plan with its choices and the paystub', async () => {
     planServer({ ...quietBills, get_pay: () => payView() })
     renderPlanning(paths.plan())
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('link', { name: /Your pay/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Your pay' })).toBeVisible()
     expect(await screen.findByRole('region', { name: 'Your pay' })).toHaveTextContent(
       'Each paycheck$2,100',
     )
@@ -131,7 +126,5 @@ describe('Your pay', () => {
     const paystub = await screen.findByRole('region', { name: 'Your paystub' })
     expect(await within(paystub).findByText(/No paystub yet/)).toBeVisible()
     expect(within(paystub).getByRole('link')).toHaveAttribute('href', '/settings/paystub')
-    await user.click(screen.getByRole('link', { name: 'Overview' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeVisible()
   })
 })

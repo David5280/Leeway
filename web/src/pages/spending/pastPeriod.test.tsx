@@ -7,7 +7,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category } from '../../test/fake'
-import { groceries, renderBudgets, renderSpending, serveSpending } from '../../test/spending'
+import { groceries, renderSpending, serveSpending } from '../../test/spending'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -46,7 +46,7 @@ function editControls() {
 describe('a past period on Spending', () => {
   it('shows the budgets read-only, measured against today’s', async () => {
     serve()
-    renderBudgets('/spending/budgets?period=-1')
+    renderSpending('/spending?period=-1')
     const list = within(await screen.findByRole('region', { name: 'Spending categories' }))
     expect(editControls().every((control) => control === null)).toBe(true)
     expect(list.getByText("Measured against today's budgets")).toBeInTheDocument()
@@ -82,7 +82,7 @@ describe('a past period on Spending', () => {
 describe('the current period on Spending', () => {
   it('keeps every way to change, add and suggest budgets', async () => {
     serve()
-    renderBudgets()
+    renderSpending()
     await screen.findByRole('region', { name: 'Spending categories' })
     await userEvent.click(screen.getByRole('button', { name: 'Show 1 more with nothing spent' }))
     expect(editControls().every((control) => control !== null)).toBe(true)

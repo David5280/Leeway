@@ -1,4 +1,4 @@
-// Budgets by category, the Budgets section's body: every spending category with its
+// Budgets by category, on This month: every spending category with its
 // budget, which a tap on the amount changes in place, then income and
 // transfers. A new category and budgets suggested from your spending start
 // here too; each category opens its own page a tap deeper. On a past period
@@ -22,7 +22,7 @@ import { IncomeAndTransfers } from './IncomeAndTransfers'
 interface SectionProps {
   budget: Budget
   categories: Category[]
-  /** Whether this section's suggestions are open (the lead opens its own). */
+  /** Whether suggestions opened from this section's button are open (the lead opens its own). */
   suggesting: boolean
   onSuggesting: (open: boolean) => void
 }

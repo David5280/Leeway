@@ -18,7 +18,8 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   wealthCompare: () => paths.compareAccounts(),
   transactions: () => paths.activity(),
   importTransactions: () => paths.importTransactions(),
-  budgets: () => paths.budgets(),
+  // Every category's budget is on This month now.
+  budgets: () => paths.spending(),
   category: ({ id = '' }) => paths.category(id),
   planSection: ({ section }) => planSectionHome(section),
   trip: ({ start = '', end = '' }) => paths.trip(start, end),
@@ -26,19 +27,26 @@ export const NEW_HOMES: Record<keyof typeof OLD_ROUTES, NewHome> = {
   customize: ({ group }) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
   alerts: () => paths.inbox(),
   paydayBills: () => paths.bills(),
-  // Payday and Goals are both on Plan now, with their pages beneath it.
+  // Payday, its pay and Goals are all on Your plan now; the weeks ahead on Bills and ahead.
   payday: () => paths.plan(),
-  paydayPay: () => paths.pay(),
-  paydaySixWeeks: () => paths.forecast(),
+  paydayPay: () => paths.plan(),
+  paydaySixWeeks: () => paths.bills(),
   goals: () => paths.plan(),
   goalsTrip: ({ start = '', end = '' }) => paths.trip(start, end),
   // The ?bill= that opened one subscription's form rides along and still does.
   subscriptions: () => paths.bills(),
   // The ?period= it showed rides along, so the same period's merchants show.
-  topMerchants: () => paths.spendingOverTime(),
-  sixWeeks: () => paths.forecast(),
+  topMerchants: () => paths.activity(),
+  sixWeeks: () => paths.bills(),
   debts: () => paths.cardPayoff(),
-  idleCash: () => paths.savings(),
+  idleCash: () => paths.wealth(),
+  // The eight-page map: each folded page lands on the page that holds it now.
+  spendingBudgets: () => paths.spending(),
+  forecast: () => paths.bills(),
+  spendingOverTime: () => paths.activity(),
+  pay: () => paths.plan(),
+  owned: () => paths.wealth(),
+  savings: () => paths.wealth(),
 }
 
 /** Replaces an old address with its new one, so Back never returns to the old one. */

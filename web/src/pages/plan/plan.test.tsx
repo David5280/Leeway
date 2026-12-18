@@ -1,4 +1,4 @@
-// The planning cards on their new pages: cash until payday on Payday, and
+// The planning cards on their new pages: cash until payday on Bills and ahead, and
 // every debt on Paying off your debts, and net worth under Wealth.
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -23,7 +23,7 @@ const quietBills = {
 describe('Until payday', () => {
   async function show(flow: CashFlow) {
     planServer({ ...quietBills, get_cash_flow: () => flow })
-    renderPlanning('/plan')
+    renderPlanning('/spending/bills')
     // The card is drawn anew once the numbers arrive, so it is found after them.
     await screen.findByText(/in checking/)
     return screen.getByRole('region', { name: 'Until payday' })
@@ -90,7 +90,7 @@ describe('Until payday', () => {
       ...quietBills,
       get_cash_flow: () => cashFlow({ cashKnown: false, cashCents: 0, safeCents: 0 }),
     })
-    renderPlanning('/plan')
+    renderPlanning('/spending/bills')
     await screen.findByText(/balance isn.t known yet/)
     const card = screen.getByRole('region', { name: 'Until payday' })
     expect(card).toHaveTextContent("Checking's balance isn't known yet.")
@@ -230,7 +230,7 @@ describe('Until payday', () => {
 
   it('shows why it could not load', async () => {
     planServer(quietBills, { '/api/actions/get_cash_flow': failing('No accounts yet', 500) })
-    renderPlanning('/plan')
+    renderPlanning('/spending/bills')
     expect(await screen.findByText('No accounts yet')).toBeInTheDocument()
   })
 })
@@ -495,8 +495,8 @@ describe('Net worth', () => {
     fireEvent.pointerMove(within(chart).getByTestId('chart-hit'), { clientX: 630 })
     expect(chart.querySelector('.chart-readout')).toHaveTextContent('$7,000 owned$0 owed')
     vi.restoreAllMocks()
-    // What is entered by hand has its own page a tap deeper, out of the lead.
-    expect(screen.queryByRole('region', { name: 'Entered by you' })).not.toBeInTheDocument()
+    // What is entered by hand sits on the same page, below the lead.
+    expect(screen.getByRole('region', { name: 'Entered by you' })).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: '5 years' }))
     await waitFor(() => expect(server.actions('get_net_worth')).toContainEqual({ days: 1825 }))

@@ -1,6 +1,6 @@
 // On a phone a finger on a chart reads the chart: the readout shows under it
 // and no sheet opens. Spending pace is on Spending, money in and out on
-// Savings. The title and figure above the chart are what open the
+// Net worth. The title and figure above the chart are what open the
 // drill-down. A finger that starts on a chart to scroll the page leaves no
 // readout behind.
 
@@ -18,7 +18,7 @@ const CHARTS = [
   },
   {
     region: 'Money in and out',
-    page: '/wealth/savings',
+    page: '/wealth',
     title: /Are you spending less than you earn/,
     reads: async (readout: Locator) => {
       // The month under the finger holds the seed's unfiled $2,485 pay, the

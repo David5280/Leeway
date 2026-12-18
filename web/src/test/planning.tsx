@@ -24,14 +24,10 @@ import type {
 } from '../api/client'
 import type { RetirementView } from '../pages/plan/retirement/fields'
 import { BillsPage } from '../pages/Bills'
-import { ForecastPage } from '../pages/Forecast'
-import { OwnedPage } from '../pages/Owned'
 import { Plan } from '../pages/Plan'
 import { RetirementPage } from '../pages/Retirement'
-import { SavingsPage } from '../pages/Savings'
 import { Wealth } from '../pages/Wealth'
 import { CardPayoffPage } from '../pages/CardPayoff'
-import { YourPayPage } from '../pages/YourPay'
 import { paths, SCREEN_ROUTES } from '../routes'
 import { checkIdleCash } from '../lib/idleCash'
 import {
@@ -244,7 +240,7 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
   return fakeServer(
     {
       get_cash_flow: () => cashFlow(),
-      // No budgets yet, so Forecast opens on where to set one.
+      // No budgets yet.
       get_budget: () => budgetFor([], []),
       // Checking's balance not known, so nothing is spare to suggest.
       get_idle_cash: () => checkIdleCash(NO_CHECKING),
@@ -257,6 +253,15 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       get_goal_order: () => ({ monthlyCents: 0, source: 'none', goals: [] }),
       list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
       list_trips: () => [],
+      // No bills, categories or repeating charges yet, for Bills and ahead.
+      list_bills: () => ({
+        bills: [],
+        monthlyCents: 0,
+        subscriptionsMonthlyCents: 0,
+        cardPayments: [],
+      }),
+      list_categories: () => [],
+      find_recurring: () => [],
       list_sinking_funds: () => fundsView(),
       get_payday_playbook: () => playbookOf(),
       calendar_status: () => ({ connected: false }),
@@ -278,21 +283,17 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
 
 /**
  * The planning screens at an address, with their routes as the app has them,
- * and the settings given: Plan with Your pay and Paying off your debts, Bills
- * and Forecast, and Wealth with Retirement and How much you save.
+ * and the settings given: Your plan with Paying off your debts, Bills and
+ * ahead, and Net worth with Retirement.
  */
 export function renderPlanning(path: string = paths.plan(), settings?: Settings) {
   return renderSignedIn(
     <Routes>
       <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
-      <Route path={SCREEN_ROUTES.pay} element={<YourPayPage />} />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
-      <Route path={SCREEN_ROUTES.forecast} element={<ForecastPage />} />
       <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
-      <Route path={SCREEN_ROUTES.owned} element={<OwnedPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
-      <Route path={SCREEN_ROUTES.savings} element={<SavingsPage />} />
     </Routes>,
     { route: path, settings },
   )

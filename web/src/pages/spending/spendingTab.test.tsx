@@ -31,7 +31,9 @@ function budgetAt(offset: number) {
 /** Every section card's name, top to bottom. */
 const SECTIONS = [
   'Spent this month',
-  'Spending pace',
+  'Where it went',
+  'Where your budgets land',
+  'Spending categories',
   'Bills and subscriptions',
   'Latest transactions',
   'Spending over time',
@@ -186,7 +188,7 @@ describe('the period arrows', () => {
     )
     expect(
       within(region('Top merchants')).getByRole('link', { name: /Top merchants/ }),
-    ).toHaveAttribute('href', '/spending/over-time?period=-2')
+    ).toHaveAttribute('href', '/spending/activity?period=-2')
 
     await user.click(screen.getByRole('button', { name: 'Next period' }))
     await user.click(screen.getByRole('button', { name: 'Next period' }))
@@ -229,8 +231,8 @@ describe('the latest transactions and the trend cards', () => {
   })
 
   it.each([
-    ['Spending over time', /^Each month/, '/spending/over-time'],
-    ['Top merchants', /^Top merchants, this month/, '/spending/over-time'],
+    ['Spending over time', /^Each month/, '/spending/activity'],
+    ['Top merchants', /^Top merchants, this month/, '/spending/activity'],
   ])('opens %s on Spending over time', async (name, link, address) => {
     serveSpending()
     renderSpending()

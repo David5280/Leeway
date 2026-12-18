@@ -41,16 +41,10 @@ describe('the route list', () => {
     const deeper = [
       'activity',
       'importTransactions',
-      'spendingOverTime',
       'category',
       'bills',
-      'forecast',
-      'budgets',
-      'pay',
       'trip',
-      'owned',
       'retirement',
-      'savings',
     ] as const
     for (const name of deeper) {
       expect(tabs.some((tab) => SCREEN_ROUTES[name].startsWith(`${tab}/`))).toBe(true)
@@ -69,23 +63,17 @@ describe('the link builders', () => {
     [paths.spending(), 'spending'],
     [paths.activity(), 'activity'],
     [paths.importTransactions(), 'importTransactions'],
-    [paths.spendingOverTime(), 'spendingOverTime'],
-    [paths.spendingOverTime(-2), 'spendingOverTime'],
+    [paths.overTime(-2), 'activity'],
     [paths.spending(-1), 'spending'],
     [paths.category('cat-1'), 'category'],
     [paths.bills(), 'bills'],
-    [paths.forecast(), 'forecast'],
-    [paths.budgets(-1), 'budgets'],
     [paths.plan(), 'plan'],
-    [paths.pay(), 'pay'],
     [paths.cardPayoff(), 'cardPayoff'],
     [paths.trip('2026-12-10', '2026-12-14'), 'trip'],
     [paths.wealth(), 'wealth'],
     [paths.account('acct-1'), 'account'],
     [paths.compareAccounts(), 'compareAccounts'],
-    [paths.owned(), 'owned'],
     [paths.retirement(), 'retirement'],
-    [paths.savings(), 'savings'],
     [paths.inbox(), 'inbox'],
     [paths.chat(), 'chat'],
     [paths.settings(), 'settings'],
@@ -117,8 +105,8 @@ describe('the link builders', () => {
     expect(paths.spending()).toBe('/spending')
     expect(paths.spending(0)).toBe('/spending')
     expect(paths.spending(-1)).toBe('/spending?period=-1')
-    expect(paths.spendingOverTime()).toBe('/spending/over-time')
-    expect(paths.spendingOverTime(-2)).toBe('/spending/over-time?period=-2')
+    expect(paths.overTime()).toBe('/spending/activity')
+    expect(paths.overTime(-2)).toBe('/spending/activity?period=-2')
     expect(paths.category('cat-1', 0)).toBe('/spending/cat-1')
     expect(paths.category('cat-1', -1)).toBe('/spending/cat-1?period=-1')
   })
@@ -140,7 +128,7 @@ describe('the old Plan sections', () => {
     ['debts', '/plan/cards'],
     ['net-worth', '/wealth'],
     ['retirement', '/wealth/retirement'],
-    ['ahead', '/spending/forecast'],
+    ['ahead', '/spending/bills'],
   ])('send %s to %s', (section, home) => {
     expect(planSectionHome(section)).toBe(home)
   })
@@ -168,19 +156,13 @@ describe("the server's links into the app", () => {
     expect(LINKABLE_SCREENS).toEqual({
       Home: paths.home(),
       Spending: paths.spending(),
-      Budgets: paths.budgets(),
       'All activity': paths.activity(),
-      'Spending over time': paths.spendingOverTime(),
-      'Bills and subscriptions': paths.bills(),
-      Forecast: paths.forecast(),
-      Plan: paths.plan(),
-      'Your pay': paths.pay(),
+      'Bills and ahead': paths.bills(),
+      'Your plan': paths.plan(),
       'Paying off your debts': paths.cardPayoff(),
-      Wealth: paths.wealth(),
+      'Net worth': paths.wealth(),
       'Compare accounts': paths.compareAccounts(),
-      'Things you own and owe': paths.owned(),
       Retirement: paths.retirement(),
-      'How much you save': paths.savings(),
       Inbox: paths.inbox(),
       Settings: paths.settings(),
     })

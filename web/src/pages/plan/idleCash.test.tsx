@@ -1,4 +1,4 @@
-// Cash that could earn more, on How much you save: the spare cash when
+// Cash that could earn more, on Net worth: the spare cash when
 // checking holds well more than it needs before payday, with the savings rate
 // it assumes in the card's own words, opening math that adds up to the figure.
 // Never red. Otherwise the card says in one line why nothing is suggested.
@@ -50,10 +50,10 @@ async function findCard() {
   return screen.findByRole('region', { name: NAME })
 }
 
-describe('cash that could earn more, on How much you save', () => {
+describe('cash that could earn more, on Net worth', () => {
   it('says how much could sit in savings and what it would earn, at the rate it assumes', async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning(paths.savings())
+    renderPlanning(paths.wealth())
     const card = within(await findCard()).getByRole('button')
     expect(within(card).getByRole('heading', { name: NAME })).toBeInTheDocument()
     expect(card).toHaveTextContent("$5,600 in checking isn't needed before payday.")
@@ -66,7 +66,7 @@ describe('cash that could earn more, on How much you save', () => {
 
   it('opens the math under the same name, with the rounding as its own row', async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning(paths.savings())
+    renderPlanning(paths.wealth())
     await userEvent.click(within(await findCard()).getByRole('button'))
     const drill = screen.getByRole('dialog', { name: NAME })
     const math = within(drill).getByRole('region', { name: 'How it adds up' })
@@ -89,7 +89,7 @@ describe('cash that could earn more, on How much you save', () => {
     ['cash is tight', { ...flush, tight: true }, NOT_SUGGESTED.tight],
   ])('says in one quiet line why nothing is suggested when %s', async (_, inputs, why) => {
     const server = planServer({ ...quietBills, get_idle_cash: () => checkIdleCash(inputs) })
-    renderPlanning(paths.savings())
+    renderPlanning(paths.wealth())
     const card = await findCard()
     expect(within(card).getByRole('heading', { name: NAME })).toBeInTheDocument()
     expect(within(card).getByText(why)).toHaveClass('muted')
@@ -104,19 +104,19 @@ describe('cash that could earn more, on How much you save', () => {
       '/api/actions/get_idle_cash': failing('Database unavailable', 500),
     })
     const answer = holdRequest('/api/actions/get_idle_cash')
-    renderPlanning(paths.savings())
+    renderPlanning(paths.wealth())
     const card = await screen.findByRole('region', { name: NAME })
     expect(within(card).getByText('Loading cash that could earn more')).toBeInTheDocument()
     answer()
     expect(await within(card).findByRole('alert')).toHaveTextContent('Database unavailable')
   })
 
-  it("sits on How much you save, lit as Saving among Wealth's sections", async () => {
+  it("sits on Net worth, lit as Net worth among Wealth's sections", async () => {
     planServer({ ...quietBills, get_idle_cash: () => spare })
-    renderPlanning(paths.savings())
-    expect(screen.getByRole('heading', { level: 1, name: 'How much you save' })).toBeInTheDocument()
+    renderPlanning(paths.wealth())
+    expect(screen.getByRole('heading', { level: 1, name: 'Net worth' })).toBeInTheDocument()
     const sections = within(screen.getByRole('navigation', { name: 'Wealth sections' }))
-    expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Saving')
+    expect(sections.getByRole('link', { current: 'page' })).toHaveTextContent('Net worth')
     expect(await findCard()).toBeVisible()
     // A suggestion needs no excuse.
     for (const why of Object.values(NOT_SUGGESTED)) {
@@ -127,9 +127,7 @@ describe('cash that could earn more, on How much you save', () => {
   it('is no longer on Bills', async () => {
     const server = planServer({ ...quietBills, get_idle_cash: () => spare })
     renderPlanning('/spending/bills')
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bills and subscriptions' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bills and ahead' })).toBeVisible()
     await waitFor(() => expect(server.actions('list_bills')).toHaveLength(1))
     expect(server.actions('get_idle_cash')).toHaveLength(0)
     expect(screen.queryByRole('region', { name: NAME })).not.toBeInTheDocument()

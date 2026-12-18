@@ -1,4 +1,4 @@
-// What the newest paystub shows, on Your pay: the figures Leeway uses from it
+// What the newest paystub shows, on Your plan: the figures Leeway uses from it
 // (paystub/InUse.tsx). Importing or redoing a paystub is setup, so it stays
 // in Settings, and the whole card is one link there.
 
