@@ -12,7 +12,7 @@ import type { Cadence } from '../lib/periods.js'
 import type { AccountAlert, AlertFormat } from './accountAlerts.js'
 import { accountMasks } from './accounts.js'
 import { isAmountChange } from './billAmountChange.js'
-import { PAYMENT } from './billPayments.js'
+import { PAYMENT } from './billMatchSql.js'
 import {
   billChangeAlert,
   billChangeOf,

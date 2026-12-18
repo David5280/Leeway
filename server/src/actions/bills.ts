@@ -20,7 +20,7 @@ import { isoDateSchema } from '../lib/schemas.js'
 import { today } from './today.js'
 
 const BILLS_EXPLAINED =
-  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. status is paid, overdue (only the latest due date, and never for autopay; one with no matchPattern stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
+  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. A bill with no matchPattern but a categoryId counts a payment filed under that category for exactly its amount. status is paid, overdue (only the latest due date, and never for autopay; one with neither stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
 
 export const listBillsAction = defineAction({
   name: 'list_bills',

@@ -97,15 +97,33 @@ function cashItems({ cashFlow }: CoachSources, money: Money): AttentionItem[] {
   ]
 }
 
+/**
+ * An overdue bill. One with no match text is found only by its category and
+ * amount, or never, so a payment sent some other way (to a person, a new
+ * amount) is likely: it waits calmly rather than at the top of the list.
+ */
+function overdueItem(b: Bill, money: Money): AttentionItem {
+  const bill = `${b.name} (${money(b.amountCents)}), due ${b.nextDueDate}`
+  if (b.matchPattern) {
+    return {
+      priority: 'now',
+      topic: 'bill',
+      message: `No payment found for ${bill}. It may be unpaid, or paid under a different name.`,
+      tool: 'list_bills',
+    }
+  }
+  return {
+    priority: 'soon',
+    topic: 'bill',
+    message: `Leeway has not seen a payment for ${bill}. If it went out some other way, it can be marked paid.`,
+    tool: 'list_bills',
+  }
+}
+
 function billItems({ bills }: CoachSources, money: Money): AttentionItem[] {
   const overdue = bills
     .filter((b) => b.status === 'overdue')
-    .map<AttentionItem>((b) => ({
-      priority: 'now',
-      topic: 'bill',
-      message: `No payment found for ${b.name} (${money(b.amountCents)}), due ${b.nextDueDate}. It may be unpaid, or paid under a different name.`,
-      tool: 'list_bills',
-    }))
+    .map<AttentionItem>((b) => overdueItem(b, money))
   // Autopay bills pay themselves, so only the ones to pay by hand are worth a reminder.
   const dueSoon = bills
     .filter((b) => b.status === 'due_soon' && !b.autopay)
