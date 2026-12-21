@@ -113,6 +113,21 @@ describe('Your leeway', () => {
     )
   })
 
+  it('leaves bills out of what overspent the budget, as the budget does', () => {
+    const loan = category('Loan')
+    const over = budgetFor(
+      [...categories, loan],
+      [
+        { categoryId: groceries.id, amountCents: 90000 },
+        { categoryId: loan.id, amountCents: 77753 },
+      ],
+      { billCategories: new Set([loan.id]) },
+    )
+    renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
+    expect(region()).toHaveTextContent('Over budget$100')
+    expect(region()).toHaveTextContent('Spent $900 of $800 budgeted.')
+  })
+
   it('shows where the money went beside the figure once the budget is overspent', () => {
     const fun = category('Fun')
     const games = category('Games')

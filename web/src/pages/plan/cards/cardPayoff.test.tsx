@@ -277,12 +277,14 @@ describe('Paying off your debts', () => {
     await plans()
     const card = screen.getByRole('region', { name: 'How to pay them' })
     expect(card.querySelector('.plan-bar-key')).toHaveTextContent(
-      'To cards $591.00To your safety fund $591Bills and spending $1,318',
+      'To cards $591.00To your safety fund $591Everything else $1,818',
     )
     const grows = [...card.querySelectorAll<HTMLElement>('.plan-bar-part')].map(
       (part) => part.style.flexGrow,
     )
-    expect(grows).toEqual(['59100', '59100', '131800'])
+    expect(grows).toEqual(['59100', '59100', '181800'])
+    // The cash already in checking is planned too, so the parts add up to the two together.
+    expect(card).toHaveTextContent('This paycheck, $2,500, and $500 already in checking')
   })
 
   it('draws the balance falling to nothing over the same two years as every plan', async () => {
@@ -337,8 +339,8 @@ describe('Paying off your debts', () => {
   it('warns in amber when this paycheck cannot pay the statements in full', async () => {
     const { user } = show()
     await user.click((await plans()).getByRole('button', { name: 'Pay statements in full' }))
-    expect(screen.getByText(/Your statements come to/)).toHaveTextContent(
-      'Your statements come to $2,000.00, and this paycheck can put $1,182.00 toward them.',
+    expect(screen.getByText(/of your statements unpaid/)).toHaveTextContent(
+      'This paycheck leaves $818.00 of your statements unpaid.',
     )
   })
 

@@ -96,6 +96,26 @@ describe("Spending's lead", () => {
     expect(sum.getByText('$360')).toBeInTheDocument()
   })
 
+  it('counts what went where no budget is set as a step of its own, so the sum adds up', async () => {
+    const coffee = category('Coffee')
+    serveSpending([groceries, coffee], {
+      get_budget: () =>
+        budgetFor(
+          [groceries, coffee],
+          [
+            { categoryId: groceries.id, amountCents: 24000 },
+            { categoryId: coffee.id, amountCents: 4500 },
+          ],
+        ),
+    })
+    renderSpending()
+    await screen.findByRole('region', { name: 'Spent this month' })
+    // $600 budgeted, less $240 in it and $45 outside it, is $315 left.
+    expect(lead().getByRole('group', { name: 'How your budgets add up' })).toHaveTextContent(
+      'Budgeted$600Spent−$240Spent with no budget−$45Left$315',
+    )
+  })
+
   it('says how far over in words once spending passes the budgets, never a bare minus', async () => {
     serveSpending([groceries], {
       get_budget: () => budgetFor([groceries], [{ categoryId: groceries.id, amountCents: 70000 }]),

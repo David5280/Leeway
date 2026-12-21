@@ -37,19 +37,27 @@ import {
 
 const PLAN_CHOICES = PLAN_ORDER.map((value) => ({ value, label: PLAN_NAMES[value] }))
 
-/** This paycheck as one bar: to the cards, to the safety fund, and the rest, sliding as the plan changes. */
+/**
+ * This paycheck, and the cash already in checking when it landed, as one bar: to the cards, to
+ * the safety fund, and the rest, sliding as the plan changes.
+ */
 function PaycheckBar({ plan, option }: { plan: MoneyPlan; option: PlanOption }) {
   const { cardsCents, cushionCents, restCents } = paycheckParts(plan, option)
   // A card payment is written to the cent; the rest are plans, in whole units (lib/money.ts).
   const parts = [
     { job: 'debt', label: 'To cards', cents: cardsCents, precision: 'cents' },
     { job: 'saving', label: 'To your safety fund', cents: cushionCents, precision: 'whole' },
-    { job: 'bills', label: 'Bills and spending', cents: restCents, precision: 'whole' },
+    { job: 'bills', label: 'Everything else', cents: restCents, precision: 'whole' },
   ] as const
   return (
     <div className="stack-xs">
       <span className="small muted">
         This paycheck, <Money cents={plan.paycheckCents} tone="neutral" />
+        {plan.carriedCents > 0 && (
+          <>
+            , and <Money cents={plan.carriedCents} tone="neutral" /> already in checking
+          </>
+        )}
       </span>
       <div className="plan-bar" aria-hidden="true">
         {parts.map((part) => (
@@ -180,8 +188,8 @@ export function CardPlanChart({
           </dd>
         </div>
       </dl>
-      {fullPayShort(plan, option) && (
-        <span className="small plan-warn">{fullPayNote(plan, option, exact)}</span>
+      {fullPayShort(option) && (
+        <span className="small plan-warn">{fullPayNote(option, exact)}</span>
       )}
     </div>
   )

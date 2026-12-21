@@ -303,7 +303,11 @@ export function transaction(
 export function budgetFor(
   categories: Category[],
   totals: { categoryId: string | null; amountCents: number }[],
-  extra: { carries?: Map<string, number>; setAsides?: SetAside[] } = {},
+  extra: {
+    carries?: Map<string, number>
+    setAsides?: SetAside[]
+    billCategories?: Set<string>
+  } = {},
 ) {
   return {
     ...computeBudget({

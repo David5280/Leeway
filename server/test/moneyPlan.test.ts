@@ -7,8 +7,8 @@ import { safeToSpend } from '../src/domain/cashFlow.js'
 import type { ProgressFacts } from '../src/domain/playbook/progress.js'
 import { cardOutlooks } from '../src/domain/savings/planOutlook.js'
 import { planDate } from '../src/domain/debtPayoff.js'
-import { planOption, yourPlan } from '../src/domain/savings/moneyPlan.js'
-import { splitPaycheck } from '../src/domain/playbook/split.js'
+import { planOption, statementsLeft, yourPlan } from '../src/domain/savings/moneyPlan.js'
+import { splitPaycheck, type PaycheckSplit } from '../src/domain/playbook/split.js'
 import type { CardPlan } from '../src/domain/savings/planSettings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
@@ -52,6 +52,8 @@ describe('planOption', () => {
     }),
     chosenHeldCents: kept.chosenFresh,
     roomCents: 50_000,
+    debts: [CARD],
+    freeLeftCents: 80_000,
     outlooks: cardOutlooks({
       debts: [CARD],
       freeMonthlyCents: 100_000,
@@ -103,6 +105,36 @@ describe('planOption', () => {
       roomCents: null,
     }
     expect(optionFor('statement', unknown)).toMatchObject({ safeCents: 0, leadCents: 0 })
+  })
+})
+
+describe('statementsLeft', () => {
+  const debts = [
+    { accountId: 'acme', statementCents: 200_000 },
+    { accountId: 'beta', statementCents: 50_000 },
+  ]
+  const line = { kind: 'debt' as const, label: 'Card', dueDate: null, reason: '', goalId: null }
+  const split = {
+    lines: [
+      { ...line, accountId: 'acme', amountCents: 200_000 },
+      // $200 of this is past Beta's statement: extra toward its balance, not another's statement.
+      { ...line, accountId: 'beta', amountCents: 70_000 },
+    ],
+  } as unknown as PaycheckSplit
+
+  it('is nothing when the paycheck can still send every statement', () => {
+    expect(statementsLeft(split, debts, 270_000)).toBe(0)
+  })
+
+  it('counts the card lines only as far as the paycheck still has money to send', () => {
+    // What is left of a statement already has this period's payments off it, so
+    // once the paycheck has sent all it had, all of it stays unpaid.
+    expect(statementsLeft(split, debts, 0)).toBe(250_000)
+    expect(statementsLeft(split, debts, 90_000)).toBe(160_000)
+  })
+
+  it('counts a statement with no line in the split as unpaid', () => {
+    expect(statementsLeft({ lines: split.lines.slice(0, 1) }, debts, 270_000)).toBe(50_000)
   })
 })
 
@@ -166,11 +198,11 @@ describe('get_money_plan', () => {
       debtFreeBy: null,
     })
     expect(plan.debtFreeGoal).toBeNull()
-    expect(plan.statementsCents).toBe(150_000)
     const [minimums, statement, withSavings] = plan.options
     expect(minimums).toMatchObject({ cardPlan: 'minimums', toCardsCents: 4_000 })
     // With the cash carried in, both plans can pay the whole $1,500 statement.
-    expect(statement!.toCardsCents).toBe(150_000)
+    expect(statement).toMatchObject({ toCardsCents: 150_000, statementsLeftCents: 0 })
+    expect(minimums!.statementsLeftCents).toBe(146_000)
     expect(withSavings!.toCardsCents).toBe(150_000)
     expect(withSavings!.toCushionCents).toBeGreaterThan(0)
     expect(withSavings!.outlook.debts[0]!.id).toBe(card)
@@ -183,6 +215,7 @@ describe('get_money_plan', () => {
     const linesOf = (kind: string) =>
       shown.lines.filter((line) => line.kind === kind).reduce((sum, l) => sum + l.amountCents, 0)
     expect(shown.carriedCents).toBeGreaterThan(0)
+    expect(plan.carriedCents).toBe(shown.carriedCents)
     expect(withSavings).toMatchObject({
       toCardsCents: linesOf('debt'),
       toCushionCents: linesOf('emergency_fund'),

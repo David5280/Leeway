@@ -75,20 +75,16 @@ export function interestWords(option: PlanOption, money: Money): string {
   return `${cost}, ${money(interestSavedCents)} less than minimum payments`
 }
 
-/**
- * Whether paying each statement in full is out of reach from this paycheck:
- * the plan sends the cards less than their statements add up to.
- */
-export const fullPayShort = (plan: MoneyPlan, option: PlanOption): boolean =>
-  option.cardPlan === 'statement' && option.toCardsCents < plan.statementsCents
+/** Whether paying each statement in full is out of reach from this paycheck. */
+export const fullPayShort = (option: PlanOption): boolean =>
+  option.cardPlan === 'statement' && option.statementsLeftCents > 0
 
 /**
  * The amber line under Pay statements in full when this paycheck cannot cover
- * the statements. Both are payments, so both are written to the cent (`exact`).
+ * the statements. It is money owed, so it is written to the cent (`exact`).
  */
-export function fullPayNote(plan: MoneyPlan, option: PlanOption, exact: Money): string {
-  return `Your statements come to ${exact(plan.statementsCents)}, and this paycheck can put ${exact(option.toCardsCents)} toward them. The rest would carry interest.`
-}
+export const fullPayNote = (option: PlanOption, exact: Money): string =>
+  `This paycheck leaves ${exact(option.statementsLeftCents)} of your statements unpaid. That part is charged interest until you pay it.`
 
 /**
  * How long each plan takes against the slowest, 0 to 1, for the bars that
