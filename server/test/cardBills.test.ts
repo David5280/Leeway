@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getForecast } from '../src/domain/calendar/forecast.js'
-import { billsFromCash } from '../src/domain/cardBills.js'
+import { billsFromCash, billsOnCards } from '../src/domain/cardBills.js'
 import { getCashFlow } from '../src/domain/cashFlow.js'
 import { getSettings } from '../src/domain/settings.js'
 import { createTestContext, insertBankAccount, resetData } from './helpers.js'
@@ -30,6 +30,8 @@ describe('billsFromCash', () => {
       'Water',
       'Gym',
     ])
+    // The rest ride on the card: each bill lands in exactly one of the two.
+    expect(billsOnCards(bills, accounts).map((bill) => bill.name)).toEqual(['Streaming'])
   })
 })
 
@@ -73,5 +75,21 @@ describe('bills charged to a card', () => {
       .map((item) => ('name' in item ? item.name : null))
     expect(names).toContain('Rent')
     expect(names).not.toContain('Streaming')
+  })
+
+  it('lists them under the card they ride on, every due date in the weeks ahead', async () => {
+    const forecast = await getForecast(ctx.db, await getSettings(ctx.db), TODAY)
+    expect(forecast.onCards).toEqual([
+      expect.objectContaining({
+        date: '2026-11-20',
+        name: 'Streaming',
+        amountCents: 1_599,
+        cardName: 'Test Card',
+      }),
+      expect.objectContaining({ date: '2026-12-20', name: 'Streaming', cardName: 'Test Card' }),
+    ])
+    const week = forecast.weeks.find((one) => one.start <= '2026-11-20' && one.end >= '2026-11-20')
+    // Never in a week's bills, which count only what leaves checking.
+    expect(week?.billsCents).toBe(50_000)
   })
 })

@@ -47,6 +47,17 @@ function forecast() {
     connected: true,
     today,
     note: LEFT_OUT,
+    // One bill rides on a card, so the paycheck line draws one above it.
+    onCards: [
+      {
+        date: daysFromNow(3),
+        billId: 'b9',
+        name: 'Streaming service with a long name',
+        amountCents: 1599,
+        cardId: 'card-1',
+        cardName: 'Everyday rewards card',
+      },
+    ],
     weeks: [
       week(
         0,

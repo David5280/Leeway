@@ -56,10 +56,23 @@ export interface ForecastWeek {
   setAsideCents: number
 }
 
+/** A bill charged to a card, due in the weeks ahead: paid when the card is. */
+export interface CardBillDue {
+  date: IsoDate
+  billId: string
+  name: string
+  amountCents: number
+  /** The card it rides on. */
+  cardId: string
+  cardName: string
+}
+
 export interface Forecast {
   connected: boolean
   today: IsoDate
   weeks: ForecastWeek[]
+  /** Bills charged to a card in the same weeks, soonest first; never in a week's bills. */
+  onCards: CardBillDue[]
   /** What to note about the calendar's last read (repeating events left out); null when nothing. */
   note: string | null
 }

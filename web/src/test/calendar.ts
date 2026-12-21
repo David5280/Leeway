@@ -29,8 +29,12 @@ export function linked(fields: Partial<CalendarStatus> = {}): CalendarStatus {
 }
 
 /** The forecast of these items, sorted into weeks by the server's own code. */
-export function forecastOf(items: ForecastItem[], note: string | null = null): Forecast {
-  return { connected: true, today: TODAY, weeks: intoWeeks(items, TODAY), note }
+export function forecastOf(
+  items: ForecastItem[],
+  note: string | null = null,
+  onCards: Forecast['onCards'] = [],
+): Forecast {
+  return { connected: true, today: TODAY, weeks: intoWeeks(items, TODAY), onCards, note }
 }
 
 /** What the server notes when some repeating events were left out of a read. */
