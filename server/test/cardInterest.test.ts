@@ -9,6 +9,7 @@ import {
   type InterestAccount,
 } from '../src/domain/cardInterest.js'
 import { actionCaller } from './actionCaller.js'
+import { NO_DETAILS } from './bankDetails.js'
 import { INTEREST_CHARGE_CODE, interestPaidOf } from '../src/domain/interestPaid.js'
 import {
   createTestContext,
@@ -25,6 +26,7 @@ const card = (fields: Partial<InterestAccount> = {}): InterestAccount => ({
   aprPercent: 24.99,
   hidden: false,
   unsharedAt: null,
+  bankDetails: null,
   ...fields,
 })
 
@@ -59,6 +61,34 @@ describe('cardInterest', () => {
     expect(cardInterest(card({ hidden: true }))?.monthlyInterestCents).toBe(4_998)
   })
 
+  it('costs nothing on a card its bank charged no interest, and as usual when it does not say', () => {
+    const said = (interestChargedCents: number | null) =>
+      cardInterest(card({ bankDetails: { ...NO_DETAILS, interestChargedCents } }))
+        ?.monthlyInterestCents
+    expect(said(0)).toBe(0)
+    expect(said(1_250)).toBe(4_998)
+    expect(said(null)).toBe(4_998)
+  })
+
+  it('costs nothing once the latest statement is paid, and all of it while some is left', () => {
+    const paid = (lastPaymentCents: number, lastPaymentDate = '2026-12-15') =>
+      cardInterest(
+        card({
+          bankDetails: {
+            ...NO_DETAILS,
+            lastStatementBalanceCents: 71_064,
+            lastStatementDate: '2026-11-25',
+            lastPaymentCents,
+            lastPaymentDate,
+          },
+        }),
+      )?.monthlyInterestCents
+    expect(paid(71_100)).toBe(0)
+    expect(paid(50_000)).toBe(4_998)
+    // A payment from before the statement went toward the one before.
+    expect(paid(71_100, '2026-11-20')).toBe(4_998)
+  })
+
   it('has no figure until the card has an APR', () => {
     expect(cardInterest(card({ aprPercent: null }))).toEqual({
       id: 'card-1',
@@ -82,6 +112,17 @@ describe('cardInterestTotal', () => {
     // $49.98 + $20 a month.
     expect(total.monthlyInterestCents).toBe(6_998)
     expect(total.missingApr).toBe(1)
+  })
+
+  it('lists a card paid in full each month and adds nothing for it', () => {
+    const paidInFull = card({
+      id: 'p',
+      name: 'Prime',
+      bankDetails: { ...NO_DETAILS, interestChargedCents: 0 },
+    })
+    const total = cardInterestTotal([card(), paidInFull])
+    expect(total.cards.map((one) => one.name)).toEqual(['Prime', 'Sapphire'])
+    expect(total).toMatchObject({ monthlyInterestCents: 4_998, missingApr: 0 })
   })
 
   it('is empty with no card carrying a balance', () => {

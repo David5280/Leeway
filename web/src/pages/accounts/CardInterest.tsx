@@ -13,7 +13,13 @@ import { useActionMutation } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { ErrorNote } from '../../components/ui'
-import { cardInterest, cardInterestTotal, type CardInterestTotal } from '../../lib/accounts'
+import {
+  cardInterest,
+  cardInterestTotal,
+  chargesNoInterest,
+  type CardInterest,
+  type CardInterestTotal,
+} from '../../lib/accounts'
 import { useApp } from '../../lib/app'
 import { cardInterestDrill } from '../../lib/drills/cardInterest'
 import { parseRate } from '../../lib/format'
@@ -26,6 +32,7 @@ export function InterestCard({ account }: { account: Account }) {
   const card = cardInterest(account)
   if (!card) return null
   if (card.aprPercent === null) return <AddApr account={account} />
+  if (chargesNoInterest(account)) return <NoInterest card={card} />
   const drill = cardInterestDrill(card, settings.locale)
   return (
     <Card drill={drill} label="Interest on this card" className="stack-sm">
@@ -43,6 +50,19 @@ export function InterestCard({ account }: { account: Account }) {
         On <Money cents={card.balanceCents} /> owed, at{' '}
         {percentText(card.aprPercent, settings.locale)} APR
         {account.aprFromBank && ', from your bank'}.
+      </span>
+    </Card>
+  )
+}
+
+/** A card with nothing carried: what keeps it free of interest. */
+function NoInterest({ card }: { card: CardInterest }) {
+  return (
+    <Card static="words" label="Interest on this card" className="stack-sm">
+      <p style={{ fontSize: 17 }}>No interest right now</p>
+      <span className="small muted">
+        Pay each statement in full by its due date, and the <Money cents={card.balanceCents} /> owed
+        now costs nothing.
       </span>
     </Card>
   )
@@ -116,6 +136,8 @@ export function CardsInterestLine({ accounts }: { accounts: readonly Account[] }
 function CardsCostSentence({ total }: { total: CardInterestTotal }) {
   const { cards, monthlyInterestCents, missingApr } = total
   const balances = cards.length === 1 ? 'this balance' : 'these balances'
+  // Every card is paid in full each month: nothing is carried, so nothing is charged.
+  if (monthlyInterestCents === 0 && missingApr === 0) return <>No interest on {balances} so far.</>
   return (
     <>
       Carrying {balances} costs about <Money cents={monthlyInterestCents} /> a month in interest

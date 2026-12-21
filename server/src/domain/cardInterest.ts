@@ -3,11 +3,13 @@
 // and shared with the web app, so every screen and assistant gets the same
 // figure. Banks rarely send an APR, so a card without one is counted apart,
 // for the owner to add it. Interest applies only to a balance carried past
-// the due date: paying the statement in full costs none, which every screen
-// that shows this figure says in its wording.
+// the due date: a card with nothing carried costs nothing (chargesNoInterest),
+// and every screen that shows this figure says so.
 
 import type { AccountKind } from './accountKinds.js'
 import { isCounted, isShared, type SharingFacts } from './accountSharing.js'
+import type { BankDetails } from './liabilities/details.js'
+import { statementLeft } from './liabilities/statement.js'
 
 /** What the interest figure reads from an account. */
 export interface InterestAccount extends SharingFacts {
@@ -23,6 +25,8 @@ export interface InterestAccount extends SharingFacts {
   balanceCents: number | null
   /** The yearly rate, such as 24.99; null when unknown. */
   aprPercent: number | null
+  /** What the bank says of its latest statement; null when it sends nothing. */
+  bankDetails: BankDetails | null
 }
 
 /**
@@ -77,6 +81,16 @@ export function carriesBalance(account: InterestAccount): boolean {
   return account.kind === 'credit_card' && isShared(account) && (account.balanceCents ?? 0) > 0
 }
 
+/**
+ * Whether a card carries nothing, so what it owes costs nothing as things
+ * stand: its latest statement is paid, or the bank charged no interest on it
+ * (paid in full each month, or a 0% promotion). False when the bank says neither.
+ */
+export function chargesNoInterest({ bankDetails }: Pick<InterestAccount, 'bankDetails'>): boolean {
+  if (!bankDetails) return false
+  return bankDetails.interestChargedCents === 0 || statementLeft(bankDetails) === 0
+}
+
 /** One card's interest, or null when it carries none (paid off, overpaid, unshared or not a card). */
 export function cardInterest(account: InterestAccount): CardInterest | null {
   if (!carriesBalance(account)) return null
@@ -86,7 +100,9 @@ export function cardInterest(account: InterestAccount): CardInterest | null {
   return {
     ...card,
     aprPercent,
-    monthlyInterestCents: monthlyInterest(card.balanceCents, aprPercent),
+    monthlyInterestCents: chargesNoInterest(account)
+      ? 0
+      : monthlyInterest(card.balanceCents, aprPercent),
   }
 }
 

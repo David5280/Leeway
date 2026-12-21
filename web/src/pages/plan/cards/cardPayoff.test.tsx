@@ -146,6 +146,16 @@ describe('Paying off your debts', () => {
     expect((rows[0]!.querySelector('.payoff-carried') as HTMLElement).style.width).toBe('40%')
   })
 
+  it('shows only the rate of a card that charges no interest, never $0 a month', async () => {
+    const total = interestPaid(7_000)
+    const beta = { ...COST_CARDS[1]!, aprPercent: 22, monthlyInterestCents: 0 }
+    show(slowMinimums(), { ...total, cards: [COST_CARDS[0]!, beta], missingApr: 0 })
+    const rows = [...(await cost()).querySelectorAll('.cost-row')]
+    expect(rows[0]).toHaveTextContent('28% rate · $70 a month in interest')
+    expect(rows[1]).toHaveTextContent('22% rate')
+    expect(rows[1]).not.toHaveTextContent('a month in interest')
+  })
+
   it('shows what the cards cost before the card plans are worked out', async () => {
     show(null, interestPaid(7_000))
     expect(await cost()).toHaveTextContent('Your cards cost you$70 a month in interest')

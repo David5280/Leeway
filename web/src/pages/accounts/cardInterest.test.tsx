@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Account } from '../../api/client'
+import { NO_BANK_DETAILS } from '../../test/bankDetails'
 import { fakeServer, renderSignedIn, settingsWith } from '../../test/fake'
 import { account, planServer, renderPlanning } from '../../test/planning'
 import { CardsInterestLine, InterestCard } from './CardInterest'
@@ -30,6 +31,10 @@ const refuseGone = () =>
 
 const owing = (fields: Partial<Account> = {}) =>
   account({ id: 'cc', name: 'Travel card', type: 'credit', balanceCents: 240_000, ...fields })
+
+/** The card, on a rate, whose bank charged no interest on its latest statement. */
+const paidInFull = () =>
+  owing({ aprPercent: 24.99, bankDetails: { ...NO_BANK_DETAILS, interestChargedCents: 0 } })
 
 describe("a card's interest on its page", () => {
   it('asks for the APR in one field, and saves it', async () => {
@@ -108,6 +113,16 @@ describe("a card's interest on its page", () => {
     expect(card).not.toHaveTextContent('$0')
   })
 
+  it('charges nothing on a card paid in full each month, and says how to keep it so', () => {
+    renderSignedIn(<InterestCard account={paidInFull()} />)
+    const card = screen.getByRole('region', { name: 'Interest on this card' })
+    expect(card).toHaveTextContent('No interest right now')
+    expect(card).toHaveTextContent(
+      'Pay each statement in full by its due date, and the $2,400 owed now costs nothing.',
+    )
+    expect(card).not.toHaveTextContent('a month in interest')
+  })
+
   it('shows nothing once the card owes nothing', () => {
     const { container } = renderSignedIn(<InterestCard account={owing({ balanceCents: 0 })} />)
     expect(container).toBeEmptyDOMElement()
@@ -152,6 +167,15 @@ describe('the interest line under the cards on Accounts', () => {
   it('leaves out a card the owner re-kinded, as the Credit cards group does', () => {
     // A card marked as a loan sits under Loans, so its interest is not the cards' either.
     expect(line([owing({ aprPercent: 24.99, kind: 'loan' })])).toBeNull()
+  })
+
+  it('says no interest, never $0, when every card is paid in full', () => {
+    expect(line([paidInFull()])).toHaveTextContent('No interest on this balance so far.')
+    cleanup()
+    // One card still carrying is the whole cost.
+    expect(line([paidInFull(), owing({ id: 'b', aprPercent: 24.99 })])).toHaveTextContent(
+      'Carrying these balances costs about $50 a month in interest.',
+    )
   })
 
   it('asks for the APRs when no card has one', () => {

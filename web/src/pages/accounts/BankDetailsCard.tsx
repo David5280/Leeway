@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 import type { Account } from '../../api/client'
 import { Card } from '../../components/design/Card'
+import { statementLeft } from '../../../../server/src/domain/liabilities/statement'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
@@ -40,6 +41,8 @@ function NextPayment({ details }: { details: BankDetails }) {
   const { settings } = useApp()
   const { minimumPaymentCents: minimum, nextPaymentDueDate: due } = details
   if (minimum === null && due === null) return null
+  // Paid, or nothing was asked: a $0.00 with a date would read as something to do.
+  if (minimum === 0 && !details.isOverdue) return <p style={{ fontSize: 17 }}>No payment due</p>
   const what = details.kind === 'mortgage' ? 'Payment' : 'Minimum'
   // The amount carries its own leading space, so a payment with none reads "Minimum due Dec 5".
   const amount = minimum !== null && (
@@ -130,9 +133,9 @@ function factRows(details: BankDetails, locale: string): ReactNode[] {
  */
 function StatementNote({ details }: { details: BankDetails }) {
   const { settings } = useApp()
-  const statement = details.lastStatementBalanceCents
-  if (details.kind !== 'credit' || statement === null || statement <= 0) return null
-  if (statementPaid(details, statement)) return null
+  // Null for a loan or with no statement balance, and 0 once a payment covers it.
+  const left = statementLeft(details)
+  if (!left) return null
   const today = isoDaysAgo(0, settings.timeZone)
   if (details.nextPaymentDueDate && details.nextPaymentDueDate < today) return null
   const by = details.nextPaymentDueDate
@@ -140,17 +143,11 @@ function StatementNote({ details }: { details: BankDetails }) {
     : ''
   return (
     <span className="small muted">
-      Pay the statement balance, <Money cents={statement} precision="cents" />
+      Pay {left < details.lastStatementBalanceCents! && 'the rest of '}the statement balance,{' '}
+      <Money cents={left} precision="cents" />
       {by}, to avoid interest.
     </span>
   )
-}
-
-/** Whether the bank's last payment, made after the statement, covered all of it. */
-function statementPaid(details: BankDetails, statement: number): boolean {
-  const { lastPaymentCents, lastPaymentDate, lastStatementDate } = details
-  if (lastPaymentCents === null || !lastPaymentDate || !lastStatementDate) return false
-  return lastPaymentDate > lastStatementDate && lastPaymentCents >= statement
 }
 
 export function BankDetailsCard({ account }: { account: Account }) {

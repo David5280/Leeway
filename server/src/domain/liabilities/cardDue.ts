@@ -14,6 +14,7 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import type { Account } from '../accounts.js'
 import { CARD_PAYMENT_CODE } from '../transfers.js'
+import { bankPaidSinceStatement, statementLeft } from './statement.js'
 
 export interface PaymentDue {
   accountId: string
@@ -51,22 +52,14 @@ export function paymentDue(
   const paid = Math.max(paidCents, bankPaidSinceStatement(details))
   const minimumCents = Math.max(0, minimum - paid)
   if (minimumCents === 0) return null
-  const statement = details.lastStatementBalanceCents
   return {
     accountId: account.id,
     name: account.name,
     dueDate,
     minimumCents,
-    statementCents: statement === null ? null : Math.max(0, statement - paid),
+    statementCents: statementLeft(details, paidCents),
     overdue: details.isOverdue === true || dueDate < today,
   }
-}
-
-/** The bank's last payment, when it came after the latest statement (so toward it). */
-export function bankPaidSinceStatement(details: NonNullable<Account['bankDetails']>): number {
-  const { lastPaymentDate, lastPaymentCents, lastStatementDate } = details
-  if (!lastPaymentDate || !lastPaymentCents || !lastStatementDate) return 0
-  return lastPaymentDate > lastStatementDate ? lastPaymentCents : 0
 }
 
 /**
