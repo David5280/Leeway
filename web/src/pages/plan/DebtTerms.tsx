@@ -72,7 +72,7 @@ export function DebtTerms({ account }: { account: Account }) {
       </label>
       <input
         className="input num"
-        style={{ width: 110 }}
+        style={{ width: 130 }}
         inputMode="decimal"
         aria-label={`${account.name} monthly payment`}
         placeholder={paymentPlaceholder(account)}

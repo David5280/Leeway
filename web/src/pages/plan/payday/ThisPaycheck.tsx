@@ -29,6 +29,9 @@ import {
   type PaycheckJob,
 } from './thisPaycheckText'
 
+/** A job's color, in the bar and its key alike: amber once spending is past its limit. */
+const toneOf = (job: PaycheckJob) => (isOverspent(job) ? 'over' : job.kind)
+
 /** The paycheck as one bar: a segment per job, as wide as its share, filled as far as it is done. */
 export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
   const { money, exact } = useApp()
@@ -39,7 +42,7 @@ export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
         {jobs.map((job) => (
           <span
             key={job.kind}
-            className={`pay-seg job-${isOverspent(job) ? 'over' : job.kind}`}
+            className={`pay-seg job-${toneOf(job)}`}
             style={{ flexGrow: job.cents }}
           >
             <span className="pay-fill" style={{ width: `${fillPercent(job)}%` }} />
@@ -49,7 +52,7 @@ export function PaycheckBar({ jobs }: { jobs: readonly PaycheckJob[] }) {
       <span className="pay-key" role="list" aria-label="Where this paycheck goes">
         {jobs.map((job) => (
           <span key={job.kind} className="pay-key-item small" role="listitem">
-            <span className={`split-dot job-${job.kind}`} aria-hidden="true" />
+            <span className={`split-dot job-${toneOf(job)}`} aria-hidden="true" />
             <span>
               {JOB_LABEL[job.kind]} <Money cents={job.cents} precision={jobPrecision(job.kind)} />
             </span>

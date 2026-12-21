@@ -166,6 +166,14 @@ afterEach(() => {
 })
 
 describe('the subscriptions on Bills and subscriptions', () => {
+  it('says what a charge comes to when it does not land every month', async () => {
+    renderPage([
+      sub('Vitamins', 88, { cadence: 'quarter', amountCents: 26400, monthlyCents: 8800 }),
+    ])
+    const list = await screen.findByRole('region', { name: 'Each subscription' })
+    expect(list).toHaveTextContent(/Every 3 months at \$264\.00, renews .*\$88\.00 a month/)
+  })
+
   it('leads with the year, against a typical month, then each one biggest first', async () => {
     renderPage([sub('Spotify', 12), sub('Netflix', 18, { lastPaidCents: 2000 })])
     const lead = await screen.findByRole('button', { name: /Subscriptions/ })

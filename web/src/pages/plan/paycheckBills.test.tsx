@@ -6,6 +6,7 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ForecastItem } from '../../api/client'
 import { forecastOf } from '../../test/calendar'
+import { paydayWindows } from '../../lib/paydayWindows'
 import { planServer, renderPlanning } from '../../test/planning'
 import { dueItems, paycheckWindows } from './paycheckBills'
 import { dotRadius } from './PaycheckBills'
@@ -87,6 +88,20 @@ describe('paycheckWindows', () => {
   })
 })
 
+describe('paydayWindows', () => {
+  it('knows the last paycheck may have more due than the weeks show', () => {
+    expect(paydayWindows(FORECAST).map((one) => [one.payday?.date, one.whole])).toEqual([
+      [undefined, true],
+      ['2026-11-20', true],
+      ['2026-12-04', false],
+    ])
+  })
+
+  it('has none before pay is set up', () => {
+    expect(paydayWindows(forecastOf([]))).toEqual([])
+  })
+})
+
 describe('dotRadius', () => {
   it('grows with the square root of the amount, and stops at a size that fits', () => {
     expect(dotRadius(0)).toBe(3)
@@ -112,7 +127,8 @@ describe('Which paycheck pays what', () => {
     expect(rows).toEqual([
       'Before Nov 20Phone $60.00$60.00',
       'Nov 20 paycheckRent $1,500.00, Streaming $15.99 on Acme Card$1,500.00+ $15.99 on cards',
-      'Dec 4 paycheckAcme Card payment $40.00$40.00',
+      // The weeks end before the next payday, and it says so.
+      'Dec 4 paycheckAcme Card payment $40.00 (through Dec 28 only)$40.00',
     ])
   })
 
@@ -120,7 +136,7 @@ describe('Which paycheck pays what', () => {
     planServer({ get_forecast: () => forecastOf(PAYDAYS) })
     renderPlanning('/spending/bills')
     const card = await screen.findByRole('region', { name: 'Which paycheck pays what' })
-    expect(within(card).getAllByText('No bills due')).toHaveLength(2)
+    expect(within(card).getAllByText(/^No bills due/)).toHaveLength(2)
   })
 
   it('stays away without a payday ahead', async () => {

@@ -72,7 +72,8 @@ export function saveForPath({ kind, date, suggestedCents }: Saveable, today: str
 }
 
 /**
- * Consecutive weeks with nothing in them, said in a few words: "this week",
+ * Consecutive weeks with nothing in them, said in a few words (bills charged
+ * to a card are paid with it, so they are not in the weeks): "this week",
  * "next week", "the week of Dec 22", or the days a run of them covers.
  */
 export function quietWeeksText(
@@ -82,8 +83,8 @@ export function quietWeeksText(
   locale = 'en-US',
 ): string {
   if (daysBetween(start, end) >= 7)
-    return `Nothing due ${dayRange({ startsOn: start, endsOn: end }, locale)}`
-  if (firstIndex === 0) return 'Nothing due this week'
-  if (firstIndex === 1) return 'Nothing due next week'
-  return `Nothing due the week of ${shortDate(start, locale)}`
+    return `Nothing due from checking ${dayRange({ startsOn: start, endsOn: end }, locale)}`
+  if (firstIndex === 0) return 'Nothing due from checking this week'
+  if (firstIndex === 1) return 'Nothing due from checking next week'
+  return `Nothing due from checking the week of ${shortDate(start, locale)}`
 }

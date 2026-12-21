@@ -66,6 +66,7 @@ function PayChoices({
     <Card static="form" label="Is this right?" className="stack-sm">
       {view.found?.confirmationStale && <p className="small muted">{STALE_NOTE}</p>}
       {view.yours?.jobStopped && <p className="small muted">{JOB_STOPPED_NOTE}</p>}
+      {pay.source === 'found' && <h2>Is this what you&apos;re paid?</h2>}
       <div className="row wrap">
         {pay.source === 'found' && (
           <button

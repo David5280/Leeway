@@ -58,7 +58,8 @@ describe('Your pay', () => {
 
   it('confirms it in one tap', async () => {
     const { server, user } = show(payView())
-    await user.click(await screen.findByRole('button', { name: 'Looks right' }))
+    expect(await screen.findByRole('heading', { name: "Is this what you're paid?" })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Looks right' }))
     await waitFor(() => expect(server.actions('confirm_pay')).toEqual([{}]))
   })
 
@@ -67,6 +68,7 @@ describe('Your pay', () => {
     const pay = await card()
     expect(within(pay).queryByText('Estimate')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Looks right' })).not.toBeInTheDocument()
+    expect(screen.queryByText("Is this what you're paid?")).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change my pay' })).toBeVisible()
   })
 

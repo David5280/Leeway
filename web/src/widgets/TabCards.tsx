@@ -79,15 +79,15 @@ export function SpendingPaceCard() {
     )
   }
   const used = paceUsed(pace.data)
-  const ahead = paceAhead(pace.data)
+  const { status, label } = PACE_WORDS[paceState(pace.data)]
   return (
     <TabCard
       name={name}
       to={paths.spending()}
       figure={`${used}% used`}
-      visual={<PaceBar pace={pace.data} used={used} ahead={ahead} />}
+      visual={<PaceBar pace={pace.data} used={used} status={status} />}
     >
-      <StatusPill status={ahead ? 'watch' : 'ok'} label={ahead ? 'Ahead of pace' : 'On pace'} />
+      <StatusPill status={status} label={label} />
       <span className="muted">
         of <Money cents={pace.data.budgetCents} />
       </span>
@@ -101,11 +101,21 @@ export function paceUsed(pace: SpendingPace): number {
   return Math.round((spent / pace.budgetCents) * 100)
 }
 
-/** Whether the projection lands past the budget: heading over, not on pace. */
-export function paceAhead(pace: SpendingPace): boolean {
-  const over = pace.projectedCents - pace.budgetCents
-  // A projection within a couple of points of the budget is on pace, not over.
-  return over > (pace.budgetCents * ON_PACE_POINTS) / 100
+type PaceState = 'on' | 'ahead' | 'over'
+
+/** Each state's pill: its color, and the words that say it. */
+const PACE_WORDS: Record<PaceState, { status: 'ok' | 'watch' | 'over'; label: string }> = {
+  on: { status: 'ok', label: 'On pace' },
+  ahead: { status: 'watch', label: 'Ahead of pace' },
+  over: { status: 'over', label: 'Over budget' },
+}
+
+/** Already past the budget, heading past it by the end of the period, or on pace. */
+export function paceState(pace: SpendingPace): PaceState {
+  if (paceUsed(pace) > 100) return 'over'
+  const past = pace.projectedCents - pace.budgetCents
+  // A projection within a couple of points of the budget is on pace, not ahead.
+  return past > (pace.budgetCents * ON_PACE_POINTS) / 100 ? 'ahead' : 'on'
 }
 
 /**
