@@ -71,6 +71,16 @@
   background: var(--tone-action);
 }
 
+/* The part of a card's balance carried over from its last statement, which
+   keeps new charges paying interest (CardCost.tsx): amber, worth a look. */
+.payoff-carried {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--warn-fill);
+  transition: width var(--duration-count) var(--ease-out);
+}
+
 /* A card's name with its quiet rename pencil (CardName.tsx): faint until
    hovered or focused, so it is there to find without drawing the eye. */
 .card-name {
@@ -297,6 +307,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .payoff-carried {
+    transition: none;
+  }
+
   .plan-bar-part {
     transition: none;
     animation: none;
