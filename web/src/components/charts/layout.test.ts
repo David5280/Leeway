@@ -17,7 +17,7 @@ import {
   overlapDepth,
   turnedCorners,
   type Box,
-  type Pace,
+  type PaceLine,
   type Point,
 } from './pace'
 import { AXIS_FONT } from './parts'
@@ -26,12 +26,11 @@ import { barAxis, barLayout, barPath, barPrecision, endGutter } from './PeriodBa
 const usd = { currency: 'USD', locale: 'en-US' }
 
 /** November with spending recorded through the 17th: $20 a day. */
-function pace(fields: Partial<Pace> = {}): Pace {
+function pace(fields: Partial<PaceLine> = {}): PaceLine {
   return {
     start: '2026-11-01',
     end: '2026-11-30',
     days: 30,
-    categoryIds: [],
     budgetCents: 80_000,
     cumulative: Array.from({ length: 17 }, (_, i) => ({
       date: addDays('2026-11-01', i),
@@ -63,22 +62,30 @@ describe('steadyAt', () => {
 
 describe('paceState', () => {
   it('projects from the last day with data while the period runs', () => {
-    expect(paceState(pace(), true)).toEqual({ lastIndex: 16, spentCents: 34_000, projecting: true })
+    expect(paceState(pace(), true)).toEqual({
+      lastIndex: 16,
+      spentCents: 34_000,
+      over: false,
+      running: true,
+      projectedCents: 60_000,
+    })
   })
 
   it('projects nothing for a finished period, a complete one, or one with no days', () => {
-    expect(paceState(pace(), false).projecting).toBe(false)
+    expect(paceState(pace(), false).projectedCents).toBeNull()
     const full = pace({
       cumulative: Array.from({ length: 30 }, (_, i) => ({
         date: addDays('2026-11-01', i),
         cents: 1_000,
       })),
     })
-    expect(paceState(full, true).projecting).toBe(false)
+    expect(paceState(full, true).projectedCents).toBeNull()
     expect(paceState(pace({ cumulative: [] }), true)).toEqual({
       lastIndex: -1,
       spentCents: 0,
-      projecting: false,
+      over: false,
+      running: false,
+      projectedCents: null,
     })
   })
 })
@@ -97,6 +104,13 @@ describe('paceEndLabels', () => {
     expect(paceEndLabels(past, paceState(past, false))).toEqual([
       { name: 'Budget', cents: 80_000, tone: 'muted' },
       { name: 'Spent', cents: 34_000, tone: 'ink' },
+    ])
+  })
+
+  it('names another limit, and nothing more while no projection is known', () => {
+    const plan = { ...pace(), projectedCents: null }
+    expect(paceEndLabels(plan, paceState(plan, true), 'Plan')).toEqual([
+      { name: 'Plan', cents: 80_000, tone: 'muted' },
     ])
   })
 

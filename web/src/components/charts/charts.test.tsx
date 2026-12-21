@@ -7,7 +7,7 @@ import { fakeServer, renderSignedIn } from '../../test/fake'
 import { range } from '../../../../server/src/domain/profile/rangeWords'
 import { ageTicks, BandChart, bandPath, type BandPoint } from './BandChart'
 import { LineChart } from './LineChart'
-import { boxCorners, shapesMeet, turnedCorners, type Pace } from './pace'
+import { boxCorners, shapesMeet, turnedCorners, type PaceLine } from './pace'
 import { PaceChart } from './PaceChart'
 import { AXIS_FONT } from './parts'
 import { amountCenter, barTone, labelledBars, PeriodBars } from './PeriodBars'
@@ -173,12 +173,11 @@ describe('PeriodBars', () => {
   })
 })
 
-function pace(fields: Partial<Pace> = {}): Pace {
+function pace(fields: Partial<PaceLine> = {}): PaceLine {
   return {
     start: '2026-11-01',
     end: '2026-11-30',
     days: 30,
-    categoryIds: [],
     budgetCents: 80_000,
     cumulative: Array.from({ length: 17 }, (_, i) => ({
       date: addDays('2026-11-01', i),
@@ -221,6 +220,43 @@ describe('PaceChart', () => {
     expect(readout()).toHaveTextContent('Nov 17$340 spentSteady pace $453')
   })
 
+  it('follows another limit by its name, with no projection to draw', () => {
+    fakeServer({})
+    renderSignedIn(
+      <PaceChart
+        pace={pace({ projectedCents: null })}
+        isCurrent
+        name="Spending against your plan"
+        limitName="Plan"
+      />,
+    )
+    const chart = screen.getByRole('img', { name: 'Spending against your plan' })
+    expect(chart).toHaveAccessibleDescription(
+      '$340 spent by Nov 17 against a $800 plan for Nov 1 to Nov 30.',
+    )
+    expect(chart).toHaveTextContent('Plan$800')
+    expect(chart).toHaveTextContent('Today')
+    expect(chart).not.toHaveTextContent('Projected')
+    expect(document.querySelector('.chart-line.projected')).toBeNull()
+  })
+
+  it('draws spending past the limit in red, and none of it before', () => {
+    fakeServer({})
+    /** How many marks are red: the line past the limit, and today's dot. */
+    const redMarks = (budgetCents: number) => {
+      const { container, unmount } = renderSignedIn(
+        <PaceChart pace={pace({ budgetCents })} isCurrent />,
+      )
+      const count = container.querySelectorAll('.problem').length
+      unmount()
+      return count
+    }
+    expect(redMarks(20_000)).toBe(2)
+    expect(redMarks(34_000)).toBe(0)
+    // With no budget there is no line to be past.
+    expect(redMarks(0)).toBe(0)
+  })
+
   it('labels the steady pace above its line when the budget is too small to leave room below', () => {
     fakeServer({})
     /** How far the label sits below the point on the slope it turns about. */
@@ -252,7 +288,7 @@ describe('PaceChart', () => {
         projectedCents: 72_000,
       })
     /** Where the label is centred and where today's dot is. */
-    const spots = (chart: Pace, isCurrent = true) => {
+    const spots = (chart: PaceLine, isCurrent = true) => {
       const { container, unmount } = renderSignedIn(
         <PaceChart pace={chart} isCurrent={isCurrent} />,
       )
@@ -625,7 +661,7 @@ describe('SpendingBars', () => {
 })
 
 /** Two weeks of spending at `rate` times the steady pace, through day `day`. */
-function fortnight(day: number, rate: number): Pace {
+function fortnight(day: number, rate: number): PaceLine {
   const budgetCents = 80_000
   const cumulative = Array.from({ length: day }, (_, i) => ({
     date: addDays('2026-11-01', i),
@@ -635,7 +671,6 @@ function fortnight(day: number, rate: number): Pace {
     start: '2026-11-01',
     end: '2026-11-14',
     days: 14,
-    categoryIds: [],
     budgetCents,
     cumulative,
     projectedCents: Math.round(budgetCents * rate),

@@ -74,6 +74,7 @@ import { confirmPayAction, getPayAction, setPayAction } from './pay.js'
 import {
   getMoneyPlanAction,
   getPaycheckHistoryAction,
+  getPlanSpendingAction,
   getPaydayPlaybookAction,
 } from './playbook.js'
 import { sinkingFundActions } from './sinkingFunds.js'
@@ -254,6 +255,7 @@ export const actionList = [
   getCashFlowAction,
   getPaydayPlaybookAction,
   getPaycheckHistoryAction,
+  getPlanSpendingAction,
   getMoneyPlanAction,
   getPayAction,
   confirmPayAction,

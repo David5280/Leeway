@@ -1,6 +1,6 @@
 // Where this period lands: each budget's landing (forecast.ts), the
-// drill-down behind it, and the card on This month that shows them, with the
-// flexible pace's chart under it (Landing.tsx).
+// drill-down behind it, and the card on This month that shows them, with
+// spending day by day under it (Landing.tsx; planPace.test.tsx for the plan's).
 
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
