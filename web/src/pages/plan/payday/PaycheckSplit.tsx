@@ -1,15 +1,15 @@
 // The paycheck split on Payday: every dollar of this paycheck, and of the
-// cash already in checking, given a job
-// (bills as one line, each card, essentials, fun money, saving; each bill
-// itself is listed under Spending), each step with a checkmark once the
-// banks show it done (This paycheck, just above, draws the jobs as one bar), and
-// the switch for how cards are paid (CardPlanSwitch.tsx). The amounts are
-// the ones kept on payday, so they hold still while the owner follows them.
-// Essentials and fun money are limits, so they show what is left, and that
-// much a day until payday, instead of a checkmark. What the cards cost a
-// month in interest sits above the steps, and how much to move to savings,
-// even $0 and why, below them (ToSavings.tsx). Suggestions only: Leeway
-// never moves money.
+// cash already in checking, given a job (bills as one line, each card,
+// essentials, fun money, saving; each bill itself is listed under Spending),
+// each step with a checkmark once the banks show it done (This paycheck, just
+// above, draws the jobs as one bar), and the switch for how cards are paid
+// (CardPlanSwitch.tsx). The amounts are the ones kept on payday, so they hold
+// still while the owner follows them. Essentials and fun money are limits,
+// so they show what is left, and that much a day until payday, instead of a
+// checkmark. What the cards cost a month in interest sits above the steps,
+// then every dollar flowing into its step (DollarFlow.tsx); how much to move
+// to savings, even $0 and why, sits below them (ToSavings.tsx). Suggestions
+// only: Leeway never moves money.
 
 import { Card } from '../../../components/design/Card'
 import { Money } from '../../../components/design/Money'
@@ -19,6 +19,7 @@ import { useApp } from '../../../lib/app'
 import { splitDrill } from '../../../lib/drills/split'
 import { dayLabel } from '../../../lib/format'
 import { CardPlanSwitch } from './CardPlanSwitch'
+import { DollarFlow } from './DollarFlow'
 import { SUGGESTIONS_ONLY } from './playbookText'
 import { ToSavingsRow } from './ToSavings'
 import type { ToSavings } from './toSavingsText'
@@ -164,6 +165,7 @@ export function PaycheckSplit({
         <span className="small split-short">{shortWords(split.shortCents, money)}</span>
       )}
       <CardInterest split={split} />
+      <DollarFlow split={split} toSavings={toSavings} />
       <span className="playbook-rows">
         {split.lines.map((line, index) => (
           <StepRow key={`${line.kind}-${index}`} line={line} days={days} />
