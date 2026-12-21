@@ -10,7 +10,7 @@ import { ProgressRing } from '../../components/design/ProgressRing'
 import { Sparkline } from '../../components/design/Sparkline'
 import { Icon } from '../../components/ui'
 import { kindIcon, type AccountFact } from '../../lib/accountCards'
-import { accountDetail, isOwed, overdrawn } from '../../lib/accounts'
+import { accountNote, isOwed, overdrawn } from '../../lib/accounts'
 
 /** One fact under the balance, always in words as well as any colour or shape. */
 function Fact({ fact }: { fact: AccountFact }) {
@@ -56,10 +56,7 @@ function AccountFace({ account, facts }: { account: Account; facts: AccountFact[
         </span>
         <span className="acct-names">
           <span className="acct-name">{account.name}</span>
-          <span className="acct-detail">
-            {accountDetail(account)}
-            {account.hidden && ' · ignored for budgets'}
-          </span>
+          <span className="acct-detail">{accountNote(account)}</span>
         </span>
       </span>
       <span className="acct-balance">

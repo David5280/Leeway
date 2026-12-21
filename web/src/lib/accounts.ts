@@ -37,6 +37,15 @@ export function accountDetail(account: Pick<Account, 'institutionName' | 'mask' 
   return [account.institutionName, lastFour(account)].filter(Boolean).join(' ')
 }
 
+/** What a list shows under an account's name: accountDetail, and whether it is left out. */
+export function accountNote(
+  account: Pick<Account, 'institutionName' | 'mask' | 'manual' | 'hidden'>,
+): string {
+  return [accountDetail(account), account.hidden && 'ignored for budgets']
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /**
  * An account's name with its last four digits, for a list or menu that has
  * room for one line: "Total Checking ••4821", so two accounts of the same

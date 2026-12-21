@@ -1,19 +1,19 @@
 // One account as a single row on Home: its kind's icon, its name (the same
-// name every screen gives it) with its bank and last four digits under it, and its balance at the end, bold. The whole row opens the
-// account's own page, where the facts a card shows (what is available, the
-// limit used, what is due) are explained. A row stays one line of figures so
-// a long list of accounts still reads at a glance.
+// name every screen gives it) with its bank and last four digits under it, and
+// its balance at the end, bold. The whole row opens the account's own page,
+// where the facts a card shows (what is available, the limit used, what is
+// due) are explained. A row stays one line of figures so a long list of
+// accounts still reads at a glance.
 
 import { Link } from 'react-router-dom'
 import type { Account } from '../../api/client'
 import { Money } from '../../components/design/Money'
 import { Icon } from '../../components/ui'
 import { kindIcon } from '../../lib/accountCards'
-import { accountDetail, accountDetailPath, isOwed, overdrawn } from '../../lib/accounts'
+import { accountDetailPath, accountNote, isOwed, overdrawn } from '../../lib/accounts'
 
 export function AccountRow({ account }: { account: Account }) {
-  // The bank and last four digits, or that it was added by hand.
-  const where = accountDetail(account)
+  const note = accountNote(account)
   return (
     <Link to={accountDetailPath(account.id)} className="list-row clickrow account-row">
       <span className="kind-chip" aria-hidden="true">
@@ -21,13 +21,7 @@ export function AccountRow({ account }: { account: Account }) {
       </span>
       <span className="grow account-row-names">
         <span className="account-name">{account.name}</span>
-        {(where || account.hidden) && (
-          <span className="small muted ellipsis">
-            {where}
-            {where && account.hidden && ' · '}
-            {account.hidden && 'ignored for budgets'}
-          </span>
-        )}
+        {note && <span className="small muted ellipsis">{note}</span>}
       </span>
       <RowBalance account={account} />
     </Link>
