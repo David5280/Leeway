@@ -20,6 +20,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { PER_YEAR, type Cadence } from '../../lib/periods.js'
+import { rememberLast } from '../../lib/rememberLast.js'
 import { depositKind, type Deposit, type DepositKind } from './deposits.js'
 import { givenFor, type GivenCadence } from './given.js'
 import {
@@ -104,8 +105,13 @@ export const NO_PAY: CurrentPay = {
 /** The kinds that are pay: payroll, and contract work once it repeats from one payer. */
 const PAY_KINDS: ReadonlySet<DepositKind> = new Set(['payroll', 'contractor'])
 
-/** Every run of every payer, each payer's deposits grouped into paychecks first. */
-function payRuns(deposits: Deposit[]): EmployerRun[] {
+/**
+ * Every run of every payer, each payer's deposits grouped into paychecks
+ * first. Fitting paydays to every schedule they could keep is slow, and one
+ * screen asks for the owner's pay many times over, so the runs are kept until
+ * the deposits change.
+ */
+const payRuns = rememberLast((deposits: Deposit[]): EmployerRun[] => {
   const pay = deposits.filter((deposit) => PAY_KINDS.has(depositKind(deposit)))
   const byPayer = new Map<string, Paycheck[]>()
   for (const paycheck of groupPaychecks(pay)) {
@@ -119,7 +125,7 @@ function payRuns(deposits: Deposit[]): EmployerRun[] {
     if (contract && paychecks.length < 2) return []
     return runsOf(paychecks, payerDeposits.at(-1)!)
   })
-}
+})
 
 /**
  * Paychecks a year. Paydays that fit every two weeks and twice a month alike
