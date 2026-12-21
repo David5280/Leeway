@@ -8,6 +8,7 @@ import type { Db } from '../../db/pool.js'
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import { nextPeriodPayday } from '../pay/periodPayday.js'
 import type { Settings } from '../settings.js'
+import { readCarriedCash } from './carried.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { planPaycheck, type PlanFacts } from './plan.js'
 import { splitPaycheck } from './split.js'
@@ -29,15 +30,17 @@ export interface PaycheckAhead {
  * The next paycheck's plan while its payday is at most AHEAD_DAYS away;
  * null any other day, while the payday or the usual paycheck is only an
  * estimate, or without enough history to plan from. `facts` are the current
- * paycheck's, so the next plan reads the same bills and set-asides, with the
- * cash checking should still hold when it lands.
+ * paycheck's, so the next plan reads the same bills and set-asides. The cash
+ * carried in is what checking holds now, as payday itself would read it: a bill
+ * or card payment not made yet is a line of the next plan, so taking it off the
+ * cash as well would count it twice.
  */
 export async function readAhead(
   db: Db,
   settings: Settings,
   today: IsoDate,
   pay: PaySchedule,
-  facts: PlanFacts & { paydayEstimate: boolean; carriedCents: number },
+  facts: PlanFacts & { paydayEstimate: boolean },
 ): Promise<PaycheckAhead | null> {
   const payday = facts.nextPayday
   const { paycheckCents, payCadence } = facts
@@ -55,7 +58,7 @@ export async function readAhead(
     setAsides: facts.setAsides,
     periodCadence: facts.periodCadence,
     payCadence,
-    carriedCents: facts.carriedCents,
+    carriedCents: await readCarriedCash(db, settings, today, payday),
   })
   if (split === null) return null
   const lines = splitPaycheck(split).lines.map((line) => ({ ...line, doneCents: 0 }))
