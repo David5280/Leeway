@@ -20,7 +20,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { PER_YEAR, type Cadence } from '../../lib/periods.js'
-import { rememberLast } from '../../lib/rememberLast.js'
+import { remember } from '../../lib/remember.js'
 import { depositKind, type Deposit, type DepositKind } from './deposits.js'
 import { givenFor, type GivenCadence } from './given.js'
 import {
@@ -111,7 +111,7 @@ const PAY_KINDS: ReadonlySet<DepositKind> = new Set(['payroll', 'contractor'])
  * screen asks for the owner's pay many times over, so the runs are kept until
  * the deposits change.
  */
-const payRuns = rememberLast((deposits: Deposit[]): EmployerRun[] => {
+const payRuns = remember((deposits: Deposit[]): EmployerRun[] => {
   const pay = deposits.filter((deposit) => PAY_KINDS.has(depositKind(deposit)))
   const byPayer = new Map<string, Paycheck[]>()
   for (const paycheck of groupPaychecks(pay)) {

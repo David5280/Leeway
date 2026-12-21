@@ -8,7 +8,7 @@ import { addDays, type IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
 import { PAYMENT } from './billMatchSql.js'
 import { textKey } from './merchantKey.js'
-import { shownNamesOf } from './ruleText.js'
+import { shownKeysOf } from './ruleText.js'
 import type { RuleReads } from './rules.js'
 import type { Movement } from './transfers.js'
 
@@ -67,7 +67,7 @@ export async function paidByShownName<Row extends MatchingBill>(
   // Every name a payment was shown under, so a pattern saved from an earlier one still finds it.
   const keyed = payments.map((payment) => ({
     payment,
-    keys: shownNamesOf(payment, masks).map(textKey),
+    keys: shownKeysOf(payment, masks),
   }))
   return rows.map((row) => {
     if (row.reads !== 'shown_name' || !row.matchPattern) return row
