@@ -78,17 +78,17 @@ describe('paying in full', () => {
   const plan = moneyPlan()
   const [minimums, statement, withSavings] = plan.options as [PlanOption, PlanOption, PlanOption]
 
-  it('is short when this paycheck sends the cards less than the statements', () => {
-    expect(fullPayShort(plan, statement)).toBe(true)
-    expect(fullPayShort(plan, { ...statement, toCardsCents: 200_000 })).toBe(false)
+  it('is short when this paycheck leaves some of the statements unpaid', () => {
+    expect(fullPayShort(statement)).toBe(true)
+    expect(fullPayShort({ ...statement, statementsLeftCents: 0 })).toBe(false)
     // Only paying in full promises the statements.
-    expect(fullPayShort(plan, minimums)).toBe(false)
-    expect(fullPayShort(plan, withSavings)).toBe(false)
+    expect(fullPayShort(minimums)).toBe(false)
+    expect(fullPayShort(withSavings)).toBe(false)
   })
 
   it('says how far short, and what that means', () => {
-    expect(fullPayNote(plan, statement, exact)).toBe(
-      'Your statements come to $2,000, and this paycheck can put $1,182 toward them. The rest would carry interest.',
+    expect(fullPayNote(statement, exact)).toBe(
+      'This paycheck leaves $818 of your statements unpaid. That part is charged interest until you pay it.',
     )
   })
 })

@@ -8,20 +8,21 @@ import type { MoneyPlan, PlanOption } from './planText'
 
 type Money = (cents: number) => string
 
-/** This paycheck under one plan: to the cards, to the safety fund, and the rest for bills and spending. */
+/** The money planned with this paycheck, under one plan: to the cards, to the safety fund, and the rest. */
 export interface PaycheckParts {
   cardsCents: number
   cushionCents: number
+  /** Bills and spending, and any other savings the plan makes. */
   restCents: number
 }
 
-/** How a plan splits this paycheck; the rest is whatever the two leave, never below zero. */
+/** How a plan splits the paycheck and the cash carried into it; the rest is what the two leave, never below zero. */
 export function paycheckParts(plan: MoneyPlan, option: PlanOption): PaycheckParts {
   const { toCardsCents: cardsCents, toCushionCents: cushionCents } = option
   return {
     cardsCents,
     cushionCents,
-    restCents: Math.max(0, plan.paycheckCents - cardsCents - cushionCents),
+    restCents: Math.max(0, plan.paycheckCents + plan.carriedCents - cardsCents - cushionCents),
   }
 }
 

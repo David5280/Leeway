@@ -53,6 +53,7 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
     cardPlan,
     toCardsCents: 59_100,
     toCushionCents: 59_100,
+    statementsLeftCents: 140_900,
     safeCents: 292_400,
     leadCents: 145_500,
     outlook,
@@ -73,11 +74,12 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
     },
     debtFreeGoal: null,
     paycheckCents: 250_000,
-    statementsCents: 200_000,
+    carriedCents: 50_000,
     options: [
       planOption('minimums', {
         toCardsCents: 5_000,
         toCushionCents: 113_200,
+        statementsLeftCents: 195_000,
         outlook: {
           ...withSavings.outlook,
           cardPlan: 'minimums',
@@ -91,6 +93,7 @@ export function moneyPlan(fields: Partial<MoneyPlan> = {}): MoneyPlan {
       planOption('statement', {
         toCardsCents: 118_200,
         toCushionCents: 0,
+        statementsLeftCents: 81_800,
         outlook: {
           ...withSavings.outlook,
           cardPlan: 'statement',

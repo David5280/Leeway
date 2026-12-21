@@ -11,7 +11,7 @@ import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import type { CashFlow } from '../cashFlow.js'
 import { planHolds } from '../playbook/planHold.js'
-import { trackSplit, type ProgressFacts } from '../playbook/progress.js'
+import { trackSplit, type ProgressFacts, type TrackedLine } from '../playbook/progress.js'
 import { readProgressFacts } from '../playbook/progressFacts.js'
 import { readPayPeriod, readPlaybook } from '../playbook/read.js'
 import {
@@ -32,6 +32,8 @@ export interface PlanOption {
   toCardsCents: number
   /** This paycheck's line for the emergency fund. */
   toCushionCents: number
+  /** What is left of the cards' latest statements once this paycheck has sent all it still can under this plan. */
+  statementsLeftCents: number
   /** Safe to spend today under this plan (get_cash_flow's safeCents). */
   safeCents: number
   /** What can be spent now under it: the lesser of that and the budget's room, as the dashboard leads. */
@@ -55,8 +57,8 @@ export interface MoneyPlan {
   /** Null without a debt free date. */
   debtFreeGoal: DebtFreeGoal | null
   paycheckCents: number
-  /** What is left of the cards' latest statement balances, which paying in full has to cover. */
-  statementsCents: number
+  /** Cash already in checking when the paycheck landed, planned along with it. */
+  carriedCents: number
   /** Minimums first, then pay in full, then split with savings. */
   options: PlanOption[]
 }
@@ -78,6 +80,32 @@ const outlookFree = (split: PaycheckSplit, debts: SplitDebt[]) => {
     .reduce((sum, line) => sum + line.amountCents, 0)
 }
 
+/** What the owner's own plan has yet to send to cards and savings from this paycheck. */
+const freeLeft = (lines: TrackedLine[]) =>
+  lines
+    .filter((line) => FREE_KINDS.has(line.kind))
+    .reduce((sum, line) => sum + Math.max(0, line.amountCents - line.doneCents), 0)
+
+/**
+ * What a split leaves unpaid of the cards' latest statements. A statement
+ * balance already has this period's payments taken off, so the split's card
+ * lines count toward it only as far as the paycheck still has money to send. Pure.
+ */
+export function statementsLeft(
+  split: Pick<PaycheckSplit, 'lines'>,
+  debts: Pick<SplitDebt, 'accountId' | 'statementCents'>[],
+  freeLeftCents: number,
+): number {
+  const lineFor = (accountId: string) =>
+    split.lines.find((line) => line.kind === 'debt' && line.accountId === accountId)
+  const statements = debts.reduce((sum, debt) => sum + debt.statementCents, 0)
+  const planned = debts.reduce(
+    (sum, debt) => sum + Math.min(debt.statementCents, lineFor(debt.accountId)?.amountCents ?? 0),
+    0,
+  )
+  return statements - Math.min(planned, freeLeftCents)
+}
+
 /** What safe to spend would hold back for a split, as worked out today. */
 function heldFor(split: PaycheckSplit, shared: Pick<Shared, 'period' | 'progress' | 'flow'>) {
   const tracked = trackSplit(split, shared.period, shared.progress)
@@ -94,6 +122,9 @@ interface Shared {
   outlooks: CardOutlook[]
   /** What the owner's own plan, worked out today, would hold back. */
   chosenHeldCents: number
+  debts: Pick<SplitDebt, 'accountId' | 'statementCents'>[]
+  /** What the owner's own plan has yet to send to cards and savings from this paycheck. */
+  freeLeftCents: number
 }
 
 /**
@@ -113,6 +144,7 @@ export function planOption(split: PaycheckSplit, shared: Shared): PlanOption {
     cardPlan,
     toCardsCents: sumOf(split, new Set(['debt'])),
     toCushionCents: sumOf(split, new Set(['emergency_fund'])),
+    statementsLeftCents: statementsLeft(split, shared.debts, shared.freeLeftCents),
     safeCents,
     leadCents: roomCents === null ? safeCents : Math.min(roomCents, safeCents),
     outlook: shared.outlooks.find((outlook) => outlook.cardPlan === cardPlan)!,
@@ -195,12 +227,14 @@ export async function readMoneyPlan(
     roomCents: budget.spendable?.planLeftCents ?? budget.spendable?.budgetLeftCents ?? null,
     outlooks,
     chosenHeldCents: heldFor(current, weighed),
+    debts: facts.debts,
+    freeLeftCents: freeLeft(trackSplit(current, plan, progress).lines),
   }
   return {
     choice,
     debtFreeGoal: debtFreeGoal(facts, current, yourPlan(outlooks, choice.cardPlan)),
     paycheckCents: facts.paycheckCents,
-    statementsCents: facts.debts.reduce((sum, debt) => sum + debt.statementCents, 0),
+    carriedCents: facts.carriedCents,
     options: outlooks.map(({ cardPlan }) =>
       planOption(
         cardPlan === choice.cardPlan ? current : splitPaycheck({ ...facts, cardPlan }),

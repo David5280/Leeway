@@ -1,6 +1,7 @@
 // What Spending leads with, answering "am I on budget?": what has gone out in
 // your budgets in the period on screen, then the sum that shows it adding up:
-// budgeted, minus spent, is what is left (or "Over by", in the over status).
+// budgeted, minus spent in them, minus what went where no budget is set, is
+// what is left (or "Over by", in the over status).
 // What is left is the budgets' room, never a figure to spend: Home's Leeway is
 // the one of those, so cash and what goals hold back stay off this card.
 // Leeway keeps no budget history, so a past period is measured against
@@ -30,7 +31,7 @@ export function SpendingLead({ budget, onSuggest }: LeadProps) {
   const title = leadTitle(budget, word, settings.locale)
   if (!hasBudgets(budget)) return <NoBudgets budget={budget} title={title} onSuggest={onSuggest} />
 
-  const { budgetedCents, budgetedSpentCents, leftCents } = budget.totals
+  const { budgetedCents, budgetedSpentCents, unbudgetedSpentCents, leftCents } = budget.totals
   const over = leftCents < 0
   const past = budget.period.offset !== 0
   const label = periodLabel(budget.period.start, budget.period.end, settings.locale)
@@ -51,6 +52,9 @@ export function SpendingLead({ budget, onSuggest }: LeadProps) {
             cents={budgetedCents}
           />
           <SumRow name="Spent" cents={budgetedSpentCents} sum="minus" />
+          {unbudgetedSpentCents !== 0 && (
+            <SumRow name="Spent with no budget" cents={unbudgetedSpentCents} sum="minus" />
+          )}
           {/* Gone past the budgets: the over status, said in words, never a bare minus. */}
           <SumRow
             name={over ? 'Over by' : 'Left'}
