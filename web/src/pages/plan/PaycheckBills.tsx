@@ -15,13 +15,8 @@ import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
 import { addDays, daysBetween } from '../../lib/dates'
 import { shortDate } from '../../lib/format'
-import {
-  dueItems,
-  paycheckWindows,
-  paydaysIn,
-  type DueItem,
-  type PaycheckWindow,
-} from './paycheckBills'
+import { dueItems, paycheckWindows, type DueItem, type PaycheckWindow } from './paycheckBills'
+import { paydaysIn } from '../../lib/paydayWindows'
 import { useWidth } from '../../lib/useWidth'
 
 /** The drawing's height, and where the line runs across it. */
@@ -54,11 +49,11 @@ function Timeline({ forecast }: { forecast: Forecast }) {
     <div ref={ref} className="paycheck-bills-line" aria-hidden="true">
       <svg width={width} height={HEIGHT}>
         <line className="pb-axis" x1={EDGE} x2={width - EDGE} y1={AXIS} y2={AXIS} />
-        {paydaysIn(forecast).map((payday) => (
-          <g key={payday} className="pb-payday">
-            <line x1={x(payday)} x2={x(payday)} y1={10} y2={HEIGHT - 4} />
-            <text x={x(payday) + 4} y={10} className="pb-label">
-              {shortDate(payday, settings.locale)}
+        {paydaysIn(forecast).map(({ date }) => (
+          <g key={date} className="pb-payday">
+            <line x1={x(date)} x2={x(date)} y1={10} y2={HEIGHT - 4} />
+            <text x={x(date) + 4} y={10} className="pb-label">
+              {shortDate(date, settings.locale)}
             </text>
           </g>
         ))}
@@ -96,6 +91,8 @@ function WindowRow({ window }: { window: PaycheckWindow }) {
         <span className="playbook-row-name">{name}</span>
         <span className="small muted">
           {window.items.length > 0 ? itemWords(window.items, exact) : 'No bills due'}
+          {/* The weeks end before this paycheck does, so later bills are not in its figures. */}
+          {!window.whole && ` (through ${shortDate(window.end, settings.locale)} only)`}
         </span>
       </span>
       <span className="pb-amounts">

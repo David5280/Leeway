@@ -64,7 +64,7 @@ test('the weeks ahead show paydays, bills and events, and open a trip', async ({
   // Events left out of the read are noted above the weeks.
   await expect(page.getByRole('status').filter({ hasText: LEFT_OUT })).toBeVisible()
   // Weeks with nothing in them fold into one quiet line.
-  await expect(page.getByText(/^Nothing due .+ to .+\.$/)).toHaveCount(1)
+  await expect(page.getByText(/^Nothing due from checking .+ to .+\.$/)).toHaveCount(1)
   // A bill opens its own form; an event, a purchase to save for it.
   await page.getByRole('link', { name: /Renters insurance/ }).click()
   await expect(page).toHaveURL(/\/spending\/bills\?bill=b1$/)

@@ -199,7 +199,7 @@ describe('Paycheck by paycheck', () => {
 
   it('says when nothing is due in the next two weeks', async () => {
     show([payday('2026-11-20'), bill('Car', '2026-12-10', 42500)])
-    expect(await loaded()).toHaveTextContent('Next two weeksNothing due')
+    expect(await loaded()).toHaveTextContent('Next two weeksNothing due from checking')
   })
 
   it('offers to set up pay, in one calm line, before any payday is known', async () => {

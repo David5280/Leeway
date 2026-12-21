@@ -23,6 +23,8 @@ export interface PeriodBar {
   cents: number
   /** The period still running; it is drawn lighter, as it is still filling up. */
   current: boolean
+  /** The period the page is about, its date bold; left out, that is the running one. */
+  shown?: boolean
   /**
    * The part of the bar the level covers, such as spending in categories with
    * a budget: drawn solid and alone judged against the level. Left out, the
@@ -281,7 +283,7 @@ export function PeriodBars({
                   x={center(i)}
                   y={height - 8}
                   textAnchor="middle"
-                  className={bar.current ? 'chart-axis strong-label' : 'chart-axis'}
+                  className={(bar.shown ?? bar.current) ? 'chart-axis strong-label' : 'chart-axis'}
                 >
                   {bar.label}
                 </text>

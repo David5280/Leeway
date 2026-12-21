@@ -34,7 +34,7 @@ export function usePeriodWhen(period: number): string {
 }
 
 /** Spending in each of the last twelve periods as bars, the line at today's budgets. */
-export function OverTimeBars() {
+export function OverTimeBars({ period }: { period: number }) {
   const trends = useAction('get_trends', { periods: OVER_TIME_PERIODS })
   const budget = useAction('get_budget', { offset: 0 })
   const { settings } = useApp()
@@ -45,7 +45,11 @@ export function OverTimeBars() {
     <Card static="chart" label="Spending by period" className="stack-sm">
       <SectionHead icon="growth" title={`Each ${periodWord(settings.period.kind)}`} />
       {/* The line is today's budgets; until they load the bars stand alone. */}
-      <SpendingBars trends={trends.data} budgetCents={budget.data?.totals.budgetedCents || null} />
+      <SpendingBars
+        trends={trends.data}
+        budgetCents={budget.data?.totals.budgetedCents || null}
+        period={period}
+      />
     </Card>
   )
 }

@@ -94,7 +94,7 @@ export function Transactions() {
           </div>
 
           {budget.data && <PeriodSpent budget={budget.data} />}
-          <OverTimeBars />
+          <OverTimeBars period={period} />
 
           <FilterBar filters={filters} categories={all} />
 

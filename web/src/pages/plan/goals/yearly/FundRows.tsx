@@ -6,16 +6,18 @@ import { useActionMutation } from '../../../../api/hooks'
 import { Money } from '../../../../components/design/Money'
 import { ErrorNote } from '../../../../components/ui'
 import { useApp } from '../../../../lib/app'
-import { dayLabel } from '../../../../lib/format'
+import { relativeDay } from '../../../../lib/format'
+import { isoDaysAgo } from '../../../../lib/dates'
 import { basisWords, FUND_CADENCE_WORDS, suggestionInput } from './fundText'
 
 type Fund = SinkingFundsView['funds'][number]
 type Suggestion = SinkingFundsView['suggestions'][number]
 
-/** The day as the owner's locale writes it, like "Mon, Mar 1". */
+/** The day as the owner's locale writes it, "Mon, Mar 1", with its year when it is not this one. */
 export function useDate() {
   const { settings } = useApp()
-  return (iso: string) => dayLabel(iso, settings.locale)
+  const today = isoDaysAgo(0, settings.timeZone)
+  return (iso: string) => relativeDay(iso, today, settings.locale)
 }
 
 /** A cost and when it lands: "$780 a year, next Mon, Mar 1". */

@@ -162,9 +162,11 @@ export function DebtsSection() {
           <h2>Your debts</h2>
           {addButton}
         </div>
-        <p className="small muted">
-          Banks rarely send interest rates. Find them on each statement and add them here.
-        </p>
+        {debts.some((account) => account.aprPercent === null) && (
+          <p className="small muted">
+            Your bank did not send every interest rate. Find it on the statement and add it here.
+          </p>
+        )}
         {debts.map((account) => (
           <DebtTerms key={account.id} account={account} />
         ))}

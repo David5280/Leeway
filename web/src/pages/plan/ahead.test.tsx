@@ -64,8 +64,8 @@ describe("Bills and ahead's six weeks ahead", () => {
       'Comedy showShow, Fri, Dec 18. No past ones to go by yet',
     )
     expect(
-      screen.getByRole('region', { name: 'Nothing due the week of Dec 22' }),
-    ).toHaveTextContent('Nothing due the week of Dec 22.')
+      screen.getByRole('region', { name: 'Nothing due from checking the week of Dec 22' }),
+    ).toHaveTextContent('Nothing due from checking the week of Dec 22.')
     const trips = within(screen.getByRole('region', { name: 'Trips' }))
     expect(await trips.findByRole('link', { name: /Lisbon trip/ })).toHaveAttribute(
       'href',
@@ -134,11 +134,13 @@ describe("Bills and ahead's six weeks ahead", () => {
     })
     renderPlanning(paths.bills())
     expect(await screen.findByRole('region', { name: 'This week' })).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Nothing due Nov 24 to Dec 14' })).toHaveTextContent(
-      'Nothing due Nov 24 to Dec 14.',
-    )
+    expect(
+      screen.getByRole('region', { name: 'Nothing due from checking Nov 24 to Dec 14' }),
+    ).toHaveTextContent('Nothing due from checking Nov 24 to Dec 14.')
     expect(screen.getAllByText('Comedy show')).toHaveLength(2)
-    expect(screen.getByRole('region', { name: 'Nothing due the week of Dec 22' })).toBeVisible()
+    expect(
+      screen.getByRole('region', { name: 'Nothing due from checking the week of Dec 22' }),
+    ).toBeVisible()
     expect(error).not.toHaveBeenCalled()
     error.mockRestore()
   })

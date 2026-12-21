@@ -47,9 +47,17 @@ describe('calendar words', () => {
   })
 
   it('says a run of quiet weeks in a few words', () => {
-    expect(quietWeeksText(0, '2026-11-17', '2026-11-23')).toBe('Nothing due this week')
-    expect(quietWeeksText(1, '2026-11-24', '2026-11-30')).toBe('Nothing due next week')
-    expect(quietWeeksText(4, '2026-12-15', '2026-12-21')).toBe('Nothing due the week of Dec 15')
-    expect(quietWeeksText(4, '2026-12-15', '2026-12-28')).toBe('Nothing due Dec 15 to Dec 28')
+    expect(quietWeeksText(0, '2026-11-17', '2026-11-23')).toBe(
+      'Nothing due from checking this week',
+    )
+    expect(quietWeeksText(1, '2026-11-24', '2026-11-30')).toBe(
+      'Nothing due from checking next week',
+    )
+    expect(quietWeeksText(4, '2026-12-15', '2026-12-21')).toBe(
+      'Nothing due from checking the week of Dec 15',
+    )
+    expect(quietWeeksText(4, '2026-12-15', '2026-12-28')).toBe(
+      'Nothing due from checking Dec 15 to Dec 28',
+    )
   })
 })

@@ -99,5 +99,5 @@ function paymentPlaceholder(account: Account): string {
   if (account.minimumFromBank && account.minimumPaymentCents !== null) {
     return String(account.minimumPaymentCents / 100)
   }
-  return account.type === 'credit' ? 'Minimum, est.' : 'Payment'
+  return account.type === 'credit' ? 'Minimum' : 'Payment'
 }

@@ -45,6 +45,13 @@ export function CashCover({ flow }: { flow: CashFlow }) {
   )
 }
 
+/** The pace bar's color for each status. */
+const PACE_COLORS = {
+  ok: 'var(--accent)',
+  watch: 'var(--warn-fill)',
+  over: 'var(--over-fill)',
+}
+
 /** How far through the period today is, in percent: the days counted so far over all its days. */
 export function periodElapsed(pace: SpendingPace): number {
   return shareOf(Math.min(pace.cumulative.length, pace.days), pace.days)
@@ -52,17 +59,17 @@ export function periodElapsed(pace: SpendingPace): number {
 
 /**
  * The budget used, with a tick at how far through the period today is: a
- * fill short of the tick is spending slower than the calendar. Amber once
- * the projection runs over, the same as the card's status says.
+ * fill short of the tick is spending slower than the calendar. Its color is
+ * the card's own status: amber heading over, red once over.
  */
 export function PaceBar({
   pace,
   used,
-  ahead,
+  status,
 }: {
   pace: SpendingPace
   used: number
-  ahead: boolean
+  status: keyof typeof PACE_COLORS
 }) {
   const day = Math.min(pace.cumulative.length, pace.days)
   return (
@@ -70,7 +77,7 @@ export function PaceBar({
       <Progress
         percent={used}
         marker={periodElapsed(pace)}
-        color={ahead ? 'var(--warn-fill)' : 'var(--accent)'}
+        color={PACE_COLORS[status]}
         decorative
       />
       <span className="small muted">

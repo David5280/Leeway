@@ -61,6 +61,8 @@ describe('This paycheck', () => {
       'pay-seg job-saving',
       'pay-seg job-over',
     ])
+    // Its key wears the same amber.
+    expect(paycheck.querySelectorAll('.split-dot.job-over')).toHaveLength(1)
   })
 
   it('ends on the next paycheck and how the last pay period ended', async () => {

@@ -98,6 +98,13 @@ describe('Spending pace', () => {
     expect(within(region).getByText('Ahead of pace')).toHaveClass('pill-watch')
   })
 
+  it('says over budget, in red, once more is spent than the budget holds', async () => {
+    fakeServer({ get_spending_pace: () => ({ ...pace(120_000), budgetCents: 20_000 }) })
+    renderSignedIn(<SpendingPaceCard />)
+    const region = await card('Spending pace')
+    expect(within(region).getByText('Over budget')).toHaveClass('pill-over')
+  })
+
   it('says pace is not set up when no budget follows it', async () => {
     fakeServer({ get_spending_pace: () => pace(0, { categoryIds: [] }) })
     renderSignedIn(<SpendingPaceCard />)

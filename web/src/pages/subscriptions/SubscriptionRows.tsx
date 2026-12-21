@@ -56,7 +56,14 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
         <span className="grow stack-sm sub-row-words">
           <span className="ellipsis sub-row-name">{bill.name}</span>
           <span className={`small ${overdue ? 'over' : 'muted'}`}>
-            {BILL_CADENCES[bill.cadence]}, {overdue ? 'overdue since' : 'renews'}{' '}
+            {BILL_CADENCES[bill.cadence]}
+            {bill.cadence !== 'month' && (
+              <>
+                {' '}
+                at <Money cents={bill.amountCents} precision="cents" />
+              </>
+            )}
+            , {overdue ? 'overdue since' : 'renews'}{' '}
             {relativeDay(bill.nextDueDate, today, settings.locale)}
           </span>
           {one.raisedCents !== null && (
@@ -66,7 +73,10 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
           )}
         </span>
         <span className="stack-sm sub-row-cost">
-          <Money cents={one.monthlyCents} precision="cents" />
+          <span>
+            <Money cents={one.monthlyCents} precision="cents" />{' '}
+            <span className="small muted">a month</span>
+          </span>
           <span className="small muted">
             <Money cents={one.yearlyCents} /> a year
           </span>

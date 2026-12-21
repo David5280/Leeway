@@ -38,6 +38,17 @@ describe('paycheckStretches', () => {
     expect(stretches.map((one) => [one.payday, one.leftCents])).toEqual([['2026-11-20', 100000]])
   })
 
+  it('counts an overdue bill against the paycheck that lands today', () => {
+    const [today] = paycheckStretches(
+      forecastOf([
+        { type: 'bill', date: '2026-11-15', billId: 'b0', name: 'Phone', amountCents: 6000 },
+        payday('2026-11-17'),
+        payday('2026-12-01'),
+      ]),
+    )
+    expect(today).toMatchObject({ payday: '2026-11-17', billsCents: 6000, leftCents: 94000 })
+  })
+
   it('has no stretch while pay is not set up, or only one payday falls in the weeks', () => {
     expect(paycheckStretches(forecastOf([event('2026-11-18', 5000)]))).toEqual([])
     expect(paycheckStretches(forecastOf([payday('2026-11-20')]))).toEqual([])

@@ -5,7 +5,7 @@
 // known and its leftover would read too high. Pure, from get_forecast.
 
 import type { Forecast, ForecastItem } from '../api/client'
-import { addDays } from '../lib/dates'
+import { countsOn, paydaysIn, paydayWindows, type PaydayWindow } from '../lib/paydayWindows'
 import type { MoneyText } from '../lib/money'
 
 type Bill = Extract<ForecastItem, { type: 'bill' }>
@@ -26,13 +26,9 @@ export interface Stretch {
   leftCents: number | null
 }
 
-/** One stretch from its items. */
-function stretch(
-  payday: string | null,
-  end: string,
-  payCents: number | null,
-  items: ForecastItem[],
-): Stretch {
+/** One stretch from what falls in its days. */
+function stretch({ payday, end }: PaydayWindow, items: ForecastItem[]): Stretch {
+  const payCents = payday?.amountCents ?? null
   const bills = items.filter((item): item is Bill => item.type === 'bill')
   const billsCents = bills.reduce((sum, bill) => sum + bill.amountCents, 0)
   const setAsideCents = items.reduce(
@@ -40,16 +36,20 @@ function stretch(
     0,
   )
   const leftCents = payCents === null ? null : payCents - billsCents - setAsideCents
-  return { payday, end, payCents, bills, billsCents, setAsideCents, leftCents }
+  return {
+    payday: payday?.date ?? null,
+    end,
+    payCents,
+    bills,
+    billsCents,
+    setAsideCents,
+    leftCents,
+  }
 }
-
-/** The paydays in the six weeks, soonest first. */
-const paydaysOf = (forecast: Forecast) =>
-  forecast.weeks.flatMap((week) => week.items).filter((item) => item.type === 'payday')
 
 /** The next payday in the six weeks, or null while pay is not set up. */
 export const nextPayday = (forecast: Forecast): string | null =>
-  paydaysOf(forecast)[0]?.date ?? null
+  paydaysIn(forecast)[0]?.date ?? null
 
 /**
  * The forecast as stretches between paydays, soonest first. Nothing without
@@ -58,21 +58,15 @@ export const nextPayday = (forecast: Forecast): string | null =>
  */
 export function paycheckStretches(forecast: Forecast): Stretch[] {
   const items = forecast.weeks.flatMap((week) => week.items)
-  const paydays = paydaysOf(forecast)
-  const [first] = paydays
-  if (!first) return []
-  const within = (from: string | null, to: string) =>
-    items.filter(
-      (item) => item.type !== 'payday' && (from === null || item.date >= from) && item.date <= to,
-    )
-  const before = stretch(null, addDays(first.date, -1), null, within(null, addDays(first.date, -1)))
-  // Each payday runs to the day before the next; the last one has no known end.
-  const paychecks = paydays.slice(0, -1).map((payday, i) => {
-    const end = addDays(paydays[i + 1]!.date, -1)
-    return stretch(payday.date, end, payday.amountCents, within(payday.date, end))
-  })
-  const hasBefore = before.bills.length > 0 || before.setAsideCents > 0
-  return hasBefore ? [before, ...paychecks] : paychecks
+  const within = ({ start, end }: PaydayWindow) =>
+    items.filter((item) => {
+      const day = countsOn(item.date, forecast.today)
+      return day >= start && day <= end
+    })
+  return paydayWindows(forecast)
+    .filter((window) => window.whole)
+    .map((window) => stretch(window, within(window)))
+    .filter((one) => one.payday !== null || dueCents(one) > 0)
 }
 
 /** The paycheck with the least left over, or null when no paycheck amount is known. */

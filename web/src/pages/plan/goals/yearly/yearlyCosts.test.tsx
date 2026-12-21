@@ -62,10 +62,12 @@ describe('Yearly costs', () => {
   it('says calmly when a cost lands before its shares cover it', async () => {
     const { user } = show(fundsView([{ ...insurance, shortCents: 52_000 }]))
     const card = await yearlyCosts()
-    expect(card).toHaveTextContent('Car insurance: $520 short by Mon, Mar 1, set aside more now.')
+    expect(card).toHaveTextContent(
+      'Car insurance: $520 short by Mon, Mar 1, 2027, set aside more now.',
+    )
     await user.click(within(card).getByRole('button', { name: 'Your costs' }))
     const list = within(card).getByRole('group', { name: 'Saving for' })
-    expect(list).toHaveTextContent('$520 short by Mon, Mar 1, set aside more now.')
+    expect(list).toHaveTextContent('$520 short by Mon, Mar 1, 2027, set aside more now.')
   })
 
   it('opens the math, cost by cost', async () => {
@@ -77,7 +79,7 @@ describe('Yearly costs', () => {
     expect(
       within(sheet).getByText('Set aside each month $65 = Car insurance $65'),
     ).toBeInTheDocument()
-    expect(sheet).toHaveTextContent('a year, next Mon, Mar 1')
+    expect(sheet).toHaveTextContent('a year, next Mon, Mar 1, 2027')
   })
 
   it('adds a cost it found in one tap, with its key so it is not offered again', async () => {
@@ -155,7 +157,7 @@ describe('Yearly costs', () => {
     const card = await yearlyCosts()
     await user.click(within(card).getByRole('button', { name: 'Your costs' }))
     const list = within(card).getByRole('group', { name: 'Saving for' })
-    expect(list).toHaveTextContent('Car insurance$780 a year, next Mon, Mar 1')
+    expect(list).toHaveTextContent('Car insurance$780 a year, next Mon, Mar 1, 2027')
     expect(list).not.toHaveTextContent('short')
     await user.click(within(list).getByRole('button', { name: 'Remove Car insurance' }))
     await waitFor(() =>

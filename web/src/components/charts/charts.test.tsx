@@ -597,7 +597,7 @@ describe('SpendingBars', () => {
 
   it('holds the part in budgets to the line, and says what solid and light mean', () => {
     fakeServer({})
-    renderSignedIn(<SpendingBars trends={trends} budgetCents={80_000} />)
+    renderSignedIn(<SpendingBars trends={trends} budgetCents={80_000} period={0} />)
     expect(screen.getByText(spendingKey(true))).toBeVisible()
     expect(screen.getByRole('img', { name: 'Spending by period' })).toHaveAccessibleDescription(
       /\$900, \$500 of it in budgets/,
@@ -606,11 +606,21 @@ describe('SpendingBars', () => {
 
   it('draws whole bars of all spending with no budget set', () => {
     fakeServer({})
-    renderSignedIn(<SpendingBars trends={trends} budgetCents={null} />)
+    renderSignedIn(<SpendingBars trends={trends} budgetCents={null} period={0} />)
     expect(screen.getByText('All spending, in a budget or not.')).toBeVisible()
     expect(screen.getByRole('img', { name: 'Spending by period' })).not.toHaveAccessibleDescription(
       /in budgets/,
     )
+  })
+
+  it.each([
+    [0, 'Nov'],
+    [-1, 'Oct'],
+  ])('puts the period on screen (%i back) in bold', (period, month) => {
+    fakeServer({})
+    renderSignedIn(<SpendingBars trends={trends} budgetCents={null} period={period} />)
+    const bold = [...document.querySelectorAll('.strong-label')].map((label) => label.textContent)
+    expect(bold).toEqual([month])
   })
 })
 

@@ -6,7 +6,8 @@
 // draws it.
 
 import type { Forecast } from '../../api/client'
-import { addDays, type IsoDate } from '../../lib/dates'
+import type { IsoDate } from '../../lib/dates'
+import { countsOn, paydayWindows } from '../../lib/paydayWindows'
 
 /** One thing due: a bill or card payment from checking, or a bill riding on a card. */
 export interface DueItem {
@@ -24,6 +25,8 @@ export interface PaycheckWindow {
   payday: IsoDate | null
   start: IsoDate
   end: IsoDate
+  /** False for the last paycheck: the weeks run out before the next payday, so more may be due. */
+  whole: boolean
   items: DueItem[]
   /** What leaves checking in it: bills paid from cash and card payments. */
   fromCheckingCents: number
@@ -50,50 +53,36 @@ export function dueItems(forecast: Pick<Forecast, 'today' | 'weeks' | 'onCards'>
     .map((item, index) => ({
       ...item,
       key: `${item.date}-${item.name}-${index}`,
-      // Overdue is still to pay, so it counts from today.
-      date: item.date < forecast.today ? forecast.today : item.date,
+      date: countsOn(item.date, forecast.today),
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || b.amountCents - a.amountCents)
 }
 
-/** The paydays in the weeks ahead, soonest first. */
-export function paydaysIn(forecast: Pick<Forecast, 'weeks'>): IsoDate[] {
-  return forecast.weeks.flatMap((week) =>
-    week.items.flatMap((item) => (item.type === 'payday' ? [item.date] : [])),
-  )
-}
-
 /**
- * The weeks ahead cut at each payday: what is due before the first payday
- * (when it is not today), then each paycheck's share up to the next payday,
- * the last running to the end of the weeks. A window with nothing due stays,
- * so a paycheck with no bills shows as free.
+ * Each paycheck's bills: what is due before the first payday, when anything
+ * is, then each paycheck's share up to the next. A paycheck with nothing due
+ * stays, so it shows as free.
  */
 export function paycheckWindows(
   forecast: Pick<Forecast, 'today' | 'weeks' | 'onCards'>,
 ): PaycheckWindow[] {
   const items = dueItems(forecast)
-  const paydays = paydaysIn(forecast)
-  const last = forecast.weeks.at(-1)?.end ?? forecast.today
-  const starts: (IsoDate | null)[] = paydays[0] === forecast.today ? [] : [null]
-  const windows = [...starts, ...paydays].map((payday, index, all) => {
-    const start = payday ?? forecast.today
-    const next = all[index + 1]
-    const end = next ? addDays(next, -1) : last
-    const inside = items.filter((item) => item.date >= start && item.date <= end)
-    const sum = (onCard: boolean) =>
-      inside
-        .filter((item) => (item.cardName !== null) === onCard)
-        .reduce((total, item) => total + item.amountCents, 0)
-    return {
-      payday,
-      start,
-      end,
-      items: inside,
-      fromCheckingCents: sum(false),
-      onCardsCents: sum(true),
-    }
-  })
-  // The days before the first payday matter only when something is due in them.
-  return windows.filter((window) => window.payday !== null || window.items.length > 0)
+  return paydayWindows(forecast)
+    .map(({ payday, start, end, whole }) => {
+      const inside = items.filter((item) => item.date >= start && item.date <= end)
+      const sum = (onCard: boolean) =>
+        inside
+          .filter((item) => (item.cardName !== null) === onCard)
+          .reduce((total, item) => total + item.amountCents, 0)
+      return {
+        payday: payday?.date ?? null,
+        start,
+        end,
+        whole,
+        items: inside,
+        fromCheckingCents: sum(false),
+        onCardsCents: sum(true),
+      }
+    })
+    .filter((window) => window.payday !== null || window.items.length > 0)
 }
