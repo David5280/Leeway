@@ -2,6 +2,7 @@
 
 import pg from 'pg'
 import { messageOf } from '../errors.js'
+import { forgetReads, shareReads } from './readOnce.js'
 
 /**
  * Anything that can run a query: the pool itself, or a single client checked
@@ -21,11 +22,12 @@ pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value)
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value) => Number(value))
 
 export function createPool(connectionString: string, ssl: boolean): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString,
     ssl: ssl ? { rejectUnauthorized: false } : undefined,
     max: 10,
   })
+  return shareReads(pool)
 }
 
 /** Runs `work` inside BEGIN/COMMIT, rolling back if it throws. */
@@ -44,6 +46,7 @@ export async function withTransaction<T>(
     throw error
   } finally {
     client.release()
+    forgetReads()
   }
 }
 

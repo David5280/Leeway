@@ -2,6 +2,7 @@
 
 import type { z } from 'zod'
 import type { AppContext } from '../context.js'
+import { readingOnce } from '../db/readOnce.js'
 import { AppError } from '../errors.js'
 
 /**
@@ -48,5 +49,7 @@ export async function runAction<Output>(
     const summary = issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message)).join('; ')
     throw new AppError('invalid_input', summary, issues)
   }
-  return action.run(ctx, parsed.data)
+  const run = () => action.run(ctx, parsed.data)
+  // One screen's figures share many facts, so a read asks the database for each once.
+  return action.scope === 'read' ? readingOnce(run) : run()
 }
