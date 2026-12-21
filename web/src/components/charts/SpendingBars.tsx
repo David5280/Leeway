@@ -22,10 +22,13 @@ export function spendingKey(budgeted: boolean): string {
 export function SpendingBars({
   trends,
   budgetCents,
+  period,
 }: {
   trends: Trends
   /** The budgets' total now, drawn as the line to stay under; null with none set. */
   budgetCents: number | null
+  /** The period on screen, whose date is bold: 0 for the running one, -1 for the last. */
+  period: number
 }) {
   const { settings } = useApp()
   const budgeted = budgetCents !== null && budgetCents > 0
@@ -35,11 +38,12 @@ export function SpendingBars({
         label="Spending by period"
         overIsProblem
         budgetCents={budgetCents}
-        bars={trends.map((period) => ({
-          label: periodBarLabel(period.start, settings.period.kind, settings.locale),
-          cents: period.spentCents,
-          current: period.offset === 0,
-          ...(budgeted ? { coveredCents: period.budgetedSpentCents } : {}),
+        bars={trends.map((trend) => ({
+          label: periodBarLabel(trend.start, settings.period.kind, settings.locale),
+          cents: trend.spentCents,
+          current: trend.offset === 0,
+          shown: trend.offset === period,
+          ...(budgeted ? { coveredCents: trend.budgetedSpentCents } : {}),
         }))}
       />
       <p className="small muted">{spendingKey(budgeted)}</p>

@@ -14,12 +14,12 @@ import { paths } from '../../routes'
 /** How many transactions the card lists: a glance, not the list. */
 export const LATEST = 4
 
-export function LatestTransactions({ budget }: { budget: Budget }) {
+export function LatestTransactions({ period, budget }: { period: number; budget: Budget }) {
   return (
     <Card static="list" label="Latest transactions" className="stack-sm">
       <SectionHead icon="activity" title="Latest transactions" />
       <Rows budget={budget} />
-      <Link to={paths.activity()} className="list-row clickrow link-row">
+      <Link to={paths.overTime(period)} className="list-row clickrow link-row">
         <span className="grow link-row-label">All activity</span>
         <Icon name="forward" size={18} />
       </Link>

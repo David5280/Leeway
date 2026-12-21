@@ -59,7 +59,7 @@ export function Spending() {
             onSuggesting={(open) => setSuggesting(open ? 'list' : null)}
           />
           {period === 0 && <BillsCard />}
-          <LatestTransactions budget={budget.data} />
+          <LatestTransactions period={period} budget={budget.data} />
           <SpendingTrendCard period={period} budget={budget.data} />
           <MerchantsCard period={period} budget={budget.data} />
           <TagsCard budget={budget.data} />

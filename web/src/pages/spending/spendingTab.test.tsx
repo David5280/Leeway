@@ -243,6 +243,16 @@ describe('the latest transactions and the trend cards', () => {
     expect(await screen.findByText('Landed on /spending/activity')).toBeInTheDocument()
   })
 
+  it('keeps an earlier period on screen when it leads on to all activity', async () => {
+    serveSpending()
+    renderSpending('/spending?period=-1')
+    const latest = within(await screen.findByRole('region', { name: 'Latest transactions' }))
+    expect(latest.getByRole('link', { name: 'All activity' })).toHaveAttribute(
+      'href',
+      '/spending/activity?period=-1',
+    )
+  })
+
   it('says when the period has no transactions yet', async () => {
     serveSpending()
     renderSpending()
