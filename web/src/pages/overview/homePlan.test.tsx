@@ -40,8 +40,8 @@ describe('HomePlan', () => {
     expect(within(card).getByRole('group', { name: 'Move to savings' })).toHaveTextContent(
       'Move to savings$140',
     )
-    // The paycheck as one bar of its jobs, keyed in words.
-    expect(within(card).getByRole('list', { name: 'Where this paycheck goes' })).toBeInTheDocument()
+    // Every dollar flowing into its step, drawn above the rows that say it in words.
+    expect(card.querySelectorAll('.dollar-flow .flow-label')).toHaveLength(5)
   })
 
   it('opens the math of every dollar from the steps card', async () => {
