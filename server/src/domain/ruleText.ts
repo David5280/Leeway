@@ -15,7 +15,9 @@
 //   "Checking to Savings", which it is shown under once filed as a transfer;
 // - a name with nothing readable left never takes the category's name.
 
+import { remember } from '../lib/remember.js'
 import { shownPerson } from './betweenPeople.js'
+import { textKey } from './merchantKey.js'
 import type { Rule } from './rules.js'
 import type { AccountMasks } from './safeName.js'
 import { safePerson, transactionDisplayName, type NameableTransaction } from './transactionName.js'
@@ -47,6 +49,38 @@ export function shownNameOf(row: Movement, masks: AccountMasks): string {
 export function shownNamesOf(row: Movement, masks: AccountMasks): string[] {
   const earlier = shownName({ ...row, person: safePerson(earlierPersonPayment(row), masks) }, masks)
   return [...new Set([shownNameOf(row, masks), earlier])]
+}
+
+/** Names kept at once: several years of transactions, a few hundred bytes each. */
+const NAMES_KEPT = 10_000
+
+/**
+ * shownNamesOf as merchant keys. Reading a name out of the bank's text is
+ * slow over a year of payments, and one screen matches the bills many times
+ * over, so each row's keys are kept while the row and the masks stay the same.
+ */
+const rememberedKeys = remember(
+  ({ row, masks }: { row: Movement; masks: AccountMasks }): readonly string[] =>
+    shownNamesOf(row, masks).map(textKey),
+  NAMES_KEPT,
+)
+
+/** The keys of every name a stored row has been shown under, which a bill's or an assistant's pattern is held to. */
+export function shownKeysOf(row: Movement, masks: AccountMasks): readonly string[] {
+  // Only what a name is read from: a row's id or date would make every key new.
+  const { name, merchantName, amountCents, accountType } = row
+  const { providerCategoryPrimary, providerCategoryDetailed } = row
+  return rememberedKeys({
+    row: {
+      name,
+      merchantName,
+      amountCents,
+      accountType,
+      providerCategoryPrimary,
+      providerCategoryDetailed,
+    },
+    masks,
+  })
 }
 
 /**

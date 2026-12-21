@@ -22,7 +22,7 @@ import {
 } from './billChanges.js'
 import { paidOnceCents, type BillCharge } from './billCycles.js'
 import { textKey } from './merchantKey.js'
-import { shownNamesOf } from './ruleText.js'
+import { shownKeysOf } from './ruleText.js'
 import type { RuleReads } from './rules.js'
 import type { Movement } from './transfers.js'
 
@@ -110,7 +110,7 @@ async function byShownName(
   // Every name a payment was shown under, so a pattern saved from an earlier one still finds it.
   const keyed = rows.map((payment) => ({
     payment,
-    keys: shownNamesOf(payment, masks).map(textKey),
+    keys: shownKeysOf(payment, masks),
   }))
   return bills.map((bill) => {
     if (bill.reads !== 'shown_name') return bill

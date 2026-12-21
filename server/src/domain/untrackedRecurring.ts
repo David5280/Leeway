@@ -6,7 +6,7 @@
 // merchant key, since the bank's text may hold an account's number (see
 // ruleText.ts): it tracks or dismisses a series by what it can see, and never
 // learns what the bank wrote. A key it was given under a row's earlier shown
-// name still finds it (shownNamesOf).
+// name still finds it (shownKeysOf).
 
 import type { Db } from '../db/pool.js'
 import { notFound } from '../errors.js'
@@ -25,7 +25,7 @@ import {
   type RecurringSeries,
   type StoredTransaction,
 } from './recurring.js'
-import { shownNameOf, shownNamesOf } from './ruleText.js'
+import { shownNameOf, shownKeysOf } from './ruleText.js'
 import type { AccountMasks } from './safeName.js'
 
 /** Who asks for repeating charges: an assistant is given keys made from shown names. */
@@ -38,8 +38,8 @@ export interface Untracked {
   series: RecurringSeries
   /** The key made from its shown name now, which an assistant is given. */
   shownKey: string
-  /** Every key made from a name it has been shown under, shownKey first (shownNamesOf). */
-  shownKeys: string[]
+  /** Every key made from a name it has been shown under, shownKey first (shownKeysOf). */
+  shownKeys: readonly string[]
 }
 
 /** A series no bill tracks, dismissed or not, with its transactions, oldest first. */
@@ -66,7 +66,7 @@ function keyedSeries<T extends StoredTransaction>(
     series,
     charges,
     shownKey: textKey(shownNameOf(last, masks)),
-    shownKeys: shownNamesOf(last, masks).map(textKey),
+    shownKeys: shownKeysOf(last, masks),
     bankKey: bankTextKey(last),
   }))
 }
