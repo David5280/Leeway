@@ -305,6 +305,17 @@ describe('Debts', () => {
     )
   })
 
+  it('asks for a rate only while one is missing', async () => {
+    const missing = 'Your bank did not send every interest rate.'
+    serve([rewards, loan])
+    const { unmount } = renderPlanning('/plan/cards')
+    expect(await debtsCard()).toHaveTextContent(missing)
+    unmount()
+    serve([rewards])
+    renderPlanning('/plan/cards')
+    expect(await debtsCard()).not.toHaveTextContent(missing)
+  })
+
   it('saves a debt’s rate and payment once something changed', async () => {
     const server = serve([rewards, loan])
     renderPlanning('/plan/cards')

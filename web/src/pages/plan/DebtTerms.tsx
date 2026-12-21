@@ -72,7 +72,7 @@ export function DebtTerms({ account }: { account: Account }) {
       </label>
       <input
         className="input num"
-        style={{ width: 130 }}
+        style={{ width: 110 }}
         inputMode="decimal"
         aria-label={`${account.name} monthly payment`}
         placeholder={paymentPlaceholder(account)}
@@ -99,5 +99,5 @@ function paymentPlaceholder(account: Account): string {
   if (account.minimumFromBank && account.minimumPaymentCents !== null) {
     return String(account.minimumPaymentCents / 100)
   }
-  return account.type === 'credit' ? 'Minimum, est.' : 'Payment'
+  return account.type === 'credit' ? 'Minimum' : 'Payment'
 }
