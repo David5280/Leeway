@@ -288,6 +288,97 @@
   margin-top: 4px;
 }
 
+/* Where every dollar goes (pages/plan/payday/DollarFlow.tsx): the money to
+   plan as a stack, ribbons in each job's color into a node per line, the
+   names beside the nodes. Dashes flow along a ribbon while its money still
+   has to move. */
+.dollar-flow {
+  position: relative;
+  margin: 4px 0;
+}
+
+.dollar-flow svg {
+  display: block;
+  overflow: visible;
+}
+
+.flow-source-in {
+  fill: var(--tone-in);
+}
+
+.flow-source-carried {
+  fill: var(--muted);
+}
+
+.flow-source-short {
+  fill: var(--warn-fill);
+}
+
+.flow-ribbon {
+  fill: var(--job);
+  opacity: 0.22;
+}
+
+.flow-dash {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 10;
+  animation: flow-move 1.4s linear infinite;
+}
+
+@keyframes flow-move {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.flow-node {
+  fill: var(--job);
+  opacity: 0.3;
+}
+
+.flow-node-fill {
+  fill: var(--job);
+}
+
+/* Savings with nothing coming: an outline waiting to fill. */
+.is-empty .flow-node {
+  fill: none;
+  stroke: var(--job);
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+.flow-label {
+  position: absolute;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.flow-label-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+}
+
+.flow-label-name svg {
+  flex: none;
+  color: var(--good);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash {
+    animation: none;
+  }
+}
+
 /* Which paycheck pays what (pages/plan/PaycheckBills.tsx): the weeks ahead as
    one line, paydays green, bills as dots below it (from checking) or above
    it (on a card). */
