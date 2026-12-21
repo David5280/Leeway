@@ -4,6 +4,7 @@
 
 import { z } from 'zod'
 import { readPaycheckHistory } from '../domain/playbook/history.js'
+import { readPlanSpending } from '../domain/playbook/planSpending.js'
 import { readPlaybook } from '../domain/playbook/read.js'
 import { readMoneyPlan } from '../domain/savings/moneyPlan.js'
 import type { Settings } from '../domain/settings.js'
@@ -59,6 +60,20 @@ export const getPaycheckHistoryAction = defineAction({
   run: async (ctx, input) => {
     const { settings, today } = await settingsAndToday(ctx)
     return readPaycheckHistory(ctx.db, settings, today, input.periodStart ?? null)
+  },
+})
+
+export const getPlanSpendingAction = defineAction({
+  name: 'get_plan_spending',
+  title: "Get the paycheck plan's spending by day",
+  description:
+    "The kept paycheck plan's spending money day by day, from payday (start) to the day before the next (end): plannedCents is its essentials and fun money, and cumulative what was spent of it by the end of each day so far, categories without a budget included and bills left out. plannedCents less the last day is get_cash_flow's spendable.planLeftCents. null while no plan is kept. Amounts are in cents.",
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readPlanSpending(ctx.db, settings, today)
   },
 })
 

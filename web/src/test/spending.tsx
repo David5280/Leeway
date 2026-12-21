@@ -40,6 +40,7 @@ export function serveSpending(
       get_budget: () => budgetFor(list, [{ categoryId: groceries.id, amountCents: 24000 }]),
       list_categories: () => list,
       get_spending_pace: () => NO_PACE,
+      get_plan_spending: () => null,
       list_transactions: () => ({ transactions: [], total: 0 }),
       list_bills: () => NO_BILLS,
       get_trends: () => [],

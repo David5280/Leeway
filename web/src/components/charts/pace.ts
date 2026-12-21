@@ -5,7 +5,14 @@ import type { Output } from '../../api/client'
 import { niceTicks, textWidth } from '../../lib/chartScale'
 import { AXIS_FONT } from './parts'
 
-export type Pace = Output<'get_spending_pace'>
+/** What the chart draws: spending added up by day against a limit, a budget or a paycheck plan. */
+export interface PaceLine extends Pick<
+  Output<'get_spending_pace'>,
+  'start' | 'end' | 'days' | 'budgetCents' | 'cumulative'
+> {
+  /** Where spending is heading by the end; null draws no projection. */
+  projectedCents: number | null
+}
 
 /**
  * The value axis for a pace chart. A wild early projection (a big purchase on
@@ -24,14 +31,21 @@ export function steadyAt(budgetCents: number, index: number, days: number): numb
   return Math.round((budgetCents * (index + 1)) / Math.max(1, days))
 }
 
-/** Where spending stands: the last day with data and whether there is a projection to draw. */
-export function paceState(pace: Pace, isCurrent: boolean) {
+export type PaceState = ReturnType<typeof paceState>
+
+/** Where spending stands: the last day with data, and what is left to draw past it. */
+export function paceState(pace: PaceLine, isCurrent: boolean) {
   const lastIndex = pace.cumulative.length - 1
+  // A finished period, or one whose last day has data, has nothing still to come.
+  const running = isCurrent && lastIndex >= 0 && lastIndex < pace.days - 1
+  const spentCents = pace.cumulative.at(-1)?.cents ?? 0
   return {
     lastIndex,
-    spentCents: pace.cumulative.at(-1)?.cents ?? 0,
-    // A finished period, or one whose last day has data, has nothing left to project.
-    projecting: isCurrent && lastIndex >= 0 && lastIndex < pace.days - 1,
+    spentCents,
+    /** Past the limit; never with no limit set. */
+    over: pace.budgetCents > 0 && spentCents > pace.budgetCents,
+    running,
+    projectedCents: running ? pace.projectedCents : null,
   }
 }
 
@@ -43,17 +57,21 @@ export interface EndLabelSpec {
 
 /**
  * The labels at the right-hand ends of the lines, in place of a legend: the
- * budget, and either where spending is heading or, for a finished period,
+ * limit by its name, and either where spending is heading or, for a finished period,
  * where it ended.
  */
-export function paceEndLabels(pace: Pace, state: ReturnType<typeof paceState>): EndLabelSpec[] {
+export function paceEndLabels(
+  pace: PaceLine,
+  state: PaceState,
+  limitName = 'Budget',
+): EndLabelSpec[] {
   const labels: EndLabelSpec[] = []
-  if (pace.budgetCents > 0) labels.push({ name: 'Budget', cents: pace.budgetCents, tone: 'muted' })
+  if (pace.budgetCents > 0) labels.push({ name: limitName, cents: pace.budgetCents, tone: 'muted' })
   // The amounts are figures, so they read in the ink: the line beside them
   // wears the tab's color, and a number never does (lib/places.ts).
-  if (state.projecting) {
-    labels.push({ name: 'Projected', cents: pace.projectedCents, tone: 'ink' })
-  } else if (state.lastIndex >= 0) {
+  if (state.projectedCents !== null) {
+    labels.push({ name: 'Projected', cents: state.projectedCents, tone: 'ink' })
+  } else if (!state.running && state.lastIndex >= 0) {
     labels.push({ name: 'Spent', cents: state.spentCents, tone: 'ink' })
   }
   return labels

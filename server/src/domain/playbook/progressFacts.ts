@@ -10,9 +10,9 @@ import { addDays, type IsoDate } from '../../lib/dates.js'
 import { isSavingsKind } from '../accountKinds.js'
 import { listAccounts, type Account } from '../accounts.js'
 import { billCategoryIds, covers, listBills, type Bill } from '../bills.js'
-import { everydaySpentCents, isBillsCategory } from '../budget.js'
+import { everydaySpentCents, isBillsCategory, type CategoryTotal } from '../budget.js'
 import { listCategories } from '../categories.js'
-import { categoryTotals } from '../categoryTotals.js'
+import { categoryTotalsByRange } from '../categoryTotals.js'
 import { readFundHome } from '../emergencyGoal.js'
 import type { Settings } from '../settings.js'
 import { billKey, type ProgressFacts } from './progress.js'
@@ -141,6 +141,45 @@ export function funSpent(
 export const balanceWindow = (window: Window, plannedOn: IsoDate | undefined): Window =>
   plannedOn !== undefined && plannedOn > window.start ? { ...window, start: plannedOn } : window
 
+/**
+ * What was spent against the split in each window, in their order: everyday
+ * spending as the budget's room counts it, so the split and the budget agree,
+ * less the split's own bill lines paid in it. Never below 0. Given with each
+ * window's totals by category, which fun money's part comes from.
+ */
+export async function planSpentByWindow(
+  db: Db,
+  settings: Settings,
+  { lines }: Pick<PaycheckSplit, 'lines'>,
+  bills: Bill[],
+  windows: Window[],
+): Promise<{ spentCents: number; totals: CategoryTotal[] }[]> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const categories = await listCategories(db)
+  const billCategories = await billCategoryIds(db)
+  const totalsByWindow = await categoryTotalsByRange(db, windows, settings.includePending)
+  // A paid bill line is a line of its own, so its payment comes off the
+  // spending, unless its category is bills, which spending leaves out already.
+  const asBills = new Set(
+    categories.filter((c) => isBillsCategory(c, billCategories)).map((c) => c.id),
+  )
+  const byName = new Map(bills.map((bill) => [bill.name, bill]))
+  const payments = paidBillLines(lines, bills).flatMap((line) => {
+    const { categoryId, lastPaidDate: paidOn } = byName.get(line.label)!
+    const counted = categoryId === null || !asBills.has(categoryId)
+    return counted && paidOn !== null ? [{ paidOn, amountCents: line.amountCents }] : []
+  })
+  return windows.map(({ start, end }, i) => {
+    const totals = totalsByWindow[i]!
+    // A bill paid early, before payday, was never in this period's spending.
+    const billsCents = payments
+      .filter(({ paidOn }) => paidOn >= start && paidOn < end)
+      .reduce((sum, { amountCents }) => sum + amountCents, 0)
+    const everydayCents = everydaySpentCents(categories, totals, billCategories)
+    return { spentCents: Math.max(0, everydayCents - billsCents), totals }
+  })
+}
+
 /** Everything the split's progress needs over a pay period, as of today. */
 export async function readProgressFacts(
   db: Db,
@@ -157,32 +196,13 @@ export async function readProgressFacts(
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')
   const saving = await putByAccountIds(db, settings, today, accounts)
-  // Spending as the budget's room counts it, so the split and the budget
-  // agree: pending charges as the owner chose, and bills kept apart.
-  const categories = await listCategories(db)
-  const billCategories = await billCategoryIds(db)
-  const totals = await categoryTotals(db, window.start, window.end, settings.includePending)
-  // A paid bill line is a line of its own, so its payment comes off the
-  // spending, unless its category is bills, which spending leaves out already.
-  // A bill paid early, before payday, was never in this period's spending.
-  const asBills = new Set(
-    categories.filter((c) => isBillsCategory(c, billCategories)).map((c) => c.id),
-  )
-  const paidInWindow = new Set(
-    bills
-      .filter((bill) => bill.lastPaidDate !== null && bill.lastPaidDate >= window.start)
-      .filter((bill) => bill.categoryId === null || !asBills.has(bill.categoryId))
-      .map((bill) => bill.name),
-  )
-  const billsCents = paid
-    .filter((line) => paidInWindow.has(line.label))
-    .reduce((sum, line) => sum + line.amountCents, 0)
+  const [spent] = await planSpentByWindow(db, settings, split, bills, [window])
   return {
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
     paidByAccount: await paidIntoBetween(db, ids(owing), balances),
     savedCents: await savedBetween(db, saving, balances),
-    spentCents: Math.max(0, everydaySpentCents(categories, totals, billCategories) - billsCents),
-    funSpentCents: funSpent(totals, split.funCategoryIds),
+    spentCents: spent!.spentCents,
+    funSpentCents: funSpent(spent!.totals, split.funCategoryIds),
   }
 }
 

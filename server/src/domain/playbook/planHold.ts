@@ -22,7 +22,7 @@ import type { Settings } from '../settings.js'
 import { readCurrentKeptSplit } from './keptPlans.js'
 import { trackSplit, type TrackedLine } from './progress.js'
 import { readProgressFacts } from './progressFacts.js'
-import type { SplitKind } from './split.js'
+import type { SplitKind, SplitLine } from './split.js'
 
 /** One line of the plan that safe to spend holds money back for. */
 export interface PlanHold {
@@ -44,6 +44,9 @@ const NO_PLAN: PlanState = { holds: [], spendingLeftCents: null }
 
 /** The kinds of line that are spending money: limits to stay under, not money to move. */
 const SPENDING_KINDS: ReadonlySet<SplitKind> = new Set(['essentials', 'fun'])
+
+/** Whether a line of the split is spending money: its essentials or its fun money. */
+export const isSpendingMoney = (line: Pick<SplitLine, 'kind'>) => SPENDING_KINDS.has(line.kind)
 
 /** The kinds of line whose money has to move out of checking for the plan. */
 const HELD_KINDS: ReadonlySet<SplitKind> = new Set(['debt', 'emergency_fund', 'goal', 'savings'])
@@ -73,7 +76,7 @@ export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[]
  */
 export function spendingLeft(lines: TrackedLine[]): number {
   return lines
-    .filter((line) => SPENDING_KINDS.has(line.kind))
+    .filter(isSpendingMoney)
     .reduce((sum, line) => sum + line.amountCents - line.doneCents, 0)
 }
 
