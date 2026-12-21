@@ -127,11 +127,11 @@ function MerchantsBody({
   if (!top) return <p className="empty">No spending at a merchant in this period yet.</p>
   // Capped, as a refund elsewhere can leave all spending under one merchant's.
   const share = Math.min(100, Math.round(shareOf(top.spentCents, budget.totals.spentCents)))
-  const visits = top.count === 1 ? '1 visit' : `${top.count} visits`
+  const payments = top.count === 1 ? 'in one payment' : `over ${top.count} payments`
   return (
     <>
       <p style={{ fontSize: 14 }}>
-        <strong>{top.merchant}</strong> took {share}% of all spending, over {visits}.
+        <strong>{top.merchant}</strong> took {share}% of all spending, {payments}.
       </p>
       <MerchantRows merchants={merchants} />
     </>
