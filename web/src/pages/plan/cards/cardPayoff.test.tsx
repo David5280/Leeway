@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { moneyPlan } from '../../../test/moneyPlan'
-import { account, planServer, renderPlanning } from '../../../test/planning'
+import { account, debtPlans, planServer, renderPlanning } from '../../../test/planning'
 import { failing, settingsHandlers } from '../../../test/fake'
 import { paths } from '../../../routes'
 import type { MoneyPlan, PlanOption } from './planText'
@@ -99,6 +99,51 @@ describe('Paying off your debts', () => {
       'href',
       '/plan/cards',
     )
+  })
+
+  it('shades what each card carried over, says why it charges interest and when that stops', async () => {
+    const acme = { id: 'card-acme', name: 'Acme Card', type: 'credit' as const }
+    const beta = { id: 'card-beta', name: 'Beta Card', type: 'credit' as const }
+    const plans = debtPlans([
+      { ...acme, balanceCents: 300_000, aprBps: 2_800, minimumCents: null },
+      { ...beta, balanceCents: 100_000, aprBps: 2_000, minimumCents: null },
+    ])
+    const carried = plans.debts.map((debt) => ({
+      ...debt,
+      carriedCents: debt.id === acme.id ? 120_000 : 0,
+    }))
+    planServer({
+      ...settingsHandlers(),
+      get_money_plan: () => slowMinimums(),
+      get_card_interest: () => interestPaid(7_000),
+      plan_debt_payoff: () => ({
+        ...plans,
+        debts: carried,
+        yourPlan: {
+          cardPlan: 'statement',
+          debtFreeDate: '2027-03-01',
+          months: 4,
+          totalInterestCents: 9_000,
+          monthlyPaymentCents: 80_000,
+        },
+      }),
+    })
+    renderPlanning(paths.cardPayoff())
+    const card = await cost()
+    expect(
+      await within(card).findByText(
+        'It stops once what carries over is paid off, about Mar 2027 on your plan.',
+      ),
+    ).toBeInTheDocument()
+    const rows = [...card.querySelectorAll('.cost-row')]
+    expect(rows[0]).toHaveTextContent(
+      '$1,200.00 carried over from the last statement, so new charges pay interest too.',
+    )
+    expect(rows[1]).toHaveTextContent(
+      'Nothing carried over, so paying each statement in full charges no interest.',
+    )
+    // $1,200 of Acme's $3,000 is 40% of its bar.
+    expect((rows[0]!.querySelector('.payoff-carried') as HTMLElement).style.width).toBe('40%')
   })
 
   it('shows what the cards cost before the card plans are worked out', async () => {
