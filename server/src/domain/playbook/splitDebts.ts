@@ -25,7 +25,8 @@ import type { IsoDate } from '../../lib/dates.js'
 import { listAccounts, type Account } from '../accounts.js'
 import { interestOnBalance } from '../cardInterest.js'
 import { listDebts } from '../debts.js'
-import { bankPaidSinceStatement, paidSinceStatements } from '../liabilities/cardDue.js'
+import { paidSinceStatements } from '../liabilities/cardDue.js'
+import { bankPaidSinceStatement, statementLeft } from '../liabilities/statement.js'
 import type { SplitDebt } from './split.js'
 
 type DebtTerms = Pick<
@@ -73,10 +74,10 @@ export function debtTerms(
   // Paid toward the latest statement, by this app's count or the bank's.
   const paid = Math.max(paidSinceStatementCents, bankPaidSinceStatement(details))
   const minimum = minimumDue(account, paid, start, payday)
-  const statement = details.kind === 'credit' ? details.lastStatementBalanceCents : null
-  if (statement === null) return { paydownCents: balance, statementCents: 0, ...minimum }
+  const left = statementLeft(details, paid)
+  if (left === null) return { paydownCents: balance, statementCents: 0, ...minimum }
   // What is left of the statement: paid by its due date, a card charges no interest.
-  const statementCents = Math.min(balance, Math.max(0, statement - paid))
+  const statementCents = Math.min(balance, left)
   if (details.interestChargedCents === 0) return { paydownCents: 0, statementCents, ...minimum }
   return { paydownCents: statementCents, statementCents, ...minimum }
 }

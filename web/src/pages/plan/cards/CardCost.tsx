@@ -56,8 +56,14 @@ function CostRow({
           'Add its APR to see its interest'
         ) : (
           <>
-            {percentText(card.aprPercent, settings.locale)} rate ·{' '}
-            <Money cents={card.monthlyInterestCents!} tone="neutral" /> a month in interest
+            {percentText(card.aprPercent, settings.locale)} rate
+            {/* One charging none says so above ("Nothing carried over"), never "$0 a month". */}
+            {card.monthlyInterestCents! > 0 && (
+              <>
+                {' · '}
+                <Money cents={card.monthlyInterestCents!} tone="neutral" /> a month in interest
+              </>
+            )}
           </>
         )}
       </span>

@@ -5,6 +5,7 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Account } from '../../api/client'
+import { NO_BANK_DETAILS, type BankDetails } from '../../test/bankDetails'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { account } from '../../test/planning'
 import { BankDetailsCard } from './BankDetailsCard'
@@ -20,31 +21,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-type Details = NonNullable<Account['bankDetails']>
-
-const NONE: Details = {
-  kind: 'credit',
-  nextPaymentDueDate: null,
-  minimumPaymentCents: null,
-  lastStatementBalanceCents: null,
-  lastStatementDate: null,
-  lastPaymentCents: null,
-  lastPaymentDate: null,
-  isOverdue: null,
-  aprPercent: null,
-  rates: [],
-  interestChargedCents: null,
-  payoffDate: null,
-  pastDueCents: null,
-}
-
-const card = (details: Partial<Details>, fields: Partial<Account> = {}) =>
+const card = (details: Partial<BankDetails>, fields: Partial<Account> = {}) =>
   account({
     id: 'cc',
     name: 'Travel card',
     type: 'credit',
     balanceCents: 240_000,
-    bankDetails: { ...NONE, ...details },
+    bankDetails: { ...NO_BANK_DETAILS, ...details },
     ...fields,
   })
 
@@ -104,6 +87,35 @@ describe("a card's or loan's details from its bank", () => {
       <BankDetailsCard account={card({ ...statement, nextPaymentDueDate: '2026-11-18' })} />,
     )
     expect(panel()).not.toHaveTextContent('avoid interest')
+  })
+
+  it('asks only for what is left of the statement once part of it is paid', () => {
+    fakeServer({})
+    renderSignedIn(
+      <BankDetailsCard
+        account={card({
+          nextPaymentDueDate: '2026-12-05',
+          lastStatementBalanceCents: 120_050,
+          lastStatementDate: '2026-11-10',
+          lastPaymentCents: 20_050,
+          lastPaymentDate: '2026-11-15',
+        })}
+      />,
+    )
+    expect(panel()).toHaveTextContent(
+      'Pay the rest of the statement balance, $1,000.00 by Dec 5, to avoid interest.',
+    )
+  })
+
+  it('says no payment is due when the bank asks for none, never $0.00 by a date', () => {
+    fakeServer({})
+    renderSignedIn(
+      <BankDetailsCard
+        account={card({ nextPaymentDueDate: '2026-11-10', minimumPaymentCents: 0 })}
+      />,
+    )
+    expect(panel()).toHaveTextContent('No payment due')
+    expect(panel()).not.toHaveTextContent('Nov 10')
   })
 
   it('says in red when the bank flags a payment overdue', () => {
