@@ -44,6 +44,15 @@
   background: var(--c);
 }
 
+/* A bill's name on Bills and ahead, after its color in the strip of shares
+   (pages/plan/Bills.tsx). */
+.bill-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
 .share-percent {
   font-variant-numeric: tabular-nums;
 }

@@ -51,6 +51,23 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
 const billsCard = () => screen.findByRole('region', { name: 'Bills' })
 
 describe('Bills', () => {
+  it('draws the bills by size, names the two biggest and gives each row its color and share', async () => {
+    const rent = bill({ name: 'Rent', amountCents: 150_000, anchorDate: '2026-12-01' })
+    serve([phone, rent, netflix])
+    renderPlanning('/spending/bills')
+    const card = await billsCard()
+    // Rent $1,500, phone $60 and Netflix $15.49 come to $1,575.49 a month.
+    const strip = card.querySelector('.share-strip')!
+    expect(strip).toHaveAttribute('aria-hidden', 'true')
+    expect(strip.querySelectorAll('.share-part')).toHaveLength(3)
+    expect(within(card).getByText('Rent and Phone are 99% of it.')).toBeInTheDocument()
+    const rows = within(card).getAllByRole('button', { name: /Monthly/ })
+    expect(rows.map((row) => row.querySelector('.small.muted')!.textContent)).toEqual([
+      'Monthly, autopay · 4% of your bills',
+      'Monthly · 95% of your bills',
+    ])
+  })
+
   it('lists bills with how often, when due and the monthly totals, subscriptions apart', async () => {
     serve()
     renderPlanning('/spending/bills')
