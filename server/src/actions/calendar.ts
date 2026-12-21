@@ -73,7 +73,7 @@ export const getForecastAction = defineAction({
   name: 'get_forecast',
   title: 'The weeks ahead',
   description:
-    "Six weeks ahead, week by week: paydays, bills due (a bill last paid with a credit card shows as that card's payment instead; a card's payment has amountCents, what is still owed toward its minimum, and statementCents, toward its statement balance, which leaves no interest, when the bank gives one) and calendar events likely to cost money (only with a calendar linked), with an amount to set aside where past events show one.",
+    "Six weeks ahead, week by week: paydays, bills due (a bill last paid with a credit card shows as that card's payment instead; a card's payment has amountCents, what is still owed toward its minimum, and statementCents, toward its statement balance, which leaves no interest, when the bank gives one) and calendar events likely to cost money (only with a calendar linked), with an amount to set aside where past events show one. onCards lists the bills charged to a credit card in the same weeks (date, name, amountCents, cardId and cardName, the card it rides on): they leave checking only as that card's payment, so they are never in a week's bills.",
   input: z.object({}),
   scope: 'read',
   surface: 'app',

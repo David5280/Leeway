@@ -1,6 +1,7 @@
 // Bills and ahead, a section of Spending: everything that repeats, and what
 // is coming. Checking until payday leads, as a line down through each bill
-// due before it (plan/CashFlow.tsx). Then the bills, the subscriptions (what
+// due before it (plan/CashFlow.tsx), then which paycheck pays which bill
+// (plan/PaycheckBills.tsx). Then the bills, the subscriptions (what
 // they cost a year, each one biggest first with any price that went up), what
 // each card still owes, and the six weeks ahead week by week (plan/Ahead.tsx),
 // then charges in your history that repeat but are not tracked yet. Every
@@ -19,6 +20,7 @@ import { AheadSection } from './plan/Ahead'
 import { BillList } from './plan/Bills'
 import { CardPayments } from './plan/CardPayments'
 import { CashFlowCard } from './plan/CashFlow'
+import { PaycheckBills } from './plan/PaycheckBills'
 import { FoundCharges } from './plan/FoundCharges'
 import { useSpendingSections } from './spending/sections'
 import { SubscriptionsPart } from './subscriptions/SubscriptionsPart'
@@ -50,6 +52,7 @@ export function BillsPage() {
             />
           )}
           <CashFlowCard />
+          <PaycheckBills />
           <BillList
             totals={bills.data}
             onOpen={(bill) => open({ bill, initial: billFields(bill, today) })}
