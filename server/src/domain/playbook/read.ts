@@ -252,8 +252,6 @@ export async function readPlaybook(
       (await readAhead(db, settings, today, pay, {
         ...facts,
         paydayEstimate: flow.paydayEstimate,
-        // Safe to spend now is what checking holds on payday if the plan holds.
-        carriedCents: flow.safeCents,
       })),
   }
 }

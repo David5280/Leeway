@@ -4,6 +4,7 @@
 // is known. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { getSettings, periodConfig } from '../src/domain/settings.js'
 import { cadenceOf, convertBudget, convertCadence } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
@@ -250,6 +251,35 @@ describe('get_payday_playbook', () => {
     ctx.setNow(new Date('2026-11-27T18:00:00Z'))
     const onPayday = await call('get_payday_playbook')
     expect(ahead?.jobs).toEqual(onPayday.jobs)
+  })
+
+  it('counts what is still unpaid the day before payday once, as payday itself will', async () => {
+    await paidChecking()
+    await groceries()
+    const owed = { amountCents: 40_000, cadence: 'month' as const }
+    // Due before payday, and on it.
+    for (const [name, anchorDate] of [
+      ['Water', '2026-11-25'],
+      ['Rent', '2026-11-27'],
+    ] as const) {
+      await call('create_bill', { name, anchorDate, matchPattern: name, ...owed })
+    }
+    const card = await insertBankAccount(ctx.db, {
+      name: 'Acme Card',
+      type: 'credit',
+      balanceCents: 50_000,
+    })
+    await call('update_account', { id: card.accountId, aprPercent: 24.99 })
+    // The plan kept for this pay period still sends money to the card.
+    await keepPaycheckPlan(ctx.db, await getSettings(ctx.db), '2026-11-17', ctx.now())
+    ctx.setNow(new Date('2026-11-26T18:00:00Z'))
+    const { ahead } = await call('get_payday_playbook')
+    ctx.setNow(new Date('2026-11-27T18:00:00Z'))
+    const onPayday = await call('get_payday_playbook')
+    expect(ahead?.jobs).toEqual(onPayday.jobs)
+    // Every dollar once: the $3,000 in checking and the $2,100 paycheck.
+    expect(ahead?.jobs.reduce((sum, job) => sum + job.cents, 0)).toBe(510_000)
+    expect(ahead?.jobs.find((job) => job.kind === 'bills')?.cents).toBe(80_000)
   })
 
   it('looks ahead only in the last days before payday', async () => {

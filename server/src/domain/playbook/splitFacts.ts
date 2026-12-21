@@ -9,6 +9,7 @@ import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { listBills } from '../bills.js'
 import type { SetAside } from '../budget.js'
+import { readBillsFromCash } from '../cardBills.js'
 import { listCategories } from '../categories.js'
 import { readFundHome } from '../emergencyGoal.js'
 import { findFund, targetFor } from '../emergencyPlan.js'
@@ -121,7 +122,9 @@ async function readSpending(
 ): Promise<SplitFacts['spending'] | null> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const categories = await listCategories(db)
-  const bills = await listBills(db, today)
+  // Only the bills that are lines of their own come out of their budget: one
+  // charged to a card is spent from the budget, as its purchase is.
+  const bills = await readBillsFromCash(db, await listBills(db, today))
   const picked = currentEssentials(categories, settings.savingsPlan.essentialCategoryIds)
   const essentialIds = essentialIdsOf(categories, picked)
   return splitSpending({ categories, bills, essentialIds, payCadence, everydayCents })

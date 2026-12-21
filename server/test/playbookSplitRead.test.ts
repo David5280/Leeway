@@ -13,7 +13,7 @@ import {
   type SplitPeriod,
 } from '../src/domain/playbook/splitFacts.js'
 import { getSettings } from '../src/domain/settings.js'
-import { convertCadence } from '../src/lib/periods.js'
+import { convertBudget, convertCadence } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import {
@@ -215,6 +215,32 @@ describe('get_payday_playbook split', () => {
     const saving = jobs.find((job) => job.kind === 'saving')
     expect(toSavings.cents).toBe(saving?.cents ?? 0)
     expect(toSavings.doneCents).toBe(saving?.doneCents ?? 0)
+  })
+
+  it('takes a bill out of its budget only when the bill has a line of its own', async () => {
+    const checking = await paidChecking()
+    const card = await owingCard()
+    const { id } = await call('create_category', { name: 'Utilities', budgetCents: 40_000 })
+    const essentials = async (accountId: string) => {
+      await ctx.db.query('DELETE FROM bills')
+      await ctx.db.query(
+        `INSERT INTO bills (name, amount_cents, cadence, anchor_date, category_id, account_id)
+         VALUES ('Internet', 10000, 'month', '2026-11-20', $1, $2)`,
+        [id, accountId],
+      )
+      const { split } = await call('get_payday_playbook')
+      return {
+        bills: split!.lines.filter((line) => line.kind === 'bill').length,
+        cents: split!.lines.find((line) => line.kind === 'essentials')!.amountCents,
+      }
+    }
+    const budget = convertBudget(40_000, 'month', 'biweek')
+    expect(await essentials(checking)).toEqual({
+      bills: 1,
+      cents: budget - convertCadence(10_000, 'month', 'biweek'),
+    })
+    // Charged to a card, it is spent from the budget as any purchase is.
+    expect(await essentials(card)).toEqual({ bills: 0, cents: budget })
   })
 
   it('has no split while no pay is known', async () => {
