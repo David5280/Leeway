@@ -378,3 +378,66 @@
     animation: none;
   }
 }
+
+/* Which paycheck pays what (pages/plan/PaycheckBills.tsx): the weeks ahead as
+   one line, paydays green, bills as dots below it (from checking) or above
+   it (on a card). */
+.paycheck-bills-line svg {
+  display: block;
+  overflow: visible;
+}
+
+.pb-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.pb-payday line {
+  stroke: var(--tone-in);
+  stroke-width: 2;
+}
+
+.pb-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.pb-dot {
+  fill: var(--tone-out);
+  opacity: 0.85;
+}
+
+.pb-dot-card {
+  fill: var(--accent);
+}
+
+.pb-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.pb-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone-out);
+  vertical-align: -1px;
+}
+
+.pb-swatch-card {
+  background: var(--accent);
+}
+
+.pb-row {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pb-amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+}
