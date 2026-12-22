@@ -1,6 +1,7 @@
-// Where a question in Chat is asked: as a quick question, answered fresh; in
-// a topic it starts; or in a topic kept already, answered with its history
-// (server: domain/chat/topics.ts). And which cached read shows each.
+// Where a question in Chat is asked: as a quick question; in a topic it
+// starts; or in a topic kept already (server: domain/chat/topics.ts, and
+// chat/history.ts for what each is answered with). And which cached read
+// shows each.
 
 import type { TopicChoice } from '../../../../server/src/domain/chat/topics'
 import type { Output } from '../../api/client'

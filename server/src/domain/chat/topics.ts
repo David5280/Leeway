@@ -1,6 +1,7 @@
 // Topic chats: conversations the owner names, pins and comes back to. A
-// question asked outside any topic is a quick question, answered fresh;
-// one asked in a topic is answered with that topic's history (chat/turn.ts).
+// question asked in a topic is answered with that topic's history; one asked
+// outside any topic is a quick question, answered with the last few of the
+// same sitting (chat/history.ts).
 
 import type pg from 'pg'
 import { withTransaction } from '../../db/pool.js'

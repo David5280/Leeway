@@ -6,7 +6,7 @@
 // before a question starts (domain/chat/allowance.ts), and here, at most
 // MAX_STEPS calls of at most STEP_MAX_TOKENS output each, one question at a
 // time. Each step resends only the question's history, never the tool calls
-// of earlier questions; a quick question has none, only one in a topic does.
+// of earlier questions, and history.ts keeps that history small.
 // A change the model offers (changes.ts) is kept with the answer it was
 // offered in, or dropped when that answer is not kept.
 
@@ -23,8 +23,9 @@ import { getTopic, type TopicChoice } from '../domain/chat/topics.js'
 import { getSettings, type Settings } from '../domain/settings.js'
 import { AppError } from '../errors.js'
 import { todayIn } from '../lib/dates.js'
-import { chatEnding, forKeeping, historyFor, joinSteps, TOO_MANY_STEPS } from './answer.js'
+import { chatEnding, forKeeping, joinSteps, TOO_MANY_STEPS } from './answer.js'
 import { isChangeTool, offerChange } from './changes.js'
+import { historyFor, historyLimit } from './history.js'
 import { CHAT_SYSTEM, chatContext } from './prompt.js'
 import { withAskedFrom, type ScreenContext } from './screen.js'
 import { chatSnapshot } from './snapshotCache.js'
@@ -39,9 +40,6 @@ export const STEP_MAX_TOKENS = 4000
 
 /** The longest question, in characters. */
 export const QUESTION_MAX_LENGTH = 2000
-
-/** The past messages a topic's question is sent with, before the size limit in historyFor. */
-const HISTORY_MESSAGES = 20
 
 /** What the owner sees while Chat answers, as the server streams it. */
 export type ChatEvent =
@@ -144,14 +142,14 @@ interface Turn {
 }
 
 /**
- * What a question is sent after: a topic's latest messages. A quick question
- * is sent alone, so no earlier answer can steer it, but its newest message is
- * still read, to tell whether the owner clears them while it is answered.
+ * The latest messages of the conversation a question is asked in: what
+ * historyFor picks from, and how saveExchange tells whether the owner
+ * deleted the conversation while it was answered.
  */
 async function pastOf(ctx: AppContext, topic: TopicChoice): Promise<ChatMessage[]> {
   if (topic === 'new') return []
-  if (topic === 'quick') return listMessages(ctx.db, null, 1)
-  return listMessages(ctx.db, topic.id, HISTORY_MESSAGES)
+  const topicId = topic === 'quick' ? null : topic.id
+  return listMessages(ctx.db, topicId, historyLimit(topic).messages)
 }
 
 async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
@@ -171,8 +169,7 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
     role: 'user',
     text: withAskedFrom(question, chatScreen(askedFrom, people)),
   }
-  const history = topic === 'quick' ? [] : historyFor(past)
-  const messages: AiMessage[] = [...history, asked]
+  const messages: AiMessage[] = [...historyFor(past, topic, ctx.now()), asked]
   const steps: string[] = []
   let ending: string | null = null
   for (let step = 0; step < MAX_STEPS && ending === null; step++) {
