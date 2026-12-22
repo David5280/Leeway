@@ -85,6 +85,15 @@ describe("Home's accounts", () => {
     expect(total('Credit cards')).toHaveTextContent('$300.00owed')
   })
 
+  it('says so when the bank has sent no balance yet', async () => {
+    server([account({ id: 'new', name: 'New', subtype: 'checking', balanceCents: null })])
+    renderAccounts()
+    await accountsCard()
+    expect(within(group('Checking')).getByRole('link', { name: /New/ })).toHaveTextContent(
+      'No balance yet',
+    )
+  })
+
   it("titles each group a level under the card's own title", async () => {
     server()
     renderAccounts()

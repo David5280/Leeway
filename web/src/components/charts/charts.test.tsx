@@ -18,7 +18,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** A ResizeObserver that reports a phone-width card as soon as it starts watching. */
 /** A ResizeObserver that reports a chart `width` wide, as on a phone. */
 function observerOf(width: number) {
   return class {
@@ -527,10 +526,37 @@ describe('PeriodBars colors and labels', () => {
     expect(barTone(70_000, 60_000, true, true)).toBe('var(--tone-in)')
   })
 
-  it('labels every bar that fits, else every n-th back from the newest', () => {
-    expect([...labelledBars(6, 60, 40)].sort()).toEqual([0, 1, 2, 3, 4, 5])
-    expect([...labelledBars(6, 34, 47)].sort()).toEqual([1, 3, 5])
-    expect([...labelledBars(6, 0, 47)].sort()).toEqual([5])
+  it('labels every bar that fits, else every n-th out from the period the page is about', () => {
+    expect([...labelledBars(6, 60, 40, 5)]).toEqual([0, 1, 2, 3, 4, 5])
+    expect([...labelledBars(6, 34, 47, 5)]).toEqual([1, 3, 5])
+    expect([...labelledBars(6, 34, 47, 4)]).toEqual([0, 2, 4])
+    expect([...labelledBars(6, 0, 47, 5)]).toEqual([5])
+  })
+
+  it.each([
+    [4, 'Nov 27', '$1.4K'],
+    [5, 'Dec 11', '$1.5K'],
+  ])('writes the date and amount of bar %i when only some fit', (about, date, amount) => {
+    vi.stubGlobal('ResizeObserver', observerOf(300))
+    fakeServer({})
+    const paydays = ['Oct 2', 'Oct 16', 'Oct 30', 'Nov 13', 'Nov 27', 'Dec 11'].map((label, i) => ({
+      label,
+      cents: 100_000 + 10_000 * i,
+      current: i === 5,
+      shown: i === about,
+    }))
+    renderSignedIn(<PeriodBars bars={paydays} budgetCents={null} label="Spending" />)
+    expect(screen.getByText(date)).toHaveClass('strong-label')
+    const amounts = [...document.querySelectorAll('.chart-value')].map((text) => text.textContent)
+    expect(amounts).toEqual([amount])
+  })
+
+  it('counts dates from the newest bar when the period on screen is older than them all', () => {
+    fakeServer({})
+    const older = bars.map((bar) => ({ ...bar, shown: false }))
+    renderSignedIn(<PeriodBars bars={older} budgetCents={null} label="Spending" />)
+    expect(screen.getByText(bars.at(-1)!.label)).toBeVisible()
+    expect(document.querySelector('.strong-label')).toBeNull()
   })
 
   it('centers an amount over its bar, moved in only as far as the plot needs', () => {

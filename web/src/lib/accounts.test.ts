@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   accountDetail,
   accountDetailPath,
+  accountNote,
   activePick,
   isOwed,
   nameWithLastFour,
@@ -32,6 +33,21 @@ describe('accountDetail', () => {
 
   it('says an account was added by hand', () => {
     expect(accountDetail({ institutionName: null, mask: null, manual: true })).toBe('Added by hand')
+  })
+})
+
+describe('accountNote', () => {
+  const chase = { institutionName: 'Chase', mask: '0388', manual: false }
+
+  it('adds that a hidden account is left out of budgets', () => {
+    expect(accountNote({ ...chase, hidden: false })).toBe('Chase ••0388')
+    expect(accountNote({ ...chase, hidden: true })).toBe('Chase ••0388 · ignored for budgets')
+  })
+
+  it('leads with no dot when the bank sent neither its name nor digits', () => {
+    const unnamed = { institutionName: null, mask: null, manual: false }
+    expect(accountNote({ ...unnamed, hidden: true })).toBe('ignored for budgets')
+    expect(accountNote({ ...unnamed, hidden: false })).toBe('')
   })
 })
 

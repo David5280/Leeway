@@ -23,7 +23,7 @@ export interface PeriodBar {
   cents: number
   /** The period still running; it is drawn lighter, as it is still filling up. */
   current: boolean
-  /** The period the page is about, its date bold; left out, that is the running one. */
+  /** The period the page is about, always dated, in bold; left out, that is the running one. */
   shown?: boolean
   /**
    * The part of the bar the level covers, such as spending in categories with
@@ -88,7 +88,7 @@ export function barLayout(count: number, width: number, tickLabels: string[], en
 /**
  * How the amount over each bar is written: whole units when every one fits
  * its slot, then shortened ("$1.2K"), or null when even those crowd, so only
- * the current period's is shown.
+ * that of the period the page is about is shown.
  */
 export function barPrecision(
   values: number[],
@@ -125,15 +125,23 @@ export function barTone(
 
 /**
  * Which bars get a date under them: every one when they fit, else every n-th
- * counted back from the newest, so the gaps are even and the running period
- * is always named.
+ * counted out from the period the page is about (`from`), so the gaps are even
+ * and that period is always named.
  */
-export function labelledBars(count: number, slot: number, labelRoom: number): Set<number> {
+export function labelledBars(
+  count: number,
+  slot: number,
+  labelRoom: number,
+  from: number,
+): Set<number> {
   const step = Math.max(1, Math.ceil(labelRoom / Math.max(1, slot)))
   const chosen = new Set<number>()
-  for (let index = count - 1; index >= 0; index -= step) chosen.add(index)
+  for (let index = from % step; index < count; index += step) chosen.add(index)
   return chosen
 }
+
+/** Whether a bar is the period the page is about. */
+const isShown = (bar: PeriodBar): boolean => bar.shown ?? bar.current
 
 /** A period with nothing in it: a short stub on the baseline, so its slot is not mistaken for a gap. */
 const STUB_HEIGHT = 2
@@ -177,13 +185,15 @@ export function PeriodBars({
   const pointer = usePointer(positions, width)
   const hovered = bars[pointer.active]
   const precision = barPrecision(values, slot, settings)
-  // When the amounts crowd, only the running period's is written, shortened.
-  const amountPrecision = (bar: PeriodBar) => precision ?? (bar.current ? 'compact' : null)
+  // When the amounts crowd, only one is written, shortened: the period the page is about.
+  const amountPrecision = (bar: PeriodBar) => precision ?? (isShown(bar) ? 'compact' : null)
   const amountWidth = (cents: number, p: Precision) =>
     textWidth(formatMoney(cents, settings, { precision: p }), 13)
   // Each date label needs its own width and a gap, so neighbors never touch.
   const labelRoom = Math.max(0, ...bars.map((bar) => textWidth(bar.label))) + 12
-  const dateLabels = labelledBars(bars.length, slot, labelRoom)
+  // A page about a period older than these bars counts from the newest one.
+  const from = bars.findLastIndex(isShown)
+  const dateLabels = labelledBars(bars.length, slot, labelRoom, from < 0 ? bars.length - 1 : from)
   // What each bar is judged by: the part the level covers, never more than the bar.
   const covered = bars.map((bar, i) =>
     Math.max(0, Math.min(values[i]!, bar.coveredCents ?? values[i]!)),
@@ -283,7 +293,7 @@ export function PeriodBars({
                   x={center(i)}
                   y={height - 8}
                   textAnchor="middle"
-                  className={(bar.shown ?? bar.current) ? 'chart-axis strong-label' : 'chart-axis'}
+                  className={isShown(bar) ? 'chart-axis strong-label' : 'chart-axis'}
                 >
                   {bar.label}
                 </text>

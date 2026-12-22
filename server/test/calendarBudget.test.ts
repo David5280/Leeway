@@ -184,6 +184,13 @@ describe('sharing the budget among many rules', () => {
     expect(budget.unitsLeft).toBeGreaterThan(900)
   })
 
+  it('leaves out an event whose other work alone costs more than is left', () => {
+    const once = { first: '2026-03-05', rule: null, bounds, unitsPerRepeat: 1, upfrontUnits: 11 }
+    const budget = workBudget(10)
+    expect(expandAll([once], budget)).toEqual([null])
+    expect(budget).toMatchObject({ unitsLeft: 10, ranOut: true })
+  })
+
   it.each([
     ['repeating', ['RRULE:FREQ=DAILY;COUNT=40']],
     ['not repeating', []],

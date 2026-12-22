@@ -100,7 +100,7 @@ describe('where the most went', () => {
     const region = await card('Top merchants')
     // $120 of the $240 spent in all.
     expect(await within(region).findByText(/of all spending/)).toHaveTextContent(
-      'Corner market took 50% of all spending, over 3 visits.',
+      'Corner market took 50% of all spending, over 3 payments.',
     )
     expect(region.querySelectorAll('.merchant-row')).toHaveLength(2)
     expect(within(region).getByRole('link', { name: 'Top merchants, last month' })).toHaveAttribute(
@@ -116,7 +116,7 @@ describe('where the most went', () => {
     })
     renderSignedIn(<MerchantsCard period={0} budget={budget} />)
     expect(await within(await card('Top merchants')).findByText(/of all/)).toHaveTextContent(
-      'Hardware shop took 100% of all spending, over 1 visit.',
+      'Hardware shop took 100% of all spending, in one payment.',
     )
   })
 
