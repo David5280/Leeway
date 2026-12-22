@@ -19,13 +19,13 @@ import { dropUnattached } from '../domain/chat/changeStore.js'
 import { claimAnswering, releaseAnswering } from '../domain/chat/answering.js'
 import { paymentPeople, type PaymentPeople } from '../domain/chat/people.js'
 import { listFacts, listMessages, saveExchange, type ChatMessage } from '../domain/chat/store.js'
-import { getTopic, type TopicChoice } from '../domain/chat/topics.js'
+import { getConversation, type Conversation } from '../domain/chat/conversations.js'
 import { getSettings, type Settings } from '../domain/settings.js'
 import { AppError } from '../errors.js'
 import { todayIn } from '../lib/dates.js'
 import { chatEnding, forKeeping, joinSteps, TOO_MANY_STEPS } from './answer.js'
 import { isChangeTool, offerChange } from './changes.js'
-import { historyFor, historyLimit } from './history.js'
+import { HISTORY_MESSAGES, historyFor } from './history.js'
 import { CHAT_SYSTEM, chatContext } from './prompt.js'
 import { withAskedFrom, type ScreenContext } from './screen.js'
 import { chatSnapshot } from './snapshotCache.js'
@@ -46,8 +46,8 @@ export type ChatEvent =
   | { type: 'text'; text: string }
   /** A tool is running, by its title, like "Money check-in". */
   | { type: 'tool'; title: string }
-  /** Kept, in its topic (null for a quick question): one a question started is new here. */
-  | { type: 'done'; question: ChatMessage; answer: ChatMessage; topicId: string | null }
+  /** Kept, in its conversation: the one it was asked in, or the one it started. */
+  | { type: 'done'; question: ChatMessage; answer: ChatMessage; conversation: Conversation }
   /** The owner deleted its conversation while this was answered, so the exchange was not kept. */
   | { type: 'cleared' }
   /** `limit` marks a spending limit reached: a pause the owner waits out, not a problem. */
@@ -64,7 +64,7 @@ const SOMETHING_WRONG = 'Something went wrong while answering. Try again in a mo
 const FAILURES: Record<AiFailure, string> = {
   key: 'The Anthropic API key was not accepted. Check ANTHROPIC_API_KEY.',
   busy: 'Claude is busy right now. Try again in a minute.',
-  too_large: 'This conversation is too long to send. Start over and ask again.',
+  too_large: 'This conversation is too long to send. Start a new one and ask again.',
   bad_request: 'Claude could not take this question. Try asking it another way.',
   model:
     "The AI model set for Chat isn't available from Anthropic. Choose another in Settings, then AI models.",
@@ -78,15 +78,16 @@ export interface ChatTurn {
   run(emit: Emit): Promise<void>
 }
 
-/** Where a question was asked: the screen (already checked, screen.ts), and its topic if any. */
+/** Where a question was asked: the screen (already checked, screen.ts), and the conversation. */
 export interface AskedIn {
   screen?: ScreenContext
-  topic?: TopicChoice
+  /** The conversation it goes on with; without one, the question starts a new one. */
+  conversationId?: string | null
 }
 
 /**
  * Lets a question through, or refuses it with an AppError before anything
- * is sent: no key, an empty or overlong question, a topic since deleted,
+ * is sent: no key, an empty or overlong question, a conversation since deleted,
  * another still being answered, or the day's allowance used up. The caller
  * must then run it.
  */
@@ -94,7 +95,7 @@ export async function openTurn(
   ctx: AppContext,
   text: string,
   onError: (error: unknown) => void,
-  { screen: askedFrom, topic = 'quick' }: AskedIn = {},
+  { screen: askedFrom, conversationId = null }: AskedIn = {},
 ): Promise<ChatTurn> {
   const ai = ctx.ai
   if (!ai) throw new AppError('not_configured', NOT_CONFIGURED)
@@ -108,7 +109,7 @@ export async function openTurn(
   let settings: Settings
   try {
     settings = await getSettings(ctx.db)
-    if (typeof topic === 'object') await getTopic(ctx.db, topic.id)
+    if (conversationId !== null) await getConversation(ctx.db, conversationId)
     const limit = allowanceMessage(await chatAllowance(ctx.db, settings, ctx.now()))
     if (limit) throw new AppError('ai_limit', limit)
   } catch (error) {
@@ -118,7 +119,11 @@ export async function openTurn(
   return {
     run: async (emit) => {
       try {
-        await answer({ ctx, ai, settings, onError, askedFrom, topic, offered: [] }, question, emit)
+        await answer(
+          { ctx, ai, settings, onError, askedFrom, conversationId, offered: [] },
+          question,
+          emit,
+        )
       } catch (error) {
         emit(failureEvent(error, onError))
       } finally {
@@ -136,26 +141,16 @@ interface Turn {
   settings: Settings
   onError: (error: unknown) => void
   askedFrom: ScreenContext | undefined
-  topic: TopicChoice
+  /** The conversation it goes on with; null when the question starts one. */
+  conversationId: string | null
   /** The changes this answer has offered so far, by id. */
   offered: string[]
 }
 
-/**
- * The latest messages of the conversation a question is asked in: what
- * historyFor picks from, and how saveExchange tells whether the owner
- * deleted the conversation while it was answered.
- */
-async function pastOf(ctx: AppContext, topic: TopicChoice): Promise<ChatMessage[]> {
-  if (topic === 'new') return []
-  const topicId = topic === 'quick' ? null : topic.id
-  return listMessages(ctx.db, topicId, historyLimit(topic).messages)
-}
-
 async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
-  const { ctx, settings, askedFrom, topic } = turn
+  const { ctx, settings, askedFrom, conversationId } = turn
   const [past, facts, people] = await Promise.all([
-    pastOf(ctx, topic),
+    conversationId === null ? [] : listMessages(ctx.db, conversationId, HISTORY_MESSAGES),
     listFacts(ctx.db),
     paymentPeople(ctx.db),
   ])
@@ -169,7 +164,7 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
     role: 'user',
     text: withAskedFrom(question, chatScreen(askedFrom, people)),
   }
-  const messages: AiMessage[] = [...historyFor(past, topic, ctx.now()), asked]
+  const messages: AiMessage[] = [...historyFor(past), asked]
   const steps: string[] = []
   let ending: string | null = null
   for (let step = 0; step < MAX_STEPS && ending === null; step++) {
@@ -177,19 +172,17 @@ async function answer(turn: Turn, question: string, emit: Emit): Promise<void> {
   }
   const text = forKeeping(ending ?? chatEnding('cut_off', joinSteps(steps), TOO_MANY_STEPS))
   // Kept only if the conversation it was asked in is still there (saveExchange).
-  const latestId = past.at(-1)?.id ?? null
   const saved = await saveExchange(ctx.db, {
     question,
     answer: text,
     at: ctx.now(),
-    topic,
-    latestId,
+    conversationId,
     offered: turn.offered,
   })
   emit(saved ? { type: 'done', ...saved } : { type: 'cleared' })
 }
 
-interface Conversation {
+interface Talk {
   context: string
   messages: AiMessage[]
   people: PaymentPeople
@@ -202,7 +195,7 @@ interface Conversation {
  * their results. Returns the answer to keep once the model is done, or null
  * to take another step.
  */
-async function takeStep(turn: Turn, talk: Conversation, emit: Emit): Promise<string | null> {
+async function takeStep(turn: Turn, talk: Talk, emit: Emit): Promise<string | null> {
   const { ctx, ai, onError } = turn
   const index = talk.steps.push('') - 1
   const reply = await ai.converse(

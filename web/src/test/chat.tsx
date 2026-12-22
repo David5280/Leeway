@@ -8,6 +8,7 @@ import { ChatPage } from '../pages/Chat'
 import { fakeServer, renderSignedIn, type Handlers } from './fake'
 
 export type ChatView = Output<'get_chat'>
+export type Conversation = NonNullable<ChatView['conversation']>
 export type Message = ChatView['messages'][number]
 
 export const AT = '2026-11-20T18:00:00.000Z'
@@ -18,12 +19,25 @@ export const message = (id: string, role: Message['role'], text: string): Messag
   createdAt: AT,
 })
 
+/** A conversation in the list, last used just now unless told otherwise. */
+export const conversation = (
+  id: string,
+  title: string,
+  fields: Partial<Conversation> = {},
+): Conversation => {
+  const now = new Date().toISOString()
+  return { id, title, pinned: false, createdAt: now, activeAt: now, ...fields }
+}
+
+/** The conversation chatView's messages are in, when it has any. */
+export const GOING_ON = conversation('1f0c3a5e-6b7d-4e8f-9a0b-2c4d6e8f0a1b', 'Money check')
+
 export function chatView(fields: Partial<ChatView> = {}): ChatView {
   return {
     available: true,
     answering: false,
+    conversation: fields.messages?.length ? GOING_ON : null,
     messages: [],
-    topics: [],
     changes: [],
     facts: [],
     allowance: { usedTokens: 0, limitTokens: 600_000, resetsOn: '2026-11-21' },
@@ -46,10 +60,7 @@ export function chatHandlers(
   return {
     get_chat_status: () => ({ available }),
     get_chat: () => state.view,
-    clear_chat: () => {
-      state.view = { ...state.view, messages: [] }
-      return { cleared: true }
-    },
+    list_chat_conversations: () => ({ conversations: [] }),
     forget_fact: ({ id }) => {
       state.view = { ...state.view, facts: state.view.facts.filter((fact) => fact.id !== id) }
       return { forgotten: id }

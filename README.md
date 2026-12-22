@@ -323,12 +323,20 @@ no page.
   it doesn't fit, how many budget periods of saving it takes.
 - Tell it something that will matter later, like a trip you are saving for,
   and it remembers it. **Leeway remembers** under the conversation lists each
-  thing, and **Forget** deletes it. **Start over** deletes the conversation
-  and keeps what it remembers.
+  thing, and **Forget** deletes it. Deleting a conversation keeps what it
+  remembers.
+- Every conversation is kept, named after its first question. The clock button
+  opens the list, pinned ones first and the rest by day. Search it by anything
+  said, or pin, rename or delete one from its menu. On a computer the full
+  page keeps the list beside the conversation.
+- Opened again within 30 minutes, it goes on where you left off; later, it
+  opens a new conversation. Its last 20 messages, if not too long, go with
+  each question, so a follow-up needs no repeating, and figures are read fresh
+  every time.
 - Account numbers, masks, bank file names, the bank's own transaction text
   and your notes on transactions are never sent, and people you pay or are
   paid by, or name in a category, goal or account, appear as "someone".
-- The conversation is kept on your server: only the words of each question
+- Conversations are kept on your server: only the words of each question
   and answer, saved once the answer is finished.
 - It runs on Claude Haiku 5.5 unless you pick another model for its job
   (**Chat**) in **Settings**, then **AI models**. Its fixed instructions,
@@ -375,8 +383,8 @@ How the limit works:
   where it was asked for. Either alert can be dismissed, and a new limit
   starts the month's alerts over.
 - Each usage record holds token counts and a cost, never what was asked or
-  answered. Ask Leeway keeps its own conversation in your database until you
-  tap Start over.
+  answered. Ask Leeway keeps its own conversations in your database until you
+  delete them.
 
 `SUMMARY_MODEL`, `PAYSTUB_MODEL` or `CHAT_MODEL` fixes that job's model on the
 server, and Settings then shows it locked. When Anthropic says it has no such

@@ -6,11 +6,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CONVERSATION_BREAK_MS } from '../../../../server/src/domain/chat/limits'
 import { answerStream, message, renderAsk } from '../../test/ask'
+import { GOING_ON } from '../../test/chat'
 import { COMPUTER } from '../../test/frames'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 const button = () => screen.findByRole('button', { name: 'Ask Leeway' })
@@ -82,6 +85,47 @@ describe('moving between tabs', () => {
     expect(after.scrollTop).toBe(120)
     expect(await field()).toHaveAttribute('placeholder', 'Ask about Net worth')
     expect(server.actions('get_chat')).toHaveLength(1)
+  })
+})
+
+describe('opening it after a long break', () => {
+  it('asks again which conversation is going on, instead of the one left open', async () => {
+    const user = userEvent.setup()
+    const messages = [message('m1', 'user', 'How am I doing?'), message('m2', 'assistant', 'Fine.')]
+    renderAsk('/plan', { messages })
+    await user.click(await button())
+    await within(await box()).findByText('How am I doing?')
+    await user.keyboard('{Escape}')
+    await closed()
+
+    // Nothing is going on by the time it opens again.
+    messages.length = 0
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + CONVERSATION_BREAK_MS)
+    await user.click(await button())
+    expect(await within(await box()).findByRole('button', { name: /PS5 Pro/ })).toBeVisible()
+    expect(within(await box()).queryByText('How am I doing?')).not.toBeInTheDocument()
+  })
+})
+
+describe('the list of past conversations', () => {
+  it('opens in the box, and Escape in a new name leaves the box open', async () => {
+    const user = userEvent.setup()
+    renderAsk('/plan', { conversations: [GOING_ON] })
+    await user.click(await button())
+    await field()
+    await user.click(within(await box()).getByRole('button', { name: 'Past conversations' }))
+    await user.click(await screen.findByRole('button', { name: `More for ${GOING_ON.title}` }))
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: `More for ${GOING_ON.title}` }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('textbox', { name: 'Conversation name' })).not.toBeInTheDocument()
+    expect(await box()).toBeVisible()
+
+    // The "/" key means typing a question, so it leaves the list.
+    fireEvent.keyDown(document.body, { key: '/' })
+    const input = await field()
+    await waitFor(() => expect(input).toHaveFocus())
   })
 })
 

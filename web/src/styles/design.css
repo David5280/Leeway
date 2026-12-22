@@ -726,6 +726,35 @@ tspan.money-neutral {
   font-weight: var(--weight-strong);
 }
 
+/* Search field (SearchField.tsx) ------------------------------------------- */
+
+.search-field {
+  position: relative;
+  min-width: 0;
+}
+
+.search-field .input {
+  min-height: 40px;
+  padding-left: 38px;
+  border-radius: var(--radius-pill);
+}
+
+/* A finger needs the full --tap, as everything pressed does. */
+@media (pointer: coarse) {
+  .search-field .input {
+    min-height: var(--tap);
+  }
+}
+
+.search-field > svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
 /* Option list (pickers in a sheet) ---------------------------------------- */
 
 .options {

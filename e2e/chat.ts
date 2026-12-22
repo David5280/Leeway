@@ -1,10 +1,11 @@
 // Helpers for Chat. The browser tests run with no Anthropic key, so Chat is
 // hidden for real, and no model can ever be called. To see it on, Chat's
 // actions and its stream are stood in for at the network: get_chat_status
-// says it is on, get_chat answers from what the stand-in keeps, and a
-// question is answered with a fixed stream of server-sent events.
+// says it is on, get_chat and the list of conversations answer from what the
+// stand-in keeps, and a question is answered with a fixed stream of
+// server-sent events.
 
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** A question and its answer, long enough to wrap on every phone. */
 export const QUESTION = 'Can I afford a PS5 Pro right now?'
@@ -18,6 +19,19 @@ const FACTS = [
   { text: 'Saving for a wedding in June 2027' },
   { text: 'Paid twice a month, on the 15th and the last day' },
 ]
+
+/** How long ago each past conversation was last used, in days, with names short and as long as can be. */
+const PAST = [
+  { title: 'Paying off the cards', days: 9, pinned: true },
+  { title: 'Is Internationale-Lebensmittelgroßhandelsgesellschaft worth…', days: 1, pinned: false },
+  { title: 'What bills are coming up?', days: 3, pinned: false },
+  { title: 'Trip to Lisbon', days: 45, pinned: false },
+]
+
+/** The conversation a question asked here is in, named after the first one. */
+const THIS_ONE = { id: '10000000-0000-4000-8000-000000000009', title: QUESTION, pinned: false }
+
+const DAY_MS = 24 * 60 * 60_000
 
 interface Message {
   id: string
@@ -44,6 +58,12 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
   let messages: Message[] = conversation
     ? [message(1, 'user', QUESTION), message(2, 'assistant', ANSWER)]
     : []
+  const now = { ...THIS_ONE, createdAt: at, activeAt: at }
+  let past = PAST.map(({ title, pinned, days }, n) => {
+    const used = new Date(Date.now() - days * DAY_MS).toISOString()
+    const id = `10000000-0000-4000-8000-00000000000${n}`
+    return { id, title, pinned, createdAt: used, activeAt: used }
+  })
   let facts = FACTS.map((fact, n) => ({
     id: `00000000-0000-4000-8000-00000000000${n + 1}`,
     createdAt: at,
@@ -53,22 +73,36 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
   await page.route('**/api/actions/get_chat_status', (route) =>
     route.fulfill(result({ available: true })),
   )
-  await page.route('**/api/actions/get_chat', (route) =>
-    route.fulfill(
+  await page.route('**/api/actions/get_chat', (route) => {
+    const { conversationId } = (route.request().postDataJSON() ?? {}) as { conversationId?: string }
+    const opened = past.find(({ id }) => id === conversationId)
+    const kept = opened
+      ? [message(90, 'user', opened.title), message(91, 'assistant', ANSWER)]
+      : messages
+    return route.fulfill(
       result({
         available: true,
         answering: false,
-        messages,
-        topics: [],
+        conversation: opened ?? (messages.length > 0 ? now : null),
+        messages: kept,
         changes: [],
         facts,
         allowance: { usedTokens: 12_000, limitTokens: 600_000, resetsOn: '2026-12-01' },
       }),
-    ),
-  )
-  await page.route('**/api/actions/clear_chat', (route) => {
-    messages = []
-    return route.fulfill(result({ cleared: true }))
+    )
+  })
+  await page.route('**/api/actions/list_chat_conversations', (route) => {
+    const { search = '' } = (route.request().postDataJSON() ?? {}) as { search?: string }
+    const all = messages.length > 0 ? [past[0]!, now, ...past.slice(1)] : past
+    const conversations = all.filter(({ title }) =>
+      title.toLowerCase().includes(search.toLowerCase()),
+    )
+    return route.fulfill(result({ conversations }))
+  })
+  await page.route('**/api/actions/delete_chat_conversation', (route) => {
+    const { id } = route.request().postDataJSON() as { id: string }
+    past = past.filter((conversation) => conversation.id !== id)
+    return route.fulfill(result({ deleted: id }))
   })
   await page.route('**/api/actions/forget_fact', (route) => {
     const { id } = route.request().postDataJSON() as { id: string }
@@ -85,7 +119,7 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
       body: [
         event({ type: 'tool', title: 'Checking the purchase' }),
         event({ type: 'text', text: ANSWER }),
-        event({ type: 'done', question, answer, topicId: null }),
+        event({ type: 'done', question, answer, conversation: now }),
       ].join(''),
     })
   })
@@ -100,7 +134,20 @@ export async function openChat(page: Page): Promise<void> {
 /** Asks the PS5 question from the starters and waits for the kept answer. */
 export async function askStarter(page: Page): Promise<void> {
   await page.getByRole('button', { name: QUESTION }).click()
-  await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: QUESTION })).toBeVisible()
   const log = page.getByRole('list', { name: 'Conversation' })
   await expect(log.getByText(/^Yes\. A PS5 Pro costs about \$700/)).toBeVisible()
+}
+
+/** Opens the list of past conversations in the box, or on a phone's full page. */
+export async function openPast(within: Page | Locator): Promise<Locator> {
+  await within.getByRole('button', { name: 'Past conversations' }).click()
+  const list = within.getByRole('navigation', { name: 'Conversations' })
+  await expect(list.getByText('Trip to Lisbon')).toBeVisible()
+  return list
+}
+
+/** Keeps a picture of the screen in the test report, to look over how it is drawn. */
+export async function keepPicture(page: Page, name: string): Promise<void> {
+  await test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' })
 }

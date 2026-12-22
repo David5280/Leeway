@@ -53,16 +53,18 @@ export async function attachChanges(db: Db, ids: string[], messageId: string): P
   ])
 }
 
-/** Drops changes whose answer was never kept: a failed answer, or the owner starting over. */
+/** Drops changes whose answer was never kept: it failed, or its conversation was deleted. */
 export async function dropUnattached(db: Db): Promise<void> {
   await db.query(`DELETE FROM chat_changes WHERE message_id IS NULL`)
 }
 
-/** Every change offered in the conversation, oldest first. */
-export async function listChanges(db: Db): Promise<ChatChange[]> {
+/** Every change offered in a conversation, oldest first. */
+export async function listChanges(db: Db, conversationId: string): Promise<ChatChange[]> {
   const { rows } = await db.query<ChatChange>(
-    `SELECT id, message_id::text AS "messageId", title, lines, status
-     FROM chat_changes WHERE message_id IS NOT NULL ORDER BY created_at, id`,
+    `SELECT c.id, c.message_id::text AS "messageId", c.title, c.lines, c.status
+     FROM chat_changes c JOIN chat_messages m ON m.id = c.message_id
+     WHERE m.conversation_id = $1 ORDER BY c.created_at, c.id`,
+    [conversationId],
   )
   return rows
 }

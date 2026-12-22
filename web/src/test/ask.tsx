@@ -6,32 +6,25 @@ import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 import type { ChatEvent, ScreenContext } from '../api/chat'
-import type { Output } from '../api/client'
 import { Shell } from '../components/Shell'
 import { ChatPage } from '../pages/Chat'
+import {
+  chatView as anyChatView,
+  GOING_ON,
+  message,
+  type ChatView,
+  type Conversation,
+  type Message,
+} from './chat'
 import { fakeServer, renderSignedIn, type FakeServer, type Handlers } from './fake'
 import { windowOf, type Size } from './frames'
 
-type ChatView = Output<'get_chat'>
-type Message = ChatView['messages'][number]
-
 /** A conversation as get_chat gives it, empty unless given messages. */
 export function chatView(messages: Message[] = []): ChatView {
-  return {
-    available: true,
-    answering: false,
-    messages,
-    topics: [],
-    changes: [],
-    facts: [],
-    allowance: { usedTokens: 0, limitTokens: 600_000, resetsOn: '2026-11-21' },
-  }
+  return anyChatView({ messages })
 }
 
-/** One message of a conversation. */
-export function message(id: string, role: Message['role'], text: string): Message {
-  return { id, role, text, createdAt: '2026-11-20T18:00:00.000Z' }
-}
+export { message }
 
 /** A finished answer, as the stream sends it. */
 export function answered(question: string, answer: string): Response {
@@ -39,7 +32,7 @@ export function answered(question: string, answer: string): Response {
     type: 'done',
     question: message('q', 'user', question),
     answer: message('a', 'assistant', answer),
-    topicId: null,
+    conversation: GOING_ON,
   }
   return new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`)
 }
@@ -62,7 +55,7 @@ export function answerStream() {
           type: 'done',
           question: message('q', 'user', question),
           answer: message('a', 'assistant', answer),
-          topicId: null,
+          conversation: GOING_ON,
         })
         controller.close()
       }),
@@ -83,6 +76,8 @@ export interface AskOptions {
   size?: Size
   /** The conversation so far. */
   messages?: Message[]
+  /** The past conversations; none unless given. */
+  conversations?: Conversation[]
   /** Drawn inside the screen, under its heading. */
   children?: ReactNode
   /**
@@ -110,6 +105,7 @@ export function renderAsk(route = '/plan', options: AskOptions = {}) {
     chat = true,
     size = { width: 390, height: 844 },
     messages = [],
+    conversations = [],
     children,
     shellPerPage = false,
     answer = (question: string) => answered(question, 'Fine.'),
@@ -120,6 +116,7 @@ export function renderAsk(route = '/plan', options: AskOptions = {}) {
     count_notifications: () => ({ unread: 0 }),
     get_chat_status: () => ({ available: chat }),
     get_chat: () => chatView(messages),
+    list_chat_conversations: () => ({ conversations }),
   }
   const server: FakeServer = fakeServer(handlers, {
     '/api/chat': () => {

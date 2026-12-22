@@ -1,8 +1,7 @@
 // Actions for Chat: whether it is on, a conversation and what Leeway was
-// told to remember, clearing the quick questions, forgetting a fact, and
-// making or turning down a change Chat offered. Topics have their own
-// (chatTopics.ts); the questions themselves stream over their own route
-// (http/chat.ts).
+// told to remember, forgetting a fact, and making or turning down a change
+// Chat offered. The list of conversations has its own (chatConversations.ts);
+// the questions themselves stream over their own route (http/chat.ts).
 //
 // All are app-only: Chat sends the owner's words to Anthropic, and what it
 // keeps is theirs to see and delete, never an assistant's.
@@ -12,11 +11,11 @@ import { changeAction } from '../chat/changes.js'
 import { listChanges, reopenChange, settleChange } from '../domain/chat/changeStore.js'
 import { chatAllowance } from '../domain/chat/allowance.js'
 import { isAnswering } from '../domain/chat/answering.js'
-import { clearMessages, deleteFact, listFacts, listMessages } from '../domain/chat/store.js'
-import { getTopic, listTopics } from '../domain/chat/topics.js'
+import { currentConversation, getConversation } from '../domain/chat/conversations.js'
+import { deleteFact, listFacts, listMessages } from '../domain/chat/store.js'
 import { getSettings } from '../domain/settings.js'
 import { defineAction, runAction } from './action.js'
-import { chatTopicActions } from './chatTopics.js'
+import { chatConversationActions } from './chatConversations.js'
 
 export const getChatStatusAction = defineAction({
   name: 'get_chat_status',
@@ -33,44 +32,31 @@ export const getChatAction = defineAction({
   name: 'get_chat',
   title: 'Chat',
   description:
-    "One conversation in Chat, oldest first: a topic's, or the quick questions' when no topic is given. With it, every topic (pinned first, then the most recently used), the changes answers offered, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins its conversation once done).",
-  input: z.object({ topicId: z.uuid().optional() }),
+    "One conversation in Chat, oldest first: the one asked for, or the one still going on when none is given (null, with no messages, once nothing was asked for 30 minutes). With it, the changes its answers offered, what the owner told Leeway to remember, today's use of Chat's daily allowance in tokens, and whether a question is being answered now (its answer joins its conversation once done).",
+  input: z.object({ conversationId: z.uuid().optional() }),
   scope: 'read',
   surface: 'app',
-  run: async (ctx, { topicId }) => {
-    // A topic deleted elsewhere is not found, rather than shown empty.
-    if (topicId) await getTopic(ctx.db, topicId)
+  run: async (ctx, { conversationId }) => {
+    // One deleted elsewhere is not found, rather than shown empty.
+    const conversation = conversationId
+      ? await getConversation(ctx.db, conversationId)
+      : await currentConversation(ctx.db, ctx.now())
     const settings = await getSettings(ctx.db)
-    const [messages, topics, changes, facts, allowance] = await Promise.all([
-      listMessages(ctx.db, topicId ?? null),
-      listTopics(ctx.db),
-      listChanges(ctx.db),
+    const [messages, changes, facts, allowance] = await Promise.all([
+      conversation ? listMessages(ctx.db, conversation.id) : [],
+      conversation ? listChanges(ctx.db, conversation.id) : [],
       listFacts(ctx.db),
       chatAllowance(ctx.db, settings, ctx.now()),
     ])
     return {
       available: ctx.ai !== null,
       answering: isAnswering(ctx.db),
+      conversation,
       messages,
-      topics,
       changes,
       facts,
       allowance,
     }
-  },
-})
-
-export const clearChatAction = defineAction({
-  name: 'clear_chat',
-  title: 'Clear quick questions',
-  description:
-    'Deletes the quick questions in Chat, the ones asked outside any topic. An answer still on its way is not added back. Topics, and what Leeway was told to remember, stay.',
-  input: z.object({}),
-  scope: 'write',
-  surface: 'app',
-  run: async (ctx) => {
-    await clearMessages(ctx.db)
-    return { cleared: true }
   },
 })
 
@@ -125,9 +111,8 @@ export const declineChatChangeAction = defineAction({
 export const chatActions = [
   getChatStatusAction,
   getChatAction,
-  clearChatAction,
   makeChatChangeAction,
   declineChatChangeAction,
   forgetFactAction,
-  ...chatTopicActions,
+  ...chatConversationActions,
 ]

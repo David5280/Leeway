@@ -1,17 +1,13 @@
-// What Chat keeps and the actions the app reads it with: the conversation,
-// the facts the owner told it to remember, starting over and forgetting.
+// What Chat keeps and the actions the app reads it with: a conversation, the
+// facts the owner told it to remember, and forgetting one. The list of
+// conversations is in chatConversations.test.ts.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { agentTools } from '../src/mcp/server.js'
-import {
-  FACT_MAX_LENGTH,
-  listMessages,
-  MAX_FACTS,
-  saveExchange,
-  saveFact,
-} from '../src/domain/chat/store.js'
+import { FACT_MAX_LENGTH, listMessages, MAX_FACTS, saveFact } from '../src/domain/chat/store.js'
 import { actionCaller } from './actionCaller.js'
 import { gatewayFor } from './fixtures/ai.js'
+import { keepQuestion } from './fixtures/chat.js'
 import { createTestContext, resetData } from './helpers.js'
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>
@@ -29,7 +25,14 @@ beforeEach(async () => {
   ctx.ai = gatewayFor(ctx).ai
 })
 
-const CHAT_ACTIONS = ['get_chat_status', 'get_chat', 'clear_chat', 'forget_fact']
+const CHAT_ACTIONS = [
+  'get_chat_status',
+  'get_chat',
+  'forget_fact',
+  'list_chat_conversations',
+  'update_chat_conversation',
+  'delete_chat_conversation',
+]
 
 describe('the chat actions', () => {
   it('say Chat is available only with an Anthropic key', async () => {
@@ -40,12 +43,10 @@ describe('the chat actions', () => {
   })
 
   it('give the conversation oldest first, the facts and the day so far', async () => {
-    await saveExchange(ctx.db, {
-      question: 'First?',
-      answer: 'One.',
+    const { conversation } = await keepQuestion(ctx, 'First?', {
       at: new Date('2026-11-17T15:00:00Z'),
     })
-    await saveExchange(ctx.db, { question: 'Second?', answer: 'Two.', at: ctx.now() })
+    await keepQuestion(ctx, 'Second?', { conversationId: conversation.id })
     await saveFact(ctx.db, 'Paid twice a month', ctx.now())
     await ctx.db.query(
       `INSERT INTO ai_usage (job, model, input_tokens, output_tokens, cache_read_tokens,
@@ -57,9 +58,9 @@ describe('the chat actions', () => {
     expect(chat.answering).toBe(false)
     expect(chat.messages.map((message) => message.text)).toEqual([
       'First?',
-      'One.',
+      'First? Yes.',
       'Second?',
-      'Two.',
+      'Second? Yes.',
     ])
     expect(chat.messages[0]).toMatchObject({ role: 'user', createdAt: '2026-11-17T15:00:00.000Z' })
     expect(chat.facts).toEqual([
@@ -71,15 +72,6 @@ describe('the chat actions', () => {
       limitTokens: 600_000,
       resetsOn: '2026-11-18',
     })
-  })
-
-  it('start the conversation over and keep what to remember', async () => {
-    await saveExchange(ctx.db, { question: 'First?', answer: 'One.', at: ctx.now() })
-    await saveFact(ctx.db, 'Paid twice a month', ctx.now())
-    expect(await call('clear_chat')).toEqual({ cleared: true })
-    const chat = await call('get_chat')
-    expect(chat.messages).toEqual([])
-    expect(chat.facts).toHaveLength(1)
   })
 
   it('forget one fact, and say so when it is already gone', async () => {
@@ -100,55 +92,12 @@ describe('the chat actions', () => {
 
 describe('what Chat keeps', () => {
   it('shows the latest messages when there are more than it shows', async () => {
-    for (const n of [1, 2, 3])
-      await saveExchange(ctx.db, { question: `Q${n}`, answer: `A${n}`, at: ctx.now() })
-    expect((await listMessages(ctx.db, null, 3)).map((message) => message.text)).toEqual([
-      'A2',
-      'Q3',
-      'A3',
-    ])
-  })
-
-  it('keeps nothing once the conversation it was asked in is started over', async () => {
-    const first = (await saveExchange(ctx.db, {
-      question: 'First?',
-      answer: 'One.',
-      at: ctx.now(),
-    }))!
-    // Asked after "One.", still there: kept.
-    expect(
-      await saveExchange(ctx.db, {
-        question: 'Second?',
-        answer: 'Two.',
-        at: ctx.now(),
-        latestId: first.answer.id,
-      }),
-    ).toMatchObject({ answer: { text: 'Two.' } })
-    await call('clear_chat')
-    expect(
-      await saveExchange(ctx.db, {
-        question: 'Third?',
-        answer: 'Three.',
-        at: ctx.now(),
-        latestId: first.answer.id,
-      }),
-    ).toBeNull()
-    expect(await listMessages(ctx.db)).toEqual([])
-    // A question asked in an empty conversation has nothing to be started over.
-    expect(
-      await saveExchange(ctx.db, {
-        question: 'Fourth?',
-        answer: 'Four.',
-        at: ctx.now(),
-        latestId: null,
-      }),
-    ).not.toBeNull()
-  })
-
-  it('keeps a question and its answer together or not at all', async () => {
-    const failed = saveExchange(ctx.db, { question: 'Kept?', answer: '', at: ctx.now() })
-    await expect(failed).rejects.toThrow()
-    expect(await listMessages(ctx.db)).toEqual([])
+    const { conversation } = await keepQuestion(ctx, 'One?')
+    for (const question of ['Two?', 'Three?']) {
+      await keepQuestion(ctx, question, { conversationId: conversation.id })
+    }
+    const latest = await listMessages(ctx.db, conversation.id, 3)
+    expect(latest.map((message) => message.text)).toEqual(['Two? Yes.', 'Three?', 'Three? Yes.'])
   })
 
   it('keeps one copy of a fact told twice, tidied', async () => {

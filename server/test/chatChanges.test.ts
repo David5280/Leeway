@@ -6,7 +6,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runAction } from '../src/actions/action.js'
 import { createCategoryAction } from '../src/actions/categories.js'
 import {
-  clearChatAction,
   declineChatChangeAction,
   getChatAction,
   makeChatChangeAction,
@@ -16,9 +15,10 @@ import { MAX_OFFERS } from '../src/chat/changes.js'
 import { CHAT_SYSTEM } from '../src/chat/prompt.js'
 import { chatToolList } from '../src/chat/tools.js'
 import { openTurn, type ChatEvent } from '../src/chat/turn.js'
-import { saveExchange } from '../src/domain/chat/store.js'
+import { deleteConversation } from '../src/domain/chat/conversations.js'
 import { AppError } from '../src/errors.js'
 import type { FakeProvider } from './fixtures/ai.js'
+import { keepQuestion } from './fixtures/chat.js'
 import { calls, gatewayFor, says } from './fixtures/ai.js'
 import {
   createTestContext,
@@ -175,16 +175,18 @@ describe('offering a change', () => {
 
   it('drops what an answer offered when that answer is not kept', async () => {
     const category = await dining()
-    // A conversation to start over from, so the answer has none to join.
-    await saveExchange(ctx.db, { question: 'Am I on track?', answer: 'Yes.', at: ctx.now() })
+    // A conversation deleted while it answers, so the answer has none to join.
+    const { conversation } = await keepQuestion(ctx, 'Am I on track?')
     let release = () => {}
     provider.gate = new Promise((resolve) => (release = resolve))
     provider.steps = [
       calls([{ id: 'c1', name: 'update_category', input: { id: category.id, budgetCents: 1 } }]),
       says('Tap to make it.'),
     ]
-    const running = (await openTurn(ctx, 'Change it', () => {})).run(() => {})
-    await runAction(ctx, clearChatAction, {})
+    const running = (
+      await openTurn(ctx, 'Change it', () => {}, { conversationId: conversation.id })
+    ).run(() => {})
+    await deleteConversation(ctx.db, conversation.id)
     release()
     await running
     const { rowCount } = await ctx.db.query('SELECT 1 FROM chat_changes')

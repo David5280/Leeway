@@ -7,7 +7,7 @@
 // Chat is turned on by stand-ins (chat.ts); no model is called.
 
 import { expect, test, type Page } from '@playwright/test'
-import { askStarter, openChat, pretendChatOn } from './chat'
+import { askStarter, keepPicture, openChat, openPast, pretendChatOn } from './chat'
 import { boxes, overflow, overlapping, PHONES } from './phone'
 import { stillOn } from './screen'
 
@@ -62,6 +62,30 @@ for (const [name, viewport] of PHONES) {
       }
     })
 
+    test('past conversations fit in the box, each with a full tap', async ({ page }) => {
+      await pretendChatOn(page, true)
+      await page.goto('/plan')
+      await page.getByRole('button', { name: 'Ask Leeway' }).click()
+      const box = page.getByRole('dialog', { name: 'Ask Leeway' })
+      await stillOn(box)
+      await keepPicture(page, `one on ${name}`)
+      const list = await openPast(box)
+      await stillOn(box)
+      await keepPicture(page, `the list on ${name}`)
+      const inside = (await box.boundingBox())!
+      const targets = list.locator('.conversation-open, .chat-bar-button')
+      for (const target of await boxes(targets)) {
+        expect(target.height).toBeGreaterThanOrEqual(44)
+        expect(target.x).toBeGreaterThanOrEqual(inside.x)
+        expect(target.x + target.width).toBeLessThanOrEqual(inside.x + inside.width)
+      }
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+      // The longest name leaves its time and its menu on the row with it.
+      const row = list.locator('.conversation', { hasText: 'Lebensmittel' })
+      const [open, more] = await boxes(row.locator('button'))
+      expect(Math.abs(open!.y + open!.height / 2 - (more!.y + more!.height / 2))).toBeLessThan(2)
+    })
+
     test('Ask Leeway sits above the tabs and opens a box inside the screen', async ({ page }) => {
       await pretendChatOn(page)
       await page.goto('/plan')
@@ -91,7 +115,7 @@ for (const [name, viewport] of PHONES) {
       expect(opened.x + opened.width).toBeLessThanOrEqual(viewport.width)
       expect(opened.y + opened.height).toBeLessThanOrEqual(viewport.height)
       if (tabbar) await expect(tabs).toBeHidden()
-      const targets = box.locator('.chat-foot textarea, .ask-box-close')
+      const targets = box.locator('.chat-foot textarea, .chat-bar-button')
       for (const target of await boxes(targets)) expect(target.height).toBeGreaterThanOrEqual(44)
 
       // A tap on the page outside it shrinks it back, the page where it was.

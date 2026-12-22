@@ -5,8 +5,7 @@
 
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { listMessages } from '../src/domain/chat/store.js'
-import { listTopics } from '../src/domain/chat/topics.js'
+import { listConversations } from '../src/domain/chat/conversations.js'
 import { CHAT_SYSTEM, chatContext } from '../src/chat/prompt.js'
 import {
   askedFromLine,
@@ -18,9 +17,14 @@ import {
   withAskedFrom,
 } from '../src/chat/screen.js'
 import { buildApp } from '../src/http/app.js'
-import { screenContextSchema, UNREADABLE_SCREEN } from '../src/http/chatBody.js'
+import {
+  screenContextSchema,
+  UNREADABLE_CONVERSATION,
+  UNREADABLE_SCREEN,
+} from '../src/http/chatBody.js'
 import { LINKABLE_SCREENS } from '../src/lib/appPaths.js'
 import type { FakeProvider } from './fixtures/ai.js'
+import { everythingSaid } from './fixtures/chat.js'
 import { gatewayFor } from './fixtures/ai.js'
 import { createTestContext, resetData, TEST_SETUP_CODE } from './helpers.js'
 
@@ -147,9 +151,9 @@ describe('POST /api/chat with a screen', () => {
     })
     expect(sent.context).not.toContain('Asked from')
     // The question alone is kept: the owner's history never shows the screen line.
-    expect((await listMessages(ctx.db)).map((kept) => kept.text)).toEqual([
-      'Why is this so high?',
-      'Fine.',
+    expect(await everythingSaid(ctx)).toEqual([
+      ['user', 'Why is this so high?'],
+      ['assistant', 'Fine.'],
     ])
   })
 
@@ -179,10 +183,14 @@ describe('POST /api/chat with a screen', () => {
     })
   })
 
-  it("sends the same instructions, context and a topic's history from any screen", async () => {
-    await ask({ message: 'Why so low?', context: { screen: 'Payday' }, topic: 'new' })
-    const [topic] = await listTopics(ctx.db)
-    await ask({ message: 'And this?', context: { screen: 'Goals' }, topic: topic!.id })
+  it('sends the same instructions, context and history from any screen', async () => {
+    await ask({ message: 'Why so low?', context: { screen: 'Payday' } })
+    const [conversation] = await listConversations(ctx.db)
+    await ask({
+      message: 'And this?',
+      context: { screen: 'Goals' },
+      conversationId: conversation!.id,
+    })
     const [first, second] = provider.conversed
     expect(second!.system).toBe(first!.system)
     expect(second!.context).toBe(first!.context)
@@ -198,6 +206,13 @@ describe('POST /api/chat with a screen', () => {
     const response = await ask({ message: 'Hi', context: { screen: ['Payday'] } })
     expect(response.statusCode).toBe(400)
     expect(response.json().message).toBe(UNREADABLE_SCREEN)
+    expect(provider.conversed).toHaveLength(0)
+  })
+
+  it('refuses a conversation it cannot read, before anything is sent', async () => {
+    const response = await ask({ message: 'Hi', conversationId: 'the last one' })
+    expect(response.statusCode).toBe(400)
+    expect(response.json().message).toBe(UNREADABLE_CONVERSATION)
     expect(provider.conversed).toHaveLength(0)
   })
 })

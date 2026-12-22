@@ -1,6 +1,6 @@
 // POST /api/chat: one question in Chat, answered as a stream of server-sent
 // events, so its words show as they are written. A question refused before
-// anything is sent (no key, a deleted topic, already answering, the day's
+// anything is sent (no key, a deleted conversation, already answering, the day's
 // allowance used up) gets a plain JSON error like any action.
 
 import { PassThrough } from 'node:stream'
@@ -30,9 +30,9 @@ export function registerChatRoutes(
     async (request, reply) => {
       const body = chatBody.safeParse(request.body)
       if (!body.success) throw new AppError('invalid_input', refusal(body.error))
-      const { message, context, topic } = body.data
+      const { message, context, conversationId } = body.data
       const onError = (err: unknown) => request.log.error({ err }, 'Chat failed')
-      const turn = await openTurn(ctx, message, onError, { screen: context, topic })
+      const turn = await openTurn(ctx, message, onError, { screen: context, conversationId })
       const events = new PassThrough()
       void turn.run((event) => events.write(serverSentEvent(event))).finally(() => events.end())
       return (
