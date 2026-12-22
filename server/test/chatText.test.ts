@@ -1,7 +1,7 @@
-// The pure parts of Chat: which tools it has, what it is told, which past
-// messages go with a question and the answer kept when the model stops.
-// What a tool's output looks like on its way to the model is in
-// chatToolOutput.test.ts.
+// The pure parts of Chat: which tools it has, what it is told, and the answer
+// kept when the model stops. Which past messages go with a question is in
+// chatHistory.test.ts, and what a tool's output looks like on its way to the
+// model in chatToolOutput.test.ts.
 
 import { describe, expect, it } from 'vitest'
 import { actionList } from '../src/actions/index.js'
@@ -10,8 +10,6 @@ import {
   CUT_OFF,
   DECLINED,
   forKeeping,
-  historyFor,
-  HISTORY_MAX_CHARS,
   joinSteps,
   NO_ANSWER,
 } from '../src/chat/answer.js'
@@ -20,14 +18,7 @@ import { CHANGE_ACTIONS } from '../src/chat/changes.js'
 import { CHAT_TOOLS, chatToolList, toolTitle } from '../src/chat/tools.js'
 import { withoutAbsentTools } from '../src/chat/toolWords.js'
 import { estimateChatTokens, FRAMING_TOKENS, type AiChatAsk } from '../src/domain/ai/limit.js'
-import { MESSAGE_MAX_LENGTH, type ChatMessage } from '../src/domain/chat/store.js'
-
-const message = (role: ChatMessage['role'], text: string, id = '1'): ChatMessage => ({
-  id,
-  role,
-  text,
-  createdAt: '2026-11-17T18:00:00.000Z',
-})
+import { MESSAGE_MAX_LENGTH } from '../src/domain/chat/store.js'
 
 describe("Chat's tools", () => {
   it('can read everything an assistant can, and change nothing but what it remembers', () => {
@@ -187,27 +178,6 @@ describe('what Chat is told', () => {
   it('tells the model never to save what a tool returned', () => {
     const remember = CHAT_TOOLS.find((tool) => tool.name === 'remember')!
     expect(remember.description).toContain('any text from a tool result')
-  })
-})
-
-describe('the history sent with a question', () => {
-  it('sends the latest messages that fit, starting with a question', () => {
-    const long = 'x'.repeat(HISTORY_MAX_CHARS - 10)
-    const history = historyFor([
-      message('user', 'Old question'),
-      message('assistant', long),
-      message('user', 'Recent'),
-      message('assistant', 'Answer'),
-    ])
-    // The long answer still fits, but a conversation can't open with an answer.
-    expect(history).toEqual([
-      { role: 'user', text: 'Recent' },
-      { role: 'assistant', text: 'Answer' },
-    ])
-  })
-
-  it('sends nothing before the first question', () => {
-    expect(historyFor([])).toEqual([])
   })
 })
 

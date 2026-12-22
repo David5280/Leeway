@@ -1,7 +1,7 @@
 // What Chat keeps: the words of each question and answer, and the facts the
 // owner told it to remember. A message belongs to a topic (topics.ts), or to
-// none: then it is a quick question, kept to look back on but never sent
-// with the next one.
+// none: then it is a quick question, sent with the next ones only while they
+// are asked in the same sitting (chat/history.ts).
 
 import type pg from 'pg'
 import { withTransaction } from '../../db/pool.js'

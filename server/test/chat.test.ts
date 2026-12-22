@@ -102,14 +102,8 @@ describe('answering a question', () => {
     expect(rows).toEqual([{ job: 'chat', model: 'claude-haiku-5-5' }])
   })
 
-  it('sends the fixed instructions, the day and what to remember, with a quick question alone', async () => {
+  it('sends the fixed instructions, the day and what to remember, with a first question alone', async () => {
     await saveFact(ctx.db, 'Saving for a wedding in June 2027', ctx.now())
-    // An earlier quick question is kept to look back on, but never sent with the next one.
-    await saveExchange(ctx.db, {
-      question: 'Am I on track?',
-      answer: 'Yes, $300 under budget.',
-      at: ctx.now(),
-    })
     await ask('Can I afford a trip?')
 
     const sent = provider.conversed[0]!

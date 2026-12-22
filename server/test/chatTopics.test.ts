@@ -1,6 +1,6 @@
 // Chat's topics: naming, listing, pinning, deleting and following up into
-// one, and what a question in a topic is sent with, compared with a quick
-// question, which is always sent alone. Every call goes to a fake provider.
+// one, and what a question in a topic is sent with. What a quick question is
+// sent with is in chatHistory.test.ts. Every call goes to a fake provider.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runAction } from '../src/actions/action.js'
@@ -180,10 +180,10 @@ describe('following up on a quick question', () => {
 })
 
 describe('asking in a topic', () => {
-  it("sends a topic's history, and a quick question alone", async () => {
-    await keep('Quick one?', '2026-12-09T09:00:00Z')
+  it("sends a topic's own history, however old, and never another conversation's", async () => {
+    await keep('Quick one?', '2026-12-09T17:50:00Z')
     const topic = await createTopic(ctx.db, 'Car', ctx.now())
-    await keep('Pay off the car?', '2026-12-09T10:00:00Z', { id: topic.id })
+    await keep('Pay off the car?', '2026-12-01T10:00:00Z', { id: topic.id })
 
     await ask('And by when?', { id: topic.id })
     expect(provider.conversed[0]!.messages).toEqual([
@@ -192,7 +192,11 @@ describe('asking in a topic', () => {
       { role: 'user', text: 'And by when?' },
     ])
     await ask('What about rent?', 'quick')
-    expect(provider.conversed[1]!.messages).toEqual([{ role: 'user', text: 'What about rent?' }])
+    expect(provider.conversed[1]!.messages).toEqual([
+      { role: 'user', text: 'Quick one?' },
+      { role: 'assistant', text: 'Quick one? Yes.' },
+      { role: 'user', text: 'What about rent?' },
+    ])
   })
 
   it('starts a topic with its first question, and says which', async () => {
