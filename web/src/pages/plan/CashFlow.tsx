@@ -100,16 +100,36 @@ function UnknownCash({ flow }: { flow: CashFlow }) {
 }
 
 /**
- * What the money plan sends on from what the bills leave, so the lowest
- * point and safe to spend add up: the line shows what must leave checking,
- * and the plan's share is a choice the owner can change.
+ * What else comes out of what the bills leave, so the lowest point and safe
+ * to spend add up: the line shows what must leave checking before payday,
+ * not the cards' new charges, due later, nor the plan's share, a choice.
  */
-function PlanShare({ flow }: { flow: CashFlow }) {
-  if (flow.planHeldCents === 0 || flow.belowZero) return null
+function SpokenFor({ flow }: { flow: CashFlow }) {
+  const { settings } = useApp()
+  const { cardChargesCents, planHeldCents } = flow
+  if ((cardChargesCents === 0 && planHeldCents === 0) || flow.belowZero) return null
   return (
     <span className="small">
-      Your plan sends <Money cents={flow.planHeldCents} /> of that to cards and savings, leaving{' '}
-      <Money cents={flow.safeCents} /> safe to spend.
+      {cardChargesCents > 0 && (
+        <>
+          You still owe <Money cents={cardChargesCents} /> on card charges since{' '}
+          {shortDate(flow.cardChargesSince, settings.locale)}
+          {planHeldCents > 0 && ' and your'}
+        </>
+      )}
+      {planHeldCents > 0 && (
+        <>
+          {cardChargesCents === 0 && 'Your'} plan sends <Money cents={planHeldCents} />
+          {cardChargesCents === 0 && ' of that'} to cards and savings
+        </>
+      )}
+      {flow.safeCents > 0 ? (
+        <>
+          , leaving <Money cents={flow.safeCents} /> safe to spend.
+        </>
+      ) : (
+        ', so nothing is safe to spend.'
+      )}
     </span>
   )
 }
@@ -121,7 +141,7 @@ function LineFacts({ flow }: { flow: CashFlow }) {
   return (
     <>
       <LineHeadline flow={flow} />
-      <PlanShare flow={flow} />
+      <SpokenFor flow={flow} />
       <BelowZeroWarning flow={flow} />
       <span className="small muted">{paydayText(flow, money, settings.locale)}</span>
     </>

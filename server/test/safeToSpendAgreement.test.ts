@@ -236,6 +236,71 @@ describe('safe to spend agrees everywhere', () => {
     expect(surfaces.summaryLines).toContain(note)
   })
 
+  /** A card owed $5,000, with this much charged to it since the Nov 13 payday. */
+  async function charged(amountCents: number) {
+    const { accountId } = await insertBankAccount(ctx.db, {
+      type: 'credit',
+      subtype: 'credit card',
+      name: 'Card',
+      balanceCents: 500_000,
+    })
+    await insertBankTransaction(ctx.db, accountId, {
+      date: '2026-11-15',
+      name: 'SHOP',
+      amountCents,
+      primary: 'GENERAL_MERCHANDISE',
+    })
+  }
+
+  it('when some of the cash is already owed on cards', async () => {
+    // $500 in checking, $240 put on a card since payday: $260 is safe, $26 a day.
+    await paidBiweekly(await checking(50_000))
+    await budgeted(300_000)
+    await charged(24_000)
+    const surfaces = await everySurface()
+    expect(surfaces.cashFlow).toMatchObject({ cardChargesCents: 24_000, safeCents: 26_000 })
+    expectAgreement(surfaces, { leadCents: 26_000, perDayCents: 2_600, limitedBy: 'cash' })
+    const { note } = surfaces.budget.spendable!
+    expect(note).toContain(
+      'you have $260 you can safely spend before payday on Nov 27. That is after $240 you still owe on card charges since Nov 13.',
+    )
+    expect(surfaces.summaryLines).toContain(note)
+    expect(surfaces.facts).toMatchObject({
+      spendNow: {
+        note,
+        meaning:
+          'safe to spend from checking before payday on Nov 27, after bills and what is still owed on card charges since payday',
+      },
+      cashInChecking: { stillOwedOnCardChargesSincePayday: '$240' },
+    })
+    // The safe figure is still where yes turns to no.
+    expect((await call('can_i_afford', { amountCents: 26_000 })).verdict).not.toBe('no')
+    expect(await call('can_i_afford', { amountCents: 26_100 })).toMatchObject({
+      verdict: 'no',
+      reasons: [
+        'It would leave $1 too little for the $240 you still owe on card charges since Nov 13.',
+        expect.any(String),
+      ],
+    })
+  })
+
+  it('when cards have taken more than checking holds', async () => {
+    // $500 in checking and $620 on a card since payday: nothing is safe, and every surface says why.
+    await paidBiweekly(await checking(50_000))
+    await budgeted(300_000)
+    await charged(62_000)
+    const surfaces = await everySurface()
+    expect(surfaces.cashFlow).toMatchObject({ shortfallCents: 0, uncoveredCents: 12_000 })
+    expectAgreement(surfaces, { leadCents: 0, perDayCents: 0, limitedBy: 'cash' })
+    const { note, problem } = surfaces.budget.spendable!
+    expect(note).toContain(
+      'but nothing is safe to spend before payday on Nov 27: the $620 you still owe on card charges since Nov 13 is $120 more than checking has left.',
+    )
+    expect(problem).toBe(false)
+    expect(surfaces.summaryLines).toContain(note)
+    expect((await call('can_i_afford', { amountCents: 100 })).verdict).toBe('no')
+  })
+
   it('when an account is overdrawn and the cash leads', async () => {
     // $500 in one account, $30 below zero in another: $470 is safe, after the overdraft.
     const accountId = await checking(50_000)

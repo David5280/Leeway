@@ -62,14 +62,19 @@ describe('planHolds', () => {
 
   it('holds what cards and savings still need, less what went toward them', () => {
     expect(planHolds(lines, [])).toEqual([
-      { kind: 'debt', label: 'Acme Card', amountCents: 59_100 },
-      { kind: 'emergency_fund', label: 'Emergency fund', amountCents: 39_100 },
+      { kind: 'debt', label: 'Acme Card', accountId: 'acme', amountCents: 59_100 },
+      { kind: 'emergency_fund', label: 'Emergency fund', accountId: null, amountCents: 39_100 },
     ])
   })
 
   it('leaves out the minimum the bills before payday already take out', () => {
     const [card] = planHolds(lines, [minimumDue('acme', 5_000), minimumDue('other', 9_000)])
-    expect(card).toEqual({ kind: 'debt', label: 'Acme Card', amountCents: 54_100 })
+    expect(card).toEqual({
+      kind: 'debt',
+      label: 'Acme Card',
+      accountId: 'acme',
+      amountCents: 54_100,
+    })
   })
 
   it('counts the first payments toward the minimum, so none is held twice', () => {
@@ -115,7 +120,9 @@ describe('safeToSpend with the plan held back', () => {
     cadence: 'biweek' as const,
     estimate: false,
   }
-  const hold = (amountCents: number) => [{ kind: 'debt' as const, label: 'Acme Card', amountCents }]
+  const hold = (amountCents: number) => [
+    { kind: 'debt' as const, label: 'Acme Card', accountId: 'acme', amountCents },
+  ]
   const plan = (amountCents: number) => ({ holds: hold(amountCents), spendingLeftCents: null })
 
   it('takes the hold out of safe to spend, and lists it', () => {
@@ -190,7 +197,7 @@ describe('readPlanState', () => {
     const settings = await getSettings(ctx.db)
     // Named as every screen names the card: its bank in front (accountName.ts).
     expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([
-      { kind: 'debt', label: 'Test Acme Card', amountCents: 25_000 },
+      { kind: 'debt', label: 'Test Acme Card', accountId: card, amountCents: 25_000 },
     ])
   })
 
@@ -199,7 +206,7 @@ describe('readPlanState', () => {
     await ctx.db.query(`UPDATE accounts SET display_name = 'Travel card' WHERE id = $1`, [card])
     const settings = await getSettings(ctx.db)
     expect((await readPlanState(ctx.db, settings, TODAY, [], NO_PAY)).holds).toEqual([
-      { kind: 'debt', label: 'Travel card', amountCents: 40_000 },
+      { kind: 'debt', label: 'Travel card', accountId: card, amountCents: 40_000 },
     ])
   })
 

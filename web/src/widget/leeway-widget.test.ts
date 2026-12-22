@@ -238,6 +238,13 @@ describe('what the widget says', () => {
       tone: 'over',
       note: 'Checking is $40 short of bills due by Nov 28',
     })
+    // Nothing left once cards have used up the cash: said in words, not as $0 a day.
+    expect(headlineOf(until(0, 0))).toEqual({
+      label: 'Safe to spend',
+      value: '$0',
+      tone: 'ink',
+      note: 'Nothing is safe to spend until Nov 28',
+    })
     // Against a payday that is only a guess, the shortfall may be less: said, not red.
     expect(headlineOf(until(0, 4_000, true))).toEqual({
       label: 'Safe to spend',

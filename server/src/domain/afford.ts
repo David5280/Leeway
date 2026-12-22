@@ -5,8 +5,9 @@
 // and after the purchase, so every surface quotes the same figure.
 
 import type { BudgetSummary } from './budget.js'
-import type { CashFlow } from './cashFlow.js'
-import { dailyRoom, untilWords, type Spendable } from './spendable.js'
+import { cashAfterBills, type CashFlow } from './cashFlow.js'
+import { dailyRoom, type Spendable } from './spendable.js'
+import { owedOnCards, untilWords } from './spendableNote.js'
 
 export type Verdict = 'yes' | 'tight' | 'no'
 
@@ -18,9 +19,10 @@ export interface Affordability {
   /** Whether a checking balance was there to weigh it against; without one only the budget is weighed. */
   cashKnown: boolean
   /**
-   * Cash left after the bills due by payday, any overdraft and what the
-   * money plan holds back, once this is bought: safe to spend less the
-   * purchase, negative when it does not fit; null when the cash is unknown.
+   * Cash left after the bills due by payday, any overdraft, what was put on
+   * cards since payday and what the money plan holds back, once this is
+   * bought: safe to spend less the purchase, negative when it does not fit;
+   * null when the cash is unknown.
    */
   leftAfterBillsCents: number | null
   /** What goals set aside from the budget hold back this period. */
@@ -68,9 +70,10 @@ interface Weighed {
 }
 
 /**
- * Whether the cash covers the purchase and the bills before payday ("no" if
- * not), then what the money plan still sends to cards and savings, and the
- * goals ("tight" when it dips into either: both can wait or change).
+ * Whether the cash covers the purchase, the bills before payday and what is
+ * already on cards since the last one ("no" if not: that money is spent),
+ * then what the money plan still sends to cards and savings, and the goals
+ * ("tight" when it dips into either: both can wait or change).
  */
 function cashReason(
   { cashFlow, budget, room }: Weighed,
@@ -78,9 +81,8 @@ function cashReason(
   money: Money,
   locale: string,
 ): Reason | null {
-  // Cash after the bills, any overdraft and the purchase, before the plan's hold.
-  const afterBills =
-    cashFlow.cashCents - cashFlow.billsDueCents - cashFlow.overdraftCents - amountCents
+  // Cash after the bills, any overdraft and the purchase, before the card charges and the plan's hold.
+  const afterBills = cashAfterBills(cashFlow) - amountCents
   if (afterBills < 0) {
     const owed = cashFlow.overdraftCents > 0 ? 'the bills and overdraft' : 'the bills'
     // "before payday on Nov 27", or "before payday, best guess Nov 27" while payday is a guess.
@@ -89,13 +91,20 @@ function cashReason(
       text: `It would leave ${money(-afterBills)} too little for ${owed} due ${untilWords(room, locale)}.`,
     }
   }
-  if (afterBills < cashFlow.planHeldCents) {
+  const afterCards = afterBills - cashFlow.cardChargesCents
+  if (cashFlow.cardChargesCents > 0 && afterCards < 0) {
+    return {
+      level: 'no',
+      text: `It would leave ${money(-afterCards)} too little for the ${money(cashFlow.cardChargesCents)} ${owedOnCards(cashFlow, locale)}.`,
+    }
+  }
+  if (afterCards < cashFlow.planHeldCents) {
     return {
       level: 'tight',
       text: `It would dip into the ${money(cashFlow.planHeldCents)} your money plan sends to cards and savings before payday.`,
     }
   }
-  if (afterBills - cashFlow.planHeldCents < budget.totals.setAsideCents) {
+  if (afterCards - cashFlow.planHeldCents < budget.totals.setAsideCents) {
     return {
       level: 'tight',
       text: `It would dip into ${heldFor(budget, money)}.`,

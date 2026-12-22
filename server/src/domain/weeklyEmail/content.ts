@@ -73,7 +73,8 @@ function subjectLine({ budget, alerts, spendable }: Checkin, money: Money, word:
   // Checking holds less than the budgets have room for, so the cash leads;
   // never with no checking balance, which spendable.ts never lets lead.
   if (spendable?.limitedBy === 'cash') {
-    return `Your week in Leeway: ${money(spendable.safeCents)} safe to spend`
+    const safe = spendable.safeCents > 0 ? money(spendable.safeCents) : 'nothing'
+    return `Your week in Leeway: ${safe} safe to spend`
   }
   return `Your week in Leeway: ${money(budget.leewayCents)} left this ${word}`
 }

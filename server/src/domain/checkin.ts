@@ -139,6 +139,12 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       /** What the money plan still sends to cards and savings this pay period, held out of safeCents. */
       planHeldCents: cashFlow.planHeldCents,
       planHeld: cashFlow.planHeld,
+      /** What was put on cards since that payday and is still to pay, held out of safeCents too. */
+      cardChargesCents: cashFlow.cardChargesCents,
+      cardCharges: cashFlow.cardCharges,
+      cardChargesSince: cashFlow.cardChargesSince,
+      /** How far all of it outruns the cash; 0 when it fits. */
+      uncoveredCents: cashFlow.uncoveredCents,
       safeCents: cashFlow.safeCents,
       shortfallCents: cashFlow.shortfallCents,
       perDayCents: cashFlow.perDayCents,

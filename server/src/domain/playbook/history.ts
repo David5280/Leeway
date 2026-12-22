@@ -24,7 +24,7 @@ import {
   readWindow,
   savedBetween,
 } from './progressFacts.js'
-import { readPaySchedule } from './read.js'
+import { readPaySchedule } from './payPeriod.js'
 import { moneyInWindow, paydaysBetween, type Window } from './window.js'
 
 /** How many pay periods the history keeps: half a year of biweekly pay. */

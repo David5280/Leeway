@@ -5,7 +5,7 @@
 
 import type { Checkin } from '../domain/checkin.js'
 import type { AttentionItem } from '../domain/coach.js'
-import { untilWords } from '../domain/spendable.js'
+import { untilWords } from '../domain/spendableNote.js'
 import { monthYear } from '../domain/profile/insights.js'
 import { CARD_PLAN_NAMES } from '../domain/savings/planNames.js'
 import { shortDate } from '../lib/words.js'

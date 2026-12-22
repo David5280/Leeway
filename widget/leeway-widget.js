@@ -307,6 +307,18 @@ function leewayNote(summary) {
 }
 
 /**
+ * What is safe to spend a day, or that nothing is.
+ * @param {{ cents: number, perDayCents: number }} headline
+ * @param {string} payday
+ * @param {Summary} summary
+ * @returns {string}
+ */
+function safeNote({ cents, perDayCents }, payday, summary) {
+  if (cents <= 0) return `Nothing is safe to spend until ${payday}`
+  return `About ${money(perDayCents, summary)} a day until ${payday}`
+}
+
+/**
  * The leading number, in the app's words: the budgets' room is left to
  * spend, and the cash until payday, leading when checking holds less or
  * before any budget is set, is safe to spend. A problem is in red and in
@@ -347,9 +359,7 @@ function headlineOf(summary) {
     value: money(Math.max(0, headline.cents), summary),
     // Red only when short before a payday read from paychecks, as on the Overview.
     tone: shortfall && !headline.paydayEstimate ? 'over' : 'ink',
-    note: shortfall
-      ? shortfallNote(headline, summary)
-      : `About ${money(headline.perDayCents, summary)} a day until ${payday}`,
+    note: shortfall ? shortfallNote(headline, summary) : safeNote(headline, payday, summary),
   }
 }
 

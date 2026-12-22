@@ -13,7 +13,7 @@ import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { planPaycheck, type PlanFacts } from './plan.js'
 import { splitPaycheck } from './split.js'
 import { readSplitFacts } from './splitFacts.js'
-import type { PaySchedule } from './read.js'
+import type { PaySchedule } from './payPeriod.js'
 
 /** How many days before payday the next paycheck's plan is worked out: the day before and the one before that. */
 export const AHEAD_DAYS = 2

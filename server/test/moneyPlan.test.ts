@@ -47,7 +47,9 @@ describe('planOption', () => {
     progress: nothingYet,
     period: { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
     flow: safeToSpend(checking, [], payday, TODAY, {
-      holds: [{ kind: 'debt' as const, label: 'Acme Card', amountCents: kept.held }],
+      holds: [
+        { kind: 'debt' as const, label: 'Acme Card', accountId: 'acme', amountCents: kept.held },
+      ],
       spendingLeftCents: null,
     }),
     chosenHeldCents: kept.chosenFresh,

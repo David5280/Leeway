@@ -128,7 +128,7 @@ describe('cashFlowDrill', () => {
   })
 
   it('takes out what the plan sends to cards and savings, so the math adds up', () => {
-    const hold = { kind: 'debt' as const, label: 'Visa', amountCents: 40000 }
+    const hold = { kind: 'debt' as const, label: 'Visa', accountId: 'visa', amountCents: 40000 }
     const drill = cashFlowDrill(
       cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }),
       date,
@@ -136,6 +136,37 @@ describe('cashFlowDrill', () => {
     expect(said(drill)).toBe(
       'Safe to spend $1,040 = In checking $1,500 minus bills due before payday $60 minus your plan sends to cards and savings $400',
     )
+  })
+
+  it('takes out what was put on cards since payday, and says when that is more than checking has', () => {
+    const fits = cashFlowDrill(cashFlow({ cardChargesCents: 50_000, safeCents: 94_000 }), date)
+    expect(said(fits)).toBe(
+      'Safe to spend $940 = In checking $1,500 minus bills due before payday $60 minus still owed on card charges since on 2026-11-06 $500',
+    )
+    const past = cashFlowDrill(
+      cashFlow({ cardChargesCents: 200_000, safeCents: 0, uncoveredCents: 56_000 }),
+      date,
+    )
+    expect(said(past)).toBe(
+      'Short by $560 = In checking $1,500 minus bills due before payday $60 minus still owed on card charges since on 2026-11-06 $2,000',
+    )
+    expect(past.math.note).toBe(
+      'Nothing is safe to spend until payday: all of checking is already spoken for.',
+    )
+  })
+
+  it('leaves card charges out of the math while the bills alone fall short', () => {
+    const drill = cashFlowDrill(
+      cashFlow({
+        cashCents: 5000,
+        safeCents: 0,
+        shortfallCents: 1000,
+        cardChargesCents: 20_000,
+        uncoveredCents: 21_000,
+      }),
+      date,
+    )
+    expect(said(drill)).toBe('Short by $10 = In checking $50 minus bills due before payday $60')
   })
 
   it('calls a card payment what it is, beside the bills', () => {

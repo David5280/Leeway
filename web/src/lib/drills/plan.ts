@@ -36,14 +36,47 @@ const minus = (label: string, cents: number) =>
   cents > 0 ? [{ label, value: { cents }, op: 'minus' as const }] : []
 
 /**
+ * What the terms come to: safe to spend, or below zero how far they outrun
+ * checking, said for the bills alone while those already do.
+ */
+function cashResult(flow: CashFlow): Pick<NonNullable<DrillDown['math']>, 'result' | 'note'> {
+  if (flow.shortfallCents > 0) {
+    return {
+      result: { label: 'Short by', value: { cents: flow.shortfallCents, tone: shortTone(flow) } },
+      note: shortNote(flow),
+    }
+  }
+  if (flow.uncoveredCents > 0) {
+    return {
+      result: { label: 'Short by', value: { cents: flow.uncoveredCents } },
+      note: 'Nothing is safe to spend until payday: all of checking is already spoken for.',
+    }
+  }
+  return {
+    result: { label: 'Safe to spend', value: { cents: flow.safeCents } },
+    note: 'Day-to-day spending until payday comes out of this. Savings is not counted.',
+  }
+}
+
+/**
  * Safe to spend until payday: checking, less the bills and card payments due
- * first, any overdraft and what the money plan still sends to cards and
- * savings, the same terms the server takes away (cashFlow.ts).
+ * first, any overdraft, what was put on cards since the last payday and what
+ * the money plan still sends to cards and savings, the same terms the server
+ * takes away (cashFlow.ts).
  */
 export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): DrillDown {
-  const short = flow.shortfallCents > 0
   const overdraft = minus('to bring an overdraft back to zero', flow.overdraftCents)
-  const held = minus('your plan sends to cards and savings', flow.planHeldCents)
+  // Short of the bills already, what comes after them changes nothing.
+  const after =
+    flow.shortfallCents > 0
+      ? []
+      : [
+          ...minus(
+            `still owed on card charges since ${date(flow.cardChargesSince)}`,
+            flow.cardChargesCents,
+          ),
+          ...minus('your plan sends to cards and savings', flow.planHeldCents),
+        ]
   const due = dueWords(flow.billsDue)
   const bills = {
     label: `${due} due before payday`,
@@ -63,14 +96,9 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
           { label: 'In checking', value: { cents: flow.cashCents } },
           bills,
           ...overdraft,
-          ...held,
+          ...after,
         ],
-        result: short
-          ? { label: 'Short by', value: { cents: flow.shortfallCents, tone: shortTone(flow) } }
-          : { label: 'Safe to spend', value: { cents: flow.safeCents } },
-        note: short
-          ? shortNote(flow)
-          : 'Day-to-day spending until payday comes out of this. Savings is not counted.',
+        ...cashResult(flow),
       }
   return {
     title: 'Until payday',

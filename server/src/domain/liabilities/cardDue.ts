@@ -29,6 +29,9 @@ export interface PaymentDue {
   overdue: boolean
 }
 
+/** In SQL, whether money into a card or loan (`t`) is coded as a payment or a transfer in, not a refund. */
+export const PAID_IN_CODES = `t.provider_category_primary IN ('LOAN_PAYMENTS', 'TRANSFER_IN')`
+
 export type DueAccount = Pick<Account, 'id' | 'name' | 'bankDetails' | 'balanceCents'>
 
 /**
@@ -80,8 +83,7 @@ export async function paidSinceStatements(
      JOIN unnest($1::uuid[], $2::date[]) AS s (account_id, statement_date)
        ON s.account_id = t.account_id
      WHERE t.amount_cents < 0 AND t.date > s.statement_date AND NOT t.excluded
-       AND (t.provider_category_detailed = $3
-         OR t.provider_category_primary IN ('LOAN_PAYMENTS', 'TRANSFER_IN'))
+       AND (t.provider_category_detailed = $3 OR ${PAID_IN_CODES})
      GROUP BY t.account_id`,
     [
       statements.map((account) => account.id),

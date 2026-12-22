@@ -13,9 +13,6 @@ import { budgetCategories, setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import type { CashFlow } from '../cashFlow.js'
 import { categoryTotals } from '../categoryTotals.js'
-import { paydayFrom } from '../pay/payday.js'
-import type { PaycheckPeriod } from '../pay/period.js'
-import type { GivenPayday } from '../pay/periodPayday.js'
 import { readCurrentPay } from '../pay/source.js'
 import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
@@ -26,6 +23,7 @@ import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { readCarriedCash } from './carried.js'
 import { readKept, readKeptSplit } from './keptPlans.js'
+import { readPaySchedule } from './payPeriod.js'
 import { planPaycheck, type PaycheckPlan, type PlanFacts } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
 import { readProgressFacts } from './progressFacts.js'
@@ -33,7 +31,7 @@ import { SPLIT_VERSION, splitPaycheck } from './split.js'
 import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { toSavings, type ToSavings } from './toSavings.js'
-import { closedPayPeriod, givenPayday, payScheduleOf, type ClosedPeriod } from './window.js'
+import { closedPayPeriod, type ClosedPeriod } from './window.js'
 
 /** Days after a payday that the playbook greets its paycheck as new. */
 export const JUST_PAID_DAYS = 3
@@ -116,45 +114,6 @@ async function readPlanFacts(
     safeToSpendCents: spendable.leadCents,
     safePerDayCents: spendable.perDayCents,
   }
-}
-
-/** A pay schedule as the history and the closed period read it. */
-export interface PaySchedule {
-  schedule: PaycheckPeriod
-  given: GivenPayday | null
-  /** The days the main job's paychecks landed, oldest first (landedOn); none for pay the owner entered alone. */
-  landed: IsoDate[]
-}
-
-/** The schedule paydays fall on, and the payday the owner gave on it; null while no pay is known. */
-export async function readPaySchedule(
-  db: Db,
-  settings: Settings,
-  today: IsoDate,
-): Promise<PaySchedule | null> {
-  const pay = await readCurrentPay(db, settings, today)
-  const { override } = settings.pay
-  const schedule = payScheduleOf(
-    periodConfig(settings),
-    paydayFrom(pay, settings, today),
-    pay,
-    override,
-  )
-  const landed = pay.employer?.projection.paydays ?? []
-  return schedule && { schedule, given: givenPayday(schedule, override), landed }
-}
-
-/**
- * The pay period that closed on the latest payday, which also starts the new
- * paycheck's period; null while no pay schedule is known.
- */
-export async function readPayPeriod(
-  db: Db,
-  settings: Settings,
-  today: IsoDate,
-): Promise<ClosedPeriod | null> {
-  const pay = await readPaySchedule(db, settings, today)
-  return pay && closedPayPeriod(pay.schedule, today, pay.given)
 }
 
 /**
