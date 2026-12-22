@@ -7,11 +7,12 @@ import * as snapshotModule from '../src/chat/snapshot.js'
 import { chatSnapshot } from '../src/chat/snapshotCache.js'
 import type { AppContext } from '../src/context.js'
 import { NO_PEOPLE } from '../src/domain/chat/people.js'
-import { saveExchange, saveFact } from '../src/domain/chat/store.js'
+import { saveFact } from '../src/domain/chat/store.js'
 import { dataFingerprint } from '../src/domain/dataFingerprint.js'
 import { getSettings } from '../src/domain/settings.js'
 import type { IsoDate } from '../src/lib/dates.js'
 import { actionCaller } from './actionCaller.js'
+import { keepQuestion } from './fixtures/chat.js'
 import { seedFinances } from './fixtures/finances.js'
 import { createTestContext, insertBankTransaction, resetData } from './helpers.js'
 
@@ -61,7 +62,7 @@ describe('while nothing changes', () => {
 
   it("is not rebuilt by Chat's own writes: messages, notes and AI usage", async () => {
     await snapshotOn()
-    await saveExchange(ctx.db, { question: 'How am I doing?', answer: 'Well.', at: ctx.now() })
+    await keepQuestion(ctx, 'How am I doing?')
     await saveFact(ctx.db, 'Saving for a wedding', ctx.now())
     await ctx.db.query(
       `INSERT INTO ai_usage (job, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_micros)

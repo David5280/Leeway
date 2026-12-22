@@ -10,18 +10,24 @@ import { Shell } from '../components/Shell'
 import { Loading } from '../components/ui'
 import { ChatThread } from './chat/ChatThread'
 
-export { STILL_ANSWERING } from './chat/ChatThread'
-
-/** The page's heading, over the conversation. */
-const HEADING = (
-  <div>
-    <p className="eyebrow">Chat</p>
-    <h1>Ask Leeway</h1>
-  </div>
-)
+export { STILL_ANSWERING } from './chat/Talk'
 
 export function ChatPage() {
   const available = useChatAvailable()
   if (available === false) return <Navigate to="/" replace />
-  return <Shell>{available ? <ChatThread heading={HEADING} /> : <Loading />}</Shell>
+  return (
+    <Shell>
+      {available ? (
+        <>
+          <header>
+            <p className="eyebrow">Chat</p>
+            <h1>Ask Leeway</h1>
+          </header>
+          <ChatThread untitled="New conversation" />
+        </>
+      ) : (
+        <Loading />
+      )}
+    </Shell>
+  )
 }

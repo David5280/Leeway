@@ -56,32 +56,8 @@
   gap: var(--space-3);
 }
 
-.act-search {
-  position: relative;
+.act-filters .search-field {
   flex: 0 1 300px;
-  min-width: 0;
-}
-
-.act-search .input {
-  min-height: 40px;
-  padding-left: 38px;
-  border-radius: var(--radius-pill);
-}
-
-/* A finger needs the full --tap, as everything pressed does (design.css). */
-@media (pointer: coarse) {
-  .act-search .input {
-    min-height: var(--tap);
-  }
-}
-
-.act-search-icon {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
 }
 
 .act-filters .fchips {
@@ -408,7 +384,7 @@ textarea.input.sheet-note {
 /* Phone ------------------------------------------------------------------ */
 
 @media (max-width: 820px) {
-  .act-search {
+  .act-filters .search-field {
     flex: 1 1 100%;
   }
 

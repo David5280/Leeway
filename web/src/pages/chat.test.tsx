@@ -1,5 +1,6 @@
 // Chat: hidden without an AI key, the starters, a streamed answer, failures,
-// what Leeway remembers, and starting over.
+// and what Leeway remembers. The list of conversations is in
+// chat/conversations.test.tsx.
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -10,6 +11,7 @@ import {
   AT,
   chatHandlers,
   chatView,
+  GOING_ON,
   liveStream,
   message,
   renderChat,
@@ -64,7 +66,6 @@ describe('Chat with an AI key', () => {
       await screen.findByRole('heading', { name: 'Ask anything about your money' }),
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Can I afford a PS5 Pro right now?' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument()
   })
 
   it('streams the answer, saying what it looks at first', async () => {
@@ -91,10 +92,11 @@ describe('Chat with an AI key', () => {
 
     const question = message('1', 'user', 'Can I afford a PS5 Pro right now?')
     const answer = message('2', 'assistant', 'Yes, it fits.')
-    kept.view = { ...kept.view, messages: [question, answer] }
-    stream.send({ type: 'done', question, answer, topicId: null })
+    kept.view = { ...kept.view, conversation: GOING_ON, messages: [question, answer] }
+    stream.send({ type: 'done', question, answer, conversation: GOING_ON })
     stream.end()
-    expect(await screen.findByRole('button', { name: 'Start over' })).toBeVisible()
+    // Named after its first question, as the server says.
+    expect(await screen.findByRole('heading', { name: GOING_ON.title })).toBeVisible()
     expect(within(log).getAllByText('Yes, it fits.')).toHaveLength(1)
   })
 
@@ -172,19 +174,6 @@ describe('Chat with an AI key', () => {
     expect(await screen.findByText('Leeway remembers 1 thing')).toBeVisible()
     expect(screen.queryByText('Saving for a trip')).not.toBeInTheDocument()
   })
-
-  it('starts over only once asked twice', async () => {
-    const messages = [message('1', 'user', 'Hi'), message('2', 'assistant', 'Hello.')]
-    const server = renderChat(chatHandlers(chatView({ messages })))
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Start over' }))
-    await user.click(screen.getByRole('button', { name: 'Keep' }))
-    expect(server.actions('clear_chat')).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Start over' }))
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(await screen.findByRole('button', { name: /PS5 Pro/ })).toBeVisible()
-    expect(server.actions('clear_chat')).toHaveLength(1)
-  })
 })
 
 describe('Chat while an answer is on its way', () => {
@@ -246,7 +235,7 @@ describe('Chat while an answer is on its way', () => {
     expect(await screen.findByText('You are on track.', {}, { timeout: 4000 })).toBeVisible()
   })
 
-  it('drops an exchange the owner started over elsewhere while it was answered', async () => {
+  it('drops an exchange whose conversation was deleted elsewhere while it was answered', async () => {
     const stream = liveStream()
     renderChat(chatHandlers(), { '/api/chat': stream.response })
     const user = userEvent.setup()
@@ -288,8 +277,8 @@ describe('Chat for every reader', () => {
 
     const question = message('1', 'user', 'What bills are coming up?')
     const answer = message('2', 'assistant', 'Rent is due Friday.')
-    kept.view = { ...kept.view, messages: [question, answer] }
-    stream.send({ type: 'done', question, answer, topicId: null })
+    kept.view = { ...kept.view, conversation: GOING_ON, messages: [question, answer] }
+    stream.send({ type: 'done', question, answer, conversation: GOING_ON })
     stream.end()
     await waitFor(() => expect(live).toHaveTextContent('Rent is due Friday.'))
     expect(log).toHaveAttribute('aria-busy', 'false')
@@ -311,28 +300,13 @@ describe('Chat for every reader', () => {
     await waitFor(() => expect(scrolls.mock.calls.length).toBeGreaterThan(followed))
 
     // Scrolled up: the end is far below the screen, so it stays put.
-    const end = document.querySelector('.chat')!.lastElementChild!
+    const end = document.querySelector('.chat-talk')!.lastElementChild!
     vi.spyOn(end, 'getBoundingClientRect').mockReturnValue({ top: 5_000 } as DOMRect)
     fireEvent.scroll(document)
     const before = scrolls.mock.calls.length
     stream.send({ type: 'text', text: ' Then power.' })
     await screen.findByText('Rent is due. Then power.')
     expect(scrolls.mock.calls.length).toBe(before)
-  })
-
-  it('keeps focus in the conversation through Start over', async () => {
-    const messages = [message('1', 'user', 'Hi'), message('2', 'assistant', 'Hello.')]
-    renderChat(chatHandlers(chatView({ messages })))
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Start over' }))
-    expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Keep' }))
-    expect(screen.getByRole('button', { name: 'Start over' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Start over' }))
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
-    await waitFor(() =>
-      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus(),
-    )
   })
 })
 

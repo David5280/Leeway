@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { runAction } from '../src/actions/action.js'
 import { canIAffordAction, whenCanIAffordAction } from '../src/actions/coach.js'
 import { AiProviderError, type AiMessage } from '../src/ai/provider.js'
-import { clearChatAction, getChatAction } from '../src/actions/chat.js'
+import { getChatAction } from '../src/actions/chat.js'
 import { CUT_OFF, DECLINED, TOO_MANY_STEPS } from '../src/chat/answer.js'
 import { CHAT_SYSTEM } from '../src/chat/prompt.js'
 import { CHANGE_ACTIONS } from '../src/chat/changes.js'
@@ -14,16 +14,11 @@ import { CHAT_TOOLS } from '../src/chat/tools.js'
 import { MAX_STEPS, openTurn, type ChatEvent } from '../src/chat/turn.js'
 import { CHAT_DAILY_TOKENS } from '../src/domain/chat/allowance.js'
 import { isAnswering } from '../src/domain/chat/answering.js'
-import {
-  listFacts,
-  listMessages,
-  MESSAGE_MAX_LENGTH,
-  saveExchange,
-  saveFact,
-} from '../src/domain/chat/store.js'
+import { listFacts, MESSAGE_MAX_LENGTH, saveFact } from '../src/domain/chat/store.js'
 import { getSettings, saveSettings } from '../src/domain/settings.js'
 import { AppError } from '../src/errors.js'
 import type { FakeProvider } from './fixtures/ai.js'
+import { everythingSaid } from './fixtures/chat.js'
 import { calls, gatewayFor, says } from './fixtures/ai.js'
 import {
   createTestContext,
@@ -92,8 +87,7 @@ describe('answering a question', () => {
       question: { role: 'user', text: 'What can I spend until payday?' },
       answer: { role: 'assistant', text: 'You have $420 to spend until payday.' },
     })
-    const kept = await listMessages(ctx.db)
-    expect(kept.map(({ role, text }) => [role, text])).toEqual([
+    expect(await everythingSaid(ctx)).toEqual([
       ['user', 'What can I spend until payday?'],
       ['assistant', 'You have $420 to spend until payday.'],
     ])
@@ -291,26 +285,9 @@ describe('answering a question', () => {
     provider.steps = [says('word '.repeat(5_000))]
     const done = lastOf(await ask('Tell me everything, at length.'))
     expect(done.type).toBe('done')
-    const [, answer] = await listMessages(ctx.db)
-    expect(answer!.text.length).toBeLessThanOrEqual(MESSAGE_MAX_LENGTH)
-    expect(answer!.text.endsWith(CUT_OFF)).toBe(true)
-  })
-
-  it('keeps nothing when the owner starts over while it answers', async () => {
-    await saveExchange(ctx.db, { question: 'Am I on track?', answer: 'Yes.', at: ctx.now() })
-    let release = () => {}
-    provider.gate = new Promise((resolve) => (release = resolve))
-    const events: ChatEvent[] = []
-    const running = (await openTurn(ctx, 'And next month?', () => {})).run((event) =>
-      events.push(event),
-    )
-    // Clears once the model is asked, so the turn has read the conversation it answers in.
-    await vi.waitFor(() => expect(provider.conversed).toHaveLength(1))
-    await runAction(ctx, clearChatAction, {})
-    release()
-    await running
-    expect(lastOf(events)).toEqual({ type: 'cleared' })
-    expect(await listMessages(ctx.db)).toEqual([])
+    const [, answer] = await everythingSaid(ctx)
+    expect(answer![1].length).toBeLessThanOrEqual(MESSAGE_MAX_LENGTH)
+    expect(answer![1].endsWith(CUT_OFF)).toBe(true)
   })
 })
 
@@ -432,7 +409,7 @@ describe('when a question is turned away or fails', () => {
       limit: true,
     })
     expect(provider.conversed).toHaveLength(0)
-    expect(await listMessages(ctx.db)).toEqual([])
+    expect(await everythingSaid(ctx)).toEqual([])
   })
 
   it('says what went wrong when Claude fails, keeps nothing, and lets the next question through', async () => {
@@ -441,7 +418,7 @@ describe('when a question is turned away or fails', () => {
       type: 'error',
       message: 'Claude is busy right now. Try again in a minute.',
     })
-    expect(await listMessages(ctx.db)).toEqual([])
+    expect(await everythingSaid(ctx)).toEqual([])
     expect(lastOf(await ask('Hello?')).type).toBe('done')
   })
 

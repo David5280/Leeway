@@ -8,6 +8,7 @@ import type { Category } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { CategoryIcon } from '../../components/design/CategoryIcon'
 import { Menu } from '../../components/design/Menu'
+import { SearchField } from '../../components/SearchField'
 import { Sheet } from '../../components/design/Sheet'
 import { Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
@@ -29,17 +30,12 @@ export function FilterBar({
 }) {
   return (
     <div className="act-filters">
-      <label className="act-search">
-        <SearchIcon />
-        <input
-          type="search"
-          className="input"
-          placeholder="Search"
-          aria-label="Search transactions"
-          value={filters.search}
-          onChange={(event) => filters.setSearch(event.target.value)}
-        />
-      </label>
+      <SearchField
+        label="Search transactions"
+        placeholder="Search"
+        value={filters.search}
+        onChange={filters.setSearch}
+      />
       <div className="fchips" role="group" aria-label="Filters">
         <Menu
           label={`Dates: ${RANGES.find((r) => r.value === filters.range)!.label}`}
@@ -227,24 +223,5 @@ function UncategorizedChip({ filters }: { filters: ActivityFilters }) {
       <span>{count} need a category</span>
       {selected && <Icon name="close" size={14} />}
     </button>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      className="act-search-icon"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-4-4" />
-    </svg>
   )
 }

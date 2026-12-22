@@ -1,20 +1,20 @@
 // Asking Chat a question: the question and answer while it streams, then
-// the kept exchange added to its conversation (a topic's, or the quick
-// questions').
+// the kept exchange added to its conversation, or to the one it started.
 
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { askChat, type ChatEvent, type ScreenContext } from '../../api/chat'
 import { ApiError, type Output } from '../../api/client'
-import { chatKey, EVERY_CHAT, topicField, type TopicChoice } from './topics'
+import { chatKey, EVERY_CHAT } from './conversations'
 
 type ChatView = Output<'get_chat'>
+type Kept = Extract<ChatEvent, { type: 'done' }>
 
 /** The question being answered, with what has streamed so far. */
 export interface Pending {
   question: string
-  /** Where it was asked, so it shows only there. */
-  topic: TopicChoice
+  /** The conversation it was asked in, so it shows only there; null while it starts one. */
+  conversationId: string | null
   text: string
   /** The tool running now, by its title, like "Money check-in". */
   tool: string | null
@@ -31,28 +31,30 @@ export interface Asking {
   error: Unanswered | null
   /** The answer that last finished here, for screen readers to announce. */
   finished: string | null
-  /** Sends a question, with the screen (and card) it was asked from when known, in a topic or quick. */
-  ask: (question: string, context?: ScreenContext, topic?: TopicChoice) => void
+  /** Sends a question in a conversation, or to start one, with the screen it was asked from if known. */
+  ask: (question: string, conversationId: string | null, context?: ScreenContext) => void
+}
+
+/** What the conversation on screen does as a question asked in it, or starting one, settles. */
+export interface Outcomes {
+  /** It failed and is handed back, so it can be sent again without typing it twice. */
+  onFailed: (question: string, conversationId: string | null) => void
+  /** Another question is still being answered, so this one is handed back to wait. */
+  onBusy: (question: string, conversationId: string | null) => void
+  /** It started this conversation. */
+  onStarted: (conversationId: string) => void
 }
 
 /**
- * Sends questions one at a time. A failed question is handed back through
- * onFailed, with the conversation it was asked in, so the owner can send it
- * again there without typing it twice.
+ * Sends questions one at a time.
  *
  * Leaving the page stops reading the answer, but the server still finishes
  * and keeps it. A question asked while that one is still being answered is
  * refused as a conflict, which is no problem: it is handed back, and
- * get_chat is read again, which says an answer is under way (Chat.tsx waits
- * for it).
- *
- * A question that starts a topic hands the new topic's id to onStarted once
- * it is kept, so the owner stays in that conversation.
+ * get_chat is read again, which says an answer is under way (useConversation
+ * waits for it).
  */
-export function useAsk(
-  onFailed: (question: string, topic: TopicChoice) => void,
-  onStarted: (topicId: string) => void,
-): Asking {
+export function useAsk({ onFailed, onBusy, onStarted }: Outcomes): Asking {
   const client = useQueryClient()
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<Unanswered | null>(null)
@@ -60,62 +62,78 @@ export function useAsk(
   const stop = useRef<AbortController | null>(null)
   useEffect(() => () => stop.current?.abort(), [])
 
-  const refresh = () => void client.invalidateQueries({ queryKey: EVERY_CHAT })
-
-  const fail = (question: string, topic: TopicChoice, message: string, limit = false) => {
-    setPending(null)
-    setError({ message, limit })
-    onFailed(question, topic)
+  const refresh = () => {
+    for (const queryKey of EVERY_CHAT) void client.invalidateQueries({ queryKey })
   }
 
-  const refused = (question: string, topic: TopicChoice, failure: unknown) => {
+  /** Adds a kept exchange to its conversation's read, or makes that read for one it started. */
+  const keep = (askedIn: string | null, event: Kept) => {
+    const { question, answer, conversation } = event
+    // One just started has no read of its own yet, so it borrows what every read shares.
+    const before = client.getQueryData<ChatView>(chatKey(askedIn ? { id: askedIn } : 'new'))
+    if (!before) return
+    const messages = askedIn ? [...before.messages, question, answer] : [question, answer]
+    client.setQueryData<ChatView>(chatKey({ id: conversation.id }), {
+      ...before,
+      conversation,
+      messages,
+      changes: askedIn ? before.changes : [],
+      answering: false,
+    })
+  }
+
+  const fail = (question: string, askedIn: string | null, message: string, limit = false) => {
+    setPending(null)
+    setError({ message, limit })
+    onFailed(question, askedIn)
+  }
+
+  const refused = (question: string, askedIn: string | null, failure: unknown) => {
     const code = failure instanceof ApiError ? failure.code : null
     if (code === 'conflict') {
       setPending(null)
-      onFailed(question, topic)
+      onBusy(question, askedIn)
       refresh()
       return
     }
-    fail(question, topic, (failure as Error).message, code === 'ai_limit')
-    // A topic deleted elsewhere: read again, so its conversation closes.
+    fail(question, askedIn, (failure as Error).message, code === 'ai_limit')
+    // Its conversation was deleted elsewhere: read again, so it closes.
     if (code === 'not_found') refresh()
   }
 
-  const handle = (question: string, topic: TopicChoice, event: ChatEvent) => {
+  const handle = (question: string, askedIn: string | null, event: ChatEvent) => {
     if (event.type === 'text') {
       setPending((now) => now && { ...now, text: now.text + event.text, tool: null })
     } else if (event.type === 'tool') {
       setPending((now) => now && { ...now, tool: event.title })
     } else if (event.type === 'error') {
-      fail(question, topic, event.message, event.limit === true)
+      fail(question, askedIn, event.message, event.limit === true)
     } else if (event.type === 'cleared') {
       // Its conversation was deleted while this was answered: nothing was kept.
       setPending(null)
       refresh()
     } else {
-      client.setQueryData<ChatView>(chatKey(event.topicId), (chat) =>
-        chat ? { ...chat, messages: [...chat.messages, event.question, event.answer] } : chat,
-      )
-      if (topic === 'new' && event.topicId) onStarted(event.topicId)
+      keep(askedIn, event)
+      if (askedIn === null) onStarted(event.conversation.id)
       setPending(null)
       setFinished(event.answer.text)
-      // The day's allowance moved; the facts and topics may have too.
+      // The day's allowance and the list moved; the facts may have too.
       refresh()
     }
   }
 
-  const ask = (text: string, context?: ScreenContext, topic: TopicChoice = 'quick') => {
+  const ask = (text: string, conversationId: string | null, context?: ScreenContext) => {
     const question = text.trim()
     if (!question || pending) return
     const controller = new AbortController()
     stop.current = controller
     setError(null)
     setFinished(null)
-    setPending({ question, topic, text: '', tool: null })
-    const onEvent = (event: ChatEvent) => handle(question, topic, event)
-    const where = { context, topic: topicField(topic) }
+    setPending({ question, conversationId, text: '', tool: null })
+    const onEvent = (event: ChatEvent) => handle(question, conversationId, event)
+    const where = { context, conversationId: conversationId ?? undefined }
     askChat(question, onEvent, controller.signal, where).catch((failure: unknown) =>
-      refused(question, topic, failure),
+      refused(question, conversationId, failure),
     )
   }
 

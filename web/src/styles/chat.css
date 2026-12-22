@@ -13,10 +13,6 @@
   gap: var(--space-5);
 }
 
-.chat-head h1 {
-  margin-top: var(--space-1);
-}
-
 .chat-empty {
   display: flex;
   flex-direction: column;
@@ -236,73 +232,157 @@
   overflow-wrap: anywhere;
 }
 
-/* Topics (pages/chat/Topics.tsx): one row of chips that scrolls sideways
-   rather than wrapping, the open one filled with the accent. A long topic
-   name ends in an ellipsis so one topic can't crowd out the rest. */
-.topic-bar {
+/* The bar over a conversation (pages/chat/ChatBar.tsx): its buttons take a
+   full tap, and a long name ends in an ellipsis between them. */
+.chat-bar {
   display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-
-.topic-chip {
-  flex: none;
-  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  max-width: 14rem;
-  min-height: var(--tap);
-  padding: 0 var(--space-4);
+}
+
+.chat-bar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-bar-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: none;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font: 500 14px var(--font-ui);
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
 }
 
-.topic-chip[aria-current='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .chat-bar-button:hover {
+    background: var(--surface-2);
+  }
 }
 
-.topic-chip-title {
+/* The page's conversation: one column, its field under it. */
+.chat-talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* A computer's full page: the list stays open beside the conversation, and
+   in view as a long one scrolls. */
+.chat-columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.chat-columns .chat {
+  max-width: 860px;
+}
+
+.chat-aside {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Every conversation (pages/chat/ConversationList.tsx), under its day. It
+   takes focus only when a deleted row leaves it, so it draws no ring. */
+.conversations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  outline: none;
+}
+
+.conversations-day {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.conversations-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.conversations-rows > :last-child {
+  border-bottom: none;
+}
+
+.conversation-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: 500 var(--text-md) var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-title {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.conversation-when {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* The one on screen, by its color as well as aria-current. */
+.conversation[data-open] .conversation-title {
+  color: var(--accent);
+}
+
 @media (hover: hover) {
-  .topic-chip:not([aria-current='true']):hover {
-    border-color: var(--accent);
+  .conversation-open:hover .conversation-title {
+    text-decoration: underline;
   }
 }
 
-.topic-tools {
+/* A row being renamed or deleted: its field and buttons in its place. */
+.conversation-doing {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
-}
-
-.topic-title {
-  min-width: 0;
-  font-size: var(--text-lg);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 
-.topic-rename {
+.conversation-doing .input {
   flex: 1 1 100%;
-  gap: var(--space-2);
-}
-
-.topic-rename .input {
-  flex: 1 1 14rem;
   min-width: 0;
-}
-
-.chat-follow-up {
-  align-self: flex-start;
-  gap: var(--space-1);
 }

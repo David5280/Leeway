@@ -137,44 +137,8 @@
   top: calc(var(--sat) + 12px);
 }
 
-/* Its header: the logo and name, and the close button. */
-.ask-box-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.ask-box-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.ask-box-close {
-  display: inline-grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  border: none;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .ask-box-close:hover {
-    background: var(--surface-2);
-  }
-}
-
-/* The conversation, docked (pages/chat/ChatThread.tsx): it scrolls on its
-   own, the question field held at the bottom. */
+/* The conversation, docked (pages/chat/ChatThread.tsx): its bar is the box's
+   header, and it scrolls on its own, the question field held at the bottom. */
 .ask-box .chat-docked {
   flex: 1;
   min-height: 0;
@@ -182,7 +146,21 @@
   gap: 0;
 }
 
-.chat-scroll {
+/* What the bar says for a new conversation: the logo and name. */
+.ask-box-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  vertical-align: middle;
+}
+
+.chat-docked .chat-bar {
+  flex: none;
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-docked .chat-scroll {
   flex: 1;
   min-height: 0;
   display: flex;

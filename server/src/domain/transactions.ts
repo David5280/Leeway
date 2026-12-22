@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import type { Db } from '../db/pool.js'
 import { AppError, notFound } from '../errors.js'
+import { containing } from '../lib/likePattern.js'
 import { isoDateSchema, tagSchema } from '../lib/schemas.js'
 import { accountMasks, accountNames } from './accounts.js'
 import { personPayment, shownPerson } from './betweenPeople.js'
@@ -247,10 +248,7 @@ function filterSql(filter: TransactionFilter, withSearch = true) {
   add('t.account_id = ANY(?::uuid[])', filter.accountIds)
   add('t.tags @> ARRAY[?]::text[]', filter.tag)
   const search = withSearch ? filter.search : undefined
-  add(
-    '(t.name ILIKE ? OR t.merchant_name ILIKE ? OR t.note ILIKE ?)',
-    search && `%${search.replace(/[%_\\]/g, '\\$&')}%`,
-  )
+  add('(t.name ILIKE ? OR t.merchant_name ILIKE ? OR t.note ILIKE ?)', search && containing(search))
   // merchantKey() in SQL. The key keeps no digits, so it never matches on an
   // account number, and a transaction with no key (all digits) matches nothing.
   add(

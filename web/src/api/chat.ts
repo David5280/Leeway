@@ -42,21 +42,21 @@ export function readEvents(buffer: string): { events: ChatEvent[]; rest: string 
  * Asks a question, calling onEvent for each event as it arrives. A refusal
  * before the answer starts throws an ApiError; once it streams, a failure
  * comes as an error event. Stopping it with the signal ends quietly.
- * `context` says which screen (and card) it was asked from, and `topic`
- * which topic it is in ("new" starts one); without one it is a quick question.
+ * `context` says which screen (and card) it was asked from, and
+ * `conversationId` which conversation it goes on with; without one it starts one.
  */
 export async function askChat(
   message: string,
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
-  { context, topic }: { context?: ScreenContext; topic?: string } = {},
+  { context, conversationId }: { context?: ScreenContext; conversationId?: string } = {},
 ): Promise<void> {
   let response: Response
   try {
     response = await fetch(CHAT_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, context, topic }),
+      body: JSON.stringify({ message, context, conversationId }),
       credentials: 'same-origin',
       signal,
     })
