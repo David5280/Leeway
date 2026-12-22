@@ -43,11 +43,34 @@ describe('Until payday', () => {
   })
 
   it("takes the plan's share from the lowest point, so it adds up to safe to spend", async () => {
-    const hold = { kind: 'debt' as const, label: 'Visa', amountCents: 40000 }
+    const hold = { kind: 'debt' as const, label: 'Visa', accountId: 'visa', amountCents: 40000 }
     const card = await show(cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }))
     expect(card).toHaveTextContent('at its lowest $1,440 on Nov 20.')
     expect(card).toHaveTextContent(
       'Your plan sends $400 of that to cards and savings, leaving $1,040 safe to spend.',
+    )
+  })
+
+  it('takes out what is on cards since payday, beside the plan or alone', async () => {
+    const both = await show(
+      cashFlow({
+        cardChargesCents: 50000,
+        cardChargesSince: '2026-11-06',
+        planHeldCents: 40000,
+        safeCents: 54000,
+      }),
+    )
+    expect(both).toHaveTextContent(
+      'You still owe $500 on card charges since Nov 6 and your plan sends $400 to cards and savings, leaving $540 safe to spend.',
+    )
+  })
+
+  it('says nothing is safe to spend once card charges use up checking', async () => {
+    const card = await show(
+      cashFlow({ cardChargesCents: 200000, safeCents: 0, uncoveredCents: 56000 }),
+    )
+    expect(card).toHaveTextContent(
+      'You still owe $2,000 on card charges since Nov 6, so nothing is safe to spend.',
     )
   })
 

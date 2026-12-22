@@ -7,7 +7,8 @@ import { periodWord, shortDate } from '../lib/words.js'
 import type { AccountAlert } from './accountAlerts.js'
 import type { Checkin } from './checkin.js'
 import type { Settings } from './settings.js'
-import { roomLeads, spendableNote, untilWords, type NoteFacts } from './spendable.js'
+import { roomLeads } from './spendable.js'
+import { spendableNote, untilWords, type NoteFacts } from './spendableNote.js'
 
 /** A headline and a few short points, the shape every summary writer returns. */
 export interface SummaryText {

@@ -83,6 +83,10 @@ describe('weeklyEmailContent', () => {
     const short = content({ checkin: checkin({ spendable: cashLeads as never }) })
     expect(short.subject).toBe('Your week in Leeway: $300 safe to spend')
     expect(short.figures).toContainEqual({ text: 'Safe to spend before payday', detail: '$300' })
+    const none = content({
+      checkin: checkin({ spendable: { ...cashLeads, safeCents: 0 } as never }),
+    })
+    expect(none.subject).toBe('Your week in Leeway: nothing safe to spend')
     // No checking balance: $0 would be a guess, so the budget's room leads alone.
     const unknown = { limitedBy: 'budget', safeCents: 0, cashKnown: false } as const
     const email = content({ checkin: checkin({ spendable: unknown as never }) })

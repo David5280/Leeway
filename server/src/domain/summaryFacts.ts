@@ -10,10 +10,11 @@
 // apart, as detail, so the writer never quotes a second, larger figure.
 
 import type { IsoDate } from '../lib/dates.js'
-import { periodWord, shortDate } from '../lib/words.js'
+import { listed, periodWord, shortDate } from '../lib/words.js'
 import type { Checkin } from './checkin.js'
 import type { Settings } from './settings.js'
-import { untilWords } from './spendable.js'
+import type { Spendable } from './spendable.js'
+import { untilWords } from './spendableNote.js'
 import { cashNote, urgentAlert } from './summaryText.js'
 
 type Money = (cents: number) => string
@@ -27,7 +28,7 @@ function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
   const meanings = {
     plan: "left of this paycheck's spending money in the paycheck plan, which checking covers",
     budget: 'left in the budgets after goals, which checking covers',
-    cash: `safe to spend from checking ${untilWords(spendable, settings.locale)}, after bills${spendable.planHeldCents > 0 ? ' and the money plan' : ''}`,
+    cash: `safe to spend from checking ${untilWords(spendable, settings.locale)}, after ${takenOut(spendable)}`,
   }
   return {
     amount: money(spendable.leadCents),
@@ -38,6 +39,16 @@ function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
     checkingBalanceKnown: cashFlow.cashKnown,
     note: cashFlow.cashKnown ? cashNote(checkin, money, settings.locale) : null,
   }
+}
+
+/** What the cash that is safe to spend is after: the bills, and whichever else is held back. */
+function takenOut({ planHeldCents, cardChargesCents }: Spendable): string {
+  const parts = [
+    'bills',
+    cardChargesCents > 0 && 'what is still owed on card charges since payday',
+    planHeldCents > 0 && 'the money plan',
+  ]
+  return listed(parts.filter((part) => part !== false))
 }
 
 /** The cash behind the figure: supporting detail, never a second figure to spend. */
@@ -55,6 +66,8 @@ function cashInChecking({ cashFlow }: Checkin, money: Money, date: (iso: IsoDate
     heldForTheMoneyPlan: cashFlow.planHeld.map(
       (hold) => `${hold.label} ${money(hold.amountCents)}`,
     ),
+    // Already spent on cards, so already out of safe to spend.
+    stillOwedOnCardChargesSincePayday: money(cashFlow.cardChargesCents),
     shortfall: cashFlow.shortfallCents > 0 ? money(cashFlow.shortfallCents) : null,
   }
 }

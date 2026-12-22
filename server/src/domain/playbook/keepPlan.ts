@@ -13,7 +13,8 @@ import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { keepSplit, readKept, stands } from './keptPlans.js'
 import { periodBills } from './plan.js'
-import { readPayPeriod, readPlaybook } from './read.js'
+import { readPayPeriod } from './payPeriod.js'
+import { readPlaybook } from './read.js'
 import { splitBills } from './splitFacts.js'
 
 /** Whether a split kept for the pay period starting then still stands, read cheaply. */

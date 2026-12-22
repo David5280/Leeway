@@ -9,11 +9,12 @@ import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
-import type { CashFlow } from '../cashFlow.js'
+import { cashLeft, type CashFlow } from '../cashFlow.js'
 import { planHolds } from '../playbook/planHold.js'
 import { trackSplit, type ProgressFacts, type TrackedLine } from '../playbook/progress.js'
 import { readProgressFacts } from '../playbook/progressFacts.js'
-import { readPayPeriod, readPlaybook } from '../playbook/read.js'
+import { readPayPeriod } from '../playbook/payPeriod.js'
+import { readPlaybook } from '../playbook/read.js'
 import {
   splitPaycheck,
   type PaycheckSplit,
@@ -137,8 +138,7 @@ export function planOption(split: PaycheckSplit, shared: Shared): PlanOption {
   const { cardPlan } = split
   const { flow } = shared
   const held = Math.max(0, flow.planHeldCents + heldFor(split, shared) - shared.chosenHeldCents)
-  const left = flow.cashCents - flow.billsDueCents - flow.overdraftCents
-  const safeCents = flow.cashKnown ? Math.max(0, left - held) : 0
+  const safeCents = flow.cashKnown ? Math.max(0, cashLeft({ ...flow, planHeldCents: held })) : 0
   const { roomCents } = shared
   return {
     cardPlan,

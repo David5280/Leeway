@@ -29,6 +29,8 @@ export interface PlanHold {
   kind: SplitKind
   /** The card, fund, goal or savings it is for, as the split names it. */
   label: string
+  /** The card or loan it pays; null for money put by. */
+  accountId: string | null
   amountCents: number
 }
 
@@ -64,7 +66,8 @@ export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[]
     .map((line) => {
       const minimum = line.accountId && inBills.has(line.accountId) ? line.minimumCents : 0
       const left = line.amountCents - minimum - Math.max(0, line.doneCents - minimum)
-      return { kind: line.kind, label: line.label, amountCents: Math.max(0, left) }
+      const { kind, label, accountId } = line
+      return { kind, label, accountId, amountCents: Math.max(0, left) }
     })
     .filter((hold) => hold.amountCents > 0)
 }

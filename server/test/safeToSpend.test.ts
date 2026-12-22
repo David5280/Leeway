@@ -8,13 +8,8 @@ import { accountCash, daysToSpend, safeToSpend, type BillDue } from '../src/doma
 import type { Payday } from '../src/domain/pay/payday.js'
 import { withRoom } from '../src/domain/budgetRoom.js'
 import { settingsSchema } from '../src/domain/settings.js'
-import {
-  dailyRoom,
-  roomLeads,
-  spendable,
-  tighterRoom,
-  untilWords,
-} from '../src/domain/spendable.js'
+import { dailyRoom, roomLeads, spendable, tighterRoom } from '../src/domain/spendable.js'
+import { untilWords } from '../src/domain/spendableNote.js'
 import { formatCents } from '../src/lib/money.js'
 
 const TODAY = '2026-11-17'
@@ -196,7 +191,7 @@ describe('spendable', () => {
 
   it('says what the money plan holds back, beside the budget or alone, and never as a problem', () => {
     const plan = {
-      holds: [{ kind: 'debt' as const, label: 'Acme Card', amountCents: 5_000 }],
+      holds: [{ kind: 'debt' as const, label: 'Acme Card', accountId: 'acme', amountCents: 5_000 }],
       spendingLeftCents: null,
     }
     const held = safeToSpend([everyday], [], payday(), TODAY, plan)
@@ -220,6 +215,78 @@ describe('spendable', () => {
     expect(room(0, overdrawn).note).toBe(
       'You can safely spend $118 before payday on Nov 30. That is after $50 your money plan sends to cards and savings and $10 to bring an overdraft back to zero.',
     )
+  })
+
+  describe('with charges on cards since payday', () => {
+    /** The $178 in checking, with this much on a card since Nov 13. */
+    const charged = (amountCents: number, holdCents = 0, bills: BillDue[] = []) =>
+      safeToSpend(
+        [everyday],
+        bills,
+        payday(),
+        TODAY,
+        {
+          holds: [{ kind: 'goal', label: 'Trip', accountId: null, amountCents: holdCents }],
+          spendingLeftCents: null,
+        },
+        {
+          since: '2026-11-13',
+          cards: [{ accountId: 'acme', name: 'Acme Card', amountCents }],
+        },
+      )
+
+    it('takes them out of the cash, and says so', () => {
+      expect(room(140_400, charged(7_800))).toMatchObject({
+        leadCents: 10_000,
+        safeCents: 10_000,
+        cardChargesCents: 7_800,
+        uncoveredCents: 0,
+        note: 'Your budget has $1,404 left, but you have $100 you can safely spend before payday on Nov 30. That is after $78 you still owe on card charges since Nov 13.',
+      })
+      expect(room(0, charged(7_800, 5_000)).note).toBe(
+        'You can safely spend $50 before payday on Nov 30. That is after $78 you still owe on card charges since Nov 13 and $50 your money plan sends to cards and savings.',
+      )
+    })
+
+    it('says nothing is safe to spend, and why, once they use up the cash', () => {
+      const past = room(-20_000, charged(30_000))
+      expect(past).toMatchObject({
+        safeCents: 0,
+        shortfallCents: 0,
+        uncoveredCents: 12_200,
+        note: 'Nothing is safe to spend before payday on Nov 30: the $300 you still owe on card charges since Nov 13 is $122 more than checking has left.',
+        problem: false,
+      })
+      expect(room(0, charged(17_800)).note).toBe(
+        'Nothing is safe to spend before payday on Nov 30: the $178 you still owe on card charges since Nov 13 takes all that checking has left.',
+      )
+      // The budget still has room, so the note says why none of it can be spent.
+      expect(room(140_400, charged(30_000))).toMatchObject({
+        leadCents: 0,
+        limitedBy: 'cash',
+        note: 'Your budget has $1,404 left, but nothing is safe to spend before payday on Nov 30: the $300 you still owe on card charges since Nov 13 is $122 more than checking has left.',
+      })
+    })
+
+    it('says when the money plan had used the cash up before them', () => {
+      expect(room(0, charged(1_000, 20_000)).note).toBe(
+        'Nothing is safe to spend before payday on Nov 30: checking has nothing left for the $10 you still owe on card charges since Nov 13, after $200 your money plan sends to cards and savings.',
+      )
+    })
+
+    it('leads with the bills when those alone fall short: they are due first', () => {
+      const flow = charged(30_000, 0, [bill('Rent', '2026-11-20', 20_000)])
+      expect(flow).toMatchObject({ shortfallCents: 2_200, uncoveredCents: 32_200 })
+      expect(room(0, flow).note).toBe('Checking is $22 short of the bills before payday on Nov 30.')
+    })
+
+    it('never says how far past the cash they are with no checking balance known', () => {
+      const unknown = safeToSpend([], [], payday(), TODAY, undefined, {
+        since: '2026-11-13',
+        cards: [{ accountId: 'acme', name: 'Acme Card', amountCents: 5_000 }],
+      })
+      expect(unknown).toMatchObject({ safeCents: 0, uncoveredCents: 0, cashKnown: false })
+    })
   })
 
   it('is red only for an overdraft or a shortfall', () => {

@@ -33,3 +33,9 @@ export function longDate(date: IsoDate, locale: string): string {
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`))
 }
+
+/** "bills", "bills and savings" or "bills, cards and savings". */
+export function listed(parts: string[]): string {
+  if (parts.length < 2) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`
+}

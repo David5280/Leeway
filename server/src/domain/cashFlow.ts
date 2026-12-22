@@ -11,8 +11,10 @@
 // bills due by payday (a card's or loan's payment due by then among them,
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, less what the money plan still sends from checking this pay period
-// (playbook/planHold.ts), and never below zero: what the bills and overdraft
-// outrun the cash by is the shortfall, a figure of its own.
+// (playbook/planHold.ts), less what was put on cards since payday
+// (cardCharges.ts), and never below zero: what the bills and overdraft
+// outrun the cash by is the shortfall, and what everything taken out does is
+// uncovered, each a figure of its own.
 
 import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
@@ -20,10 +22,12 @@ import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
 import { dueBefore, listBills, type Bill } from './bills.js'
 import { readBillsFromCash } from './cardBills.js'
+import { chargesToCover, readNewCharges, type CardCharge, type CardCharges } from './cardCharges.js'
 import { readFundHome } from './emergencyGoal.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
+import { readLatestPayday } from './playbook/payPeriod.js'
 import { readPlanState, type PlanHold } from './playbook/planHold.js'
 import type { Settings } from './settings.js'
 
@@ -68,15 +72,22 @@ export interface CashFlow {
   /** What the money plan still sends from checking this pay period: cards beyond the minimums above, and savings. */
   planHeld: PlanHold[]
   planHeldCents: number
-  /** Cash less the bills before payday, any overdraft and what the plan holds, never below zero. */
+  /** What was put on each card since payday and checking still has to cover (cardCharges.ts). */
+  cardCharges: CardCharge[]
+  cardChargesCents: number
+  /** The payday the card charges are counted from. */
+  cardChargesSince: IsoDate
+  /** Cash less the bills before payday, any overdraft, what the plan holds and the card charges, never below zero. */
   safeCents: number
+  /** How far all of those together outrun the cash; 0 when they fit or the cash is unknown. */
+  uncoveredCents: number
   /**
    * The spending money the paycheck split kept for this pay period still
    * leaves (playbook/planHold.ts), below zero once spent past; null while
    * no split is kept. What can be spent goes by it (spendable.ts).
    */
   planSpendingLeftCents: number | null
-  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold never adds to it. */
+  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold and card charges never add to it. */
   shortfallCents: number
   /** Safe to spend per day until payday, counting today. */
   perDayCents: number
@@ -178,9 +189,26 @@ export interface PlanLeft {
   spendingLeftCents: number | null
 }
 
+/** What has to leave checking before payday, and the cash to do it. */
+type MustLeave = Pick<CashFlow, 'cashCents' | 'billsDueCents' | 'overdraftCents'>
+
+/** The cash once what has to leave checking has: below zero is a shortfall. */
+export const cashAfterBills = (flow: MustLeave): number =>
+  flow.cashCents - flow.billsDueCents - flow.overdraftCents
+
 /**
- * Safe to spend from checking, the bills before payday, the payday and what
- * the money plan holds back and leaves to spend (playbook/planHold.ts). Pure.
+ * What is left to spend once the plan's hold and the card charges are taken
+ * out too, below zero when they outrun the cash: the one sum behind safe to
+ * spend, today's and each plan's the owner could pick (savings/moneyPlan.ts).
+ */
+export const cashLeft = (
+  flow: MustLeave & Pick<CashFlow, 'planHeldCents' | 'cardChargesCents'>,
+): number => cashAfterBills(flow) - flow.planHeldCents - flow.cardChargesCents
+
+/**
+ * Safe to spend from checking, the bills before payday, the payday, what
+ * the money plan holds back and leaves to spend (playbook/planHold.ts), and
+ * what was put on cards since the last payday. Pure.
  */
 export function safeToSpend(
   checking: CheckingAccount[],
@@ -188,6 +216,7 @@ export function safeToSpend(
   payday: Payday,
   today: IsoDate,
   plan: PlanLeft = { holds: [], spendingLeftCents: null },
+  charges: CardCharges = { since: today, cards: [] },
 ): CashFlow {
   const planHeld = plan.holds
   const each = checking.map(accountCash)
@@ -198,10 +227,12 @@ export function safeToSpend(
     (account) => (account.availableCents ?? account.balanceCents) !== null,
   )
   const planHeldCents = planHeld.reduce((sum, hold) => sum + hold.amountCents, 0)
-  // A shortfall is what must leave checking and cannot: the plan's hold is
-  // a choice the owner can change, so it lowers safe to spend but is never short.
-  const left = cashCents - billsDueCents - overdraftCents
-  const safeCents = Math.max(0, left - planHeldCents)
+  const cardChargesCents = charges.cards.reduce((sum, card) => sum + card.amountCents, 0)
+  const spokenFor = { cashCents, billsDueCents, overdraftCents, planHeldCents, cardChargesCents }
+  const left = cashLeft(spokenFor)
+  const safeCents = Math.max(0, left)
+  // How far below zero, with no balance to go by never said to be.
+  const outrunBy = (cents: number) => (cashKnown ? Math.max(0, -cents) : 0)
   const daysUntilPayday = daysBetween(today, payday.date)
   const days = daysToSpend(today, payday.date)
   return {
@@ -213,16 +244,17 @@ export function safeToSpend(
     daysUntilPayday,
     daysToSpend: days,
     cashKnown,
-    cashCents,
+    ...spokenFor,
     billsDue,
-    billsDueCents,
-    overdraftCents,
     planHeld,
-    planHeldCents,
+    cardCharges: charges.cards,
+    cardChargesSince: charges.since,
     safeCents,
+    uncoveredCents: outrunBy(left),
     planSpendingLeftCents: plan.spendingLeftCents,
-    // With no balance to go by, bills cannot be said to outrun it.
-    shortfallCents: cashKnown ? Math.max(0, -left) : 0,
+    // A shortfall is what must leave checking before payday and cannot: the
+    // plan's hold is a choice, and a card's new charges are due later.
+    shortfallCents: outrunBy(cashAfterBills(spokenFor)),
     // Today counts as a day to spend, so a payday tomorrow divides by one.
     perDayCents: Math.floor(safeCents / days),
   }
@@ -259,6 +291,29 @@ export async function spendingAccounts(
   return accounts.filter((a) => paysBills(a) && !fund.accountIds.includes(a.id))
 }
 
+/** What was put on the counted cards since the latest payday, less what the bills and the plan hold for each. */
+async function readCardCharges(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  accounts: Account[],
+  held: (BillDue | PlanHold)[],
+): Promise<CardCharges> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const since = await readLatestPayday(db, settings, today)
+  const cards = accounts.filter((account) => account.kind === 'credit_card')
+  const charged = await readNewCharges(
+    db,
+    cards.map((card) => card.id),
+    since,
+  )
+  const heldFor = new Map<string, number>()
+  for (const { accountId, amountCents } of held) {
+    if (accountId) heldFor.set(accountId, (heldFor.get(accountId) ?? 0) + amountCents)
+  }
+  return { since, cards: chargesToCover(cards, charged, heldFor) }
+}
+
 /** Safe to spend as of today, read fresh. */
 export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): Promise<CashFlow> {
   // One at a time: db may be a transaction's client, which runs one query at once.
@@ -277,5 +332,6 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
     ...account,
     pendingInCents: pending.get(account.id) ?? 0,
   }))
-  return safeToSpend(withPending, due, payday, today, plan)
+  const charges = await readCardCharges(db, settings, today, accounts, [...due, ...plan.holds])
+  return safeToSpend(withPending, due, payday, today, plan, charges)
 }
