@@ -124,7 +124,7 @@ describe('Your pay', () => {
     expect(screen.getByRole('button', { name: 'Looks right' })).toBeVisible()
     // Importing or redoing a paystub stays in Settings, and the card leads there.
     const paystub = await screen.findByRole('region', { name: 'Your paystub' })
-    expect(await within(paystub).findByText(/No paystub yet/)).toBeVisible()
+    expect(await within(paystub).findByText(/^Import one to see your yearly pay/)).toBeVisible()
     expect(within(paystub).getByRole('link')).toHaveAttribute('href', '/settings/paystub')
   })
 })

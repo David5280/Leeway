@@ -21,7 +21,7 @@ import { CashCover, GoalBar, PaceBar, WorthSpark } from './TabVisuals'
 /** Plan's payday card: what the bills before payday come to, and whether the cash covers them. */
 export function CashToPaydayCard() {
   const cash = useAction('get_cash_flow')
-  const name = 'Cash to payday'
+  const name = 'Bills before payday'
   if (!cash.data) return <TabCardWaiting name={name} error={cash.error} />
   return (
     <TabCard
@@ -40,7 +40,7 @@ function CashStatus({ flow }: { flow: CashFlow }) {
   const { settings } = useApp()
   const payday = `payday ${dayLabel(flow.nextPayday, settings.locale)}`
   // No checking balance yet: unknown, never "covered" and never short.
-  if (!flow.cashKnown) return <span className="muted">Bills before {payday}</span>
+  if (!flow.cashKnown) return <span className="muted">Due before {payday}</span>
   if (flow.shortfallCents > 0) {
     // Red only before a known payday, as the server's spendable decides; an
     // estimated payday may move, so the shortfall is one to watch.
@@ -54,10 +54,11 @@ function CashStatus({ flow }: { flow: CashFlow }) {
       </>
     )
   }
+  if (flow.billsDueCents === 0) return <span className="muted">None due before {payday}</span>
   return (
     <>
       <StatusPill status="ok" label="Covered" />
-      <span className="muted">Bills before {payday}</span>
+      <span className="muted">until {payday}</span>
     </>
   )
 }

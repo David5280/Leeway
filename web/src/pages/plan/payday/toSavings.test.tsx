@@ -55,7 +55,7 @@ describe('Move to savings', () => {
     expect(savings).toHaveTextContent('Move to savings$0')
     expect(
       await screen.findByText(
-        "Your plan pays cards first, starting with Acme Card, which costs about $40 a month in interest. Savings starts once they're paid off, about Mar 2027.",
+        "Cards come first: Acme Card costs about $40 a month in interest. Saving starts once they're paid off, about Mar 2027.",
       ),
     ).toBeInTheDocument()
     expect(server.actions('plan_debt_payoff')).toEqual([{}])

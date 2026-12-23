@@ -144,7 +144,7 @@ describe('the tab row', () => {
         within(slot).getByRole('link').getAttribute('href'),
       ]),
     ).toEqual([
-      ['Cash to payday', '/plan'],
+      ['Bills before payday', '/plan'],
       ['Spending pace', '/spending'],
       ['Your top goal', '/plan'],
       ['Net worth', '/wealth'],

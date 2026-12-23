@@ -37,14 +37,14 @@ describe('savingsHome', () => {
 describe('heldWords', () => {
   it('names the first card, what it costs and when savings starts', () => {
     expect(heldWords({ ...HELD, firstCard: CARD }, money, 'Mar 2027')).toBe(
-      "Your plan pays cards first, starting with Acme Card, which costs about $40 a month in interest. Savings starts once they're paid off, about Mar 2027.",
+      "Cards come first: Acme Card costs about $40 a month in interest. Saving starts once they're paid off, about Mar 2027.",
     )
   })
 
   it('leaves out a cost of nothing and a date not known', () => {
     const free = { ...CARD, interestCents: 0 }
     expect(heldWords({ ...HELD, firstCard: free }, money, null)).toBe(
-      'Your plan pays cards first, starting with Acme Card.',
+      'Cards come first, starting with Acme Card.',
     )
   })
 

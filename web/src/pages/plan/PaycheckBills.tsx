@@ -69,14 +69,21 @@ function Timeline({ forecast }: { forecast: Forecast }) {
   )
 }
 
-/** The bills in one window by name, the card ones saying which card. */
-function itemWords(items: DueItem[], exact: (cents: number) => string): string {
-  return items
-    .map(
-      (item) =>
-        `${item.name} ${exact(item.amountCents)}${item.cardName ? ` on ${item.cardName}` : ''}`,
-    )
-    .join(', ')
+/**
+ * The bills in one window by name, those on a card after the card's own
+ * name: "Rent $1,500.00 · Acme Card: Streaming $15.99, Water $40.00".
+ */
+export function itemWords(items: DueItem[], exact: (cents: number) => string): string {
+  const listed = (from: DueItem[]) =>
+    from.map((item) => `${item.name} ${exact(item.amountCents)}`).join(', ')
+  const cards = new Set(items.flatMap((item) => item.cardName ?? []))
+  // From checking first, as its total is the row's main figure.
+  return [
+    listed(items.filter((item) => !item.cardName)),
+    ...[...cards].map((card) => `${card}: ${listed(items.filter((i) => i.cardName === card))}`),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** One paycheck's row: what leaves checking, what goes on cards, and the bills. */

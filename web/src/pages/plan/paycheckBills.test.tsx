@@ -126,7 +126,7 @@ describe('Which paycheck pays what', () => {
       .map((name) => name.closest('.pb-row')!.textContent)
     expect(rows).toEqual([
       'Before Nov 20Phone $60.00$60.00',
-      'Nov 20 paycheckRent $1,500.00, Streaming $15.99 on Acme Card$1,500.00+ $15.99 on cards',
+      'Nov 20 paycheckRent $1,500.00 · Acme Card: Streaming $15.99$1,500.00+ $15.99 on cards',
       // The weeks end before the next payday, and it says so.
       'Dec 4 paycheckAcme Card payment $40.00 (through Dec 28 only)$40.00',
     ])

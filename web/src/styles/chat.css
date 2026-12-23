@@ -355,6 +355,18 @@
   white-space: nowrap;
 }
 
+/* Beside the conversation the list is narrow and tall, so a name gets two lines. */
+.chat-aside .conversation-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.chat-aside .conversation-open {
+  padding: var(--space-2) 0;
+}
+
 .conversation-when {
   flex: none;
   color: var(--muted);

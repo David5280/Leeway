@@ -44,10 +44,10 @@ export function homeWords(home: SavingsHome): string {
 
 /**
  * Why nothing goes to savings this paycheck, and when that changes:
- * "Your plan pays cards first, starting with Sapphire Reserve, which costs
- * about $70 a month in interest. Savings starts once they're paid off,
- * about Mar 2027." `debtFree` is the month the owner's plan clears the
- * cards (plan_debt_payoff's yourPlan), null while it is not known.
+ * "Cards come first: Sapphire Reserve costs about $70 a month in interest.
+ * Saving starts once they're paid off, about Mar 2027." `debtFree` is the
+ * month the owner's plan clears the cards (plan_debt_payoff's yourPlan), null
+ * while it is not known.
  */
 export function heldWords(
   toSavings: ToSavings,
@@ -61,10 +61,10 @@ export function heldWords(
       const card = toSavings.firstCard!
       const cost =
         card.interestCents > 0
-          ? `, which costs about ${money(card.interestCents)} a month in interest`
-          : ''
-      const start = debtFree ? ` Savings starts once they're paid off, about ${debtFree}.` : ''
-      return `Your plan pays cards first, starting with ${card.name}${cost}.${start}`
+          ? `: ${card.name} costs about ${money(card.interestCents)} a month in interest`
+          : `, starting with ${card.name}`
+      const start = debtFree ? ` Saving starts once they're paid off, about ${debtFree}.` : ''
+      return `Cards come first${cost}.${start}`
     }
     case 'spending':
       return 'Bills, cards and spending money take all of this paycheck.'

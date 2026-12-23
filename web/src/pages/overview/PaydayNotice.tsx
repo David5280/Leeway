@@ -3,8 +3,8 @@
 // where it will go, as four jobs (paydayJobs.ts). For the few days after it
 // (justPaid), it says the paycheck is here, with what was left of the last
 // one; the new one's plan is Home's own card just below (HomePlan.tsx).
-// Either way the card opens Plan, where the playbook is. Nothing at all otherwise, and nothing if the
-// playbook cannot be read: it is a nudge.
+// Either way the card opens Plan, where the playbook is. Nothing at all
+// otherwise, and nothing if the playbook cannot be read: it is a nudge.
 
 import type { Playbook } from '../../api/client'
 import { usePaydayPlaybook } from '../../api/playbook'
@@ -81,10 +81,28 @@ function PaydayAhead({ today, ahead }: { today: string; ahead: Ahead }) {
         <b>
           <Money cents={ahead.paycheckCents} tone="in" />
         </b>{' '}
-        paycheck lands {when}. Here is where it will go.
+        paycheck lands {when}. <CarriedCash cents={ahead.carriedCents} />
       </p>
       <JobShares jobs={ahead.jobs} />
     </Card>
+  )
+}
+
+/**
+ * What the rows below share out: the paycheck alone, or with the cash
+ * checking holds already, which makes them add up to more than the paycheck.
+ */
+function CarriedCash({ cents }: { cents: number }) {
+  if (cents === 0) return 'Here is where it will go.'
+  const amount = (
+    <b>
+      <Money cents={Math.abs(cents)} />
+    </b>
+  )
+  return cents > 0 ? (
+    <>With {amount} already in checking, here is where it will go.</>
+  ) : (
+    <>With checking {amount} overdrawn, here is where it will go.</>
   )
 }
 

@@ -26,6 +26,8 @@ import {
   JOB_LABEL,
   jobState,
   momentOf,
+  PAST_LABEL,
+  pastWords,
   type PaycheckJob,
 } from './thisPaycheckText'
 
@@ -101,9 +103,19 @@ function WhereYouStand({ playbook, split }: { playbook: Playbook; split: Tracked
     },
     money,
   )
+  const past = plan.safeToSpendCents < 0
   return (
     <>
-      <KeyFigure label={FIGURE_LABEL[moment]} cents={plan.safeToSpendCents} caption={caption} />
+      {past ? (
+        <KeyFigure
+          label={PAST_LABEL}
+          cents={-plan.safeToSpendCents}
+          tone="problem"
+          caption={pastWords(daysLeft, dayLabel(plan.nextPayday, settings.locale))}
+        />
+      ) : (
+        <KeyFigure label={FIGURE_LABEL[moment]} cents={plan.safeToSpendCents} caption={caption} />
+      )}
       <PaycheckBar jobs={playbook.jobs} />
       <Footer playbook={playbook} />
     </>

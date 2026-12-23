@@ -22,6 +22,8 @@ export interface PaycheckAhead {
   /** The payday the paycheck lands on. */
   payday: IsoDate
   paycheckCents: number
+  /** The cash checking holds now, planned along with it; below zero when overdrawn. */
+  carriedCents: number
   /** Where it will go, as the playbook tells a paycheck's plan (jobs.ts), none of it done yet. */
   jobs: PaycheckJob[]
 }
@@ -53,14 +55,15 @@ export async function readAhead(
     // As the plan will read on payday, so a bill due that day is the new paycheck's.
     today: payday,
   })
+  const carriedCents = await readCarriedCash(db, settings, today, payday)
   const split = await readSplitFacts(db, settings, today, {
     plan,
     setAsides: facts.setAsides,
     periodCadence: facts.periodCadence,
     payCadence,
-    carriedCents: await readCarriedCash(db, settings, today, payday),
+    carriedCents,
   })
   if (split === null) return null
   const lines = splitPaycheck(split).lines.map((line) => ({ ...line, doneCents: 0 }))
-  return { payday, paycheckCents, jobs: paycheckJobs({ lines }, plan) }
+  return { payday, paycheckCents, carriedCents, jobs: paycheckJobs({ lines }, plan) }
 }

@@ -108,18 +108,13 @@ export function PaystubInUse({ use }: { use: PaystubUse }) {
   const { settings } = useApp()
   const paid = use.paidOn ? longDate(use.paidOn, settings.locale) : ''
   if (use.state === 'none') {
-    return (
-      <p className="empty">
-        No paystub yet. Import one and Leeway works out your yearly pay, taxes and retirement saving
-        from it, after you check each figure.
-      </p>
-    )
+    return <p className="empty">Import one to see your yearly pay, taxes and retirement saving.</p>
   }
   if (use.state === 'stale') {
     return (
       <p className="notice">
         Your latest paystub, paid {paid}, is over six months old, so Leeway no longer uses it.
-        Import a recent one to bring your pay, taxes and retirement saving up to date.
+        Import a recent one.
       </p>
     )
   }

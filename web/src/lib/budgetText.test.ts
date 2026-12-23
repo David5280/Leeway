@@ -32,6 +32,16 @@ describe('budgetStatus', () => {
     })
   })
 
+  it('leaves out money a day for a budget not touched yet, and in the last days', () => {
+    const { budget, row } = rowOf({ [dining.id]: 2000 })
+    expect(budgetStatus({ ...row, spentCents: 0 }, budget.period, money).text).toBe(
+      '$280 left for 14 days',
+    )
+    expect(budgetStatus(row, { ...budget.period, daysToSpend: 2 }, money).text).toBe(
+      '$280 left for 2 days',
+    )
+  })
+
   it('quotes the same money a day the category page shows', () => {
     const { budget, row } = rowOf({ [dining.id]: 2000 })
     const perDay = perDayLeft(row.leftCents, budget.period.daysToSpend)!

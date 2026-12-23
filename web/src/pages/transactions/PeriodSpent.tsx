@@ -18,12 +18,14 @@ export function PeriodSpent({ budget }: { budget: Budget }) {
   // The trend is a nicety: the figure shows without it.
   const trends = useAction('get_trends', { periods: USUAL_PERIODS })
   const label = `Spent this ${word}`
+  const usual = spendingUsual(budget, word)
   return (
     <Card drill={spentDrill(budget, word, trends.data)} label={label} className="hero">
       <HeroFigure
         label={label}
         cents={budget.totals.spentCents}
-        usual={spendingUsual(budget, word)}
+        usual={usual}
+        caption={`Everything, bills included. Compared with ${usual.basis}.`}
       />
     </Card>
   )

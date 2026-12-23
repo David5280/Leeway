@@ -265,14 +265,12 @@ describe('the retirement lens', () => {
     expect(lens.answer).toEqual({
       headline: 'Add your pension or paystub',
       detail:
-        "Savings alone could give $331 to $818 a month at 60, in today's dollars. A pension or 401(k) comes out of pay before your bank sees it, so Leeway compares with the $4,200 a month you want once you add yours.",
+        "Savings alone could give $331 to $818 a month at 60, in today's dollars. Add yours to compare with the $4,200 a month you want.",
       tone: 'neutral',
       progress: null,
     })
     const income = lens.meters.find((meter) => meter.id === 'retirement_income')!
-    expect(income.detail).toMatch(
-      /Leeway compares it with the \$4,200 a month you want once your pension or paystub is added\.$/,
-    )
+    expect(income.detail).toMatch(/From savings alone\.$/)
     // No bar and no insight, since either would show a shortfall Leeway does not say.
     expect(income.progress).toBeNull()
     expect(lens.insight).toBeNull()

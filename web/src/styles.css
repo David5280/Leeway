@@ -2022,7 +2022,12 @@ details.more[open] summary {
   font-variant-numeric: tabular-nums;
 }
 
+/* Edged in the card's own color, so a line crossing the words never hides them. */
 .chart-axis.strong-label {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--ink);
   font-weight: 600;
 }

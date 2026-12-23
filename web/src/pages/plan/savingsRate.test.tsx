@@ -130,8 +130,7 @@ describe('SavingsRateCard', () => {
       }),
     })
     renderSignedIn(<SavingsRateCard />)
-    expect(await screen.findByText('Pay shows, but no saving does yet.')).toBeInTheDocument()
-    expect(region()).toHaveTextContent('Not known yet')
+    expect(await screen.findByText('Not known yet')).toBeInTheDocument()
     // The newest finished month with pay, not the month still running.
     expect(region()).toHaveTextContent('Nov 2026$4,000 of pay, no saving seen')
     expect(region().querySelector('svg.chart-svg')).toBeNull()

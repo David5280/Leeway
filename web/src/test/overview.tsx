@@ -26,7 +26,7 @@ const CARD_NAMES = [
   'Accounts',
   'Paycheck by paycheck',
   'Latest activity',
-  'Cash to payday',
+  'Bills before payday',
   'Spending pace',
   'Your top goal',
   'Net worth',

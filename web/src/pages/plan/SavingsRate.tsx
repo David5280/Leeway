@@ -55,7 +55,10 @@ export function SavingsRateCard() {
       {usual === null ? (
         <>
           <p className="mid-number">Not known yet</p>
-          <p className="small muted">{notKnownYet(shown.months)}.</p>
+          {/* With pay on record, the row below says what was seen instead. */}
+          {!lastPaidMonth(shown.months) && (
+            <p className="small muted">{notKnownYet(shown.months)}.</p>
+          )}
         </>
       ) : (
         <p className="row wrap" style={{ gap: 6, alignItems: 'baseline' }}>
@@ -92,7 +95,8 @@ function RateChart({ rates }: { rates: SavingsRates }) {
       )}
       <p className="small muted">{rates.note}</p>
       {none && <Link to={paths.retirement()}>Add money taken from pay</Link>}
-      {rates.payEstimated && (
+      {/* An estimate matters only to a rate that is shown. */}
+      {rates.payEstimated && !none && (
         <p className="small muted">
           Pay is an estimate for now, until more paychecks show how often it comes.
         </p>

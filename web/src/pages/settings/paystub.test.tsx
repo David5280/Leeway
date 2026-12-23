@@ -45,7 +45,7 @@ describe('Settings, Paystub', () => {
   it('starts empty, offering the import as the main button', async () => {
     serve()
     renderSignedIn(<PaystubSection />)
-    expect(await screen.findByText(/No paystub yet/)).toBeVisible()
+    expect(await screen.findByText(/^Import one to see your yearly pay/)).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Import a paystub' })).toHaveClass('primary')
   })
 
@@ -75,7 +75,7 @@ describe('Settings, Paystub', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Import a paystub' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText(/No paystub yet/)).toBeVisible()
+    expect(screen.getByText(/^Import one to see your yearly pay/)).toBeVisible()
   })
 
   it('shows the figures in use in bold: pay, take-home, retirement and taxes', async () => {

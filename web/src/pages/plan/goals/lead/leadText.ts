@@ -29,4 +29,4 @@ export function noLandingText(order: GoalOrder): string {
 
 /** In place of the figure when nothing is set aside from the budget. */
 export const NOTHING_SET_ASIDE =
-  'Nothing is set aside from your paychecks yet. Turn on "Set aside from my budget" on a goal, or add a yearly cost, and its share shows here.'
+  'Nothing set aside yet. Goals set aside from your budget and yearly costs show here.'
