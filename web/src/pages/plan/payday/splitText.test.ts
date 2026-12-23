@@ -123,12 +123,12 @@ describe('lineReason', () => {
 
   it("adds a card's minimum and extra, what it costs in interest and what the extra saves", () => {
     expect(lineReason(lineOf('Acme Card'), date, text)).toBe(
-      'Why Acme Card. $40.00 minimum plus $160.00 extra. Costs about $40 a month in interest, and this extra saves about $3 of it. Due day 24.',
+      'Why Acme Card. $40.00 minimum plus $160.00 extra. About $40 a month in interest, and this saves about $3 of it. Due day 24.',
     )
     expect(lineReason(lineOf('Store Card'), date, text)).toBe('Why Store Card. Due day 02.')
     const minimumOnly = lineOf('Acme Card', { amountCents: 4_000, interestSavedCents: 0 })
     expect(lineReason(minimumOnly, date, text)).toBe(
-      'Why Acme Card. Costs about $40 a month in interest. Due day 24.',
+      'Why Acme Card. About $40 a month in interest. Due day 24.',
     )
     const noInterest = lineOf('Acme Card', { interestCents: 0, interestSavedCents: 0 })
     expect(lineReason(noInterest, date, text)).toBe(
@@ -191,9 +191,9 @@ describe('progressWords and progressPercent', () => {
 })
 
 describe('cardPlanWords', () => {
-  it("says what each card plan does, with the safety fund in the owner's money", () => {
-    expect(cardPlanWords('split')).toMatch(/^Until your safety fund is full/)
-    expect(cardPlanWords('statement')).toMatch(/statement balance gets paid first/)
+  it('says what each card plan does', () => {
+    expect(cardPlanWords('split')).toMatch(/until the fund is full/)
+    expect(cardPlanWords('statement')).toMatch(/Statement balances are paid first/)
     expect(cardPlanWords('minimums')).toMatch(/only their minimums/)
   })
 })
@@ -211,7 +211,7 @@ describe('splitDrill', () => {
       ['saving', 'minus'],
     ])
     expect(drill.math.result).toEqual({ label: 'Left without a job', value: { cents: 0 } })
-    expect(drill.math.note).toMatch(/fun money and what your budget sets aside\. Until your/)
+    expect(drill.math.note).toMatch(/fun money and set-asides\. What's left is shared/)
   })
 
   it('says how far short the paycheck falls when the musts outrun it, adding up', () => {

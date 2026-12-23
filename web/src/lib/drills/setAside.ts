@@ -24,7 +24,7 @@ export function setAsideDrill(plan: PaycheckPlan, periodWord: string): DrillDown
         ...(index > 0 && { op: 'plus' as const }),
       })),
       result: { label: each, value: { cents: plan.setAsideCents } },
-      note: `Each goal set aside from your budget, trip budget and yearly cost holds back its share of every ${unit}, so the money is there when it is needed. Leeway never moves money.`,
+      note: `Each one holds back its share of every ${unit}, so the money is there when it is needed.`,
     },
     items: {
       title: 'What it is for',

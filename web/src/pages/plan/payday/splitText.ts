@@ -92,7 +92,6 @@ export function jobTotals(split: TrackedSplit): { job: Job; cents: number }[] {
 export const isLimit = (line: TrackedLine): boolean =>
   line.kind === 'essentials' || line.kind === 'fun'
 
-/** Whether a line is a step to take; a line that asks for nothing has nothing to do. */
 /**
  * Bills and card payments are amounts owed, so they show to the cent; saving
  * and spending are plans, so they round. The one place a paycheck's jobs
@@ -104,6 +103,7 @@ export const jobPrecision = (job: string): Precision =>
 /** How exact a line of the split reads, by the job it does. */
 export const linePrecision = (line: TrackedLine): Precision => jobPrecision(JOB_OF[line.kind])
 
+/** Whether a line is a step to take; a line that asks for nothing has nothing to do. */
 export const isStep = (line: TrackedLine): boolean => !isLimit(line) && line.amountCents > 0
 
 /** How many steps are done, of how many: "2 of 5 done". */
@@ -122,9 +122,9 @@ function cardWords(line: TrackedLine, { money, exact }: MoneyText): string[] {
   if (line.interestCents > 0) {
     const saves =
       line.interestSavedCents > 0
-        ? `, and this extra saves about ${money(line.interestSavedCents)} of it`
+        ? `, and this saves about ${money(line.interestSavedCents)} of it`
         : ''
-    words.push(`Costs about ${money(line.interestCents)} a month in interest${saves}.`)
+    words.push(`About ${money(line.interestCents)} a month in interest${saves}.`)
   }
   return words
 }
@@ -207,8 +207,7 @@ export const shortWords = (cents: number, money: Money): string =>
   `Bills, card minimums and essentials come to ${money(cents)} more than you have to plan, so nothing is left for fun or saving this time.`
 
 /** How the steps get checked off, said once on the card. */
-export const CHECKS_OFF =
-  'Steps check off on their own as your banks show the payments and transfers.'
+export const CHECKS_OFF = 'Steps check off as your banks show them.'
 
 /** The card plans, as the switch names them, in the order the payoff page shows them. */
 export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_ORDER.map(
@@ -222,10 +221,10 @@ export const CARD_PLANS: readonly { value: CardPlan; label: string }[] = PLAN_OR
 export function cardPlanWords(plan: CardPlan): string {
   switch (plan) {
     case 'split':
-      return "Until your safety fund is full, what's left is shared between it and your highest rate card. Then it all goes to cards, highest rate first."
+      return "What's left is shared between your safety fund and your highest rate card until the fund is full. Then it all goes to cards."
     case 'statement':
-      return 'Each statement balance gets paid first, highest rate first, so no interest is charged. Then the rest goes as Split with savings does.'
+      return 'Statement balances are paid first, so they cost no interest. Then the rest goes as Split with savings does.'
     case 'minimums':
-      return 'Cards get only their minimums, and the rest goes to your safety fund and saving.'
+      return 'Cards get only their minimums. The rest goes to saving.'
   }
 }

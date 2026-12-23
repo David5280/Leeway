@@ -576,3 +576,32 @@ textarea.input.sheet-note {
   flex: 1;
   min-width: 0;
 }
+
+/* What Leeway watches (inbox/WhatLeewayWatches.tsx): each thing's name, then
+   when it speaks up, side by side where there is room. */
+.watched {
+  display: grid;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .watched {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.watched > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: var(--space-2);
+}
+
+.watched dt {
+  font-weight: var(--weight-medium);
+}
+
+.watched dd {
+  margin: 0;
+  color: var(--muted);
+}

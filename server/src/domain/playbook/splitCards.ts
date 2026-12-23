@@ -99,16 +99,16 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
   }
   const rate = rateWords(debt.aprBps!)
   return rank === 0
-    ? `Your highest rate, at ${rate}, so each extra dollar here saves the most interest.`
-    : `Your next highest rate, at ${rate}, once the costlier debt is covered.`
+    ? `Your highest rate, ${rate}, so extra saves the most here.`
+    : `Your next highest rate, ${rate}.`
 }
 
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
 function statementReason(debt: SplitDebt, statementCents: number): string {
   const cleared = debt.minimumDueCents + statementCents >= debt.statementCents
   return cleared
-    ? 'Pays off the statement balance, so no interest is charged on it.'
-    : "All that's left for the statement balance. What stays unpaid is charged interest."
+    ? 'Pays off the statement, so it costs no interest.'
+    : "All that's left goes here. The unpaid part is charged interest."
 }
 
 /** Why a card or loan gets what it gets, in one line. */
@@ -119,11 +119,10 @@ export function debtReason(
   rank: number,
   order: PayoffOrder,
 ): string {
-  const minimumDue = debt.minimumDueCents > 0
-  const minimum = minimumDue ? "The minimum due before payday, so there's no late fee. " : ''
-  if (extraCents > 0) return `${minimum}${extraReason(debt, rank, order)}`
-  if (statementCents > 0) return `${minimum}${statementReason(debt, statementCents)}`
-  if (minimumDue) return minimum.trim()
+  // The line's own minimum and extra (minimumCents) say the minimum is in it.
+  if (extraCents > 0) return extraReason(debt, rank, order)
+  if (statementCents > 0) return statementReason(debt, statementCents)
+  if (debt.minimumDueCents > 0) return "The minimum due before payday, so there's no late fee."
   if (debt.minimumCents > 0) return 'Its minimum comes due after your next payday.'
   return 'Nothing needed this paycheck.'
 }

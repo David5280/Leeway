@@ -63,7 +63,7 @@ describe('AI assistant', () => {
     expect(screen.getByLabelText('Connector address')).toHaveTextContent(
       'https://leeway.example.com/mcp',
     )
-    expect(agent()).toHaveTextContent('ask for a money check-in')
+    expect(agent()).toHaveTextContent('ask it for a money check-in')
     expect(agent()).not.toHaveTextContent('public https address')
   })
 

@@ -67,15 +67,14 @@ describe('split with savings', () => {
       interestSavedCents: interestOnBalance(80_000, 2999),
       // What the whole debt costs a month, before this paycheck pays any of it.
       interestCents: interestOnBalance(80_000, 2999),
-      reason: 'Your highest rate, at 29.99%, so each extra dollar here saves the most interest.',
+      reason: 'Your highest rate, 29.99%, so extra saves the most here.',
     })
     expect(acme).toMatchObject({
       minimumCents: 5_000,
       dueDate: '2026-11-20',
       interestSavedCents: interestOnBalance(195_000, 2499),
       interestCents: interestOnBalance(200_000, 2499),
-      reason:
-        "The minimum due before payday, so there's no late fee. Your next highest rate, at 24.99%, once the costlier debt is covered.",
+      reason: 'Your next highest rate, 24.99%.',
     })
   })
 
@@ -184,7 +183,7 @@ describe('pay statement balance', () => {
     const facts: SplitFacts = { ...BASE, cardPlan: 'statement', debts: [noInterest] }
     expect(splitPaycheck(facts).lines[1]).toMatchObject({
       amountCents: 80_000,
-      reason: 'Pays off the statement balance, so no interest is charged on it.',
+      reason: 'Pays off the statement, so it costs no interest.',
     })
   })
 })
@@ -219,17 +218,17 @@ describe('card helpers', () => {
     expect(interestOnBalance(120_000, null)).toBe(0)
   })
 
-  it('says the minimum and the statement together', () => {
+  it('says what clearing the statement does, leaving the minimum to the line itself', () => {
     // $50 minimum plus $1,950 clears Acme's $2,000 statement.
     expect(debtReason(CARD, 195_000, 0, -1, 'rate')).toBe(
-      "The minimum due before payday, so there's no late fee. Pays off the statement balance, so no interest is charged on it.",
+      'Pays off the statement, so it costs no interest.',
     )
   })
 
   it('says so when the money covers only part of the statement', () => {
     // $50 minimum plus $100 leaves $1,850 of Acme's statement unpaid.
     expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
-      "The minimum due before payday, so there's no late fee. All that's left for the statement balance. What stays unpaid is charged interest.",
+      "All that's left goes here. The unpaid part is charged interest.",
     )
   })
 })

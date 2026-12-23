@@ -44,9 +44,8 @@ function AiModels({ usage }: { usage: AiUsage }) {
         <ModelPicker key={job.job} job={job} models={usage.models} locale={locale} />
       ))}
       <span className="small muted">
-        Costs are worked out from Anthropic&apos;s list prices as each call is made, so your
-        Anthropic bill is the final word. The usage record keeps only the token counts and the cost
-        of each call. Chat keeps your conversations on your server until you delete them.
+        Costs follow Anthropic&apos;s list prices, so your Anthropic bill is the final word. Only
+        token counts and costs are kept here, never what was asked.
       </span>
     </div>
   )

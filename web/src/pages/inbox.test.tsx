@@ -83,9 +83,22 @@ describe('Inbox', () => {
     const now = screen.getByRole('region', { name: 'Needs you now' })
     // Compares where the two cards sit in the page: now comes first.
     expect(now.compareDocumentPosition(list()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'About alerts' })).toHaveTextContent(
-      '$100 for checking accounts',
-    )
+    const watched = screen.getByRole('region', { name: 'About alerts' })
+    expect(
+      within(watched)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual([
+      'Low balance',
+      'Overdrawn',
+      'Over the limit',
+      'Bank fees',
+      'Bill changes',
+      'Price rises',
+      'Charged twice',
+    ])
+    expect(watched).toHaveTextContent('Checking under $100, or the amount you set')
+    expect(watched).toHaveTextContent('Off its usual amount by 10% and $3')
     expect(screen.getByRole('link', { name: 'Settings, then Accounts' })).toHaveAttribute(
       'href',
       '/settings/accounts',

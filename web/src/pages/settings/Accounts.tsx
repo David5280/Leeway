@@ -31,7 +31,7 @@ export function AccountSection() {
     <Section
       id="accounts"
       title="Accounts"
-      hint="Hidden accounts stay out of every total. Checking and savings accounts warn when they run low: leave the amount empty for the default, or 0 for no warning."
+      hint="Hidden accounts stay out of every total. For low balance warnings, leave the amount empty for the default, or 0 for none."
     >
       {accounts.data?.length === 0 && (
         <p className="empty small">

@@ -38,10 +38,10 @@ describe('cardInterestDrill', () => {
     expect(german.math.terms[1]).toMatchObject({ label: 'APR', value: { text: '24,99\u00a0%' } })
   })
 
-  it("says it is an estimate, that paying in full costs none, and that promos aren't tracked", () => {
+  it('says it is an estimate, that paying in full costs none, and to update the APR after a promo', () => {
     expect(drill.math.note).toMatch(/estimate/)
-    expect(drill.math.note).toMatch(/in full by the due date usually costs no interest/)
-    expect(drill.math.note).toMatch(/Promo rates and when they end aren't tracked/)
+    expect(drill.math.note).toMatch(/in full by the due date usually costs none/)
+    expect(drill.math.note).toMatch(/Update the APR when a promo rate ends/)
   })
 })
 

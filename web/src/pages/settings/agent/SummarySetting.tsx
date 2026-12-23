@@ -29,10 +29,9 @@ export function SummarySetting() {
         />
       </Setting>
       <span className="small muted">
-        When on, Leeway sends Anthropic this period&apos;s totals, cash until payday, the Heads up
-        list, your bill and goal names, and any account alerts by account name, a few times a day at
-        most. Never account numbers or transactions. With the default model each summary costs well
-        under a cent, on your own Anthropic account. Choose its model and a monthly limit in{' '}
+        When on, Anthropic gets this period&apos;s totals, cash until payday, the Heads up list, and
+        your bill, goal and alerted account names, a few times a day at most. Never account numbers
+        or transactions. Each summary costs well under a cent. Set its model and a monthly limit in{' '}
         <Link to={settingsPath('ai')}>AI models</Link>.
       </span>
       {on && summary.data?.ai === 'no_key' && (

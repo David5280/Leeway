@@ -65,7 +65,7 @@ export function ChatRulesSection() {
     <Section
       id="chat-rules"
       title="Your rules"
-      hint="How Ask Leeway should answer you. It has rules of its own for clear, forward-looking advice; where one of yours covers the same thing, yours wins."
+      hint="How Ask Leeway should answer you. Yours win over its own."
     >
       {rules.length > 0 && (
         <ol className="stack-sm chat-rules" aria-label="Your rules">
