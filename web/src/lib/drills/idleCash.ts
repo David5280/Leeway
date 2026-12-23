@@ -38,7 +38,7 @@ export function idleCashDrill(idle: IdleCash, date: (iso: string) => string): Dr
         ...minus('rounded down', idle.roundedOffCents),
       ],
       result: { label: 'Could sit in savings', value: { cents: idle.idleCents } },
-      note: `Checking counts the lower of each account's balance and available balance, so an overdraft line is never counted as cash. What the cards owe stays in checking, since checking pays them. Typical spending leaves bill payments out, as the bills are counted on their own. In savings at an assumed ${idle.apyPercent}% APY, it would earn about this much a year: rates vary by bank. Leeway never moves money; move it yourself if you like.`,
+      note: 'What the cards owe stays in checking, since checking pays them. Typical spending leaves bills out, as they are counted on their own, and an overdraft line is never counted as cash. Leeway never moves money.',
     },
     items: {
       title: `What it could earn at an assumed ${idle.apyPercent}% APY`,

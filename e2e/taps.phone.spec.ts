@@ -51,6 +51,18 @@ test.describe('a control drawn too small', () => {
     }
   })
 
+  test('passes a round 44px button with a 45px hit area, wherever it sits between pixels', async ({
+    page,
+  }) => {
+    const styles = `
+      button { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+      button::before { content: ''; position: absolute; inset: calc(50% - 22.5px); }`
+    for (const offset of OFFSETS) {
+      await fixture(page, `<button style="margin: ${offset}px 0 0 ${offset}px">+</button>`, styles)
+      expect(await missedTaps(page), `${offset}px off the pixel grid`).toEqual([])
+    }
+  })
+
   for (const size of [43, 42]) {
     test(`finds a control ${size}px square, wherever it sits between pixels`, async ({ page }) => {
       for (const offset of OFFSETS) {

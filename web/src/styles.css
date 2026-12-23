@@ -2688,6 +2688,7 @@ details.more[open] summary {
     padding-block: 12px;
   }
 
+  .iconbtn,
   .linkbtn,
   .swatch,
   a.cat-name {
@@ -2702,7 +2703,9 @@ details.more[open] summary {
   /* An invisible hit area, never smaller than the control's own box. It is
      45px across, half a pixel more each side than a finger needs, because
      a control placed between whole pixels (one on a line of text, say) is
-     hit-tested lined up to them, which can take that half pixel away. */
+     hit-tested lined up to them, which can take that half pixel away. A
+     round button needs it most: only the middle of each side reaches 44px. */
+  .iconbtn::before,
   .linkbtn::before,
   .swatch::before,
   a.cat-name::before {

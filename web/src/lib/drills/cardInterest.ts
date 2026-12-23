@@ -7,7 +7,7 @@ import { paths } from '../../routes'
 
 /** Why the interest is an estimate, and when it is not charged at all. */
 const ESTIMATE_NOTE =
-  "An estimate, since the bank counts interest on each day's balance. Paying the balance in full by the due date usually costs no interest. Promo rates and when they end aren't tracked, so update the APR when yours changes."
+  'An estimate, since banks count interest day by day. Paying in full by the due date usually costs none. Update the APR when a promo rate ends.'
 
 /** A card's interest: what is owed, times the APR (written as `locale` writes it), over twelve months. */
 export function cardInterestDrill(

@@ -18,10 +18,8 @@ export function AgentSection() {
       <AgentKeys />
       <SummarySetting />
       <span className="small muted">
-        Nothing connected here can ever move money, pay a bill or see your bank sign-in. Once
-        connected, ask for a money check-in, or whether you can afford something. Many assistants
-        also list Leeway&apos;s ready-made prompts, like reviewing subscriptions or planning debt
-        payoff.
+        Nothing connected here can move money, pay a bill or see your bank sign-in. Once connected,
+        ask it for a money check-in.
       </span>
     </Section>
   )

@@ -30,7 +30,7 @@ export function closeOutDrill(closeOut: CloseOut, period: string, money: Money):
         { label: 'spent', value: { cents: closeOut.spentCents }, op: 'minus' },
       ],
       result: { label, value: { cents } },
-      note: 'Everyday spending is the budgets that follow a pace, like groceries and dining. Bills are paid whatever happens, so they belong to the new paycheck. Moving money between your own accounts never counts.',
+      note: 'Counts everyday budgets, like groceries and dining. Bills belong to the new paycheck, and moves between your own accounts never count.',
     },
     items: {
       title: 'Budget by budget',
@@ -67,7 +67,7 @@ export function suggestionsDrill(
     math: {
       terms,
       result: { label: 'Still free', value: { cents: Math.max(0, leftoverCents - given) } },
-      note: 'Offered in the order your money plan pays: a card costing 6% or more comes before the emergency fund, unless you pay only minimums. Then retirement, then extra cash sitting in checking.',
+      note: 'In the order your money plan pays: a card at 6% or more comes before the emergency fund, unless you pay only minimums.',
     },
     items: {
       title: 'Why each one',
@@ -84,7 +84,7 @@ export function suggestionsDrill(
 /** The paycheck less what is spoken for; while pay is unknown, the same math with the gaps named. */
 function planMath(plan: PaycheckPlan): DrillDown['math'] {
   const note =
-    'Every bill due this pay period comes first, paid or not, so the figure stays the same as they clear. Then this paycheck’s share of goals, trips and yearly costs. What is left is for everyday spending.'
+    'Counts every bill due this pay period, paid or not, so the figure holds still as they clear.'
   const spokenFor: MathTerm[] = [
     { label: 'bills this pay period', value: { cents: plan.billsCents }, op: 'minus' },
     { label: 'set aside', value: { cents: plan.setAsideCents }, op: 'minus' },

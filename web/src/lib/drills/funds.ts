@@ -23,7 +23,7 @@ export function fundsDrill(
         ...(index > 0 && { op: 'plus' as const }),
       })),
       result: { label: each, value: { cents: view.totalPerPeriodCents } },
-      note: `Each cost is spread evenly over the time until it comes round again, so it is there when it lands. Leeway holds this much back from what is safe to spend each ${word}, the way it does a goal. It never moves money.`,
+      note: `Each cost is spread evenly until it comes round again. Safe to spend leaves this much out each ${word}.`,
     },
     items: {
       title: 'Coming due',

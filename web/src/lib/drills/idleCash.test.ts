@@ -60,8 +60,7 @@ describe('idleCashDrill', () => {
     expect(drill.subtitle).toBe('Until payday, 2026-11-27')
     expect(drill.math.note).toContain('an overdraft line is never counted as cash')
     expect(drill.math.note).toContain('since checking pays them')
-    expect(drill.math.note).toContain('leaves bill payments out')
-    expect(drill.math.note).toContain('assumed 4% APY')
+    expect(drill.math.note).toContain('leaves bills out')
     expect(drill.math.note).toContain('Leeway never moves money')
     expect(drill.items!.title).toBe('What it could earn at an assumed 4% APY')
     // $5,200 at 4% is $208 a year, about $17 a month.

@@ -35,9 +35,9 @@ export function TaxSection() {
   return (
     <Section id="taxes" title="Tax export">
       <span className="small muted">
-        A year of transactions from every account, hidden ones included, as a CSV grouped by
-        category with totals, then pay by source with interest and dividends. Transfers between your
-        accounts are left out. This is a summary, not tax advice.
+        A year of transactions as a CSV, by category with totals, then pay, interest and dividends.
+        Hidden accounts are included and moves between your own accounts are not. A summary, not tax
+        advice.
       </span>
       <div className="row wrap setting-lists">
         <select

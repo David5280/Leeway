@@ -61,7 +61,7 @@ describe("Every dollar's job", () => {
     expect(rowOf(split, 'Bills this paycheck pays')).toHaveTextContent('$60.00 of $1,260.00 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$50.00 of $200.00 so far')
     expect(rowOf(split, 'Acme Card')).toHaveTextContent('$40.00 minimum plus $160.00 extra.')
-    expect(rowOf(split, 'Acme Card')).toHaveTextContent('Costs about $40 a month in interest')
+    expect(rowOf(split, 'Acme Card')).toHaveTextContent('About $40 a month in interest')
     expect(rowOf(split, 'Fun money')).toHaveTextContent('$40 left, about $4 a day until payday')
     expect(split.querySelectorAll('.split-mark-done')).toHaveLength(1)
     expect(split).toHaveTextContent('Suggestions only. You move the money yourself.')
@@ -161,7 +161,7 @@ describe('How to pay your cards', () => {
       'aria-pressed',
       'true',
     )
-    expect(await card()).toHaveTextContent('Until your safety fund is full')
+    expect(await card()).toHaveTextContent('until the fund is full')
   })
 
   it('saves another card plan and says what it does', async () => {

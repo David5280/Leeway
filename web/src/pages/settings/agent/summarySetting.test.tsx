@@ -32,14 +32,16 @@ describe('SummarySetting', () => {
     renderSignedIn(<SummarySetting />)
     expect(toggle()).toHaveAttribute('aria-checked', 'false')
     expect(
-      screen.getByText(/any account alerts by account name.*Never account numbers or transactions/),
+      screen.getByText(
+        /your bill, goal and alerted account names.*Never account numbers or transactions/,
+      ),
     ).toBeInTheDocument()
   })
 
   it('says the cost is small, and points to AI models for the model and the limit', () => {
     serve()
     renderSignedIn(<SummarySetting />)
-    expect(screen.getByText(/each summary costs well under a cent/)).toBeInTheDocument()
+    expect(screen.getByText(/Each summary costs well under a cent/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'AI models' })).toHaveAttribute('href', '/settings/ai')
   })
 
