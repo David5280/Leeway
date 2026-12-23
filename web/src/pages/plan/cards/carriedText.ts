@@ -29,11 +29,11 @@ export function carriedWords(
 
 /**
  * When the interest stops, under the monthly figure: once what carries over
- * is paid off, by the one debt-free date every screen gives. Null with
- * nothing carried or no date to give.
+ * is paid off, by the one debt-free date every screen gives, and what that
+ * date assumes. Null with nothing carried or no date to give.
  */
 export function stopsWords(carried: Map<string, number>, debtFree: string | null): string | null {
   const any = [...carried.values()].some((cents) => cents > 0)
   if (!any || debtFree === null) return null
-  return `It stops once what carries over is paid off, about ${debtFree} on your plan.`
+  return `It stops about ${debtFree} on your plan, if new charges are paid off each month.`
 }

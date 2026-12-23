@@ -18,6 +18,16 @@ function show(playbook: Playbook) {
 /** Lets the playbook's read settle before checking that nothing was drawn. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
+/** The next paycheck a day or two before it lands, with nothing planned for it yet. */
+const AHEAD = {
+  payday: '2026-11-27',
+  nextPayday: '2026-12-11',
+  paycheckCents: 210_000,
+  carriedCents: 0,
+  jobs: [],
+  debts: [],
+}
+
 describe('PaydayNotice', () => {
   it('greets a new paycheck with what was left and opens Payday', async () => {
     show(playbookOf({ justPaid: true, today: LAST_PAYDAY }))
@@ -53,9 +63,7 @@ describe('PaydayNotice', () => {
 
   it('shows where the next paycheck will go the day before it lands', async () => {
     const ahead = {
-      payday: '2026-11-27',
-      paycheckCents: 210_000,
-      carriedCents: 0,
+      ...AHEAD,
       jobs: [
         { kind: 'bills', cents: 105_000, doneCents: 0 },
         { kind: 'debt', cents: 63_000, doneCents: 0 },
@@ -79,22 +87,19 @@ describe('PaydayNotice', () => {
     [90_000, 'With $900 already in checking, here is where it will go.'],
     [-5_000, 'With checking $50 overdrawn, here is where it will go.'],
   ])('says what checking adds or takes when it holds %s cents', async (carriedCents, words) => {
-    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents, jobs: [] }
-    show(playbookOf({ today: '2026-11-26', ahead }))
+    show(playbookOf({ today: '2026-11-26', ahead: { ...AHEAD, carriedCents } }))
     expect(await screen.findByRole('region', { name: 'Payday' })).toHaveTextContent(words)
   })
 
   it('names the weekday two days out, and draws no strip for a plan with no jobs', async () => {
-    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents: 0, jobs: [] }
-    show(playbookOf({ today: '2026-11-25', ahead }))
+    show(playbookOf({ today: '2026-11-25', ahead: AHEAD }))
     const card = await screen.findByRole('region', { name: 'Payday' })
     expect(card).toHaveTextContent('Payday FridayYour $2,100 paycheck lands Friday.')
     expect(card.querySelector('.share-part')).toBeNull()
   })
 
   it('greets the paycheck that landed over the one ahead', async () => {
-    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents: 0, jobs: [] }
-    show(playbookOf({ justPaid: true, today: LAST_PAYDAY, ahead }))
+    show(playbookOf({ justPaid: true, today: LAST_PAYDAY, ahead: AHEAD }))
     const card = await screen.findByRole('region', { name: 'Payday' })
     expect(card).toHaveTextContent("It's payday")
   })

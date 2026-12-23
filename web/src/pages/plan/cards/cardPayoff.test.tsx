@@ -132,7 +132,7 @@ describe('Paying off your debts', () => {
     const card = await cost()
     expect(
       await within(card).findByText(
-        'It stops once what carries over is paid off, about Mar 2027 on your plan.',
+        'It stops about Mar 2027 on your plan, if new charges are paid off each month.',
       ),
     ).toBeInTheDocument()
     const rows = [...card.querySelectorAll('.cost-row')]

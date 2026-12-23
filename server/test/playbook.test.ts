@@ -281,6 +281,10 @@ describe('get_payday_playbook', () => {
     expect(ahead).toMatchObject({ carriedCents: 300_000, paycheckCents: 210_000 })
     expect(ahead?.jobs.reduce((sum, job) => sum + job.cents, 0)).toBe(510_000)
     expect(ahead?.jobs.find((job) => job.kind === 'bills')?.cents).toBe(80_000)
+    // Each card's share, which the debt job adds up, and when its pay period ends.
+    const toCards = ahead?.jobs.find((job) => job.kind === 'debt')?.cents
+    expect(ahead?.debts).toEqual([{ accountId: card.accountId, amountCents: toCards }])
+    expect(ahead?.nextPayday).toBe(onPayday.nextPayday)
   })
 
   it('looks ahead only in the last days before payday', async () => {

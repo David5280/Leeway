@@ -24,7 +24,7 @@ import {
   readWindow,
   savedBetween,
 } from './progressFacts.js'
-import { readPaySchedule } from './payPeriod.js'
+import { readPaySchedule, type PaySchedule } from './payPeriod.js'
 import { moneyInWindow, paydaysBetween, type Window } from './window.js'
 
 /** How many pay periods the history keeps: half a year of biweekly pay. */
@@ -81,6 +81,13 @@ export function periodsOf(paydays: IsoDate[], today: IsoDate): Window[] {
     if (paydays[i]! <= today) periods.push({ start: paydays[i]!, end: paydays[i + 1]! })
   }
   return periods
+}
+
+/** The pay periods up to the one still running, newest first, on the owner's pay schedule. */
+export function recentPeriods(pay: PaySchedule, today: IsoDate): Window[] {
+  const from = addDays(today, -LOOKBACK_DAYS)
+  const to = addDays(today, LOOKAHEAD_DAYS)
+  return periodsOf(paydaysBetween(pay.schedule, from, to, pay.given), today)
 }
 
 /**
@@ -153,9 +160,7 @@ export async function readPaycheckHistory(
 ): Promise<PaycheckHistory> {
   const pay = await readPaySchedule(db, settings, today)
   if (!pay) return { periods: [], period: null }
-  const from = addDays(today, -LOOKBACK_DAYS)
-  const paydays = paydaysBetween(pay.schedule, from, addDays(today, LOOKAHEAD_DAYS), pay.given)
-  const windows = periodsOf(paydays, today)
+  const windows = recentPeriods(pay, today)
   if (windows.length === 0) return { periods: [], period: null }
   // spendingByRange reads its ranges oldest first, so they go in reversed and come back newest first.
   const byRange = async (ranges: Window[]) =>
