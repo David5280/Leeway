@@ -39,20 +39,28 @@ function pace(projectedCents: number, fields: Partial<SpendingPace> = {}): Spend
   }
 }
 
-describe('Cash to payday', () => {
+describe('Bills before payday', () => {
   it('shows the bills before payday, covered by the cash, and opens Payday', async () => {
     fakeServer({ get_cash_flow: () => cashFlow() })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(region).toHaveTextContent('$60')
-    expect(region).toHaveTextContent('CoveredBills before payday Fri, Nov 27')
+    expect(region).toHaveTextContent('Covereduntil payday Fri, Nov 27')
     expect(opens(region)).toBe('/plan')
+  })
+
+  it('says so when no bill is due before payday', async () => {
+    fakeServer({ get_cash_flow: () => cashFlow({ billsDueCents: 0 }) })
+    renderSignedIn(<CashToPaydayCard />)
+    const region = await card('Bills before payday')
+    expect(region).toHaveTextContent('None due before payday Fri, Nov 27')
+    expect(within(region).queryByText('Covered')).toBeNull()
   })
 
   it('says how short the cash falls, in red, before a known payday', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ shortfallCents: 12_200 }) })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(region).toHaveTextContent('Shortby $122 before payday Fri, Nov 27')
     expect(within(region).getByText('Short')).toHaveClass('pill-over')
   })
@@ -60,7 +68,7 @@ describe('Cash to payday', () => {
   it('marks a shortfall to watch, not red, when payday is only an estimate', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ shortfallCents: 12_200, paydayEstimate: true }) })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(region).toHaveTextContent('Shortby $122 before payday Fri, Nov 27')
     expect(within(region).getByText('Short')).toHaveClass('pill-watch')
     expect(region.querySelector('.pill-over')).not.toBeInTheDocument()
@@ -69,7 +77,7 @@ describe('Cash to payday', () => {
   it('claims neither covered nor short while the balance is unknown', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ cashKnown: false }) })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(region).not.toHaveTextContent('Covered')
     expect(region).not.toHaveTextContent('Short')
   })

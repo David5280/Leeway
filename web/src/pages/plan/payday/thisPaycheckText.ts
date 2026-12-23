@@ -41,6 +41,13 @@ export const FIGURE_LABEL: Record<Moment, string> = {
   eve: 'Left until payday',
 }
 
+/** What the big figure is called once spending is past the plan: how far past, so never "left". */
+export const PAST_LABEL = 'Past your paycheck plan'
+
+/** The line under how far past the plan spending is. */
+export const pastWords = (daysLeft: number, payday: string): string =>
+  `${dayCount(daysLeft)} until payday, ${payday}.`
+
 /** What the jobs are called on the card's key, in the order the money goes. */
 export const JOB_LABEL: Record<PaycheckJob['kind'], string> = {
   bills: 'Bills',

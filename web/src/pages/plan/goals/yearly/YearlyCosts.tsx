@@ -90,8 +90,7 @@ function YearlyCostsCard({ view, onAdd }: { view: SinkingFundsView; onAdd: () =>
       <Card static="form" label="Yearly costs" className="stack-sm">
         <SectionHead icon="piggy" title="Yearly costs" />
         <p className="small muted">
-          Insurance, registrations and the holidays come round once a year. Saving a little each{' '}
-          {word} means none lands all at once.
+          Save a little each {word}, so insurance or the holidays never land all at once.
         </p>
         <Suggestions view={view} />
         <AddButton onAdd={onAdd} />

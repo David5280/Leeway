@@ -278,6 +278,7 @@ describe('get_payday_playbook', () => {
     const onPayday = await call('get_payday_playbook')
     expect(ahead?.jobs).toEqual(onPayday.jobs)
     // Every dollar once: the $3,000 in checking and the $2,100 paycheck.
+    expect(ahead).toMatchObject({ carriedCents: 300_000, paycheckCents: 210_000 })
     expect(ahead?.jobs.reduce((sum, job) => sum + job.cents, 0)).toBe(510_000)
     expect(ahead?.jobs.find((job) => job.kind === 'bills')?.cents).toBe(80_000)
   })

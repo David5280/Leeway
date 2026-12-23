@@ -15,7 +15,7 @@ export type Trends = Output<'get_trends'>
 /** The key under the bars: what the solid and light parts are, or that each bar is all spending. */
 export function spendingKey(budgeted: boolean): string {
   return budgeted
-    ? 'Solid: spending in your budgets, held to the line. Light: spending outside any budget.'
+    ? 'Solid: in your budgets. Light: outside them.'
     : 'All spending, in a budget or not.'
 }
 

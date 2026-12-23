@@ -49,7 +49,7 @@ export const WIDGET_LIBRARY: Partial<Record<WidgetType, WidgetEntry>> = {
   'latest-activity': { name: 'Latest activity', component: LatestActivityWidget, place: 'spend' },
   // The four tab cards below, as one row; each card in it wears its own tab's color.
   'tab-row': { name: 'Tab summaries', component: TabRowWidget },
-  'cash-flow': { name: 'Cash to payday', component: CashToPaydayCard, place: 'pay' },
+  'cash-flow': { name: 'Bills before payday', component: CashToPaydayCard, place: 'pay' },
   pace: { name: 'Spending pace', component: SpendingPaceCard, place: 'spend' },
   goals: { name: 'Your top goal', component: TopGoalCard, place: 'goal' },
   'net-worth': { name: 'Net worth', component: NetWorthCard, place: 'wealth' },

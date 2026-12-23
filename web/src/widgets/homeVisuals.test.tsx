@@ -147,7 +147,7 @@ describe('the tab cards’ pictures', () => {
   it('shows how much of the cash in checking the bills take, red when they run past it', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ cashCents: 400_000, billsDueCents: 100_000 }) })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(filled(bar(region))).toBe('25%')
     expect(tone(bar(region))).toBe('var(--accent)')
     expect(region).toHaveTextContent('of $4,000 in checking')
@@ -159,7 +159,7 @@ describe('the tab cards’ pictures', () => {
         cashFlow({ cashCents: 0, billsDueCents: 80_000, shortfallCents: 80_000 }),
     })
     renderSignedIn(<CashToPaydayCard />)
-    const region = await card('Cash to payday')
+    const region = await card('Bills before payday')
     expect(filled(bar(region))).toBe('100%')
     expect(tone(bar(region))).toBe('var(--over-fill)')
   })
@@ -175,13 +175,13 @@ describe('the tab cards’ pictures', () => {
         }),
     })
     renderSignedIn(<CashToPaydayCard />)
-    expect(tone(bar(await card('Cash to payday')))).toBe('var(--warn-fill)')
+    expect(tone(bar(await card('Bills before payday')))).toBe('var(--warn-fill)')
   })
 
   it('draws no cash bar while the balance is unknown', async () => {
     fakeServer({ get_cash_flow: () => cashFlow({ cashKnown: false }) })
     renderSignedIn(<CashToPaydayCard />)
-    expect(bars(await card('Cash to payday'))).toHaveLength(0)
+    expect(bars(await card('Bills before payday'))).toHaveLength(0)
   })
 
   it('marks how far through the period today is against the budget used', async () => {

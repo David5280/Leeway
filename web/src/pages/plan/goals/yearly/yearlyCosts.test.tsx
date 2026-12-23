@@ -122,7 +122,7 @@ describe('Yearly costs', () => {
     const { server, user } = show(fundsView())
     const card = await yearlyCosts()
     expect(card).toHaveTextContent(
-      'Insurance, registrations and the holidays come round once a year. Saving a little each month',
+      'Save a little each month, so insurance or the holidays never land all at once.',
     )
     expect(card).not.toHaveTextContent('Set aside')
     await user.click(within(card).getByRole('button', { name: 'Add a yearly cost' }))

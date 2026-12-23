@@ -17,7 +17,7 @@ import { Overview } from './Overview'
 afterEach(() => vi.unstubAllGlobals())
 
 /** The tab cards, in the map's order. */
-const TAB_CARDS = ['Cash to payday', 'Spending pace', 'Your top goal', 'Net worth']
+const TAB_CARDS = ['Bills before payday', 'Spending pace', 'Your top goal', 'Net worth']
 /** Home's cards by default, under Heads up and Leeway. */
 const DEFAULT_CARDS = ['Accounts', 'Paycheck by paycheck', 'Latest activity', ...TAB_CARDS]
 
@@ -74,7 +74,7 @@ describe('Home', () => {
       waitFor(() =>
         within(screen.getByRole('region', { name })).getByRole('link').getAttribute('href'),
       )
-    expect(await opens('Cash to payday')).toBe('/plan')
+    expect(await opens('Bills before payday')).toBe('/plan')
     expect(await opens('Spending pace')).toBe('/spending')
     expect(await opens('Your top goal')).toBe('/plan')
     expect(await opens('Net worth')).toBe('/wealth')

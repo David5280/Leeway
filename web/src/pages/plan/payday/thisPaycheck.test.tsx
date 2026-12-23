@@ -98,6 +98,15 @@ describe('This paycheck', () => {
     )
   })
 
+  it('says how far past the plan spending went, never "left", whatever the day', async () => {
+    const plan = { ...playbookOf({ split: SPLIT }).plan, safeToSpendCents: -12_300 }
+    show(playbookOf({ split: SPLIT, plan, today: '2026-11-25' }))
+    const paycheck = await card()
+    expect(paycheck).toHaveTextContent('Past your paycheck plan$123')
+    expect(paycheck).toHaveTextContent('2 days until payday, Fri, Nov 27.')
+    expect(paycheck).not.toHaveTextContent('a day.')
+  })
+
   it('keeps its plain form while pay is unknown, even with a split', async () => {
     show(playbookOf({ split: SPLIT, plan: planOf(undefined, null) }))
     const paycheck = await card()

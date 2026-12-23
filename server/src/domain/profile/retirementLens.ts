@@ -144,7 +144,7 @@ function payrollAnswer(
 ): LensAnswer {
   return {
     headline: 'Add your pension or paystub',
-    detail: `Savings alone could give ${range(projection.income.total, money)} a month ${when(projection)}, in today's dollars. A pension or 401(k) comes out of pay before your bank sees it, so Leeway compares with the ${money(target.monthlyCents)} a month you want once you add yours.`,
+    detail: `Savings alone could give ${range(projection.income.total, money)} a month ${when(projection)}, in today's dollars. Add yours to compare with the ${money(target.monthlyCents)} a month you want.`,
     tone: 'neutral',
     progress: null,
   }
@@ -258,7 +258,7 @@ function incomeAgainst(
   }
   if (!target) return 'Set a target income to compare against.'
   if (projection.payrollUnknown) {
-    return `Leeway compares it with the ${money(target.monthlyCents)} a month you want once your pension or paystub is added.`
+    return 'From savings alone.'
   }
   const from = target.source === 'spending' ? ', your recent spending' : ''
   return `Your target is ${money(target.monthlyCents)} a month${from}.`

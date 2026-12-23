@@ -55,6 +55,7 @@ describe('PaydayNotice', () => {
     const ahead = {
       payday: '2026-11-27',
       paycheckCents: 210_000,
+      carriedCents: 0,
       jobs: [
         { kind: 'bills', cents: 105_000, doneCents: 0 },
         { kind: 'debt', cents: 63_000, doneCents: 0 },
@@ -74,8 +75,17 @@ describe('PaydayNotice', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/plan')
   })
 
+  it.each([
+    [90_000, 'With $900 already in checking, here is where it will go.'],
+    [-5_000, 'With checking $50 overdrawn, here is where it will go.'],
+  ])('says what checking adds or takes when it holds %s cents', async (carriedCents, words) => {
+    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents, jobs: [] }
+    show(playbookOf({ today: '2026-11-26', ahead }))
+    expect(await screen.findByRole('region', { name: 'Payday' })).toHaveTextContent(words)
+  })
+
   it('names the weekday two days out, and draws no strip for a plan with no jobs', async () => {
-    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, jobs: [] }
+    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents: 0, jobs: [] }
     show(playbookOf({ today: '2026-11-25', ahead }))
     const card = await screen.findByRole('region', { name: 'Payday' })
     expect(card).toHaveTextContent('Payday FridayYour $2,100 paycheck lands Friday.')
@@ -83,7 +93,7 @@ describe('PaydayNotice', () => {
   })
 
   it('greets the paycheck that landed over the one ahead', async () => {
-    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, jobs: [] }
+    const ahead = { payday: '2026-11-27', paycheckCents: 210_000, carriedCents: 0, jobs: [] }
     show(playbookOf({ justPaid: true, today: LAST_PAYDAY, ahead }))
     const card = await screen.findByRole('region', { name: 'Payday' })
     expect(card).toHaveTextContent("It's payday")

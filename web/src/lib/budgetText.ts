@@ -29,10 +29,14 @@ function resetDay(period: Period): string {
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10)
 }
 
+/** Fewer days than this, and money a day says no more than what is left. */
+const DAYS_WORTH_SPLITTING = 3
+
 /**
  * Where a category stands, in words: "$40 left for 9 days, about $4 a day",
  * "Over by $12" or "No budget yet". Days count today, since today's
- * money can still be spent.
+ * money can still be spent. Money a day is said only once the budget is in
+ * use: a yearly fee or a repair untouched so far is not spent by the day.
  */
 export function budgetStatus(row: CategoryBudget, period: Period, money: Money): ToneText {
   if (row.budgetCents === null) return { text: 'No budget yet', tone: '' }
@@ -44,7 +48,8 @@ export function budgetStatus(row: CategoryBudget, period: Period, money: Money):
   if (period.offset !== 0) return { text: `${money(left)} left`, tone: '' }
   const { daysToSpend } = period
   if (daysToSpend === 1) return { text: `${money(left)} left for today${ahead}`, tone }
-  const perDayCents = perDayLeft(left, daysToSpend) ?? 0
+  const byTheDay = row.spentCents > 0 && daysToSpend >= DAYS_WORTH_SPLITTING
+  const perDayCents = byTheDay ? (perDayLeft(left, daysToSpend) ?? 0) : 0
   // Under one unit a day rounds to "about $0 a day", which reads as nothing left.
   const perDay = perDayCents > 0 ? `, about ${money(perDayCents)} a day` : ''
   return { text: `${money(left)} left for ${days(daysToSpend)}${perDay}${ahead}`, tone }
