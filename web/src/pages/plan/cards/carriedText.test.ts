@@ -35,7 +35,7 @@ describe('carriedText', () => {
       ['b', 100],
     ])
     expect(stopsWords(carried, 'Mar 2027')).toBe(
-      'It stops once what carries over is paid off, about Mar 2027 on your plan.',
+      'It stops about Mar 2027 on your plan, if new charges are paid off each month.',
     )
     expect(stopsWords(carried, null)).toBeNull()
     expect(stopsWords(new Map([['a', 0]]), 'Mar 2027')).toBeNull()

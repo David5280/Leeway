@@ -44,6 +44,15 @@ export interface NewCharges {
 
 type Card = Pick<Account, 'id' | 'name' | 'balanceCents'>
 
+/**
+ * The SQL test for a card payment rather than spending, given a transaction
+ * `t` and its category `c`: money in that is a payment, or a payment the bank
+ * sent back. `paymentCode` is the parameter holding CARD_PAYMENT_CODE.
+ */
+export const isPaymentSql = (paymentCode: string) =>
+  `((t.provider_category_detailed = ${paymentCode}
+     OR (t.amount_cents < 0 AND (${PAID_IN_CODES} OR c.kind = 'transfer'))) IS TRUE)`
+
 /** Charges less refunds, and the charges still pending, on each card from `since` on, by account id. */
 export async function readNewCharges(
   db: Db,
@@ -56,9 +65,7 @@ export async function readNewCharges(
        COALESCE(sum(t.amount_cents) FILTER (WHERE t.pending AND t.amount_cents > 0), 0) AS pending
      FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
      WHERE t.account_id = ANY($1::uuid[]) AND t.date >= $2 AND NOT t.excluded
-       -- Money in that is a payment, and a payment the bank sent back, are not spending.
-       AND (t.provider_category_detailed = $3
-         OR (t.amount_cents < 0 AND (${PAID_IN_CODES} OR c.kind = 'transfer'))) IS NOT TRUE
+       AND NOT ${isPaymentSql('$3')}
      GROUP BY t.account_id`,
     [accountIds, since, CARD_PAYMENT_CODE],
   )

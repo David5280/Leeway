@@ -11,7 +11,7 @@ import type { Settings } from '../settings.js'
 import { readCarriedCash } from './carried.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { planPaycheck, type PlanFacts } from './plan.js'
-import { splitPaycheck } from './split.js'
+import { splitPaycheck, type SplitLine } from './split.js'
 import { readSplitFacts } from './splitFacts.js'
 import type { PaySchedule } from './payPeriod.js'
 
@@ -21,11 +21,15 @@ export const AHEAD_DAYS = 2
 export interface PaycheckAhead {
   /** The payday the paycheck lands on. */
   payday: IsoDate
+  /** The payday after it, when its pay period ends. */
+  nextPayday: IsoDate
   paycheckCents: number
   /** The cash checking holds now, planned along with it; below zero when overdrawn. */
   carriedCents: number
   /** Where it will go, as the playbook tells a paycheck's plan (jobs.ts), none of it done yet. */
   jobs: PaycheckJob[]
+  /** What it will pay each card and loan, the lines its debt job adds up. */
+  debts: Pick<SplitLine, 'accountId' | 'amountCents'>[]
 }
 
 /**
@@ -48,10 +52,11 @@ export async function readAhead(
   const { paycheckCents, payCadence } = facts
   if (facts.paydayEstimate || paycheckCents === null || payCadence === null) return null
   if (daysBetween(today, payday) > AHEAD_DAYS) return null
+  const nextPayday = nextPeriodPayday(pay.schedule, payday, pay.given)
   const plan = planPaycheck({
     ...facts,
     periodStart: payday,
-    nextPayday: nextPeriodPayday(pay.schedule, payday, pay.given),
+    nextPayday,
     // As the plan will read on payday, so a bill due that day is the new paycheck's.
     today: payday,
   })
@@ -65,5 +70,9 @@ export async function readAhead(
   })
   if (split === null) return null
   const lines = splitPaycheck(split).lines.map((line) => ({ ...line, doneCents: 0 }))
-  return { payday, paycheckCents, carriedCents, jobs: paycheckJobs({ lines }, plan) }
+  const debts = lines
+    .filter((line) => line.kind === 'debt')
+    .map(({ accountId, amountCents }) => ({ accountId, amountCents }))
+  const jobs = paycheckJobs({ lines }, plan)
+  return { payday, nextPayday, paycheckCents, carriedCents, jobs, debts }
 }

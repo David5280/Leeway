@@ -12,6 +12,7 @@ import { LIABILITY_TYPES } from './accounts.js'
 import { OWNED_PERCENT_COLUMN, OWNED_PERCENT_JOIN } from './ownedShare.js'
 import {
   historyStart,
+  MOVED_BALANCE_SQL,
   rebuildable,
   rebuildBalances,
   type PostedMovement,
@@ -173,13 +174,9 @@ async function postedMovements(
   today: IsoDate,
 ): Promise<PostedMovement[]> {
   const ids = accounts.filter(rebuildable).map((account) => account.id)
-  // Every posted line the bank fed moved the balance, left out of totals or
-  // not: that is a budgeting choice. Only an imported or hand-added line left
-  // out is skipped, since there it can mean a duplicate of a bank line.
   const { rows } = await db.query<PostedMovement>(
     `SELECT account_id AS "accountId", date, amount_cents AS "amountCents" FROM transactions
-     WHERE account_id = ANY($1::uuid[]) AND NOT pending AND date <= $2
-       AND (provider_transaction_id IS NOT NULL OR NOT excluded)`,
+     WHERE account_id = ANY($1::uuid[]) AND date <= $2 AND ${MOVED_BALANCE_SQL}`,
     [ids, today],
   )
   return rows

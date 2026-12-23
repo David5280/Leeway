@@ -10,6 +10,7 @@ import { pretendCalendar } from './calendar'
 import { CALENDAR_SCREENS } from './calendar-screens'
 import { CHAT_SCREENS } from './chat-screens'
 import { CONNECT_SCREEN } from './connect-screen'
+import { fakeCardDirection, seeCardDirection } from './cardDirection'
 import { fakeIdleCash } from './idleCash'
 import { mockReader } from './paystub'
 import { PAYSTUB_SCREENS } from './paystub-screens'
@@ -132,6 +133,12 @@ export const SCREENS: Screen[] = [
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
   }),
   at('cardPayoff', '/plan/cards'),
+  at('cardPayoff', '/plan/cards', {
+    name: '/plan/cards with cards going up',
+    // Only a linked bank has card history to read, so the answer is stood in for.
+    before: fakeCardDirection,
+    then: seeCardDirection,
+  }),
   at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
     name: '/plan what this paycheck covers',

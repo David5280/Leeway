@@ -15,6 +15,15 @@ import { addDays, type IsoDate } from '../lib/dates.js'
 import type { AccountType } from './accounts.js'
 import type { BalanceSnapshot } from './netWorth.js'
 
+/**
+ * The SQL test for a transaction that moved its bank account's balance. Every
+ * posted line the bank fed did, left out of totals or not: that is a budgeting
+ * choice. Only an imported or hand-added line left out is skipped, since there
+ * it can mean a duplicate of a bank line.
+ */
+export const MOVED_BALANCE_SQL =
+  '(NOT pending AND (provider_transaction_id IS NOT NULL OR NOT excluded))'
+
 /** An account as the rebuild reads it. */
 export interface RebuildAccount {
   id: string

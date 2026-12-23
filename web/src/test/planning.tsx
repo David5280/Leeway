@@ -275,6 +275,8 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       get_paystub_use: () => NO_PAYSTUB_IN_USE,
       list_recent_balances: () => [],
       list_alerts: () => [],
+      // No card history yet, so nothing to say on which way the cards go.
+      get_card_direction: () => null,
       get_card_interest: () => ({
         cards: [],
         monthlyInterestCents: 0,

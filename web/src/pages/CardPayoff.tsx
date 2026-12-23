@@ -1,6 +1,7 @@
-// Paying off your debts, a section of Plan: what the cards cost a month in
-// interest, the three card plans drawn one at a time (where this paycheck
-// goes and how the balance falls, CardPlanChart) with the owner's own marked,
+// Paying off your debts, a section of Plan: whether the cards are going down,
+// paycheck by paycheck, what they cost a month in interest, the three card
+// plans drawn one at a time (where this paycheck goes and how the balance
+// falls, CardPlanChart) with the owner's own marked,
 // the month the owner wants them paid off by, when each card is paid off
 // under the chosen plan, the interest the cards actually charged this past
 // year, and which debt extra goes to first. Then every debt, loans included:
@@ -18,6 +19,7 @@ import { useApp } from '../lib/app'
 import { PLAN_SECTIONS } from './plan/sections'
 import { DebtsSection } from './plan/Debts'
 import { CardCost } from './plan/cards/CardCost'
+import { CardDirection } from './plan/cards/CardDirection'
 import { CardTimeline } from './plan/cards/CardTimeline'
 import { DebtFreeBy } from './plan/cards/DebtFreeBy'
 import { InterestPaid } from './plan/cards/InterestPaid'
@@ -35,6 +37,7 @@ export function CardPayoffPage() {
   return (
     <Shell columns sections={PLAN_SECTIONS}>
       <h1>Paying off your debts</h1>
+      <CardDirection />
       {/* What the cards cost needs only their balances and rates, not the plans. */}
       <CardCost />
       <PlansOrWhy />

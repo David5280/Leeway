@@ -17,3 +17,18 @@ test('the bell in the header opens the inbox, which links to its settings', asyn
   await expect(page).toHaveURL(/\/settings\/notifications$/)
   await expect(page.getByRole('switch', { name: 'Notify me: Overdrawn' })).toBeVisible()
 })
+
+test('each switch sits at the end of its own line, beside its label', async ({ page }) => {
+  await page.goto('/settings/notifications')
+  const rows = page.locator('.setting').filter({ has: page.getByRole('switch') })
+  await expect(rows.first()).toBeVisible()
+  for (const row of await rows.all()) {
+    const line = (await row.boundingBox())!
+    const label = (await row.locator('.setting-label').boundingBox())!
+    const knob = (await row.getByRole('switch').boundingBox())!
+    // After the label, at the card's edge, and level with it.
+    expect(knob.x).toBeGreaterThanOrEqual(label.x + label.width)
+    expect(knob.x + knob.width).toBeCloseTo(line.x + line.width, 0)
+    expect(knob.y + knob.height / 2).toBeCloseTo(line.y + line.height / 2, 0)
+  }
+})
