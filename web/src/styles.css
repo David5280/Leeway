@@ -2424,6 +2424,12 @@ details.more[open] summary {
     min-width: 0;
   }
 
+  /* A switch is small enough to stay at the end of its label's line. */
+  .setting:has(> .switch) {
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+
   /* Under its label, a list spans the card, however long its longest choice. */
   .setting > select.input {
     width: 100%;
