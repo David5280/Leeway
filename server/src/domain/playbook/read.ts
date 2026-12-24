@@ -21,6 +21,7 @@ import { closeOut, type CloseOut } from './closeOut.js'
 import type { Spendable } from '../spendable.js'
 import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
+import { cardShares, type CardShare } from './cardShares.js'
 import { readCarriedCash } from './carried.js'
 import { readKept, readKeptSplit } from './keptPlans.js'
 import { readPaySchedule } from './payPeriod.js'
@@ -59,6 +60,8 @@ export interface Playbook {
    * spending history to plan from.
    */
   split: TrackedSplit | null
+  /** Why each card gets its amount (cardShares.ts); empty without a split or a card owed. */
+  cards: CardShare[]
   /** The split, or the plan without one, gathered into four jobs (jobs.ts). */
   jobs: PaycheckJob[]
   /** What the paycheck moves into savings, from its saving job, and why when it is $0 (toSavings.ts). */
@@ -204,6 +207,7 @@ export async function readPlaybook(
     suggestions,
     plan,
     split,
+    cards: split ? cardShares(split) : [],
     jobs,
     toSavings: toSavings(split, jobs),
     ahead:

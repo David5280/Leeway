@@ -316,7 +316,7 @@ describe('get_payday_playbook split with everything in it', () => {
     expect(split!.lines.find((line) => line.label.includes('Store Card'))).toMatchObject({
       kind: 'debt',
       amountCents: 0,
-      reason: 'Nothing needed this paycheck.',
+      reason: 'Add its interest rate, and it can get extra too.',
     })
   })
 })

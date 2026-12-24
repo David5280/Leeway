@@ -84,6 +84,12 @@ export interface PaycheckSplit extends PlanChoice {
   /** The categories fun money counts spending in (progress.ts); empty without budgets. */
   funCategoryIds: string[]
   /**
+   * What each card and loan owed as it was planned, so the amounts can still
+   * be explained once they are paid (cardShares.ts). Left out by splits kept
+   * before this was recorded, until keepPlan.ts adds it.
+   */
+  debts?: SplitDebt[]
+  /**
    * The day it was worked out, when that was after payday: balances then
    * already show what was paid before, so progress counts from here
    * (progressFacts.ts). Left out by splits kept before this was recorded.
@@ -281,9 +287,10 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     paycheckCents: facts.paycheckCents,
     carriedCents: facts.carriedCents,
     funCategoryIds: facts.spending.funCategoryIds,
+    debts: facts.debts,
   }
   if (left < 0) {
-    const lines = [...bills, ...debtLines(facts.debts, new Map(), facts.payoffOrder), essentials]
+    const lines = [...bills, ...debtLines(facts.debts, new Map(), facts), essentials]
     return { ...split, lines: [...lines, ...funLine(facts, new Purse(0))], shortCents: -left }
   }
 
@@ -305,6 +312,6 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     const amountCents = purse.take(purse.left)
     saving.push(line({ kind: 'savings', label: 'Savings or investing', amountCents, reason }))
   }
-  const debts = debtLines(facts.debts, extras, facts.payoffOrder)
+  const debts = debtLines(facts.debts, extras, facts)
   return { ...split, lines: [...bills, ...debts, essentials, ...fun, ...saving], shortCents: 0 }
 }

@@ -267,6 +267,8 @@ export function playbookOf({
     suggestions: ideas,
     plan,
     split,
+    // A test of the cards adds its own (test/cardShares.ts).
+    cards: [],
     jobs,
     toSavings,
     ahead,

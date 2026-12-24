@@ -11,6 +11,7 @@ import { CALENDAR_SCREENS } from './calendar-screens'
 import { CHAT_SCREENS } from './chat-screens'
 import { CONNECT_SCREEN } from './connect-screen'
 import { fakeCardDirection, seeCardDirection } from './cardDirection'
+import { fakeCardShares, seeCardShares } from './cardShares'
 import { fakeIdleCash } from './idleCash'
 import { mockReader } from './paystub'
 import { PAYSTUB_SCREENS } from './paystub-screens'
@@ -131,6 +132,12 @@ export const SCREENS: Screen[] = [
   at('plan', '/plan', {
     name: '/plan changing the pay',
     then: open('Not quite', (page) => page.getByRole('form', { name: 'Enter your pay' })),
+  }),
+  at('plan', '/plan', {
+    name: '/plan with why each card gets its amount',
+    // Only a linked bank has statements to pay, so the plan is stood in for.
+    before: fakeCardShares,
+    then: seeCardShares,
   }),
   at('cardPayoff', '/plan/cards'),
   at('cardPayoff', '/plan/cards', {

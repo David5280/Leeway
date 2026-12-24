@@ -159,6 +159,53 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(await keep()).toBe(false)
   })
 
+  describe('a split kept before what each card owed was recorded', () => {
+    /** Keeps a split, then takes what the cards owed back out of it. */
+    async function keepWithoutDebts() {
+      await paidChecking()
+      const card = await owingCard()
+      await keep()
+      await ctx.db.query("UPDATE paycheck_plans SET split = split - 'debts'")
+      return card
+    }
+    const cards = async () => (await call('get_payday_playbook')).cards
+
+    it('gets it added once, with its amounts left as they were', async () => {
+      const card = await keepWithoutDebts()
+      const before = await call('get_payday_playbook')
+      expect(before.cards).toEqual([])
+      expect(await keep()).toBe(true)
+      const after = await call('get_payday_playbook')
+      expect(after.split?.lines).toEqual(before.split?.lines)
+      expect(after.cards.map((share) => share.accountId)).toEqual([card])
+      expect(await keep()).toBe(false)
+    })
+
+    it('stays without it once a card was paid, as what it owed then is lost', async () => {
+      const card = await keepWithoutDebts()
+      await insertBankTransaction(ctx.db, card, {
+        date: TODAY,
+        name: 'PAYMENT THANK YOU',
+        amountCents: -10_000,
+        primary: 'LOAN_PAYMENTS',
+      })
+      expect(await keep()).toBe(false)
+      expect(await cards()).toEqual([])
+    })
+
+    it('stays without it once a newer statement is in', async () => {
+      const card = await keepWithoutDebts()
+      await ctx.db.query(
+        `INSERT INTO account_liabilities (account_id, kind, last_statement_date)
+         VALUES ($1, 'credit', '2026-11-18')
+         ON CONFLICT (account_id) DO UPDATE SET last_statement_date = '2026-11-18'`,
+        [card],
+      )
+      expect(await keep()).toBe(false)
+      expect(await cards()).toEqual([])
+    })
+  })
+
   it('holds the kept amounts still and checks off what was paid since payday', async () => {
     await paidChecking()
     const card = await owingCard()
