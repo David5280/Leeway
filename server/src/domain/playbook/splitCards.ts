@@ -15,9 +15,12 @@
 // investing earns about as much. Every card owed shows, $0 when nothing is due.
 
 import { interestOnBalance } from '../cardInterest.js'
-import type { PayoffOrder } from '../savings/planSettings.js'
+import type { PayoffOrder, PlanChoice } from '../savings/planSettings.js'
 import { LOW_RATE_BPS, type SplitDebt, type SplitFacts, type SplitLine } from './split.js'
 import { line, type Purse } from './splitLine.js'
+
+/** The owner's choices that decide which card gets what. */
+export type CardChoice = Pick<PlanChoice, 'cardPlan' | 'payoffOrder'>
 
 /** Extra given to each card or loan beyond its minimum, by account id. */
 export type CardExtras = Map<string, { statementCents: number; extraCents: number }>
@@ -104,33 +107,52 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
 }
 
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
-function statementReason(debt: SplitDebt, statementCents: number): string {
-  const cleared = debt.minimumDueCents + statementCents >= debt.statementCents
-  return cleared
+const statementReason = (debt: SplitDebt, amountCents: number): string =>
+  amountCents >= debt.statementCents
     ? 'Pays off the statement, so it costs no interest.'
     : "All that's left goes here. The unpaid part is charged interest."
+
+/** Why a card or loan gets nothing, by what it owes and what the plan pays early. */
+function nothingReason(debt: SplitDebt, { cardPlan }: CardChoice): string {
+  const { aprBps, minimumCents, paydownCents, statementCents } = debt
+  if (paydownCents + statementCents + minimumCents === 0) {
+    return 'Its last statement is paid. New charges come due on the next one.'
+  }
+  if (cardPlan === 'minimums') return 'Nothing is due on it before your next payday.'
+  const worthPaying = paydownCents > 0 && aprBps !== null && aprBps >= LOW_RATE_BPS
+  if (worthPaying || (cardPlan === 'statement' && statementCents > 0)) {
+    return 'Nothing is left for it this paycheck.'
+  }
+  if (paydownCents === 0) return 'It charges no interest now, so nothing extra is needed.'
+  return aprBps === null
+    ? 'Add its interest rate, and it can get extra too.'
+    : 'Its rate is low, so extra does more elsewhere.'
 }
 
-/** Why a card or loan gets what it gets, in one line. */
+/**
+ * Why a card or loan gets this amount, in one line: the one place the rules of
+ * payCards are put in words. `rank` is its place in the payoff order.
+ */
 export function debtReason(
   debt: SplitDebt,
-  statementCents: number,
-  extraCents: number,
+  amountCents: number,
+  choice: CardChoice,
   rank: number,
-  order: PayoffOrder,
 ): string {
+  if (amountCents === 0) return nothingReason(debt, choice)
   // The line's own minimum and extra (minimumCents) say the minimum is in it.
-  if (extraCents > 0) return extraReason(debt, rank, order)
-  if (statementCents > 0) return statementReason(debt, statementCents)
-  if (debt.minimumDueCents > 0) return "The minimum due before payday, so there's no late fee."
-  if (debt.minimumCents > 0) return 'Its minimum comes due after your next payday.'
-  return 'Nothing needed this paycheck.'
+  if (amountCents > debt.minimumDueCents) {
+    return choice.cardPlan === 'statement' && debt.statementCents > 0
+      ? statementReason(debt, amountCents)
+      : extraReason(debt, rank, choice.payoffOrder)
+  }
+  return "The minimum due before payday, so there's no late fee."
 }
 
 /** One line per card or loan owed, in the payoff order, each with its minimum and any extra. */
-export function debtLines(debts: SplitDebt[], extras: CardExtras, order: PayoffOrder): SplitLine[] {
-  const ranked = payoffOrder(debts, order).map((debt) => debt.accountId)
-  return inOrder(debts, order).flatMap((debt) => {
+export function debtLines(debts: SplitDebt[], extras: CardExtras, choice: CardChoice): SplitLine[] {
+  const ranked = payoffOrder(debts, choice.payoffOrder)
+  return inOrder(debts, choice.payoffOrder).flatMap((debt) => {
     const { statementCents = 0, extraCents = 0 } = extras.get(debt.accountId) ?? {}
     const amountCents = debt.minimumDueCents + statementCents + extraCents
     const owed = debt.minimumCents + debt.paydownCents + debt.statementCents
@@ -140,7 +162,7 @@ export function debtLines(debts: SplitDebt[], extras: CardExtras, order: PayoffO
         kind: 'debt',
         label: debt.name,
         amountCents,
-        reason: debtReason(debt, statementCents, extraCents, ranked.indexOf(debt.accountId), order),
+        reason: debtReason(debt, amountCents, choice, ranked.indexOf(debt)),
         accountId: debt.accountId,
         dueDate: debt.dueDate,
         minimumCents: debt.minimumDueCents,

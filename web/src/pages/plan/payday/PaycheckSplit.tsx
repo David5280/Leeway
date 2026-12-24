@@ -3,7 +3,8 @@
 // essentials, fun money, saving; each bill itself is listed under Spending),
 // each step with a checkmark once the banks show it done (This paycheck, just
 // above, draws the jobs as one bar), and the switch for how cards are paid
-// (CardPlanSwitch.tsx). The amounts are the ones kept on payday, so they hold
+// (CardPlanSwitch.tsx). How each card's amount was worked out has a card of its
+// own, just below (CardShares.tsx). The amounts are the ones kept on payday, so they hold
 // still while the owner follows them. Essentials and fun money are limits,
 // so they show what is left, and that much a day until payday, instead of a
 // checkmark. What the cards cost a month in interest sits above the steps,
@@ -33,11 +34,11 @@ import {
   isStep,
   JOB_OF,
   linePrecision,
-  lineReason,
   moneyToPlan,
   progressPercent,
   progressWords,
   shortWords,
+  stepReason,
   stepsDone,
   type TrackedLine,
   type TrackedSplit,
@@ -106,7 +107,7 @@ function StepRow({ line, days }: { line: TrackedLine; days: number }) {
       <StepMark line={line} />
       <span className="grow playbook-row-words">
         <span className="playbook-row-name">{line.label}</span>
-        <span className="small muted">{lineReason(line, date, { money, exact })}</span>
+        <span className="small muted">{stepReason(line, date)}</span>
         {bar && (
           <span className="split-track" aria-hidden="true">
             <span

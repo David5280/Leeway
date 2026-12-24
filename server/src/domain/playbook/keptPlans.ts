@@ -152,13 +152,17 @@ export function interestNow(
   return { ...split, lines }
 }
 
-/** The split with each card or loan line named as its account is now; one since removed keeps its name. */
+/** The split with each card or loan named as its account is now; one since removed keeps its name. */
 export function named(split: PaycheckSplit, names: ReadonlyMap<string, string>): PaycheckSplit {
   const lines = split.lines.map((line) => {
     const name = line.accountId === null ? undefined : names.get(line.accountId)
     return name ? { ...line, label: name } : line
   })
-  return { ...split, lines }
+  const debts = split.debts?.map((debt) => ({
+    ...debt,
+    name: names.get(debt.accountId) ?? debt.name,
+  }))
+  return { ...split, lines, ...(debts && { debts }) }
 }
 
 /**

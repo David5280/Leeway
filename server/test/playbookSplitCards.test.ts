@@ -11,8 +11,8 @@ import {
   type SplitFacts,
 } from '../src/domain/playbook/split.js'
 import { interestOnBalance } from '../src/domain/cardInterest.js'
-import { byRate, debtReason } from '../src/domain/playbook/splitCards.js'
-import { BASE, CARD, STORE_CARD } from './fixtures/split.js'
+import { byRate, debtReason, type CardChoice } from '../src/domain/playbook/splitCards.js'
+import { BASE, CARD, CHOICE, STORE_CARD } from './fixtures/split.js'
 
 /** The starter cushion short $1,000 and the fund short $3,000. */
 const CUSHION: SplitFacts['emergency'] = {
@@ -109,7 +109,7 @@ describe('every card shows', () => {
     expect(store).toMatchObject({
       amountCents: 0,
       dueDate: '2026-12-02',
-      reason: 'Its minimum comes due after your next payday.',
+      reason: 'Nothing is left for it this paycheck.',
     })
   })
 
@@ -122,12 +122,12 @@ describe('every card shows', () => {
     })
   })
 
-  it('shows a card that owes a statement but nothing now as nothing needed', () => {
+  it('shows a card that charges no interest as needing nothing extra', () => {
     const free: SplitDebt = { ...STORE_CARD, paydownCents: 0, minimumCents: 0, dueDate: null }
     expect(splitPaycheck({ ...BASE, debts: [free] }).lines[1]).toMatchObject({
       kind: 'debt',
       amountCents: 0,
-      reason: 'Nothing needed this paycheck.',
+      reason: 'It charges no interest now, so nothing extra is needed.',
     })
   })
 
@@ -218,17 +218,70 @@ describe('card helpers', () => {
     expect(interestOnBalance(120_000, null)).toBe(0)
   })
 
-  it('says what clearing the statement does, leaving the minimum to the line itself', () => {
-    // $50 minimum plus $1,950 clears Acme's $2,000 statement.
-    expect(debtReason(CARD, 195_000, 0, -1, 'rate')).toBe(
-      'Pays off the statement, so it costs no interest.',
-    )
-  })
+  describe('why a card gets its amount', () => {
+    const why = (
+      debt: Partial<SplitDebt>,
+      amountCents: number,
+      choice: Partial<CardChoice> = {},
+      rank = 0,
+    ) => debtReason({ ...CARD, ...debt }, amountCents, { ...CHOICE, ...choice }, rank)
+    const STATEMENT = { cardPlan: 'statement' } as const
 
-  it('says so when the money covers only part of the statement', () => {
-    // $50 minimum plus $100 leaves $1,850 of Acme's statement unpaid.
-    expect(debtReason(CARD, 10_000, 0, -1, 'rate')).toBe(
-      "All that's left goes here. The unpaid part is charged interest.",
-    )
+    it('says a statement is paid off, or only in part', () => {
+      // Acme's statement is $2,000, its $50 minimum included.
+      expect(why({}, 200_000, STATEMENT)).toBe('Pays off the statement, so it costs no interest.')
+      expect(why({}, 15_000, STATEMENT)).toBe(
+        "All that's left goes here. The unpaid part is charged interest.",
+      )
+    })
+
+    it('says which place in the payoff order earned the extra', () => {
+      expect(why({}, 20_000)).toBe('Your highest rate, 24.99%, so extra saves the most here.')
+      expect(why({}, 20_000, {}, 1)).toBe('Your next highest rate, 24.99%.')
+      expect(why({}, 20_000, { payoffOrder: 'balance' })).toBe(
+        'Your smallest balance, so it is cleared soonest.',
+      )
+    })
+
+    it('says a minimum is only that', () => {
+      expect(why({}, 5_000, STATEMENT)).toBe(
+        "The minimum due before payday, so there's no late fee.",
+      )
+    })
+
+    it.each([
+      [
+        'its statement is paid',
+        { paydownCents: 0, statementCents: 0, minimumCents: 0, minimumDueCents: 0 },
+        {},
+        'Its last statement is paid. New charges come due on the next one.',
+      ],
+      [
+        'the money ran out',
+        { minimumDueCents: 0 },
+        STATEMENT,
+        'Nothing is left for it this paycheck.',
+      ],
+      [
+        'the plan pays only minimums',
+        { minimumDueCents: 0 },
+        { cardPlan: 'minimums' },
+        'Nothing is due on it before your next payday.',
+      ],
+      [
+        'its rate is not known',
+        { minimumDueCents: 0, aprBps: null },
+        {},
+        'Add its interest rate, and it can get extra too.',
+      ],
+      [
+        'its rate is low',
+        { minimumDueCents: 0, aprBps: 399 },
+        {},
+        'Its rate is low, so extra does more elsewhere.',
+      ],
+    ] as const)('says why it gets nothing when %s', (_, debt, choice, words) => {
+      expect(why(debt, 0, choice)).toBe(words)
+    })
   })
 })

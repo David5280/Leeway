@@ -152,6 +152,10 @@ export function cardInterestWords(
   return `${cost} This paycheck's extra saves about ${money(interest.savedCents)} of it.`
 }
 
+/** Why a step has its amount, and when it is due; a card's breakdown is in CardShares.tsx and the drill. */
+export const stepReason = (line: TrackedLine, date: Dates): string =>
+  line.dueDate ? `${line.reason} Due ${date(line.dueDate)}.` : line.reason
+
 /** Why a line has its amount, with a card's breakdown and a due date: "... Due Dec 3." */
 export function lineReason(line: TrackedLine, date: Dates, text: MoneyText): string {
   const words = [line.reason]

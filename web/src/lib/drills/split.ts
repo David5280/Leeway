@@ -46,7 +46,7 @@ function stepRow(line: TrackedLine, index: number, words: SplitWords): DrillItem
 }
 
 /** The paycheck, plus the cash already in checking or less what it is overdrawn. */
-function moneyTerms(split: TrackedSplit): MathTerm[] {
+export function moneyTerms(split: TrackedSplit): MathTerm[] {
   const paycheck: MathTerm = {
     label: 'Paycheck',
     value: { cents: split.paycheckCents, tone: 'in' },

@@ -3,8 +3,8 @@
 // payday (the few days after one lands) the close-out leads instead: what was
 // left of the last paycheck and ideas for it (or, with a split, that the
 // split plans it), then this paycheck. Under it,
-// every dollar's job (PaycheckSplit), checked off as it happens. Each card
-// opens its math. Whether checking dips before payday is the cash line's
+// every dollar's job (PaycheckSplit), checked off as it happens, and why each
+// card gets its amount (CardShares). Each card opens its math. Whether checking dips before payday is the cash line's
 // job, just below. The playbook only suggests: Leeway never moves money.
 
 import type { CloseOut, LeftoverSuggestion } from '../../../api/client'
@@ -17,6 +17,7 @@ import { LoadingOrError } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { closeOutDrill, suggestionsDrill } from '../../../lib/drills/playbook'
 import { longDate, periodLabel } from '../../../lib/format'
+import { CardShares } from './CardShares'
 import { PaycheckSplit } from './PaycheckSplit'
 import { ThisPaycheck } from './ThisPaycheck'
 import {
@@ -110,11 +111,14 @@ export function Playbook() {
       {ideas && <LeftoverIdeas ideas={data.suggestions} leftover={leftover} />}
       <ThisPaycheck playbook={data} />
       {data.split && (
-        <PaycheckSplit
-          split={data.split}
-          daysToSpend={data.daysToSpend}
-          toSavings={data.toSavings}
-        />
+        <>
+          <PaycheckSplit
+            split={data.split}
+            daysToSpend={data.daysToSpend}
+            toSavings={data.toSavings}
+          />
+          <CardShares split={data.split} cards={data.cards} />
+        </>
       )}
     </>
   )
