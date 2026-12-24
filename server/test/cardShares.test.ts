@@ -17,8 +17,9 @@ const PAID_CARD: SplitDebt = {
   dueDate: null,
 }
 
-const shares = (facts: Partial<SplitFacts>) =>
-  cardShares(splitPaycheck({ ...BASE, cardPlan: 'statement', ...facts }))
+/** The shares of a split, with its cards as they were planned unless they have changed `now`. */
+const shares = (facts: Partial<SplitFacts>, now = facts.debts ?? BASE.debts) =>
+  cardShares(splitPaycheck({ ...BASE, cardPlan: 'statement', ...facts }), now)
 
 /** Each share as its name, what it is paid, and what stays owed. */
 const amounts = (facts: Partial<SplitFacts>) =>
@@ -43,6 +44,7 @@ describe('cardShares', () => {
       amountCents: 105_000,
       reason: "All that's left goes here. The unpaid part is charged interest.",
       aprBps: 2499,
+      dueDate: CARD.dueDate,
       owedCents: 200_000,
       onStatement: true,
       leftCents: 95_000,
@@ -56,6 +58,37 @@ describe('cardShares', () => {
       name: 'Paid Card',
       amountCents: 0,
       reason: 'Its last statement is paid. New charges come due on the next one.',
+    })
+  })
+
+  describe('a card with nothing due when the paycheck was planned', () => {
+    const NEW_STATEMENT = { ...PAID_CARD, statementCents: 90_000, paydownCents: 90_000 }
+    const late = {
+      name: 'Paid Card',
+      amountCents: 0,
+      owedCents: 90_000,
+      reason: 'Nothing was due on it when this paycheck was planned. Your next plan counts it.',
+    }
+
+    it('shows the statement that came since, and says the next plan counts it', () => {
+      const facts = { debts: [PAID_CARD, CARD] }
+      expect(shares(facts, [NEW_STATEMENT, CARD]).at(-1)).toMatchObject(late)
+      // One that owed nothing at all then was not among the planned debts.
+      expect(shares({ debts: [CARD] }, [NEW_STATEMENT, CARD]).at(-1)).toMatchObject(late)
+    })
+
+    it('goes by how it stands now when its debt was recorded after the plan', () => {
+      const split = splitPaycheck({ ...BASE, debts: [PAID_CARD, CARD] })
+      const recordedLate = { ...split, debts: [NEW_STATEMENT, CARD] }
+      expect(cardShares(recordedLate, [NEW_STATEMENT, CARD]).at(-1)).toMatchObject(late)
+      expect(cardShares(recordedLate, [PAID_CARD, CARD]).at(-1)!.reason).toMatch(/^Its last/)
+    })
+
+    it('leaves a planned card as it was planned, though it has been paid since', () => {
+      const facts = { debts: [CARD] }
+      expect(shares(facts, [{ ...CARD, statementCents: 0, paydownCents: 0 }])).toEqual(
+        shares(facts),
+      )
     })
   })
 
@@ -80,6 +113,6 @@ describe('cardShares', () => {
 
   it('has nothing to say of a split kept before debts were recorded', () => {
     const { debts: _debts, ...split } = splitPaycheck({ ...BASE, debts: [CARD] })
-    expect(cardShares(split)).toEqual([])
+    expect(cardShares(split, [CARD])).toEqual([])
   })
 })

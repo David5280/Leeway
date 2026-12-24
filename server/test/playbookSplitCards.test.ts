@@ -251,12 +251,6 @@ describe('card helpers', () => {
 
     it.each([
       [
-        'its statement is paid',
-        { paydownCents: 0, statementCents: 0, minimumCents: 0, minimumDueCents: 0 },
-        {},
-        'Its last statement is paid. New charges come due on the next one.',
-      ],
-      [
         'the money ran out',
         { minimumDueCents: 0 },
         STATEMENT,

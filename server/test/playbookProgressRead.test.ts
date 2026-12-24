@@ -206,6 +206,37 @@ describe('keepPaycheckPlan and the playbook', () => {
     })
   })
 
+  it('says so of a card whose statement reaches here after the plan is kept', async () => {
+    await paidChecking()
+    const planned = await owingCard()
+    const late = await owingCard()
+    const setStatement = (cents: number, minimumCents: number) =>
+      ctx.db.query(
+        `UPDATE account_liabilities
+         SET last_statement_date = '2026-11-11', last_statement_balance_cents = $2,
+             next_payment_due_date = '2026-12-10', minimum_payment_cents = $3
+         WHERE account_id = $1`,
+        [late, cents, minimumCents],
+      )
+    const lateCard = async () =>
+      (await call('get_payday_playbook')).cards.find((share) => share.accountId === late)
+    await setStatement(0, 0)
+    expect(await keep()).toBe(true)
+    expect(await lateCard()).toMatchObject({ owedCents: 0, reason: expect.stringMatching(/paid/) })
+
+    // Dated before payday, but only now sent by the bank.
+    await setStatement(30_000, 4_000)
+    expect(await lateCard()).toMatchObject({
+      amountCents: 0,
+      owedCents: 30_000,
+      onStatement: true,
+      dueDate: '2026-12-10',
+      reason: 'Nothing was due on it when this paycheck was planned. Your next plan counts it.',
+    })
+    const { cards } = await call('get_payday_playbook')
+    expect(cards.map((share) => share.accountId)).toEqual([planned, late])
+  })
+
   it('holds the kept amounts still and checks off what was paid since payday', async () => {
     await paidChecking()
     const card = await owingCard()

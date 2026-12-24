@@ -8,6 +8,7 @@ import { jobTotals, JOB_WORDS, moneyToPlan, type Job, type TrackedSplit } from '
 export type CardShare = Playbook['cards'][number]
 
 type Money = (cents: number) => string
+type DateWords = (date: string) => string
 
 /** One step from the money to plan down to what is left for the cards. */
 export interface TakenStep {
@@ -49,12 +50,21 @@ export function takenBefore(split: TrackedSplit): TakenStep[] {
 export const paidPercent = ({ amountCents, owedCents }: CardShare): number =>
   percentOf(amountCents, owedCents)
 
-/** What the payment covers: "$300.00 of its $3,000.00 statement, so $2,700.00 stays on it." */
-export function coversWords(card: CardShare, exact: Money): string | null {
-  if (card.amountCents === 0 || card.owedCents === 0) return null
-  const owed = `${exact(card.owedCents)} ${card.onStatement ? 'statement' : 'balance'}`
-  if (card.leftCents === 0) return `All of its ${owed}.`
-  return `${exact(card.amountCents)} of its ${owed}, so ${exact(card.leftCents)} stays on it.`
+/**
+ * What the payment covers, of what the card owed when it was planned, as a
+ * newer statement may have come since; or what one paid nothing owes.
+ * Null when it owes nothing.
+ */
+export function coversWords(card: CardShare, exact: Money, date: DateWords): string | null {
+  const { amountCents, owedCents, leftCents, dueDate } = card
+  if (owedCents === 0) return null
+  const kind = card.onStatement ? 'statement' : 'balance'
+  if (amountCents === 0) {
+    return `Its ${kind} is ${exact(owedCents)}${dueDate ? `, due ${date(dueDate)}` : ''}.`
+  }
+  const owed = `${exact(owedCents)} ${kind} it had when this was planned`
+  if (leftCents === 0) return `All of the ${owed}.`
+  return `${exact(amountCents)} of the ${owed}, so ${exact(leftCents)} stays on it.`
 }
 
 /** What the payment saves a month in interest; null when that rounds to nothing. */
