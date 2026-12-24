@@ -4,7 +4,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { CLEARED, PAID, PART } from '../../../test/cardShares'
+import { CLEARED, LATE, PAID, PART } from '../../../test/cardShares'
 import { planServer, renderPlanning } from '../../../test/planning'
 import { playbookOf, SPLIT } from '../../../test/playbook'
 import type { CardShare } from './cardSharesText'
@@ -43,10 +43,10 @@ describe('CardShares', () => {
     show([CLEARED, PART])
     const [cleared, part] = rows(await card())
     expect(cleared).toHaveTextContent('Store Card$50.00')
-    expect(cleared).toHaveTextContent('All of its $50.00 statement.')
+    expect(cleared).toHaveTextContent('All of the $50.00 statement it had when this was planned.')
     expect(part).toHaveTextContent('Acme Card$150.00')
     expect(part).toHaveTextContent(PART.reason)
-    expect(part).toHaveTextContent('$150.00 of its $600.00 statement, so $450.00 stays on it.')
+    expect(part).toHaveTextContent('so $450.00 stays on it.')
     expect(part).toHaveTextContent('24.99% rate · Saves about $3 a month in interest.')
   })
 
@@ -61,6 +61,13 @@ describe('CardShares', () => {
     expect(paid).toHaveTextContent('Paid Card$0.00')
     expect(paid).toHaveTextContent('Its last statement is paid.')
     expect(paid.querySelector('.share-bar')).toBeNull()
+  })
+
+  it('shows a statement that came after the plan, and that the next plan counts it', async () => {
+    show([PART, LATE])
+    const late = rows(await card())[1]!
+    expect(late).toHaveTextContent(LATE.reason)
+    expect(late).toHaveTextContent('Its statement is $800.00, due Wed, Oct 28')
   })
 
   it('speaks of one card alone, with no order to explain', async () => {

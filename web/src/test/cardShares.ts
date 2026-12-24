@@ -10,6 +10,7 @@ export const CLEARED: CardShare = {
   amountCents: 5_000,
   reason: 'Pays off the statement, so it costs no interest.',
   aprBps: 1999,
+  dueDate: null,
   owedCents: 5_000,
   onStatement: true,
   leftCents: 0,
@@ -23,6 +24,7 @@ export const PART: CardShare = {
   amountCents: 15_000,
   reason: "All that's left goes here. The unpaid part is charged interest.",
   aprBps: 2499,
+  dueDate: '2026-10-20',
   owedCents: 60_000,
   onStatement: true,
   leftCents: 45_000,
@@ -36,8 +38,19 @@ export const PAID: CardShare = {
   amountCents: 0,
   reason: 'Its last statement is paid. New charges come due on the next one.',
   aprBps: 2624,
+  dueDate: null,
   owedCents: 0,
   onStatement: false,
   leftCents: 0,
   interestSavedCents: 0,
+}
+
+/** A card whose statement came after the paycheck was planned. */
+export const LATE: CardShare = {
+  ...PAID,
+  reason: 'Nothing was due on it when this paycheck was planned. Your next plan counts it.',
+  dueDate: '2026-10-28',
+  owedCents: 80_000,
+  onStatement: true,
+  leftCents: 80_000,
 }

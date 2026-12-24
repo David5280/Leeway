@@ -29,6 +29,7 @@ import { planPaycheck, type PaycheckPlan, type PlanFacts } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
 import { readProgressFacts } from './progressFacts.js'
 import { SPLIT_VERSION, splitPaycheck } from './split.js'
+import { splitDebts } from './splitDebts.js'
 import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
 import { suggestLeftover, type Suggestion } from './suggestions.js'
 import { toSavings, type ToSavings } from './toSavings.js'
@@ -195,6 +196,9 @@ export async function readPlaybook(
         )
       : []
   const jobs = paycheckJobs(split, plan)
+  const cards = split
+    ? cardShares(split, await splitDebts(db, plan.periodStart, plan.nextPayday))
+    : []
   return {
     today,
     lastPayday,
@@ -207,7 +211,7 @@ export async function readPlaybook(
     suggestions,
     plan,
     split,
-    cards: split ? cardShares(split) : [],
+    cards,
     jobs,
     toSavings: toSavings(split, jobs),
     ahead:

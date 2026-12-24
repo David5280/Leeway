@@ -2,11 +2,11 @@
 // plan with card statements needs a linked bank, and none is in these tests.
 
 import { expect, type Page } from '@playwright/test'
-import { CLEARED, PAID, PART } from '../web/src/test/cardShares'
+import { CLEARED, LATE, PART } from '../web/src/test/cardShares'
 import { playbookOf, SPLIT } from '../web/src/test/playbook'
 import { LONG } from './seed'
 
-/** One card paid whole, one in part with a long name and amounts, and one paid nothing. */
+/** One card paid whole, one in part with a long name and amounts, and one whose statement came late. */
 const CARDS = [
   CLEARED,
   {
@@ -17,7 +17,7 @@ const CARDS = [
     leftCents: 8_641_976,
     interestSavedCents: 25_700,
   },
-  PAID,
+  LATE,
 ]
 
 /** Answers the paycheck plan with those cards, so nothing is stored. */

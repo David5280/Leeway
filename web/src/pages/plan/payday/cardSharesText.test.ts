@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { cardSharesDrill } from '../../../lib/drills/cardShares'
-import { CLEARED, PAID, PART } from '../../../test/cardShares'
+import { CLEARED, LATE, PAID, PART } from '../../../test/cardShares'
 import { SPLIT } from '../../../test/playbook'
 import {
   cardsPercent,
@@ -13,6 +13,7 @@ import {
   savesWords,
   takenBefore,
   toCardsCents,
+  type CardShare,
 } from './cardSharesText'
 
 const exact = (cents: number) => `$${(cents / 100).toFixed(2)}`
@@ -49,14 +50,21 @@ describe('the count down to the cards', () => {
 })
 
 describe('one card', () => {
+  const covers = (card: CardShare) => coversWords(card, exact, (date) => date)
+
   it('says how much of what it owed is covered', () => {
-    expect(coversWords(CLEARED, exact)).toBe('All of its $50.00 statement.')
-    expect(coversWords(PART, exact)).toBe(
-      '$150.00 of its $600.00 statement, so $450.00 stays on it.',
+    expect(covers(CLEARED)).toBe('All of the $50.00 statement it had when this was planned.')
+    expect(covers(PART)).toBe(
+      '$150.00 of the $600.00 statement it had when this was planned, so $450.00 stays on it.',
     )
-    expect(coversWords({ ...PART, onStatement: false }, exact)).toMatch(/of its \$600.00 balance/)
-    expect(coversWords(PAID, exact)).toBeNull()
+    expect(covers({ ...PART, onStatement: false })).toMatch(/of the \$600.00 balance/)
     expect([CLEARED, PART, PAID].map(paidPercent)).toEqual([100, 25, 0])
+  })
+
+  it('says what a card paid nothing owes, and when, if it owes anything', () => {
+    expect(covers(LATE)).toBe('Its statement is $800.00, due 2026-10-28.')
+    expect(covers({ ...LATE, dueDate: null })).toBe('Its statement is $800.00.')
+    expect(covers(PAID)).toBeNull()
   })
 
   it('says what it saves only when that is a dollar or so', () => {

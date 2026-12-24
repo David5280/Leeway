@@ -114,10 +114,7 @@ const statementReason = (debt: SplitDebt, amountCents: number): string =>
 
 /** Why a card or loan gets nothing, by what it owes and what the plan pays early. */
 function nothingReason(debt: SplitDebt, { cardPlan }: CardChoice): string {
-  const { aprBps, minimumCents, paydownCents, statementCents } = debt
-  if (paydownCents + statementCents + minimumCents === 0) {
-    return 'Its last statement is paid. New charges come due on the next one.'
-  }
+  const { aprBps, paydownCents, statementCents } = debt
   if (cardPlan === 'minimums') return 'Nothing is due on it before your next payday.'
   const worthPaying = paydownCents > 0 && aprBps !== null && aprBps >= LOW_RATE_BPS
   if (worthPaying || (cardPlan === 'statement' && statementCents > 0)) {
@@ -128,6 +125,16 @@ function nothingReason(debt: SplitDebt, { cardPlan }: CardChoice): string {
     ? 'Add its interest rate, and it can get extra too.'
     : 'Its rate is low, so extra does more elsewhere.'
 }
+
+/** Whether anything is due on a card or loan, or worth paying down early. */
+const owesNow = (debt: SplitDebt): boolean =>
+  debt.minimumCents + debt.paydownCents + debt.statementCents > 0
+
+/** Why a card or loan has no line in the split: it owed nothing yet, whatever has come due since. */
+export const unplannedReason = (debt: SplitDebt): string =>
+  owesNow(debt)
+    ? 'Nothing was due on it when this paycheck was planned. Your next plan counts it.'
+    : 'Its last statement is paid. New charges come due on the next one.'
 
 /**
  * Why a card or loan gets this amount, in one line: the one place the rules of
@@ -155,8 +162,7 @@ export function debtLines(debts: SplitDebt[], extras: CardExtras, choice: CardCh
   return inOrder(debts, choice.payoffOrder).flatMap((debt) => {
     const { statementCents = 0, extraCents = 0 } = extras.get(debt.accountId) ?? {}
     const amountCents = debt.minimumDueCents + statementCents + extraCents
-    const owed = debt.minimumCents + debt.paydownCents + debt.statementCents
-    if (amountCents === 0 && owed === 0) return []
+    if (amountCents === 0 && !owesNow(debt)) return []
     return [
       line({
         kind: 'debt',

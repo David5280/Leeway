@@ -13,6 +13,7 @@ import { Money } from '../../../components/design/Money'
 import { SectionHead } from '../../../components/design/SectionHead'
 import { useApp } from '../../../lib/app'
 import { cardSharesDrill } from '../../../lib/drills/cardShares'
+import { dayLabel } from '../../../lib/format'
 import { percentText } from '../../../lib/money'
 import {
   cardsPercent,
@@ -72,7 +73,8 @@ function CountDown({ split }: { split: TrackedSplit }) {
 /** One card: its rate and amount, how much of what it owed that covers, and why. */
 function ShareRow({ card }: { card: CardShare }) {
   const { settings, exact, money } = useApp()
-  const covers = coversWords(card, exact)
+  const date = (iso: string) => dayLabel(iso, settings.locale)
+  const covers = coversWords(card, exact, date)
   const saves = savesWords(card, money)
   return (
     <li className="share-card stack-xs">
@@ -82,7 +84,7 @@ function ShareRow({ card }: { card: CardShare }) {
           <Money cents={card.amountCents} precision="cents" tone="neutral" />
         </b>
       </span>
-      {covers && <Bar width={paidPercent(card)} tone="debt" />}
+      {card.amountCents > 0 && <Bar width={paidPercent(card)} tone="debt" />}
       <span>{card.reason}</span>
       {covers && <span className="small muted">{covers}</span>}
       <span className="small muted">
