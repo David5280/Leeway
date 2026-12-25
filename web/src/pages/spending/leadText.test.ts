@@ -21,14 +21,8 @@ describe('usedPercent', () => {
 })
 
 describe('usedCaption', () => {
-  it('sets the share used beside how far through the running period is', () => {
-    expect(usedCaption(now, 'month')).toBe(
-      '40% of your budgets used, 57% of the way through the month.',
-    )
-  })
-
-  it('gives a finished period the share used alone', () => {
-    expect(usedCaption(lastMonth, 'month')).toBe('40% of your budgets used.')
+  it('gives the share used', () => {
+    expect(usedCaption(lastMonth.totals)).toBe('40% of your budgets used.')
   })
 
   it('gives no share once rollover takes the budgets to zero or below', () => {
@@ -37,9 +31,7 @@ describe('usedCaption', () => {
       carries: new Map([[groceries.id, -70000]]),
     })
     expect(carried.totals.budgetedCents).toBe(-10000)
-    expect(usedCaption(carried, 'month')).toBe('57% of the way through the month.')
-    const finished = { ...carried, period: { ...carried.period, offset: -1 } }
-    expect(usedCaption(finished, 'month')).toBeNull()
+    expect(usedCaption(carried.totals)).toBeNull()
   })
 })
 

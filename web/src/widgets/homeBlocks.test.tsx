@@ -124,15 +124,7 @@ describe('the tab row', () => {
       get_cash_flow: () => cashFlow(),
       list_goals: () => [],
       get_net_worth: () => ({ assetsCents: 0, liabilitiesCents: 0, netWorthCents: 0, history: [] }),
-      get_spending_pace: () => ({
-        start: '2026-11-01',
-        end: '2026-11-30',
-        days: 30,
-        categoryIds: [],
-        budgetCents: 0,
-        cumulative: [],
-        projectedCents: 0,
-      }),
+      get_spending_limit: () => null,
     })
     renderSignedIn(<TabRowWidget />)
     await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(4))

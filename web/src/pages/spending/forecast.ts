@@ -1,8 +1,9 @@
-// Where this budget period is heading: each budgeted category's spending so
-// far and where it lands at its recent daily rate, against its budget, for
-// the landing card on This month (Landing.tsx) and its drill-down. A fixed
-// category (one that does not track pace, like rent) lands on its budget, or
-// on what it already spent if more, as the budget's own total counts it. Pure.
+// Where each budgeted category is heading this budget period: its spending so
+// far and where it lands at its recent daily rate, against its own budget. The
+// landing card on This month names the ones heading past (Landing.tsx), and
+// its math lists them all (lib/drills/limit.ts). A fixed category (one that
+// does not track pace, like rent) lands on its budget, or on what it already
+// spent if more, as the budget's own total counts it. Pure.
 
 import type { Budget, CategoryBudget } from '../../api/client'
 
@@ -47,20 +48,18 @@ export function categoryForecasts(budget: Budget): CategoryForecast[] {
     .sort((a, b) => share(b) - share(a) || a.row.name.localeCompare(b.row.name))
 }
 
+/** How many categories the insight names before it counts the rest. */
+const NAMED = 2
+
 /**
- * The one thing the forecast says, in a sentence: which categories land past
- * their budget, and by how much together, or that every one stays inside.
+ * Which categories are heading past their own budgets, furthest first; null
+ * when none is. Only names: how far past in all is the spending limit's to say.
  */
-export function forecastInsight(
-  list: CategoryForecast[],
-  money: (cents: number) => string,
-): string {
-  const over = list.filter((one) => one.overCents > 0)
-  if (list.length === 0) return 'No category has a budget to measure against yet.'
-  if (over.length === 0) return 'Every budget lands inside at this pace.'
-  const total = over.reduce((sum, one) => sum + one.overCents, 0)
-  if (over.length === 1) return `${over[0]!.row.name} lands ${money(total)} past its budget.`
-  // The one furthest past in dollars, which may not be first in the list (sorted by share).
-  const most = over.reduce((top, one) => (one.overCents > top.overCents ? one : top))
-  return `${over.length} budgets land ${money(total)} past them, the most in ${most.row.name}.`
+export function forecastInsight(list: CategoryForecast[]): string | null {
+  const names = list.filter((one) => one.overCents > 0).map((one) => one.row.name)
+  if (names.length === 0) return null
+  if (names.length === 1) return `${names[0]} is heading past its own budget.`
+  if (names.length === 2) return `${names[0]} and ${names[1]} are heading past their own budgets.`
+  const more = names.length - NAMED
+  return `${names.slice(0, NAMED).join(', ')} and ${more} more are heading past their own budgets.`
 }

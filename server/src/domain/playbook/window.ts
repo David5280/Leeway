@@ -12,7 +12,7 @@
 // Wednesday before, would otherwise set every payday a Wednesday
 // (projection.ts). A payday the owner gave counts as paydayFrom counts it.
 
-import { addDays, type IsoDate } from '../../lib/dates.js'
+import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
 import type { Cadence, PeriodConfig } from '../../lib/periods.js'
 import { businessDayOnOrBefore, businessDaysApart } from '../pay/businessDays.js'
 import type { PayCadence } from '../pay/cadence.js'
@@ -28,6 +28,13 @@ export interface Window {
   start: IsoDate
   end: IsoDate
 }
+
+/** A window from `start` to the end of each day through `last`, so a refund nets out as it does in the total. */
+export const windowsThrough = (start: IsoDate, last: IsoDate): Window[] =>
+  Array.from({ length: daysBetween(start, last) + 1 }, (_, i) => ({
+    start,
+    end: addDays(start, i + 1),
+  }))
 
 /** The pay period that just closed, and how often pay comes. */
 export interface ClosedPeriod extends Window {

@@ -3,8 +3,8 @@
 
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SpendingPace } from '../api/client'
 import { budgetFor, category, fakeServer, heldToCash, renderSignedIn } from '../test/fake'
+import { planLimit } from '../test/limit'
 import { cashFlow, goal } from '../test/planning'
 import { worthPoint } from '../test/worth'
 import { LeewayWidget } from './Leeway'
@@ -52,22 +52,16 @@ const filled = (track: HTMLElement) => (track.firstElementChild as HTMLElement).
 /** A bar's fill color. */
 const tone = (track: HTMLElement) => (track.firstElementChild as HTMLElement).style.background
 
-/** 30 days, $800 followed, spending through day `day`, $340 so far. */
-function pace(day: number, projectedCents = 70000): SpendingPace {
-  const cumulative = Array.from({ length: day }, (_, i) => ({
-    date: `2026-11-${String(i + 1).padStart(2, '0')}`,
-    cents: i === day - 1 ? 34000 : 0,
-  }))
-  return {
+/** An $800 budget over 30 days, spending through day `day`, $340 so far. */
+const limitOn = (day: number, projectedCents = 70_000) =>
+  planLimit([...Array.from({ length: day - 1 }, () => 0), 34_000], {
+    by: 'budget',
     start: '2026-11-01',
     end: '2026-11-30',
     days: 30,
-    categoryIds: [groceries.id],
-    budgetCents: 80000,
-    cumulative,
+    limitCents: 80_000,
     projectedCents,
-  }
-}
+  })
 
 describe('shareOf and periodElapsed', () => {
   it('gives a share in percent, and none of nothing', () => {
@@ -75,10 +69,9 @@ describe('shareOf and periodElapsed', () => {
     expect(shareOf(5, 0)).toBe(0)
   })
 
-  it('counts the days so far over the period, never past its end', () => {
-    expect(periodElapsed(pace(15))).toBe(50)
-    expect(periodElapsed({ ...pace(30), days: 28 })).toBe(100)
-    expect(periodElapsed(pace(0))).toBe(0)
+  it('counts the days so far over the period', () => {
+    expect(periodElapsed(limitOn(15))).toBe(50)
+    expect(periodElapsed(limitOn(30))).toBe(100)
   })
 })
 
@@ -184,8 +177,8 @@ describe('the tab cards’ pictures', () => {
     expect(bars(await card('Bills before payday'))).toHaveLength(0)
   })
 
-  it('marks how far through the period today is against the budget used', async () => {
-    fakeServer({ get_spending_pace: () => pace(15) })
+  it('marks how far through the period today is against the limit used', async () => {
+    fakeServer({ get_spending_limit: () => limitOn(15) })
     renderSignedIn(<SpendingPaceCard />)
     const region = await card('Spending pace')
     expect(filled(bar(region))).toBe('43%')
@@ -195,7 +188,7 @@ describe('the tab cards’ pictures', () => {
   })
 
   it('draws the pace bar amber when spending is heading over', async () => {
-    fakeServer({ get_spending_pace: () => pace(15, 120000) })
+    fakeServer({ get_spending_limit: () => limitOn(15, 120000) })
     renderSignedIn(<SpendingPaceCard />)
     expect(tone(bar(await card('Spending pace')))).toBe('var(--warn-fill)')
   })

@@ -3,10 +3,11 @@
 
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SpendingPace } from '../api/client'
 import { failing, fakeServer, renderSignedIn } from '../test/fake'
+import { planLimit } from '../test/limit'
 import { cashFlow, debtPlans, goal } from '../test/planning'
 import { worthPoint } from '../test/worth'
+import type { SpendingLimit } from '../lib/spendingLimit'
 import { againstUsual } from '../lib/usualSpending'
 import { DebtsWidget, MerchantsWidget, TrendsWidget } from './Shortcuts'
 import { CashToPaydayCard, NetWorthCard, SpendingPaceCard, TopGoalCard, topGoal } from './TabCards'
@@ -25,19 +26,9 @@ function card(name: string) {
 /** Where the card's one link goes. */
 const opens = (region: HTMLElement) => within(region).getByRole('link').getAttribute('href')
 
-/** $800 followed, $340 spent by Nov 17, heading for `projectedCents`. */
-function pace(projectedCents: number, fields: Partial<SpendingPace> = {}): SpendingPace {
-  return {
-    start: '2026-11-01',
-    end: '2026-11-30',
-    days: 30,
-    categoryIds: ['cat-groceries'],
-    budgetCents: 80000,
-    cumulative: [{ date: '2026-11-17', cents: 34000 }],
-    projectedCents,
-    ...fields,
-  }
-}
+/** $800 to spend, $340 of it gone, heading for `projectedCents`. */
+const heading = (projectedCents: number, fields: Partial<SpendingLimit> = {}) =>
+  planLimit([20_000, 34_000], { limitCents: 80_000, projectedCents, ...fields })
 
 describe('Bills before payday', () => {
   it('shows the bills before payday, covered by the cash, and opens Payday', async () => {
@@ -91,7 +82,7 @@ describe('Bills before payday', () => {
 
 describe('Spending pace', () => {
   it('shows the share used, on pace, and opens Spending', async () => {
-    fakeServer({ get_spending_pace: () => pace(80_000) })
+    fakeServer({ get_spending_limit: () => heading(80_000) })
     renderSignedIn(<SpendingPaceCard />)
     const region = await card('Spending pace')
     expect(region).toHaveTextContent('43% used')
@@ -99,22 +90,28 @@ describe('Spending pace', () => {
     expect(opens(region)).toBe('/spending')
   })
 
-  it('says amber words when spending is heading over the budget', async () => {
-    fakeServer({ get_spending_pace: () => pace(96_000) })
+  it('says amber words when spending is heading past the limit', async () => {
+    fakeServer({ get_spending_limit: () => heading(96_000) })
     renderSignedIn(<SpendingPaceCard />)
     const region = await card('Spending pace')
     expect(within(region).getByText('Ahead of pace')).toHaveClass('pill-watch')
   })
 
-  it('says over budget, in red, once more is spent than the budget holds', async () => {
-    fakeServer({ get_spending_pace: () => ({ ...pace(120_000), budgetCents: 20_000 }) })
+  it.each([
+    ['plan', 'Past your plan'],
+    ['budget', 'Over budget'],
+  ] as const)('says it is past a limit set by the %s, in red', async (by, words) => {
+    fakeServer({ get_spending_limit: () => heading(120_000, { by, limitCents: 20_000 }) })
     renderSignedIn(<SpendingPaceCard />)
     const region = await card('Spending pace')
-    expect(within(region).getByText('Over budget')).toHaveClass('pill-over')
+    expect(within(region).getByText(words)).toHaveClass('pill-over')
   })
 
-  it('says pace is not set up when no budget follows it', async () => {
-    fakeServer({ get_spending_pace: () => pace(0, { categoryIds: [] }) })
+  it.each([
+    ['there is no plan or budget', null],
+    ['the limit is $0', heading(0, { limitCents: 0 })],
+  ])('says it is not set up while %s', async (_name, limit) => {
+    fakeServer({ get_spending_limit: () => limit })
     renderSignedIn(<SpendingPaceCard />)
     expect(await card('Spending pace')).toHaveTextContent('Not set up')
   })

@@ -7,13 +7,14 @@ import type { Period } from '../lib/periods.js'
 import {
   alertFor,
   categoryRow,
+  landsAt,
   type BudgetAlert,
   type CategoryBudget,
   type PeriodPosition,
 } from './budgetCategory.js'
 import { hasBudget, type Category } from './categories.js'
 import { countsTowardTotals } from './counted.js'
-import { projectSpending, scheduledBefore, type RecentSpending } from './projection.js'
+import { scheduledBefore, type RecentSpending } from './projection.js'
 import type { Settings } from './settings.js'
 
 export type { BudgetAlert, BudgetStatus, CategoryBudget, Pace } from './budgetCategory.js'
@@ -79,6 +80,8 @@ export interface BudgetSummary {
      * at their budget (a bill lands once) or what is already spent, if more.
      */
     projectedBudgetedCents: number
+    /** Where everyday spending is heading: the budgets as above, with spending outside them at its recent rate. */
+    projectedEverydayCents: number
   }
   categories: CategoryBudget[]
   /** Goals set aside from the budget, and their share of this period. */
@@ -166,10 +169,14 @@ export function computeBudget(input: {
   )
   const uncategorized = byCategory.get(null)
   const uncategorizedCents = uncategorized?.amountCents ?? 0
+  const unsortedCents = Math.max(0, uncategorizedCents)
+  const projectedEverydayCents =
+    projectedBudgetedCents +
+    sum(expenses.filter((r) => r.status === 'no_budget').map((r) => r.projectedCents)) +
+    landsAt(position, unsortedCents, (amounts) => amounts.get(null) ?? 0)
   const spentCents = sum(expenses.map((r) => r.spentCents)) + uncategorizedCents
   const unbudgetedSpentCents =
-    sum(expenses.filter((r) => r.status === 'no_budget').map((r) => r.spentCents)) +
-    Math.max(0, uncategorizedCents)
+    sum(expenses.filter((r) => r.status === 'no_budget').map((r) => r.spentCents)) + unsortedCents
   const billsSpentCents = sum(expenses.filter((r) => r.status === 'bills').map((r) => r.spentCents))
   const leftCents = budgetedCents - everydaySpentCents(categories, totals, input.billCategories)
   const setAsideCents = sum(setAsides.map((s) => s.amountCents))
@@ -202,17 +209,9 @@ export function computeBudget(input: {
       uncategorizedCents,
       uncategorizedCount: uncategorized?.count ?? 0,
       safePerDayCents: isCurrent ? Math.max(0, Math.floor(leewayCents / spendableDays)) : null,
-      projectedCents: isCurrent
-        ? projectSpending({
-            spentCents,
-            daysElapsed,
-            periodDays: period.days,
-            recentCents: position.recent && spendingIn(position.recent.byCategory, rows),
-            recentDays: recent?.days ?? 0,
-            scheduledCents: position.recent ? spendingIn(position.recent.scheduled, rows) : 0,
-          })
-        : spentCents,
+      projectedCents: landsAt(position, spentCents, (amounts) => spendingIn(amounts, rows)),
       projectedBudgetedCents,
+      projectedEverydayCents,
     },
     categories: rows,
     setAsides,
@@ -230,22 +229,41 @@ export const isBillsCategory = (
   bills: ReadonlySet<string>,
 ): boolean => category.kind === 'expense' && category.budgetCents === null && bills.has(category.id)
 
+/** Categories as everyday spending reads them, and totals to read. */
+type Spender = Pick<Category, 'id' | 'kind' | 'budgetCents'>
+type Total = Pick<CategoryTotal, 'categoryId' | 'amountCents'>
+
 /**
- * Everyday spending in a set of totals: what the budget's room is spent by,
- * and what the paycheck split's spending lines follow (playbook/progressFacts.ts).
- * Every expense category counts, with a budget or without, except bills
- * (isBillsCategory); unsorted spending counts once it outweighs its refunds.
+ * Everyday spending in a set of totals, by category: what the budget's room is
+ * spent by, and what the paycheck split's spending lines follow
+ * (playbook/progressFacts.ts). Every expense category counts, with a budget or
+ * without, except bills (isBillsCategory); unsorted spending (null) counts
+ * once it outweighs its refunds.
  */
-export function everydaySpentCents(
-  categories: Pick<Category, 'id' | 'kind' | 'budgetCents'>[],
-  totals: Pick<CategoryTotal, 'categoryId' | 'amountCents'>[],
+export function everydayByCategory(
+  categories: Spender[],
+  totals: Total[],
   bills: ReadonlySet<string> = new Set(),
-): number {
-  const byCategory = new Map(totals.map((total) => [total.categoryId, total.amountCents]))
-  const everyday = categories.filter((c) => c.kind === 'expense' && !isBillsCategory(c, bills))
-  const sortedCents = sum(everyday.map((category) => byCategory.get(category.id) ?? 0))
-  return sortedCents + Math.max(0, byCategory.get(null) ?? 0)
+): Map<string | null, number> {
+  const everyday = new Set(
+    categories.filter((c) => c.kind === 'expense' && !isBillsCategory(c, bills)).map((c) => c.id),
+  )
+  return new Map(
+    totals
+      .filter(({ categoryId }) => categoryId === null || everyday.has(categoryId))
+      .map(({ categoryId, amountCents }) => [
+        categoryId,
+        categoryId === null ? Math.max(0, amountCents) : amountCents,
+      ]),
+  )
 }
+
+/** Everyday spending in a set of totals, all categories together. */
+export const everydaySpentCents = (
+  categories: Spender[],
+  totals: Total[],
+  bills?: ReadonlySet<string>,
+): number => sum([...everydayByCategory(categories, totals, bills).values()])
 
 /** A category with no budget reads as bills when a tracked bill is filed under it. */
 function asBills(row: CategoryBudget, bills: ReadonlySet<string> = new Set()): CategoryBudget {

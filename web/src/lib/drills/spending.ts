@@ -1,9 +1,8 @@
-// The drill-down behind Spending's lead: what the budgets hold this period,
-// less what has gone out in them and outside them, is what is left of them
-// (or how far over).
-// What is left is the budgets' room, not money to spend: cash and what goals
-// hold back belong to Home's Leeway, so neither is part of this math. Leeway
-// keeps no budget history, so a past period's math uses today's budgets. Pure.
+// The drill-down behind Spending's lead for a past period: what today's
+// budgets hold, less what went out in them and outside them, is what was left
+// of them (or how far over). Leeway keeps no budget history, so today's are
+// all there is to measure against. The current period's math is the spending
+// limit's (limit.ts). Pure.
 
 import type { Budget } from '../../api/client'
 import { paths } from '../../routes'
@@ -17,21 +16,18 @@ export function budgetsDrill(budget: Budget, subtitle: string, money: Money): Dr
   const { budgetedCents, budgetedSpentCents, leftCents } = budget.totals
   const over = leftCents < 0
   const tone = over ? ('problem' as const) : undefined
-  const past = budget.period.offset !== 0
   return {
     title: 'Spent in your budgets',
     subtitle,
     figure: { cents: budgetedSpentCents },
     math: {
       terms: [
-        { label: past ? "Today's budgets" : 'Budgeted', value: { cents: budgetedCents } },
+        { label: "Today's budgets", value: { cents: budgetedCents } },
         { label: 'spent in your budgets', value: { cents: budgetedSpentCents }, op: 'minus' },
         ...unbudgetedTerms(budget.totals),
       ],
       result: { label: over ? 'Over by' : 'Left', value: { cents: Math.abs(leftCents), tone } },
-      note: past
-        ? "Leeway keeps no budget history, so a past period is measured against today's budgets."
-        : 'Spending without a budget comes out of the same money, so it counts too. All activity lists it.',
+      note: "Leeway keeps no budget history, so a past period is measured against today's budgets.",
     },
     items: {
       title: 'Budgets',

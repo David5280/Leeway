@@ -106,7 +106,7 @@ describe('Home', () => {
     await screen.findByRole('region', { name: 'Your leeway' })
     expect(screen.queryByRole('button', { name: 'Previous period' })).not.toBeInTheDocument()
     expect(server.actions('get_budget')).toEqual([{ offset: 0 }])
-    await waitFor(() => expect(server.actions('get_spending_pace')).toEqual([{ offset: 0 }]))
+    await waitFor(() => expect(server.actions('get_spending_limit')).toHaveLength(1))
   })
 
   it('names the screen for a screen reader, though Leeway leads what is seen', async () => {

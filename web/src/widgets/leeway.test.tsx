@@ -1,12 +1,13 @@
 // Home's lead: what you can spend today, a day and until payday, which figure
 // sets it, and its tap-through. Nothing known is said in words, never $0.
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Budget } from '../api/client'
 import { leewayLead } from '../lib/leewayLead'
-import { budgetFor, category, fakeServer, heldToCash, renderSignedIn } from '../test/fake'
+import { budgetFor, category, failing, fakeServer, heldToCash, renderSignedIn } from '../test/fake'
+import { planLimit } from '../test/limit'
 import { cashFlow } from '../test/planning'
 import { LeewayWidget } from './Leeway'
 import { leewayLimits } from './LeewaySources'
@@ -128,40 +129,39 @@ describe('Your leeway', () => {
     expect(region()).toHaveTextContent('Spent $900 of $800 budgeted.')
   })
 
-  it('shows where the money went beside the figure once the budget is overspent', () => {
-    const fun = category('Fun')
-    const games = category('Games')
-    const over = budgetFor(
-      [...categories, fun, games],
-      [
-        { categoryId: groceries.id, amountCents: 70000 },
-        { categoryId: fun.id, amountCents: 15000 },
-        { categoryId: games.id, amountCents: 5000 },
-      ],
-    )
+  it('shows where the money went beside the figure once the limit is passed', async () => {
+    fakeServer({
+      get_spending_limit: () =>
+        planLimit([50_000, 90_000], {
+          limitCents: 80_000,
+          parts: [
+            { categoryId: groceries.id, name: 'Groceries', cents: 70_000 },
+            { categoryId: dining.id, name: 'Dining out', cents: 20_000 },
+          ],
+        }),
+    })
+    const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
     const { container } = renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
-    expect(region()).toHaveTextContent('Where the $900 went')
-    expect(region()).toHaveTextContent('In budgets$700 of $800')
-    expect(region()).toHaveTextContent('Over: Groceries $100')
-    expect(region()).toHaveTextContent('No budget set$200')
-    expect(region()).toHaveTextContent('Fun $150, Games $50')
-    // The two limits give way to it: past the budget, there is no room to compare.
+    expect(await screen.findByText(/^Where the/)).toHaveTextContent('Where the $900 went')
+    expect(region()).toHaveTextContent('Groceries $700Everything else $200')
+    // The two limits give way to it: past the limit, there is no room to compare.
     expect(region()).not.toHaveTextContent('Left in budgets')
-    // $900 spent is the bar's whole: $700 in budgets, $200 with none, the budget's tick at $800.
-    const widths = [...container.querySelectorAll<HTMLElement>('.over-seg')].map(
-      (seg) => seg.style.width,
+    // $900 spent is the bar's whole: $200 elsewhere, then $700, the plan's tick at $800.
+    const widths = [...container.querySelectorAll<HTMLElement>('.limit-seg')].map((seg) =>
+      Math.round(parseFloat(seg.style.width)),
     )
-    expect(widths.map(parseFloat).map(Math.round)).toEqual([78, 22])
-    expect(
-      Math.round(parseFloat(container.querySelector<HTMLElement>('.over-bar .tick')!.style.left)),
-    ).toBe(89)
+    expect(widths).toEqual([22, 78])
+    const tick = container.querySelector<HTMLElement>('.limit-track .tick')!
+    expect(Math.round(parseFloat(tick.style.left))).toBe(89)
   })
 
-  it('leaves out the part with no budget when everything spent had one', () => {
+  it('keeps the figure when where the money went cannot be read', async () => {
+    const server = fakeServer({}, { '/api/actions/get_spending_limit': failing('No answer.') })
     const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
     renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
-    expect(region()).toHaveTextContent('Over: Groceries $300')
-    expect(region()).not.toHaveTextContent('No budget set')
+    await waitFor(() => expect(server.actions('get_spending_limit')).not.toHaveLength(0))
+    expect(region()).toHaveTextContent('Over budget$100')
+    expect(region()).not.toHaveTextContent('Where the')
   })
 
   it('says nothing is known yet, never $0, with neither a budget nor a checking balance', () => {

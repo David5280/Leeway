@@ -24,23 +24,13 @@ export function usedPercent(totals: Budget['totals']): number {
 }
 
 /**
- * How much of the budgets is spent, and for the period still running how far
- * through it is, so the two read together: "40% of your budgets used, 57% of
- * the way through the month." A finished period has only the first half.
- * When rollover has taken the budgets to zero or below there is no share to
- * give (it would read 0% beside "Over by"), so only how far through is said,
- * or nothing for a finished period.
+ * How much of today's budgets a finished period spent. Null when rollover has
+ * taken the budgets to zero or below, as there is no share to give (it would
+ * read 0% beside "Over by").
  */
-export function usedCaption(budget: Budget, word: string): string | null {
-  const { offset, daysElapsed, days } = budget.period
-  const through = `${Math.round((daysElapsed / days) * 100)}% of the way through the ${word}`
-  if (budget.totals.budgetedCents <= 0) return offset === 0 ? `${capitalize(through)}.` : null
-  const used = `${usedPercent(budget.totals)}% of your budgets used`
-  return offset === 0 ? `${used}, ${through}.` : `${used}.`
+export function usedCaption(totals: Budget['totals']): string | null {
+  return totals.budgetedCents <= 0 ? null : `${usedPercent(totals)}% of your budgets used.`
 }
-
-/** The sentence's first letter in capitals. */
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /**
  * The period under the page title: its dates, then how far through it is or

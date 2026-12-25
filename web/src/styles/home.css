@@ -254,57 +254,85 @@
   font-weight: 500;
 }
 
-/* Past the budget, where the money went (widgets/LeewayOver.tsx): one bar of
-   everything spent, in budgets then with no budget, a tick at the budget's
-   total, and each part's biggest pieces under it. */
-.leeway-over {
+/* What was spent of the spending limit (components/LimitBar.tsx): everything
+   else, then the category most of it went to, with a tick and its amount at
+   the limit, so what runs past the tick is over. */
+.limit-bar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-.over-bar {
+.limit-mark {
+  position: relative;
+  display: block;
+  height: 1.4em;
+}
+
+.limit-label {
+  position: absolute;
+  bottom: 0;
+  white-space: nowrap;
+}
+
+/* Hung to the left of its tick, so it never runs off the bar's end. */
+.limit-label.turned {
+  transform: translateX(-100%);
+}
+
+.limit-track {
   position: relative;
   display: flex;
-  height: 10px;
-  border-radius: 999px;
+  height: 14px;
+  border-radius: var(--radius-pill);
   background: var(--track);
 }
 
-.over-seg {
+.limit-seg {
   height: 100%;
+  transition: width 0.4s ease;
 }
 
-.over-seg:first-child {
-  border-radius: 999px 0 0 999px;
+.limit-seg.rest {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 }
 
-.over-seg:nth-child(2) {
-  border-radius: 0 999px 999px 0;
+.limit-seg.top {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 }
 
-.over-seg.in,
-.over-dot.in {
-  background: var(--accent);
+.limit-seg.top:first-child {
+  border-radius: var(--radius-pill);
 }
 
-.over-seg.none,
-.over-dot.none {
-  background: var(--warn-fill);
+.limit-seg.top,
+.limit-dot.top {
+  background: var(--place, var(--accent));
 }
 
-.over-part {
+.limit-seg.rest,
+.limit-dot.rest {
+  background: var(--muted);
+}
+
+.limit-key {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
 }
 
-.over-dot {
+.limit-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .limit-seg {
+    transition: none;
+  }
 }
 
 /* The rest of the picture under the lead (widgets/MoneyNow.tsx): two
