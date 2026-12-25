@@ -37,14 +37,14 @@ function Bar({ start = 0, width, tone }: { start?: number; width: number; tone: 
   )
 }
 
-/** The money to plan, less each other job in turn, down to what the cards get. */
+/** The money to plan, less each other job in turn, down to what the cards get; to the cent, so it adds up. */
 function CountDown({ split }: { split: TrackedSplit }) {
   return (
     <ul className="payoff-rows share-steps small" aria-label="What comes before the cards">
       <li>
         <span className="row-between">
           <span>{split.carriedCents === 0 ? 'Paycheck' : 'Paycheck and checking'}</span>
-          <Money cents={moneyToPlan(split)} />
+          <Money cents={moneyToPlan(split)} precision="cents" />
         </span>
         <Bar width={100} tone="saving" />
       </li>
@@ -52,7 +52,7 @@ function CountDown({ split }: { split: TrackedSplit }) {
         <li key={step.job}>
           <span className="row-between">
             <span>{step.label}</span>
-            <Money cents={-step.cents} tone="neutral" />
+            <Money cents={-step.cents} precision="cents" tone="neutral" />
           </span>
           <Bar start={step.startPercent} width={step.widthPercent} tone={step.job} />
         </li>
@@ -61,7 +61,7 @@ function CountDown({ split }: { split: TrackedSplit }) {
         <span className="row-between">
           <b>Left for cards</b>
           <b>
-            <Money cents={toCardsCents(split)} />
+            <Money cents={toCardsCents(split)} precision="cents" />
           </b>
         </span>
         <Bar width={cardsPercent(split)} tone="debt" />

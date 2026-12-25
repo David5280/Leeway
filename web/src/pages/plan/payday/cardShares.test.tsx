@@ -24,18 +24,27 @@ const card = (name = EACH) => screen.findByRole('region', { name })
 const rows = (inside: HTMLElement) =>
   within(within(inside).getByRole('list', { name: 'Each card, in order' })).getAllByRole('listitem')
 
+/** Cents that take SPLIT's round amounts off the dollar: 40 more paid, and 40 less for a bill. */
+const CENTS: Record<string, number> = { Phone: -40, 'Acme Card': 80 }
+const withCents = () =>
+  SPLIT.lines.map((line) => ({
+    ...line,
+    amountCents: line.amountCents + (CENTS[line.label] ?? 0),
+  }))
+
 describe('CardShares', () => {
-  it('counts the paycheck down to what the cards get', async () => {
-    show([CLEARED, PART])
+  it('counts the paycheck down to what the cards get, to the cent so it adds up', async () => {
+    // Rounded to whole dollars, $2,100.40 less these would look a dollar off.
+    show([CLEARED, PART], { paycheckCents: 210_040, lines: withCents() })
     const list = within(await card()).getByRole('list', { name: 'What comes before the cards' })
     const steps = within(list).getAllByRole('listitem')
     expect(steps.map((step) => step.textContent)).toEqual([
-      'Paycheck$2,100',
-      'Bills−$1,260',
-      'Essentials−$400',
-      'Fun money−$100',
-      'Saving−$140',
-      'Left for cards$200',
+      'Paycheck$2,100.40',
+      'Bills−$1,259.60',
+      'Essentials−$400.00',
+      'Fun money−$100.00',
+      'Saving−$140.00',
+      'Left for cards$200.80',
     ])
   })
 
