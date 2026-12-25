@@ -7,6 +7,17 @@ import type { TrackedSplit } from '../../pages/plan/payday/splitText'
 import type { DrillDown, MathTerm } from '../drill'
 import { moneyTerms } from './split'
 
+/** The money to plan, less every other job; to the cent, so it adds up to what the cards get. */
+const countDown = (split: TrackedSplit): MathTerm[] =>
+  [
+    ...moneyTerms(split),
+    ...takenBefore(split).map((step): MathTerm => ({
+      label: step.label.toLowerCase(),
+      value: { cents: step.cents },
+      op: 'minus',
+    })),
+  ].map((term) => ({ ...term, value: { ...term.value, precision: 'cents' } }))
+
 /** Each card's own amount, added up. */
 const cardTerms = (cards: CardShare[]): MathTerm[] =>
   cards.map((card, index) => ({
@@ -17,16 +28,11 @@ const cardTerms = (cards: CardShare[]): MathTerm[] =>
 
 export function cardSharesDrill(split: TrackedSplit, cards: CardShare[]): DrillDown {
   const total = { cents: toCardsCents(split), precision: 'cents' } as const
-  const taken = takenBefore(split).map((step): MathTerm => ({
-    label: step.label.toLowerCase(),
-    value: { cents: step.cents },
-    op: 'minus',
-  }))
   return {
     title: 'What the cards get',
     figure: total,
     math: {
-      terms: split.shortCents > 0 ? cardTerms(cards) : [...moneyTerms(split), ...taken],
+      terms: split.shortCents > 0 ? cardTerms(cards) : countDown(split),
       result: { label: 'For cards', value: total },
       note: 'Amounts stay as they stood on payday. Leeway never moves money.',
     },

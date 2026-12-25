@@ -103,6 +103,8 @@ describe('cardSharesDrill', () => {
       ['saving', 'minus'],
     ])
     expect(drill.math?.result.value).toMatchObject({ cents: 20_000 })
+    // To the cent, so the terms add up to the result.
+    for (const term of drill.math!.terms) expect(term.value).toMatchObject({ precision: 'cents' })
     expect(drill.items?.rows.map((row) => row.detail)).toEqual([CLEARED.reason, PART.reason])
   })
 
