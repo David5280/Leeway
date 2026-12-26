@@ -21,7 +21,7 @@ function planned(
     { ...ahead.facts, ...facts },
     { ...ahead.choice, order },
   ]
-  return { facts: changed, choice, plan: lookAhead(changed, choice) }
+  return { facts: changed, choice, plan: lookAhead(changed, choice), usual: null }
 }
 
 describe('a loan that just had its last payment', () => {

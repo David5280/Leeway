@@ -25,6 +25,7 @@ import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
 import type { CardsHandle } from './TodayStack'
 import { UntilRetirement } from './UntilRetirement'
+import { UsualPace } from './UsualPace'
 import { WorkAChoice } from '../WorkAChoice'
 
 /** The height the words over and under the years take on a computer. */
@@ -144,7 +145,16 @@ function GoalsPart(props: PartProps) {
   const shown = monthsShown(goalMarks(horizon, outcome))
   const month = moment.part === 'goals' ? moment.month : null
   return (
-    <Part name="goals" title="Then your goals" hint="Drag one to change your order">
+    <Part
+      name="goals"
+      title="Then your goals"
+      hint={
+        <>
+          Drag one to change your order
+          <UsualPace horizon={horizon} outcome={outcome} />
+        </>
+      }
+    >
       <Scrubber
         label="Month to look at"
         valueText={monthYear(payoffMonth(horizon.today, month ?? 0)!, settings.locale)}

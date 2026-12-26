@@ -2,7 +2,7 @@
 // get_horizon. Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { CARDS, lookAhead } from '../src/domain/horizon/ahead.js'
+import { CARDS, lookAhead, lookAtUsual } from '../src/domain/horizon/ahead.js'
 import { CUSHION, FUND, ownersList } from '../src/domain/horizon/ownersList.js'
 import { payoffMonth } from '../src/domain/payoff.js'
 import { actionCaller } from './actionCaller.js'
@@ -132,6 +132,16 @@ describe('get_horizon', () => {
     // $260 a month is $119.59 of each paycheck every two weeks, and all of it in a month, to the cent or so.
     expect(after.everyday - before.everyday).toBe(11_959)
     expect(before.free - after.free).toBeCloseTo(26_000, -1)
+  })
+
+  it('sets what a usual month leaves beside the plan, the same figure get_monthly_totals gives', async () => {
+    await paidOwner()
+    await card('Acme Card', 500_000)
+    const { facts, choice, usual } = (await call('get_horizon')).ahead!
+    const { keptCents } = (await call('get_monthly_totals', {})).usual!
+    expect(usual!.monthlyCents).toBe(keptCents)
+    expect(usual!.plan).toEqual(lookAtUsual(facts, keptCents, choice))
+    expect(lookAtUsual(facts, 0, choice)).toBeNull()
   })
 
   it('compares a lower rate with the very plan it gives', async () => {

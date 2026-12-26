@@ -11,6 +11,13 @@ describe('withFreed', () => {
     expect(freed.ahead!.plan).toBe(horizon.ahead!.plan)
   })
 
+  it('frees it from a usual month too', () => {
+    const { ahead, ...rest } = exampleHorizon()
+    const usual = { monthlyCents: 60_000, plan: null }
+    const freed = withFreed({ ...rest, ahead: { ...ahead!, usual } }, 5_000)
+    expect(freed.ahead!.usual!.monthlyCents).toBe(65_000)
+  })
+
   it('leaves out what is not known', () => {
     const unknown = { ...exampleHorizon(), ahead: null, later: null }
     expect(withFreed(unknown, 5_000)).toMatchObject({ ahead: null, later: null })

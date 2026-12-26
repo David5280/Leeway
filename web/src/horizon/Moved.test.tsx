@@ -10,7 +10,12 @@ const horizon = exampleHorizon()
 function words(now: Partial<Ahead>, planned: Partial<Ahead> = {}) {
   const outcome = outcomeOf(horizon, AS_PLANNED)
   const plan = { ...outcome.ahead!.planned, interestCents: 10_000, doneIn: { cards: 6, trip: 9 } }
-  const ahead = { order: [], planned: { ...plan, ...planned }, now: { ...plan, ...now } }
+  const ahead = {
+    order: [],
+    planned: { ...plan, ...planned },
+    now: { ...plan, ...now },
+    usual: null,
+  }
   const page = renderSignedIn(<Moved horizon={horizon} outcome={{ ...outcome, ahead }} />)
   return page.container.textContent
 }

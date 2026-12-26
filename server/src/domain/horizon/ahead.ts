@@ -244,6 +244,17 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   }
 }
 
+/**
+ * The same months on what a usual month really leaves, where the plan counts
+ * on the budgets. Null when it leaves nothing: then the debt only grows.
+ */
+export const lookAtUsual = (
+  facts: AheadFacts,
+  usualMonthlyCents: number,
+  choice: AheadChoice,
+): Ahead | null =>
+  usualMonthlyCents > 0 ? lookAhead({ ...facts, monthlyCents: usualMonthlyCents }, choice) : null
+
 /** One debt from now until it is gone. */
 export interface DebtAhead extends DebtOutcome {
   /** What is owed on it now, before today's payment (index 0), and after each month. */

@@ -373,6 +373,23 @@
   stroke-linejoin: round;
 }
 
+/* The way the owner usually spends, beside the plan. */
+.hz-debt-usual {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.hz-pace {
+  margin: 2px 0 0;
+}
+
+.hz-pace strong {
+  color: var(--ink);
+}
+
 .hz-paid {
   fill: none;
   stroke: var(--job);
