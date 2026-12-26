@@ -4,7 +4,11 @@
 // any spare dollar: to the cards and goals first, and to savings after. Pure.
 
 import { freeLater } from '../../../../server/src/domain/horizon/later'
-import { retirementPlan, type RetirementInput } from '../../../../server/src/domain/retirement/plan'
+import {
+  projectedAge,
+  retirementPlan,
+  type RetirementInput,
+} from '../../../../server/src/domain/retirement/plan'
 import {
   firstStop,
   goneBy,
@@ -55,6 +59,10 @@ export function stoppingWith(
   const needMonthlyCents = target.monthlyCents - saved
   return { years, needMonthlyCents, ages: firstStop(years, needMonthlyCents) }
 }
+
+/** The age the owner plans to stop at, or their age now once past it. */
+export const plannedAgeOf = ({ assumptions }: RetirementInput, { years }: Stopping): number =>
+  projectedAge(years[0]!.age, assumptions.retirementAge)
 
 /** Living on this much less a month, tried for the owner. */
 const TRIES_CENTS = [25_000, 50_000, 100_000]

@@ -5,8 +5,6 @@
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { longDate, monthYear } from '../../lib/format'
-import { useMediaQuery } from '../../lib/useMediaQuery'
-import { WIDE } from '../Page'
 import { firstKnown, pointOn } from '../picture/days'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
@@ -20,10 +18,12 @@ const HEIGHT = { wide: 330, narrow: 270 }
 
 export function BehindYou({
   behind,
+  wide,
   day,
   onDay,
 }: {
   behind: Behind
+  wide: boolean
   /** The day looked at, counted from the first; null while the owner looks elsewhere. */
   day: number | null
   onDay: (day: number) => void
@@ -31,7 +31,7 @@ export function BehindYou({
   const { settings } = useApp()
   const { points, days } = behind
   const last = days.at(-1)!
-  const height = useMediaQuery(WIDE) ? HEIGHT.wide : HEIGHT.narrow
+  const height = wide ? HEIGHT.wide : HEIGHT.narrow
   const at = points[day === null ? points.length - 1 : pointOn(behind, day)]!
   return (
     <Scrubber

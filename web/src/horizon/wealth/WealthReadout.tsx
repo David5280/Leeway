@@ -27,7 +27,14 @@ export function WealthReadout({
   if (looking?.part === 'ahead' && future) return <AtAge future={future} age={looking.age} />
   if (looking?.part === 'behind' && behind) return <OnDay behind={behind} day={looking.day} />
   return (
-    <Standing title="Today" note="Move along either picture to see any day or year.">
+    <Standing
+      title="Today"
+      note={
+        future
+          ? 'Move along either picture to see any day or year.'
+          : 'Move along the picture to see any day.'
+      }
+    >
       <Balance {...worth} />
     </Standing>
   )

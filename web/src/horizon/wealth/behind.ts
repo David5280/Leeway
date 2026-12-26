@@ -5,6 +5,9 @@ import type { NetWorth, NetWorthPoint } from '../../../../server/src/domain/netW
 import { daysBetween, type IsoDate } from '../../lib/dates'
 import { pointOn } from '../picture/days'
 
+/** Every range Leeway keeps: the picture shows all of the way to today. */
+export const ALL_DAYS = 3660
+
 export interface Behind {
   /** One point per day a balance changed, oldest first, ending with today's own figures. */
   points: NetWorthPoint[]

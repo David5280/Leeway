@@ -26,8 +26,8 @@ import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useChatAvailable } from '../api/chat'
 import { Helm } from './design/Helm'
-import { useApp } from '../lib/app'
-import { type Look, lookAt } from '../lib/look'
+import type { Look } from '../lib/look'
+import { useLook } from '../lib/useLook'
 import { paths } from '../routes'
 import { AskBox } from './ask/AskBox'
 import { AskButton } from './ask/AskButton'
@@ -189,7 +189,7 @@ export function Shell({
   sections?: Sections
 }) {
   const { pathname } = useLocation()
-  const look = lookAt(useApp().settings.appearance.theme, pathname)
+  const look = useLook()
   const frame = useFrame(look)
   const page = useRef<HTMLDivElement>(null)
   useColumns(page, columns)

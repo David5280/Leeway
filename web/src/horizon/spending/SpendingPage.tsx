@@ -31,13 +31,11 @@ import {
   latestStretches,
   spotAt,
   planRecord,
+  SHOWN,
   standingOn,
   todayIn,
   type SpendingLately,
 } from './view'
-
-/** How many stretches there is room to tell apart. */
-const SHOWN = { wide: 7, narrow: 4 }
 
 export function SpendingPage() {
   const lately = useAction('get_spending_lately')

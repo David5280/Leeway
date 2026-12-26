@@ -4,7 +4,7 @@
 import { ESLint } from 'eslint'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 // The repository root. Read from the file's own path as a string, since jsdom's
 // URL class does not make file URLs.
@@ -17,6 +17,9 @@ async function routeProblems(route: string, file = 'web/src/App.tsx') {
   const [result] = await eslint.lintText(code, { filePath: join(ROOT, file) })
   return result!.messages.filter((message) => message.ruleId === 'no-restricted-syntax')
 }
+
+// The first lint loads every plugin and the project's types, which takes a busy machine a while.
+beforeAll(async () => void (await routeProblems('null')), 30_000)
 
 describe('a <Route> path', () => {
   it.each([

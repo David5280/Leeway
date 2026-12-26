@@ -3,6 +3,7 @@
 // it is. Under the line each paycheck has a bar, filled by the part of it
 // that leaves for bills. Moving along it picks a day.
 
+import { useId } from 'react'
 import { useApp } from '../../lib/app'
 import { addDays } from '../../lib/dates'
 import { dayLabel, shortDate } from '../../lib/format'
@@ -44,6 +45,7 @@ export function DayLine({
   wide: boolean
   onDay: (day: number) => void
 }) {
+  const title = useId()
   const { settings, money } = useApp()
   const { today, days, paychecks } = weeks
   const stems = stemsOf(weeks)
@@ -52,8 +54,8 @@ export function DayLine({
   const baseline = height - BELOW
   const y = (cents: number) => baseline - (cents / most) * (baseline - ABOVE)
   return (
-    <section className="hz-wide" aria-labelledby="days">
-      <h2 id="days">What is due, day by day</h2>
+    <section className="hz-wide" aria-labelledby={title}>
+      <h2 id={title}>What is due, day by day</h2>
       <p className="hz-hint">Under each paycheck is how much of it leaves for bills.</p>
       <div className="hz-hint">
         <Legend entries={legendOf(weeks)} />

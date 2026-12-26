@@ -4,9 +4,8 @@
 
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import { useMediaQuery } from '../../lib/useMediaQuery'
 import type { StopYear } from '../../../../server/src/domain/retirement/stopping'
-import { WIDE } from '../Page'
+import { Legend } from '../Legend'
 import { AgeNames } from '../picture/AgeNames'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
@@ -20,20 +19,32 @@ const HEADROOM = 1.25
 /** Two dots' ages nearer than this would touch. */
 const APART = 8
 
+/** What each color in it is. */
+export const CrossingKey = ({ hasPension }: { hasPension: boolean }) => (
+  <Legend
+    entries={[
+      ['save', 'From savings each month'],
+      ...(hasPension ? ([['everyday', 'From your pension']] as const) : []),
+    ]}
+  />
+)
+
 export function Crossing({
   stopping,
   to,
   atAge,
+  wide,
   onAge,
 }: {
   stopping: Stopping
   /** The oldest age drawn. */
   to: number
   atAge: number
+  wide: boolean
   onAge: (age: number) => void
 }) {
   const from = stopping.years[0]!.age
-  const height = useMediaQuery(WIDE) ? HEIGHT.wide : HEIGHT.narrow
+  const height = wide ? HEIGHT.wide : HEIGHT.narrow
   return (
     <Scrubber
       label="The age you stop working"
