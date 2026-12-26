@@ -157,9 +157,10 @@
   padding-bottom: var(--space-4);
 }
 
-/* 22px lines with 11px above and below: a 44px tap, keeping the disclosure arrow. */
+/* 22px lines with 12px above and below: past a 44px tap wherever the row falls
+   between pixels, keeping the disclosure arrow. */
 .chat-facts summary {
-  padding: 11px 0;
+  padding: 12px 0;
   line-height: 22px;
   cursor: pointer;
   font-weight: 500;

@@ -31,14 +31,14 @@ async function columnsOf(page: Page) {
   })
 }
 
-test('the new look, with its tabs across the top, shows the same columns', async ({ page }) => {
+test('the new look, with its tabs across the top, has room for one column more', async ({ page }) => {
   await patchSettings(page, (settings) => ({
     ...settings,
     appearance: { ...(settings.appearance as object), theme: 'horizon' },
   }))
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/spending')
-  await expect.poll(async () => (await columnsOf(page)).columns).toBe(2)
+  await expect.poll(async () => (await columnsOf(page)).columns).toBe(3)
   expect((await columnsOf(page)).overlap).toBe(false)
   // The tabs, the sections and the heading each run the whole width, one under the other.
   const tops = await page
