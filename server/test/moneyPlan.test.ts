@@ -7,12 +7,17 @@ import { safeToSpend } from '../src/domain/cashFlow.js'
 import type { ProgressFacts } from '../src/domain/playbook/progress.js'
 import { cardOutlooks } from '../src/domain/savings/planOutlook.js'
 import { planDate } from '../src/domain/debtPayoff.js'
-import { planOption, statementsLeft, yourPlan } from '../src/domain/savings/moneyPlan.js'
-import { splitPaycheck, type PaycheckSplit } from '../src/domain/playbook/split.js'
+import {
+  outlookFree,
+  planOption,
+  statementsLeft,
+  yourPlan,
+} from '../src/domain/savings/moneyPlan.js'
+import { splitPaycheck, type PaycheckSplit, type SplitDebt } from '../src/domain/playbook/split.js'
 import type { CardPlan } from '../src/domain/savings/planSettings.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
-import { BASE, CARD } from './fixtures/split.js'
+import { BASE, CARD, STORE_CARD } from './fixtures/split.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -21,6 +26,22 @@ import {
 } from './helpers.js'
 
 const TODAY = '2026-11-17'
+
+describe('outlookFree', () => {
+  // $800 is left after the musts, whatever it goes to.
+  const freeWith = (debts: SplitDebt[]) => outlookFree(splitPaycheck({ ...BASE, debts }), debts)
+
+  it('counts what goes to cards and savings, a statement cleared free of interest included', () => {
+    const free: SplitDebt = { ...STORE_CARD, paydownCents: 0, startsCharging: true }
+    expect(freeWith([])).toBe(80_000)
+    expect(freeWith([CARD])).toBe(80_000)
+    expect(freeWith([CARD, free])).toBe(80_000)
+  })
+
+  it('leaves out a loan at a low rate, which is paid on its own schedule', () => {
+    expect(freeWith([{ ...CARD, aprBps: 399 }])).toBe(75_000)
+  })
+})
 
 describe('planOption', () => {
   const facts = { ...BASE, debts: [CARD] }
