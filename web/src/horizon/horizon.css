@@ -102,6 +102,8 @@
 }
 
 .hz-readout {
+  grid-row: 1;
+  grid-column: 2;
   min-height: 176px;
   padding-left: 26px;
   border-left: 2px solid var(--save);
@@ -128,6 +130,46 @@
   font-size: 27px;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* What needs the owner beside the best move: up to three rows, side by side
+   where there is room, under both the answer and how things stand. */
+.hz-alerts {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 10px;
+}
+
+.hz-alerts .alert-hideable,
+.hz-alerts > .alert-row {
+  min-height: 56px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.hz-alerts .alert-row {
+  padding-block: 8px;
+  color: var(--ink);
+}
+
+.hz-alerts .alert-icon {
+  background: none;
+  color: var(--fun-text);
+}
+
+.hz-alerts .alert-icon.over {
+  color: var(--owe-text);
+}
+
+.hz-alerts .alert-icon.info {
+  color: var(--quiet);
+}
+
+.hz-alerts > .row-between {
+  grid-column: 1 / -1;
 }
 
 /* The picture. */
@@ -517,6 +559,10 @@
     display: block;
   }
 
+  .hz-alerts {
+    margin-top: 20px;
+  }
+
   .hz-picture {
     gap: 28px;
   }
@@ -579,6 +625,15 @@
 
   .hz-lead {
     grid-column: 1 / -1;
+  }
+
+  .hz-alerts {
+    grid-row: auto;
+  }
+
+  .hz-readout {
+    grid-row: auto;
+    grid-column: 1;
   }
 
   .hz-picture {

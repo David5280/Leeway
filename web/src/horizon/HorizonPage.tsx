@@ -13,6 +13,7 @@ import { Headline } from './Headline'
 import './horizon.css'
 import './look.css'
 import { TODAY, type Moment } from './moment'
+import { NeedsYou } from './NeedsYou'
 import { NextDollar } from './NextDollar'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
 import { Foot, Problem } from './Page'
@@ -44,7 +45,14 @@ function Horizon({ horizon }: { horizon: Horizon }) {
   const stretches = useMemo(() => drawnStretches(horizon, outcome), [horizon, outcome])
   const change = (part: Partial<Choice>) => setChoice((before) => ({ ...before, ...part }))
   const looking = { horizon, outcome, stretches, moment }
-  if (!horizon.now.cashKnown) return <Headline horizon={horizon} outcome={outcome} />
+  if (!horizon.now.cashKnown) {
+    return (
+      <>
+        <Headline horizon={horizon} outcome={outcome} />
+        <NeedsYou />
+      </>
+    )
+  }
   return (
     <>
       <div className="hz-view">
@@ -58,6 +66,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
             onReset={() => setChoice(AS_PLANNED)}
           />
         </div>
+        <NeedsYou />
         <Readout {...looking} />
         <Picture {...looking} onMoment={setMoment} onChoice={change} />
       </div>
