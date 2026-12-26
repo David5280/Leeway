@@ -3,12 +3,12 @@
 // owner's list and retirement. Only a look, until they press to make it the budget.
 
 import { useId, useState } from 'react'
+import { perMonth } from '../../../../server/src/lib/periods'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import type { Horizon } from '../outcome'
 import { BudgetHere } from './BudgetHere'
 import { Freed } from './Freed'
-import { aMonth } from './freedMonth'
 
 /** The slider moves by this much a month. */
 const STEP_CENTS = 500
@@ -28,7 +28,7 @@ export function Trim({
   const [lessCents, setLess] = useState(0)
   const { money } = useApp()
   const label = useId()
-  const usualMonthCents = usual === null ? 0 : aMonth(usual, days)
+  const usualMonthCents = usual === null ? 0 : perMonth(usual, days)
   const most = Math.floor(usualMonthCents / STEP_CENTS) * STEP_CENTS
   return (
     <div className="hz-trim">

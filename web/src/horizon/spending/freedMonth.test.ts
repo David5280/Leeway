@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exampleHorizon } from '../../test/horizon'
-import { aMonth, withFreed } from './freedMonth'
-
-describe('aMonth', () => {
-  it('spreads an amount over an average month', () => {
-    expect(aMonth(14_000, 14)).toBe(30_438)
-  })
-})
+import { withFreed } from './freedMonth'
 
 describe('withFreed', () => {
   it('frees that much more each month, now and once the list is done, beside the same plan', () => {
