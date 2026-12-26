@@ -109,7 +109,7 @@ describe('recentOf', () => {
     ]
     // Two car payments fall inside the four weeks, and one before them; two paychecks too.
     const recent = recentOf(
-      totals,
+      [totals],
       [
         found('car', ['2026-10-09', '2026-11-09', '2026-12-08'], 42565),
         found('pay', ['2026-11-13', '2026-11-27'], -311013, {
@@ -117,8 +117,8 @@ describe('recentOf', () => {
           nextDate: '2026-12-11',
         }),
       ],
-      '2026-11-11',
-      28,
+      [],
+      [{ start: '2026-11-11', end: '2026-12-09' }],
     )
     // The October payment was never in the totals, so only the two inside come out.
     expect(recent).toEqual({

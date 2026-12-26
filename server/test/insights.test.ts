@@ -1,8 +1,8 @@
+import { addDays } from '../src/lib/dates.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AnyAction } from '../src/actions/action.js'
 import { runAction } from '../src/actions/action.js'
 import { findAction } from '../src/actions/index.js'
-import type { AppContext } from '../src/context.js'
 import { roundUpTidy } from '../src/domain/insights.js'
 import {
   createTestContext,
@@ -11,7 +11,7 @@ import {
   resetData,
 } from './helpers.js'
 
-let ctx: AppContext
+let ctx: Awaited<ReturnType<typeof createTestContext>>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function call(name: string, input: unknown = {}): Promise<any> {
@@ -31,6 +31,7 @@ let food: { id: string }
 let rent: { id: string }
 
 beforeEach(async () => {
+  ctx.setNow(new Date('2026-11-17T18:00:00Z'))
   await resetData(ctx.db)
   accountId = (await insertBankAccount(ctx.db)).accountId
   food = await call('create_category', { name: 'Food', budgetCents: 60000 })
@@ -249,6 +250,22 @@ describe('insights', () => {
     expect(pace.cumulative[0]).toEqual({ date: '2026-11-01', cents: 0 })
     expect(pace.cumulative.at(-1)).toEqual({ date: '2026-11-17', cents: 8000 })
     expect(pace.projectedCents).toBe(Math.round((8000 / 17) * 30))
+  })
+
+  it('expects usual spending after the holidays, not another December', async () => {
+    // $30 every third day through the fall, then $200 a day of gifts until Christmas.
+    for (let day = '2026-10-01'; day < '2026-11-20'; day = addDays(day, 3)) {
+      await spend(day, 'Grocer', 3000)
+    }
+    for (let day = '2026-12-14'; day < '2026-12-26'; day = addDays(day, 1)) {
+      await spend(day, 'Grocer', 20000)
+    }
+    ctx.setNow(new Date('2027-01-02T18:00:00Z'))
+    await recategorize()
+    const pace = await call('get_spending_pace')
+    // About $10 a day for the 29 days left of January, and nothing yet spent.
+    expect(pace.projectedCents).toBeGreaterThan(15000)
+    expect(pace.projectedCents).toBeLessThan(35000)
   })
 })
 
