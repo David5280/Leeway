@@ -1,0 +1,141 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MonthlyTotals } from '../../lib/flows'
+import { paths } from '../../routes'
+import { category, failing, fakeServer, renderSignedIn } from '../../test/fake'
+import { exampleHorizon } from '../../test/horizon'
+import { YearPage } from './YearPage'
+import { YearTurn } from './YearTurn'
+
+type Month = MonthlyTotals['months'][number]
+
+const RENT = category('Rent', { id: 'rent' })
+
+/** A month with $1,000 in and what is given out, the same amount of it rent. */
+const month = (start: string, spentCents: number, fields: Partial<Month> = {}): Month => ({
+  start,
+  end: start,
+  current: false,
+  incomeCents: 100_000,
+  unfiledInCents: 0,
+  spentCents,
+  categories: [{ categoryId: 'rent', amountCents: 50_000 }],
+  ...fields,
+})
+
+const KEPT = [
+  month('2025-12-01', 90_000),
+  month('2026-01-01', 60_000),
+  month('2026-02-01', 80_000),
+  month('2026-03-01', 70_000, { current: true }),
+]
+
+beforeEach(() => vi.useFakeTimers({ now: new Date('2026-03-10T18:00:00Z'), toFake: ['Date'] }))
+afterEach(() => vi.useRealTimers())
+
+async function openYear(months: Month[], horizon = exampleHorizon()) {
+  fakeServer({
+    get_monthly_totals: () => ({
+      firstTransactionDate: months[0]?.start ?? null,
+      months,
+      usual: null,
+    }),
+    list_categories: () => [RENT],
+    get_horizon: () => horizon,
+  })
+  renderSignedIn(<YearPage />, { route: paths.year() })
+  return screen.findByRole('heading', { level: 1 })
+}
+
+const river = () => screen.getByRole('region', { name: 'Where every dollar went' })
+const rows = () =>
+  within(river())
+    .getAllByRole('listitem')
+    .map((row) => row.textContent)
+
+describe('a year of money', () => {
+  it('says what was kept, where the rest went, and the best and hardest months', async () => {
+    expect(await openYear(KEPT)).toHaveTextContent('You kept $900 of what 2026 brought in')
+    expect(screen.getByText(/of every \$100/)).toHaveTextContent(
+      'That is $30 of every $100. This month is still running.',
+    )
+    expect(rows()).toEqual(['You kept$900', 'Rent$1,500', 'Everything else$600'])
+    expect(within(river()).getByRole('link')).toHaveAttribute('href', paths.category('rent'))
+    expect(screen.getByText(/was the best month/)).toHaveTextContent(
+      'Jan was the best month, with $400 left. Feb was the hardest, with $200 left.',
+    )
+    expect(await screen.findByText(/Keep as much every month until/)).toHaveTextContent(/65/)
+  })
+
+  it('shows another year when it is picked', async () => {
+    await openYear(KEPT)
+    await userEvent.click(screen.getByRole('button', { name: '2025' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'You kept $100 of what 2025 brought in',
+    )
+    expect(screen.getByRole('button', { name: '2025' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/It counts from/)).toHaveTextContent('Dec 2025, your first whole month')
+    // One month has none to compare with.
+    expect(screen.queryByText(/was the best month/)).toBeNull()
+  })
+
+  it('says what a year cost when more went out than came in, and what covered it', async () => {
+    const title = await openYear([month('2026-01-01', 110_000), month('2026-02-01', 140_000)])
+    expect(title).toHaveTextContent('2026 cost $500 more than it brought in')
+    expect(screen.getByText(/For every \$100/)).toHaveTextContent('$125 went out')
+    expect(screen.getByText(/what savings or cards had to cover/)).toBeInTheDocument()
+    expect(rows()).toEqual(['Rent$1,000', 'Everything else$1,500'])
+    expect(river().querySelector('rect.hz-owe')).not.toBeNull()
+    expect(screen.getByText(/was the best month/)).toHaveTextContent(
+      'Jan was the best month, only $100 short. Feb was the hardest, with $400 more out than in.',
+    )
+    expect(screen.queryByText(/Keep as much/)).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Year to show' })).toBeNull()
+  })
+
+  it('leaves out a share of nothing', async () => {
+    await openYear([month('2026-01-01', 50_000, { incomeCents: 0 })])
+    expect(screen.queryByText(/every \$100/)).toBeNull()
+    expect(rows()).toEqual(['Rent$500'])
+  })
+
+  it('promises nothing more to someone already retired', async () => {
+    const horizon = exampleHorizon()
+    const later = horizon.later && { ...horizon.later, monthsToGo: 0 }
+    await openYear(KEPT, { ...horizon, later })
+    expect(screen.queryByText(/Keep as much/)).toBeNull()
+  })
+
+  it('waits for a first whole month', async () => {
+    expect(await openYear([])).toHaveTextContent('No year to show yet')
+  })
+
+  it('says when it could not be read', async () => {
+    fakeServer({
+      get_monthly_totals: failing('No connection'),
+      list_categories: () => [RENT],
+      get_horizon: () => exampleHorizon(),
+    })
+    renderSignedIn(<YearPage />, { route: paths.year() })
+    await waitFor(() =>
+      expect(screen.getByText(/couldn’t read your year/)).toHaveTextContent('No connection'),
+    )
+  })
+})
+
+describe('the line at the turn of the year', () => {
+  const show = (today: string) =>
+    render(
+      <MemoryRouter>
+        <YearTurn today={today} />
+      </MemoryRouter>,
+    ).container.textContent
+
+  it('leads to the year nearly over, then to the one just done, and is gone after January', () => {
+    expect(show('2026-12-20')).toBe('2026 is nearly over. See where every dollar went')
+    expect(show('2027-01-05')).toBe('2026 is done. See where every dollar went')
+    expect(show('2027-02-01')).toBe('')
+  })
+})

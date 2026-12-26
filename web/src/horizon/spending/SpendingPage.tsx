@@ -4,6 +4,7 @@
 // budgets, to change in place, with the bills and the longer trends.
 
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAction } from '../../api/hooks'
 import type { Budget } from '../../api/client'
 import { Shell } from '../../components/Shell'
@@ -89,6 +90,9 @@ function Spending({
             rows={categoryRows(lately, running)}
             horizon={horizon}
           />
+          <Link to={paths.year()} className="hz-link">
+            See your whole year
+          </Link>
         </div>
         <DayReadout lately={lately} spot={spot} />
         <Climbs

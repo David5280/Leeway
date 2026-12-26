@@ -21,6 +21,7 @@ import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
 import { TripPage } from './horizon/trip/TripPage'
 import { WealthPage } from './horizon/wealth/WealthPage'
+import { YearPage } from './horizon/year/YearPage'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
@@ -112,6 +113,11 @@ function Screens() {
         element={<TabPage current={<Transactions />} rebuilt={<ActivityPage />} />}
       />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
+      {/* Made for the new look; in another, a link to it opens spending over time. */}
+      <Route
+        path={SCREEN_ROUTES.year}
+        element={<TabPage current={<Moved to={() => paths.activity()} />} rebuilt={<YearPage />} />}
+      />
       <Route
         path={SCREEN_ROUTES.category}
         element={<TabPage current={<CurrentCategory />} rebuilt={<CategoryPage />} />}

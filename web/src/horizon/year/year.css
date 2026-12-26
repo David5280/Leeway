@@ -1,0 +1,73 @@
+/* A year of money (River.tsx): the river on the left, and beside it a row for
+   each place it went, as tall as the band that reaches it. */
+
+.hz-river {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  margin-top: 14px;
+}
+
+.hz-river svg {
+  display: block;
+}
+
+/* A hairline of the ground keeps two bands of one color apart. */
+.hz-river path {
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.hz-river .hz-save {
+  fill: var(--save);
+}
+
+.hz-river .hz-owe {
+  fill: var(--owe);
+}
+
+.hz-river .hz-went {
+  fill: var(--everyday);
+}
+
+.hz-river .hz-rest {
+  fill: var(--everyday);
+  opacity: var(--layer);
+}
+
+.hz-river li {
+  display: flex;
+}
+
+/* All of a row can be pressed. */
+.hz-river li > * {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hz-river li span {
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .hz-river a:hover span {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 1080px) {
+  .hz-river {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  /* An amount stays near the name it belongs to. */
+  .hz-river li > * {
+    max-width: 340px;
+  }
+}

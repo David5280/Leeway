@@ -34,6 +34,8 @@ export const SCREEN_ROUTES = {
    */
   activity: '/spending/activity',
   importTransactions: '/spending/activity/import',
+  /** A whole year of money: what came in, where it went and what was kept. */
+  year: '/spending/year',
   /** One category's own page. Static paths above win over this one. */
   category: '/spending/:id',
   /**
@@ -169,6 +171,7 @@ export const paths = {
   /** Activity with spending over time on the period given, whose merchants it lists. */
   overTime: (period?: number) => withQuery(SCREEN_ROUTES.activity, periodQuery(period)),
   importTransactions: () => SCREEN_ROUTES.importTransactions,
+  year: () => SCREEN_ROUTES.year,
   /** One category's page, on an earlier budget period when given one, as Spending is. */
   category: (id: string, period?: number) =>
     withQuery(`${SCREEN_ROUTES.spending}/${segment(id)}`, periodQuery(period)),
