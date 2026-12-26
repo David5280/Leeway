@@ -8,9 +8,8 @@ import { debtFreeReserve } from '../savings/debtFreeBy.js'
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import { listBills, type Bill } from '../bills.js'
+import type { Bill } from '../bills.js'
 import type { SetAside } from '../budget.js'
-import { readBillsFromCash } from '../cardBills.js'
 import { listCategories } from '../categories.js'
 import { readFundHome } from '../emergencyGoal.js'
 import { findFund, targetFor } from '../emergencyPlan.js'
@@ -28,6 +27,7 @@ import { splitDebts } from './splitDebts.js'
 import { splitSpending } from './splitSpending.js'
 import { readKeepAhead } from './keepAhead.js'
 import { steadyPaycheck } from './steady.js'
+import { readSteadyBills } from './steadyBills.js'
 
 /** The plan's bills, as the split plans them. */
 export const splitBills = (lines: PlanLine[]): SplitBill[] =>
@@ -152,8 +152,8 @@ export async function readSplitFacts(
   const profile = await getFinancialProfile(db, settings, today)
   const everydayCents = everydayPerPaycheck(profile.monthly, period.payCadence)
   const { payCadence } = period
-  const bills = await readBillsFromCash(db, await listBills(db, today))
-  const spending = await readSpending(db, settings, bills, payCadence, everydayCents)
+  const bills = await readSteadyBills(db, today)
+  const spending = await readSpending(db, settings, bills.fromCash, payCadence, everydayCents)
   if (spending === null) return null
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)

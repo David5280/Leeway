@@ -111,6 +111,29 @@ describe('get_horizon', () => {
     expect(now.shortCents).toBe(0)
   })
 
+  it('counts a bill charged to a card with no budget for it, in every paycheck ahead', async () => {
+    await paidOwner()
+    await call('create_category', { name: 'Groceries', budgetCents: 40_000 })
+    const cardId = await card('Acme Card')
+    const read = async () => {
+      const { ahead, paychecks } = await call('get_horizon')
+      return {
+        free: ahead!.facts.monthlyCents,
+        everyday: paychecks!.stretches[1]!.everydayCents,
+      }
+    }
+    const before = await read()
+    await ctx.db.query(
+      `INSERT INTO bills (name, amount_cents, cadence, anchor_date, account_id)
+       VALUES ('Insurance', 26000, 'month', '2026-12-01', $1)`,
+      [cardId],
+    )
+    const after = await read()
+    // $260 a month is $119.59 of each paycheck every two weeks, and all of it in a month, to the cent or so.
+    expect(after.everyday - before.everyday).toBe(11_959)
+    expect(before.free - after.free).toBeCloseTo(26_000, -1)
+  })
+
   it('compares a lower rate with the very plan it gives', async () => {
     await paidOwner()
     await card('Acme Card', 500_000)
