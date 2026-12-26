@@ -4,6 +4,7 @@
 // accounts net worth counts, each on the side its balance falls: a card paid
 // past zero holds money, and an overdrawn checking account owes it. Pure.
 
+import { yourShare } from '../../../../server/src/domain/accountSharing'
 import type { Account } from '../../api/client'
 import { isCounted, isOwed } from '../../lib/accounts'
 import { shareText } from '../../lib/money'
@@ -62,10 +63,13 @@ const KINDS: Record<MakeupKey, KindLook> = {
 }
 const ORDER = Object.keys(KINDS) as MakeupKey[]
 
-type Counted = Pick<Account, 'kind' | 'type' | 'subtype' | 'balanceCents' | 'hidden' | 'unsharedAt'>
+type Counted = Pick<
+  Account,
+  'kind' | 'type' | 'subtype' | 'balanceCents' | 'ownedPercent' | 'hidden' | 'unsharedAt'
+>
 
 /** Which kind an account counts under: a home or vehicle entered by hand is its own. */
-function keyOf(account: Counted): MakeupKey {
+export function makeupKey(account: Counted): MakeupKey {
   if (account.type === 'property' && account.subtype === 'home') return 'home'
   if (account.type === 'property' && account.subtype === 'vehicle') return 'vehicle'
   return account.kind
@@ -90,13 +94,21 @@ function side(entries: { key: MakeupKey; cents: number }[]): {
   return { parts, cents }
 }
 
+/** What an account adds to net worth, below zero for money owed: the owner's share of it, as net worth counts it. */
+export function worthOf(
+  account: Pick<Account, 'type' | 'balanceCents' | 'ownedPercent'>,
+): number | null {
+  if (account.balanceCents === null) return null
+  const yours = yourShare(account.balanceCents, account.ownedPercent)
+  // A debt account shows what is owed as a positive balance, so it counts the other way.
+  return isOwed(account) ? -yours : yours
+}
+
 /** Net worth's two sides by kind, from the accounts it counts. */
 export function wealthMakeup(accounts: readonly Counted[]): Makeup {
   const balances = accounts.filter(isCounted).flatMap((account) => {
-    const { balanceCents } = account
-    if (balanceCents === null) return []
-    // A debt account shows what is owed as a positive balance, so it counts the other way.
-    return [{ key: keyOf(account), cents: isOwed(account) ? -balanceCents : balanceCents }]
+    const cents = worthOf(account)
+    return cents === null ? [] : [{ key: makeupKey(account), cents }]
   })
   const own = side(balances.filter((one) => one.cents > 0))
   const owe = side(

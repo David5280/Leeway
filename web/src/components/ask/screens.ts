@@ -13,6 +13,7 @@ const SCREEN_NAMES: Record<ScreenName, string> = {
   horizon: 'The new Home',
   horizonSpending: 'The new Spending',
   horizonPlan: 'The new Plan',
+  horizonWealth: 'The new Wealth',
   spending: 'Spending',
   activity: 'All activity',
   importTransactions: 'Import transactions',
