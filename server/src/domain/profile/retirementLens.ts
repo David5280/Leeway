@@ -59,6 +59,7 @@ function benefitDetail(
 ) {
   const { benefit, startsAge, plan: details } = pension
   if (!benefit) return ASK_FOR_BENEFIT
+  const atAge = plan.projection?.atAge ?? plan.assumptions.retirementAge
   let detail = `From your plan's statement, starting at ${startsAge}.`
   if (benefit.source === 'formula') {
     const age = plan.projection?.age
@@ -66,13 +67,19 @@ function benefitDetail(
     detail =
       benefit.low === benefit.mid || age === undefined
         ? `From the plan's formula with your figures, starting at ${startsAge}.`
-        : `${money(benefit.low)} for your service so far, ${money(benefit.mid)} with ${years(details.serviceYears! + startsAge - age)} by ${startsAge}.`
+        : `${money(benefit.low)} for your service so far, ${money(benefit.mid)} with ${workedBy(details.serviceYears! - age, atAge, startsAge)}.`
   }
-  const atAge = plan.projection?.atAge ?? plan.assumptions.retirementAge
   if (!pension.counted) {
     detail += ` It starts after ${atAge}, so income at ${atAge} leaves it out.`
   }
   return detail
+}
+
+/** The service there will be: it ends when the owner stops, though the pension may start later. */
+function workedBy(serviceLessAge: number, atAge: number, startsAge: number): string {
+  const until = Math.min(startsAge, atAge)
+  const worked = `${years(serviceLessAge + until)} by ${until}`
+  return startsAge > until ? `${worked}, starting at ${startsAge}` : worked
 }
 
 function contributionWords(pension: PensionInPlan, { money }: InsightFormat): string {

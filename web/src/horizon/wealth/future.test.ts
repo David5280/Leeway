@@ -34,7 +34,7 @@ describe('freeLater', () => {
 describe('futureOf', () => {
   it('is the server’s own projection while nothing is tried', () => {
     const future = futureOf(facts, PLANNED, null)!
-    expect(future.savings).toEqual(savingsAtRetirement)
+    expect(future.years.at(-1)).toMatchObject(savingsAtRetirement)
     expect(future.income).toEqual({
       savings: projection!.income.savings,
       pension: projection!.income.pension,
@@ -45,11 +45,11 @@ describe('futureOf', () => {
 
   it('adds the plan’s free money from the month it is free', () => {
     const free = { monthlyCents: 100_000, fromMonth: 30 }
-    const { years, savings } = futureOf(facts, PLANNED, free)!
+    const { years } = futureOf(facts, PLANNED, free)!
     // Two years in the list is not done yet.
     expect(years[2]!.mid).toBe(years[2]!.alone)
     const added = savedBand(100_000, (atAge - age) * 12 - 30, facts.assumptions)
-    expect(savings.mid).toBe(savingsAtRetirement.mid + added.mid)
+    expect(years.at(-1)!.mid).toBe(savingsAtRetirement.mid + added.mid)
     expect(years.at(-1)!.alone).toBe(savingsAtRetirement.mid)
   })
 

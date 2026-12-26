@@ -8,7 +8,7 @@ import { WIDE } from '../Page'
 import { areaPath, linePath, place, REACH, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
 import { About } from '../About'
-import type { FutureYear } from './future'
+import type { StopYear } from '../../../../server/src/domain/retirement/stopping'
 
 const TOP = 34
 const LABELS = 34
@@ -28,7 +28,7 @@ export function AheadOfYou({
   onLook,
 }: {
   /** Every year drawn, past the age tried too: what working on would add. */
-  years: FutureYear[]
+  years: StopYear[]
   mark: AgeMark
   /** The age looked at; null while the owner looks elsewhere. */
   age: number | null
@@ -60,7 +60,7 @@ function Growth({
   width,
   height,
 }: {
-  years: FutureYear[]
+  years: StopYear[]
   mark: AgeMark
   age: number | null
   width: number
@@ -74,7 +74,7 @@ function Growth({
   // Tall enough for the high case at the age tried.
   const most = Math.max(1, until.at(-1)!.high)
   const y = (cents: number) => base - (cents / most) * (base - TOP)
-  const line = (points: FutureYear[], of: (year: FutureYear) => number) =>
+  const line = (points: StopYear[], of: (year: StopYear) => number) =>
     points.map((year): [number, number] => [x(year.age), y(of(year))])
   const middle = line(until, (year) => year.mid)
   const alone = line(until, (year) => year.alone)

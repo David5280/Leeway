@@ -212,6 +212,13 @@ describe('the years ahead', () => {
     expect(server.actions('update_settings')).toEqual([{ retirement: { retirementAge: 60 } }])
   })
 
+  it('says when a pension starts only after the age tried', async () => {
+    const paid = pension({ statementBenefitMonthlyCents: 150_000, benefitAge: 60 })
+    await openWealth({ project_retirement: () => retirement({ pensions: [paid] }) })
+    press('ArrowLeft', 7)
+    expect(ahead()).toHaveTextContent('Your pension adds about $1,500 from age 60.')
+  })
+
   it('follows a finger, and lets go with it', async () => {
     await openWealth()
     const mark = ageMark()
@@ -350,11 +357,12 @@ describe('what each month left', () => {
 })
 
 describe('what the picture is built from', () => {
-  it('holds what is entered by hand, the savings and what retirement rests on', async () => {
+  it('holds what is entered by hand and the savings, and leaves retirement’s own to its page', async () => {
     await openWealth()
     const cards = within(screen.getByRole('region', { name: 'What it is built from' }))
-    for (const name of ['Entered by you', 'Savings rate', 'Pensions', 'Your assumptions']) {
+    for (const name of ['Entered by you', 'Savings rate']) {
       expect(await cards.findByRole('region', { name })).toBeVisible()
     }
+    expect(cards.queryByRole('region', { name: 'Pensions' })).toBeNull()
   })
 })

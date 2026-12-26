@@ -331,9 +331,9 @@ describe('pension cards', () => {
       checkedOn: '2026-10-01',
     })
     expect(formula).toMatchObject({
-      benefit: '$1,500 to $5,400 / mo',
+      benefit: '$1,500 to $5,100 / mo',
       benefitDetail:
-        '$1,500 for your service so far, $5,400 with 36 years by 62. It starts after 60, so income at 60 leaves it out.',
+        '$1,500 for your service so far, $5,100 with 34 years by 60, starting at 62. It starts after 60, so income at 60 leaves it out.',
       benefitNote: FORMULA_NOTE,
       contribution: CONTRIBUTION_NOT_SET,
       contributionSet: false,
@@ -399,7 +399,7 @@ describe('retirement in the digest', () => {
     expect(lines).toEqual(
       expect.arrayContaining([
         "Pension, entered by the owner: about $2,180 a month from age 60, from the plan's statement; the owner pays $423 a paycheck, about $846 a month; the employer adds 21.4% of pay (about $1,646 a month).",
-        'Pension, entered by the owner: $1,500 to $5,400 a month from age 62, worked out from the salary, multiplier and service the owner entered (no plan rules applied); contribution not known yet; starts after the retirement age.',
+        'Pension, entered by the owner: $1,500 to $5,100 a month from age 62, worked out from the salary, multiplier and service the owner entered (no plan rules applied); contribution not known yet; starts after the retirement age.',
         `Retirement at 60 (now about 36): savings $261,487 to $518,213, income $3,052 to $3,907 a month including pensions started by then; not compared with the target, since a pension starts at 62, after 60; returns 1.5% to 5.4% after inflation. ${PROJECTION_NOTE}`,
         'A defined-benefit pension is retirement saving: never call low or missing IRA, 401(k) or brokerage contributions under-saving.',
       ]),

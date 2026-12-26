@@ -21,10 +21,11 @@ import { splitDebts } from '../playbook/splitDebts.js'
 import { openGoals, toFill } from '../playbook/splitFacts.js'
 import { getFinancialProfile } from '../profile/profile.js'
 import type { Band } from '../retirement/projection.js'
+import type { CouldStop } from '../retirement/stopping.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
-import { addedLater, laterFacts, type LaterFacts } from './later.js'
+import { addedLater, couldStopWith, laterFacts, type LaterFacts } from './later.js'
 import type { SavingFacts } from './extraCash.js'
 import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { movesToday, type MovesToday } from './moves.js'
@@ -62,7 +63,7 @@ export interface Horizon {
   /** The months until the cards and goals are done: the facts, the choice the plan makes, and how it plays out. */
   ahead: { facts: AheadFacts; choice: AheadChoice; plan: Ahead } | null
   /** By retirement; null until the owner gives a birth year too. */
-  later: (LaterFacts & { addedBand: Band }) | null
+  later: (LaterFacts & { addedBand: Band; couldStop: CouldStop | null }) | null
 }
 
 /** What the budget sets aside for each goal in a month. */
@@ -201,6 +202,10 @@ export async function readHorizon(
     nextDollar: readNextDollar(debts, settings, paychecks.finishes),
     paychecks,
     ahead,
-    later: later && { ...later, addedBand: addedLater(later, ahead.plan) },
+    later: later && {
+      ...later,
+      addedBand: addedLater(later, ahead.plan),
+      couldStop: couldStopWith(retirement, basis.freeMonthlyCents, ahead.plan),
+    },
   }
 }

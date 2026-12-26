@@ -95,6 +95,16 @@ export function savedBand(
   )
 }
 
+/** What is left of a balance after a year of taking the same out each month; never below zero. */
+export function drawnDown(
+  balanceCents: number,
+  monthlyCents: number,
+  { returnPercent, inflationPercent }: Pick<GrowthInput, 'returnPercent' | 'inflationPercent'>,
+): number {
+  const rate = monthlyRate(returnPercent, inflationPercent)
+  return Math.max(0, Math.round(grow(balanceCents, -monthlyCents, 12, rate)))
+}
+
 /** Apply `fn` to each case. */
 export function mapBand(band: Band, fn: (value: number) => number): Band {
   return { low: fn(band.low), mid: fn(band.mid), high: fn(band.high) }
