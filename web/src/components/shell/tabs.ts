@@ -9,8 +9,8 @@ import type { IconName } from '../ui'
 export interface Tab {
   /** Where the tab opens; its deeper pages share this start (see tabFor). */
   to: string
-  /** Its page rebuilt in the new look, where there is one (web/src/horizon). */
-  rebuilt?: string
+  /** Its page rebuilt in the new look (web/src/horizon). */
+  rebuilt: string
   label: string
   icon: IconName
   /** The tab's color, on its link when active and across its pages (lib/places.ts). */
@@ -39,7 +39,13 @@ export const TABS: readonly Tab[] = [
     icon: 'wallet',
     place: TAB_PLACES.plan,
   },
-  { to: paths.wealth(), label: 'Wealth', icon: 'growth', place: TAB_PLACES.wealth },
+  {
+    to: paths.wealth(),
+    rebuilt: paths.horizonWealth(),
+    label: 'Wealth',
+    icon: 'growth',
+    place: TAB_PLACES.wealth,
+  },
 ]
 
 /**
@@ -64,10 +70,10 @@ export function tabFor(pathname: string): Tab | undefined {
   )
 }
 
-/** Where a tab leads from a page: on one rebuilt in the new look, to its own rebuilt page if it has one. */
+/** Where a tab leads from a page: on one rebuilt in the new look, to its own rebuilt page. */
 export function tabHref(tab: Tab, pathname: string): string {
   const inNewLook = TABS.some(({ rebuilt }) => rebuilt === pathname)
-  return (inNewLook && tab.rebuilt) || tab.to
+  return inNewLook ? tab.rebuilt : tab.to
 }
 
 /** Where focus means typing, so a key is the person's, never a shortcut. */

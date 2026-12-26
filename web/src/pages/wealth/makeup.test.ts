@@ -20,6 +20,11 @@ const held = (subtype: string, dollars: number | null, type = 'depository', fiel
 const parts = (side: Makeup['own']) => side.map((one) => [one.label, one.cents, one.part])
 
 describe('wealthMakeup', () => {
+  it('counts the owner’s share of a home owned with someone else, as net worth does', () => {
+    const cabin = held('home', 100_000, 'property', { ownedPercent: 25 })
+    expect(wealthMakeup([cabin]).ownCents).toBe(2_500_000)
+  })
+
   it('puts each kind on its side, biggest first, as shares of that side', () => {
     const makeup = wealthMakeup([
       held('checking', 1000),

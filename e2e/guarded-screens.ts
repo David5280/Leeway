@@ -22,6 +22,13 @@ import { fakePastLimit, seePastLimit } from './spendingLimit'
 import { TRANSACTION_SCREENS } from './transaction-screens'
 import { revealWidgetToken } from './widget'
 
+/** The retirement projection of an owner born in 1986, worked out by the server and not kept. */
+async function withBirthYear(page: Page) {
+  await page.route('**/api/actions/project_retirement', (route) =>
+    route.continue({ postData: JSON.stringify({ birthYear: 1986 }) }),
+  )
+}
+
 /** Every account as the server lists it, with no APR, as a card is before one is added. */
 async function withoutAprs(page: Page) {
   await page.route('**/api/actions/list_accounts', async (route) => {
@@ -105,6 +112,15 @@ export const SCREENS: Screen[] = [
     },
   }),
   at('horizonPlan', '/horizon/plan'),
+  at('horizonWealth', '/horizon/wealth'),
+  at('horizonWealth', '/horizon/wealth', {
+    name: '/horizon/wealth stopping work a year sooner',
+    before: withBirthYear,
+    then: async (page) => {
+      await page.getByRole('slider', { name: 'The age you stop working' }).press('ArrowLeft')
+      await expect(page.getByRole('button', { name: /^Plan to stop at/ })).toBeVisible()
+    },
+  }),
   // Each account's own page, a tap deeper from Home, named for its kind.
   ...SEEDED_ACCOUNTS.map((kind, index) => ({
     ...at('account', `the ${kind} account page`),

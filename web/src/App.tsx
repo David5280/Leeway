@@ -11,6 +11,7 @@ import { createStartCover, StartCoverContext, useSettleStart } from './component
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
+import { WealthPage } from './horizon/wealth/WealthPage'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
@@ -52,6 +53,7 @@ function Screens() {
       <Route path={SCREEN_ROUTES.horizon} element={<HorizonPage />} />
       <Route path={SCREEN_ROUTES.horizonSpending} element={<SpendingPage />} />
       <Route path={SCREEN_ROUTES.horizonPlan} element={<PlanPage />} />
+      <Route path={SCREEN_ROUTES.horizonWealth} element={<WealthPage />} />
       <Route path={SCREEN_ROUTES.account} element={<AccountDetail />} />
       <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
       <Route path={SCREEN_ROUTES.spending} element={<Spending />} />
