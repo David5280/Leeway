@@ -13,6 +13,7 @@ import {
 } from '../../test/fake'
 import { COMPUTER, windowOf } from '../../test/frames'
 import { exampleHorizon } from '../../test/horizon'
+import { NO_BILLS } from '../../test/spending'
 import { EATING_OUT, exampleLately, FOOD, paycheck } from '../../test/spendingLately'
 import type { Horizon } from '../outcome'
 import { SpendingPage } from './SpendingPage'
@@ -40,6 +41,11 @@ async function openSpending({
     get_horizon: horizon,
     get_unusual_spending: () => ({ holidays: null, oneOffs: [] }),
     list_transactions: () => ({ transactions, total: transactions.length }),
+    list_categories: () => [],
+    list_bills: () => NO_BILLS,
+    get_trends: () => [],
+    top_merchants: () => [],
+    suggest_budgets: () => ({ from: '2026-08-01', to: '2026-10-31', suggestions: [] }),
     list_alerts: () => [],
   })
   const page = renderSignedIn(<SpendingPage />, { route: '/horizon/spending' })
@@ -409,5 +415,29 @@ describe('the tabs in the new look', () => {
     expect(tab('Home')).toHaveAttribute('href', '/horizon')
     expect(tab('Spending')).toHaveAttribute('aria-current', 'page')
     expect(tab('Wealth')).toHaveAttribute('href', '/horizon/wealth')
+  })
+})
+
+describe('the budgets under the picture', () => {
+  const cards = () => within(screen.getByRole('region', { name: 'Budgets, bills and trends' }))
+
+  it('holds every budget, the bills, the longer trend and who it went to', async () => {
+    await openSpending()
+    for (const name of [
+      'Spending categories',
+      'Bills and subscriptions',
+      'Spending over time',
+      'Top merchants',
+    ]) {
+      expect(await cards().findByRole('region', { name })).toBeVisible()
+    }
+  })
+
+  it('starts a new category, and suggests budgets from past spending', async () => {
+    await openSpending()
+    await userEvent.click(await cards().findByRole('button', { name: 'New category' }))
+    expect(cards().getByRole('button', { name: 'Cancel' })).toBeVisible()
+    await userEvent.click(cards().getByRole('button', { name: 'Suggest from my spending' }))
+    expect(await cards().findByRole('region', { name: /suggested/i })).toBeVisible()
   })
 })

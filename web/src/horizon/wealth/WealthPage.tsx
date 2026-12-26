@@ -1,7 +1,8 @@
 // Wealth in the new look: what the owner is worth and how they got here, and
 // what it could become by the age they stop working. They can drag that age,
 // or try putting in more, and see what it would pay them each month. Nothing
-// is kept until they press for it.
+// is kept until they press for it. Under the picture is what it is built from:
+// investments, a home or car, savings, pensions and the assumptions made.
 
 import { useMemo, useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -10,6 +11,12 @@ import { Shell } from '../../components/Shell'
 import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { paths } from '../../routes'
+import { IdleCashCard } from '../../pages/plan/IdleCash'
+import { OwnedCard } from '../../pages/plan/owned/OwnedCard'
+import { RetirementFacts } from '../../pages/plan/retirement/RetirementSection'
+import { SavingsRateCard } from '../../pages/plan/SavingsRate'
+import { InvestmentMixCard } from '../../pages/wealth/InvestmentMixCard'
+import { Cards } from '../Cards'
 import '../horizon.css'
 import { Legend } from '../Legend'
 import type { Horizon } from '../outcome'
@@ -54,6 +61,17 @@ export function WealthPage() {
         {error && !read && (
           <Problem>Leeway couldn’t read what you’re worth just now. {error.message}</Problem>
         )}
+      </div>
+      {read && (
+        <Cards title="What it is built from">
+          <InvestmentMixCard />
+          <OwnedCard />
+          <SavingsRateCard />
+          <IdleCashCard />
+          <RetirementFacts view={retirement.data} />
+        </Cards>
+      )}
+      <div className="hz">
         <Foot to={paths.wealth()}>The new Wealth, still being built.</Foot>
       </div>
     </Shell>

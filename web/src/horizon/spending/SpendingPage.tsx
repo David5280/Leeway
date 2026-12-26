@@ -1,6 +1,7 @@
 // Spending in the new look: what can still be spent, and the picture of each
 // paycheck's spending climbing toward its plan. Moving along it changes the
-// day and the paycheck everything under it tells about.
+// day and the paycheck everything under it tells about. Below that are the
+// budgets, to change in place, with the bills and the longer trends.
 
 import { useMemo, useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -13,6 +14,7 @@ import '../horizon.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
+import { Budgets } from './Budgets'
 import { Categories } from './Categories'
 import { Climbs } from './Climbs'
 import { DayReadout } from './DayReadout'
@@ -50,6 +52,9 @@ export function SpendingPage() {
         {error && !(lately.data && budget.data) && (
           <Problem>Leeway couldn’t read your spending just now. {error.message}</Problem>
         )}
+      </div>
+      {lately.data && budget.data && <Budgets budget={budget.data} />}
+      <div className="hz">
         <Foot to={paths.spending()}>The new Spending, still being built.</Foot>
       </div>
     </Shell>

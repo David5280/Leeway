@@ -50,18 +50,20 @@ export function PlanPage() {
           <Problem>Leeway couldn’t read your plan just now. {error.message}</Problem>
         )}
       </div>
-      <Cards title="What it is built from">
-        <AffordCheck onSaveFor={(draft) => goals.open({ goal: null, kind: 'purchase', draft })} />
-        <PayCard />
-        <PaystubCard />
-        <YearlyCosts />
-        <GoalsSection
-          editing={goals.editing}
-          orderAbove
-          onOpen={goals.open}
-          onClose={goals.close}
-        />
-      </Cards>
+      {(playbook || error) && (
+        <Cards title="What it is built from">
+          <AffordCheck onSaveFor={(draft) => goals.open({ goal: null, kind: 'purchase', draft })} />
+          <PayCard />
+          <PaystubCard />
+          <YearlyCosts />
+          <GoalsSection
+            editing={goals.editing}
+            orderAbove
+            onOpen={goals.open}
+            onClose={goals.close}
+          />
+        </Cards>
+      )}
       <div className="hz">
         <Foot to={paths.plan()}>The new Plan, still being built.</Foot>
       </div>
