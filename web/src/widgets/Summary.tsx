@@ -24,7 +24,8 @@ export function SummaryWidget() {
   )
 }
 
-function SummaryBody() {
+/** The words themselves, for any frame around them. */
+export function SummaryBody() {
   const { locale } = useApp().settings
   const summary = useAction('get_summary')
   const alerts = useAction('list_alerts')

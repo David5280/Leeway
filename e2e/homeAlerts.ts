@@ -55,6 +55,6 @@ export async function fakeLongHomeAlerts(page: Page): Promise<void> {
     },
   ]
   await page.route('**/api/actions/list_home_alerts', (route) =>
-    route.fulfill({ json: { result: { alerts, hidden: 0 } } }),
+    route.fulfill({ json: { result: { alerts, hidden: 0, hiddenItems: [] } } }),
   )
 }

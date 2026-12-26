@@ -94,7 +94,7 @@ export const paysDifferently = ({ share, planToCardsCents }: Outcome): boolean =
   share.toCardsCents !== planToCardsCents
 
 /** The list with one entry moved to a new place. */
-export function movedTo(order: string[], id: string, place: number): string[] {
+export function movedTo<Id extends string>(order: Id[], id: Id, place: number): Id[] {
   const rest = order.filter((one) => one !== id)
   const at = Math.max(0, Math.min(rest.length, place))
   return [...rest.slice(0, at), id, ...rest.slice(at)]
