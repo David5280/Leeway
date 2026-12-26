@@ -2,8 +2,8 @@
 // cash in checking, payday and the bills due by then, all from the cash flow
 // so the two cards always agree; what the cards owe, everyday spending a day
 // from the typical month (profile/income.ts), whether any account is
-// overdrawn, and whether safe to spend is tight. Each step is its own small function so the rules
-// can be tested without a database.
+// overdrawn, and whether safe to spend is tight. Each step is its own small
+// function so the rules can be tested without a database.
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
@@ -11,12 +11,12 @@ import { DAYS_PER_MONTH } from '../lib/periods.js'
 import { isCounted } from './accountSharing.js'
 import { listAccounts, type Account } from './accounts.js'
 import { alertsFor } from './alerts.js'
-import type { BudgetSummary } from './budget.js'
-import { budgetSummary } from './budgetReport.js'
-import { getCashFlow, type CashFlow } from './cashFlow.js'
+import { budgetSummaryWithRoom } from './budgetRoom.js'
 import { checkIdleCash, type IdleCash } from './idleCash.js'
 import { typicalMonth } from './profile/income.js'
 import type { Settings } from './settings.js'
+import type { Spendable } from './spendable.js'
+import { roomOf } from './spendableNote.js'
 
 /** What counted credit cards owe. A card in credit (a negative balance) owes nothing. */
 export function cardsOwed(accounts: Account[]): number {
@@ -32,13 +32,14 @@ export function anyOverdrawn(accounts: Account[], settings: Settings): boolean {
 
 /**
  * Whether safe to spend is tight: the cash flow is short of the bills due by
- * payday, or the budgets are spent to (or past) what they allow.
+ * payday, or the spending limit is reached (or passed). With no limit there
+ * is nothing to be spent past.
  */
 export function isTight(
-  flow: Pick<CashFlow, 'shortfallCents'>,
-  totals: Pick<BudgetSummary['totals'], 'budgetedCents' | 'leewayCents'>,
+  now: Pick<Spendable, 'shortfallCents' | 'planLeftCents' | 'budgetLeftCents'>,
 ): boolean {
-  return flow.shortfallCents > 0 || (totals.budgetedCents > 0 && totals.leewayCents <= 0)
+  const room = roomOf(now)
+  return now.shortfallCents > 0 || (room !== null && room.cents <= 0)
 }
 
 /** Everyday spending a day: the typical month's (profile/income.ts), so every screen agrees. */
@@ -54,10 +55,9 @@ export async function getIdleCash(
   now: Date,
 ): Promise<IdleCash> {
   // One at a time: db may be a transaction's client, which runs one query at once.
-  const flow = await getCashFlow(db, settings, today)
+  const { budget, cashFlow: flow } = await budgetSummaryWithRoom(db, settings, now)
   const accounts = await listAccounts(db)
   const { monthly } = await typicalMonth(db, settings, today)
-  const budget = await budgetSummary(db, settings, now)
   return checkIdleCash({
     checkingCents: flow.cashCents,
     cashKnown: flow.cashKnown,
@@ -71,6 +71,6 @@ export async function getIdleCash(
     nextPayday: flow.nextPayday,
     paydayKnown: flow.paydaySource !== 'period_end',
     overdrawn: anyOverdrawn(accounts, settings),
-    tight: isTight(flow, budget.totals),
+    tight: isTight(budget.spendable!),
   })
 }

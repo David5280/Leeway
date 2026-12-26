@@ -1,12 +1,13 @@
 // "Can I afford this?": a purchase checked against what is safe to spend
-// before payday (cashFlow.ts), the budget, and what goals hold back. Pure: the
+// before payday (cashFlow.ts), its category's budget, the one spending limit
+// (spendingLimit.ts) and what goals hold back. Pure: the
 // cash flow, budget and what can be spent now (spendable.ts) come in, nothing
 // is read here. Its money a day is the hero's (spendable.perDayCents), before
 // and after the purchase, so every surface quotes the same figure.
 
 import type { BudgetSummary } from './budget.js'
 import { cashAfterBills, type CashFlow } from './cashFlow.js'
-import { dailyRoom, type Spendable } from './spendable.js'
+import { dailyRoom, spendingRoom, type Spendable } from './spendable.js'
 import { owedOnCards, untilWords } from './spendableNote.js'
 
 export type Verdict = 'yes' | 'tight' | 'no'
@@ -29,15 +30,15 @@ export interface Affordability {
   goalsSetAsideCents: number
   /**
    * What can be spent a day, as the Overview's hero says it (the lesser of
-   * the budget's room for the rest of the period and the cash's until
-   * payday), before and once this is bought; never below zero.
+   * the spending limit's room and the cash's until payday), before and once
+   * this is bought; never below zero.
    */
   perDayBeforeCents: number
   perDayAfterCents: number
   /** The category's budget left once this is bought; null without a category budget. */
   categoryLeftCents: number | null
-  /** All budgets' room left once this is bought and goals are set aside; null when nothing is budgeted. */
-  budgetLeftCents: number | null
+  /** What is left of the spending limit (get_spending_limit) once this is bought; null without one. */
+  limitLeftCents: number | null
 }
 
 type Money = (cents: number) => string
@@ -122,44 +123,46 @@ function squeezeReason(perDay: { before: number; after: number }, money: Money):
   }
 }
 
-/** The budget room left in the purchase's category and overall, once it is bought. */
-function budgetRoom(budget: BudgetSummary, categoryId: string | null, amountCents: number) {
+/** What is left of the purchase's category budget and of the spending limit, once it is bought. */
+function roomAfter(
+  { budget, cashFlow, room }: Weighed,
+  categoryId: string | null,
+  amountCents: number,
+) {
   const row = budget.categories.find((c) => c.categoryId === categoryId)
-  // Spending only counts against the overall budget when its category has a budget.
-  const budgeted = row !== undefined && row.leftCents !== null
-  const counted = budgeted ? amountCents : 0
-  const nothingBudgeted = budget.totals.budgetedCents === 0
+  const limit = spendingRoom(room, budget, cashFlow)
+  // Every purchase counts against the limit, sorted or not, but for a bill's own category.
+  const counted = row?.status === 'bills' ? 0 : amountCents
+  const categoryLeft = row?.leftCents ?? null
   return {
     name: row?.name ?? '',
-    categoryLeftCents: budgeted ? row.leftCents! - amountCents : null,
-    /** Before goals are set aside, to tell a squeeze from goals apart from overspending. */
-    beforeGoalsCents: nothingBudgeted ? null : budget.totals.leftCents - counted,
-    budgetLeftCents: nothingBudgeted ? null : budget.totals.leewayCents - counted,
+    categoryLeftCents: categoryLeft === null ? null : categoryLeft - amountCents,
+    limit: limit && { ...limit, cents: limit.cents - counted },
   }
 }
 
-function budgetReason(
-  room: ReturnType<typeof budgetRoom>,
+/** Whether the purchase takes its category, or all spending, past its limit. */
+function limitReason(
+  after: ReturnType<typeof roomAfter>,
   budget: BudgetSummary,
   money: Money,
 ): Reason | null {
-  if (room.categoryLeftCents !== null && room.categoryLeftCents < 0) {
-    return {
-      level: 'tight',
-      text: `${room.name} would go ${money(-room.categoryLeftCents)} over budget this period.`,
-    }
+  const { name, categoryLeftCents, limit } = after
+  if (categoryLeftCents !== null && categoryLeftCents < 0) {
+    const text = `${name} would go ${money(-categoryLeftCents)} over budget this period.`
+    return { level: 'tight', text }
   }
-  if (room.budgetLeftCents === null || room.budgetLeftCents >= 0) return null
-  if (room.beforeGoalsCents! >= 0) {
-    return {
-      level: 'tight',
-      text: `It fits the budgets only by using ${heldFor(budget, money)}.`,
-    }
+  if (limit === null || limit.cents >= 0) return null
+  const past = money(-limit.cents)
+  if (limit.plan) {
+    const text = `It would take you ${past} past what your paycheck plan leaves to spend until payday.`
+    return { level: 'tight', text }
   }
-  return {
-    level: 'tight',
-    text: `Budgets overall would go ${money(-room.beforeGoalsCents!)} over this period.`,
+  // Money set aside for goals is what the budgets run into first.
+  if (-limit.cents <= budget.totals.setAsideCents) {
+    return { level: 'tight', text: `It fits the budgets only by using ${heldFor(budget, money)}.` }
   }
+  return { level: 'tight', text: `Budgets overall would go ${past} over this period.` }
 }
 
 /** Said when there is no checking balance to weigh the purchase against. */
@@ -190,20 +193,18 @@ export function affordability(
   const cashKnown = cashFlow.cashKnown
   // Safe to spend, or below zero by the shortfall when the bills already do not fit.
   const leftAfterBills = cashFlow.safeCents - cashFlow.shortfallCents - amountCents
-  const budgetRow = budgetRoom(budget, categoryId, amountCents)
+  const after = roomAfter(weighed, categoryId, amountCents)
   const perDay = {
     before: room.perDayCents,
     // The same day's room the hero reads, with the purchase taken off both sides.
     after: dailyRoom(
-      budgetRow.budgetLeftCents === null
-        ? null
-        : { cents: budgetRow.budgetLeftCents, days: budget.period.daysToSpend },
+      after.limit,
       cashKnown ? { cents: leftAfterBills, days: cashFlow.daysToSpend } : null,
     ),
   }
   const reasons = [
     cashKnown ? cashReason(weighed, amountCents, money, locale) : null,
-    budgetReason(budgetRow, budget, money),
+    limitReason(after, budget, money),
     squeezeReason(perDay, money),
   ].filter((reason) => reason !== null)
 
@@ -222,7 +223,7 @@ export function affordability(
     goalsSetAsideCents: budget.totals.setAsideCents,
     perDayBeforeCents: perDay.before,
     perDayAfterCents: perDay.after,
-    categoryLeftCents: budgetRow.categoryLeftCents,
-    budgetLeftCents: budgetRow.budgetLeftCents,
+    categoryLeftCents: after.categoryLeftCents,
+    limitLeftCents: after.limit?.cents ?? null,
   }
 }

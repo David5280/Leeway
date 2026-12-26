@@ -114,6 +114,18 @@ describe('Your leeway', () => {
     )
   })
 
+  it('takes what goals set aside off the budgets, so the sentence adds up to the figure', () => {
+    const setAsides = [
+      { goalId: 'goal-bike', name: 'Road bike', color: '#E0622D', amountCents: 10_000 },
+    ]
+    const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90_000 }], {
+      setAsides,
+    })
+    renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
+    expect(region()).toHaveTextContent('Over budget$200')
+    expect(region()).toHaveTextContent('Spent $900 of $700 budgeted after goals.')
+  })
+
   it('leaves bills out of what overspent the budget, as the budget does', () => {
     const loan = category('Loan')
     const over = budgetFor(

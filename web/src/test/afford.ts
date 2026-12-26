@@ -21,7 +21,7 @@ export function checkOf(amountCents: number, verdict: Verdict, reasons: string[]
     perDayBeforeCents: 14_400,
     perDayAfterCents: Math.max(0, 14_400 - Math.round(amountCents / 10)),
     categoryLeftCents: null,
-    budgetLeftCents: null,
+    limitLeftCents: null,
   }
 }
 

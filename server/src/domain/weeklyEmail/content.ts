@@ -8,6 +8,7 @@ import type { IsoDate } from '../../lib/dates.js'
 import { periodWord, shortDate } from '../../lib/words.js'
 import type { BillDue } from '../cashFlow.js'
 import type { Checkin } from '../checkin.js'
+import { limitPeriodWord, PAST_LIMIT } from '../limitWords.js'
 import type { Settings } from '../settings.js'
 import { withoutAlertLines, type SummaryText } from '../summaryText.js'
 
@@ -61,38 +62,49 @@ export interface WeeklyEmailContent {
 /** Most bills and goals listed, so a busy month still reads at a glance. */
 export const MAX_LIST_ITEMS = 8
 
-/** The subject: an urgent account alert, or else where the period stands, in one short phrase. */
-function subjectLine({ budget, alerts, spendable }: Checkin, money: Money, word: string): string {
+/** The subject: an urgent account alert, or else where the spending limit stands, in one short phrase. */
+function subjectLine(
+  { budget, limit, alerts, spendable }: Checkin,
+  money: Money,
+  word: string,
+): string {
   const kinds = new Set(alerts.map((alert) => alert.kind))
   if (kinds.has('overdrawn')) return 'Your week in Leeway: an account is overdrawn'
   if (kinds.has('over_limit')) return 'Your week in Leeway: a card is over its limit'
-  if (budget.budgetedCents === 0) return `Your week in Leeway: ${money(budget.spentCents)} spent`
-  if (budget.leewayCents < 0) {
-    return `Your week in Leeway: ${money(-budget.leewayCents)} over this ${word}`
+  if (!limit) return `Your week in Leeway: ${money(budget.spentCents)} spent`
+  if (limit.leftCents < 0) {
+    return `Your week in Leeway: ${money(-limit.leftCents)} ${PAST_LIMIT[limit.by]}`
   }
-  // Checking holds less than the budgets have room for, so the cash leads;
+  // Checking holds less than the limit has room for, so the cash leads;
   // never with no checking balance, which spendable.ts never lets lead.
   if (spendable?.limitedBy === 'cash') {
     const safe = spendable.safeCents > 0 ? money(spendable.safeCents) : 'nothing'
     return `Your week in Leeway: ${safe} safe to spend`
   }
-  return `Your week in Leeway: ${money(budget.leewayCents)} left this ${word}`
+  return `Your week in Leeway: ${money(limit.leftCents)} left this ${word}`
 }
 
-function periodFigures({ budget, spendable }: Checkin, money: Money, locale: string): EmailItem[] {
-  const ends = { text: 'Period ends', detail: shortDate(budget.periodEnd, locale) }
-  if (budget.budgetedCents === 0) {
-    return [{ text: 'Spent so far', detail: money(budget.spentCents) }, ends]
-  }
-  // What is left after money set aside for goals, as the dashboard's Leeway card shows it.
-  const figures: EmailItem[] = [{ text: 'Left to spend', detail: money(budget.leewayCents) }]
+const capitalized = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`
+
+function periodFigures(
+  { budget, limit, spendable }: Checkin,
+  money: Money,
+  locale: string,
+): EmailItem[] {
+  const ends = { text: 'Period ends', detail: shortDate(limit?.end ?? budget.periodEnd, locale) }
+  if (!limit) return [{ text: 'Spent so far', detail: money(budget.spentCents) }, ends]
+  const past = limit.leftCents < 0
+  const figures: EmailItem[] = [
+    {
+      text: past ? capitalized(PAST_LIMIT[limit.by]) : 'Left to spend',
+      detail: money(Math.abs(limit.leftCents)),
+    },
+  ]
   if (spendable?.limitedBy === 'cash') {
     figures.push({ text: 'Safe to spend before payday', detail: money(spendable.safeCents) })
   }
   // Held to the cash, as everywhere (spendable.ts).
-  if (budget.safePerDayCents !== null) {
-    figures.push({ text: 'Per day', detail: money(budget.safePerDayCents) })
-  }
+  if (spendable && !past) figures.push({ text: 'Per day', detail: money(spendable.perDayCents) })
   return [...figures, ends]
 }
 
@@ -204,7 +216,7 @@ function pensionItem(
 /** The weekly email's content, in the order it reads. */
 export function weeklyEmailContent(input: WeeklyEmailInput): WeeklyEmailContent {
   const { checkin, money, settings } = input
-  const word = periodWord(settings.period.kind)
+  const word = limitPeriodWord(checkin.limit?.by, periodWord(settings.period.kind))
   const alerts = checkin.alerts.map((alert) => alert.summary)
   const { headline, points } = withoutAlertLines(input.summary, alerts)
   return {

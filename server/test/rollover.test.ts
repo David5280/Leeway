@@ -220,6 +220,7 @@ describe('goals set aside from the budget', () => {
     expect(october.totals.leewayCents).toBe(october.totals.leftCents)
 
     const checkin = await call('get_checkin')
-    expect(checkin.budget).toMatchObject({ setAsideCents: 30000, leewayCents: 30000 })
+    expect(checkin.budget.setAsideCents).toBe(30000)
+    expect(checkin.limit).toMatchObject({ limitCents: 30000, leftCents: 30000 })
   })
 })

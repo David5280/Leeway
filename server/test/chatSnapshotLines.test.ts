@@ -9,6 +9,7 @@ import {
   checkinLines,
   debtsLine,
   moneyPlanLine,
+  limitLine,
   periodLine,
   spendNowLine,
   trendLine,
@@ -84,18 +85,34 @@ describe('what can be spent now', () => {
   })
 })
 
-describe('the budget period', () => {
-  it('gives what is spent, where budgeted spending is heading and last period by this day', () => {
-    const line = periodLine(checkin({ budget: { previousSpentToDateCents: 70_000 } }), format)
-    expect(line).toBe(
-      'This budget period (Nov 1 to Nov 30, 14 days left): $800 spent; budgeted spending heading for $1,600 of $2,000; $700 by this day last period.',
+describe('the spending limit', () => {
+  it('gives what set it, what is spent, left, and where it is heading', () => {
+    expect(limitLine(checkin(), format)).toBe(
+      'Spending limit (the budgets, after goals, Nov 1 to Nov 30, 14 days to go): $800 spent of $2,000, $1,200 left; heading for $1,600.',
     )
   })
 
-  it('says when no budgets are set, still giving the spending', () => {
-    const line = periodLine(checkin({ budget: { budgetedCents: 0, daysLeft: 1 } }), format)
+  it('says how far past the paycheck plan', () => {
+    const past = checkin({
+      limit: { by: 'plan', start: '2026-11-13', end: '2026-11-17', leftCents: -5_000 },
+    })
+    expect(limitLine(past, format)).toMatch(
+      /^Spending limit \(this paycheck's plan, Nov 13 to Nov 17, 1 day to go\): .* \$50 past it;/,
+    )
+  })
+
+  it('says so with neither a plan nor a budget', () => {
+    expect(limitLine(checkin({ limit: null }), format)).toBe(
+      'Spending limit: none yet, no paycheck plan is kept and no budgets are set.',
+    )
+  })
+})
+
+describe('the budget period', () => {
+  it('gives all that is spent and last period by this day', () => {
+    const line = periodLine(checkin({ budget: { previousSpentToDateCents: 70_000 } }), format)
     expect(line).toBe(
-      'This budget period (Nov 1 to Nov 30, 1 day left): no budgets set; $800 spent, $0 by this day last period.',
+      'This budget period (Nov 1 to Nov 30, 14 days left): $800 spent, bills included; $700 by this day last period.',
     )
   })
 })
@@ -211,6 +228,7 @@ it('gives every line in the order the dashboard tells them', () => {
   const lines = checkinLines(checkin({ spendable: spendable() }), format)
   expect(lines.map((line) => line.split(':')[0])).toEqual([
     'Can spend now',
+    'Spending limit (the budgets, after goals, Nov 1 to Nov 30, 14 days to go)',
     'This budget period (Nov 1 to Nov 30, 14 days left)',
     'Bills due by payday',
     'Debts',

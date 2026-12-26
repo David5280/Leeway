@@ -308,7 +308,7 @@ describe('drawing', () => {
     const row = widget.children.find((child) => child instanceof FakeStack) as FakeStack
     expect(row.layout).toBe('horizontal')
     expect(row.children).toMatchObject([
-      { text: 'Budget left' },
+      { text: 'Left to spend' },
       { spacer: null },
       { text: '$1,120' },
     ])
@@ -370,7 +370,7 @@ describe('drawing', () => {
     expect(gap).toEqual({ spacer: 12 })
     expect((left as FakeStack).layout).toBe('vertical')
     expect(texts(right as FakeStack)).toEqual([
-      'Budget left',
+      'Left to spend',
       '$1,120',
       'Net worth',
       '$48,123',

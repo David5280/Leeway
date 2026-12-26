@@ -309,19 +309,19 @@ describe('what the widget says', () => {
     expect(MESSAGES.outdated.detail).toContain('Your Leeway is newer than this script')
   })
 
-  it('lists budget left, net worth and the next bill', () => {
+  it('lists what is left to spend, net worth and the next bill', () => {
     expect(figuresOf(widgetSummary())).toEqual([
-      { label: 'Budget left', value: '$1,120', tone: 'ink' },
+      { label: 'Left to spend', value: '$1,120', tone: 'ink' },
       { label: 'Net worth', value: '$48,123', tone: 'ink' },
       { label: 'Next bill', value: 'Rent, Nov 20', tone: 'ink' },
     ])
     expect(figuresOf(troubledWidgetSummary())).toEqual([
-      { label: 'Budget left', value: '$50 over', tone: 'over' },
+      { label: 'Left to spend', value: '$50 over', tone: 'over' },
       { label: 'Net worth', value: '$47,123', tone: 'ink' },
       { label: 'Next bill', value: 'Phone, overdue', tone: 'over' },
     ])
     expect(figuresOf(widgetSummary({ budgetLeftCents: null, nextBills: [] }))).toEqual([
-      { label: 'Budget left', value: 'No budgets', tone: 'muted' },
+      { label: 'Left to spend', value: 'No budgets', tone: 'muted' },
       { label: 'Net worth', value: '$48,123', tone: 'ink' },
       { label: 'Next bill', value: 'None tracked', tone: 'muted' },
     ])
@@ -365,7 +365,7 @@ describe('layouts', () => {
       '$843',
       'About $65 a day for 13 days',
       'Heads up: 1 account low',
-      'Budget left',
+      'Left to spend',
       '$1,120',
       'Net worth',
       '$48,123',
@@ -382,7 +382,7 @@ describe('layouts', () => {
       { text: 'Left to spend', tone: 'muted' },
       { text: '$843', tone: 'ink' },
       { text: 'About $65 a day for 13 days', tone: 'muted' },
-      { text: 'Budget left', tone: 'muted' },
+      { text: 'Left to spend', tone: 'muted' },
       { text: '$1,120', tone: 'ink' },
       { text: 'Net worth', tone: 'muted' },
       { text: '$48,123', tone: 'ink' },

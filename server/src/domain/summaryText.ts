@@ -6,6 +6,7 @@ import { daysBetween } from '../lib/dates.js'
 import { periodWord, shortDate } from '../lib/words.js'
 import type { AccountAlert } from './accountAlerts.js'
 import type { Checkin } from './checkin.js'
+import { limitPeriodWord, PAST_LIMIT } from './limitWords.js'
 import type { Settings } from './settings.js'
 import { roomLeads } from './spendable.js'
 import { spendableNote, untilWords, type NoteFacts } from './spendableNote.js'
@@ -26,51 +27,64 @@ export const MORE_ALERTS_ENDING = 'in Heads up on the dashboard.'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
+/** Words for the period the owner budgets by, and how dates are written. */
+interface Words {
+  word: string
+  locale: string
+}
+
 /**
- * One sentence on the period: over, heading over, on track, or no budget yet.
- * `onTrack` opens the on-track sentence, so it can read as a point under an alert.
+ * One sentence on the spending limit: past it, heading past it, on track, or
+ * none set yet. `onTrack` opens the on-track sentence, so it can read as a
+ * point under an alert.
  */
-function budgetSentence(
+function limitSentence(
   checkin: Checkin,
   money: Money,
-  { word, locale }: { word: string; locale: string },
+  { word, locale }: Words,
   onTrack = "You're on track",
 ): string {
-  const { budget } = checkin
-  const days = plural(budget.daysToSpend, 'day', 'days')
-  if (budget.budgetedCents === 0) {
+  const { limit, budget, spendable } = checkin
+  if (!limit) {
     return `You've spent ${money(budget.spentCents)} this ${word}. Set budgets to see what's left.`
   }
-  if (budget.leftCents < 0) {
-    return `You're ${money(-budget.leftCents)} over budget with ${days} to go.`
-  }
-  // Budgeted categories only, the same projection the spending pace chart shows,
-  // so a fee or an unbudgeted purchase does not read as the budget running over.
-  const overBy = budget.projectedBudgetedCents - budget.budgetedCents
-  if (overBy > 0) {
-    return `At this pace you'd finish the ${word} ${money(overBy)} over budget.`
-  }
-  // Money set aside for goals is not free to spend, so it comes out of what is left.
-  if (budget.leewayCents < 0) {
-    return `Spending has dipped ${money(-budget.leewayCents)} into what you set aside for goals.`
-  }
-  // The budget has more room than checking can cover: the cash is what can be spent.
-  // While the budget leads, an overdraft's line is a point of its own instead.
+  const trouble = pastLimit(checkin, limit, money) ?? headingPast(limit, money, word)
+  if (trouble) return trouble
+  // The limit has more room than checking can cover: the cash is what can be spent.
+  // While the limit leads, an overdraft's line is a point of its own instead.
   const cashLine = cashNote(checkin, money, locale)
-  const { spendable } = checkin
   if (cashLine && !(spendable && roomLeads(spendable))) return cashLine
-  // A paycheck plan sets what is left: the one figure Home leads with, until payday.
-  if (spendable?.limitedBy === 'plan') {
-    const left = `${money(spendable.leadCents)} left to spend from this paycheck`
-    return `${onTrack}: ${left}, about ${money(spendable.perDayCents)} a day until payday.`
+  const left = money(limit.leftCents)
+  const perDay = spendable ? `, about ${money(spendable.perDayCents)} a day` : ''
+  if (limit.by === 'plan') {
+    return `${onTrack}: ${left} left to spend from this paycheck${perDay} until payday.`
   }
   const afterGoals =
     budget.setAsideCents > 0 ? ` after ${money(budget.setAsideCents)} set aside for goals` : ''
-  const perDay =
-    budget.safePerDayCents === null ? '' : `, about ${money(budget.safePerDayCents)} a day`
   // The days that money a day is spread over, when it is known (spendable.ts).
   const spread = plural(spendable?.daysToSpend ?? budget.daysToSpend, 'day', 'days')
-  return `${onTrack}: ${money(budget.leewayCents)} left${afterGoals}${perDay} for ${spread}.`
+  return `${onTrack}: ${left} left${afterGoals}${perDay} for ${spread}.`
+}
+
+type Limit = NonNullable<Checkin['limit']>
+
+/** Spending past the limit, or only into what goals set aside of the budgets; null while some is left. */
+function pastLimit({ today, budget }: Checkin, limit: Limit, money: Money): string | null {
+  const pastCents = -limit.leftCents
+  if (pastCents <= 0) return null
+  if (limit.by === 'budget' && pastCents <= budget.setAsideCents) {
+    return `Spending has dipped ${money(pastCents)} into what you set aside for goals.`
+  }
+  const days = plural(daysBetween(today, limit.end) + 1, 'day', 'days')
+  return `You're ${money(pastCents)} ${PAST_LIMIT[limit.by]} with ${days} to go.`
+}
+
+/** Heading past the limit by its end, the same landing the Spending page shows; null when it holds. */
+function headingPast(limit: Limit, money: Money, word: string): string | null {
+  const pastCents = limit.projectedCents - limit.limitCents
+  if (pastCents <= 0) return null
+  const period = limitPeriodWord(limit.by, word)
+  return `At this pace you'd finish the ${period} ${money(pastCents)} ${PAST_LIMIT[limit.by]}.`
 }
 
 /**
@@ -84,15 +98,11 @@ export function urgentAlert({ alerts }: Checkin): AccountAlert | null {
 
 /**
  * The headline: an overdrawn account or a card over its limit comes first,
- * since a budget can be on track while an account is below zero. Otherwise,
+ * since spending can be on track while an account is below zero. Otherwise,
  * how the period is going.
  */
-export function headline(
-  checkin: Checkin,
-  money: Money,
-  words: { word: string; locale: string },
-): string {
-  return urgentAlert(checkin)?.summary ?? budgetSentence(checkin, money, words)
+export function headline(checkin: Checkin, money: Money, words: Words): string {
+  return urgentAlert(checkin)?.summary ?? limitSentence(checkin, money, words)
 }
 
 /**
@@ -110,14 +120,10 @@ function alertPoint(checkin: Checkin): string | null {
   return more ? `${first.summary} ${more}` : first.summary
 }
 
-/** How the budget is going, as a point once an urgent alert has taken the headline. */
-function budgetPoint(
-  checkin: Checkin,
-  money: Money,
-  words: { word: string; locale: string },
-): string | null {
+/** How the spending limit is going, as a point once an urgent alert has taken the headline. */
+function limitPoint(checkin: Checkin, money: Money, words: Words): string | null {
   if (!urgentAlert(checkin)) return null
-  return budgetSentence(checkin, money, words, 'Your budgets are on track')
+  return limitSentence(checkin, money, words, 'Your spending is on track')
 }
 
 /** How many other things the Heads up list says need doing today, if any. */
@@ -160,7 +166,7 @@ function cashPoint(
   if (!cashFlow.cashKnown) return null
   const note = cashNote(checkin, money, locale)
   if (note) return said.includes(note) ? null : note
-  // While the budget leads, the budget line already said what can be spent;
+  // While the limit leads, its own line already said what can be spent;
   // the cash behind it would read as a second, larger figure to spend.
   if (checkin.spendable && roomLeads(checkin.spendable)) return null
   const days = daysBetween(today, cashFlow.nextPayday)
@@ -215,13 +221,13 @@ export function plainSummary(
   const word = periodWord(settings.period.kind)
   const words = { word, locale: settings.locale }
   const top = headline(checkin, money, words)
-  const budgetLine = budgetPoint(checkin, money, words)
+  const limitLine = limitPoint(checkin, money, words)
   const points = [
     alertPoint(checkin),
-    budgetLine,
+    limitLine,
     urgentPoint(checkin),
-    // The cash line is left out when the headline or budget line already said it.
-    cashPoint(checkin, money, settings.locale, [top, budgetLine]),
+    // The cash line is left out when the headline or limit line already said it.
+    cashPoint(checkin, money, settings.locale, [top, limitLine]),
     pacePoint(checkin, money, word),
     goalPoint(checkin, money, settings.locale),
     netWorthPoint(checkin, money),

@@ -36,10 +36,17 @@ import { planChoice } from './savings/planSettings.js'
 import { getSavingsGlance, type SavingsGlance } from './savings/report.js'
 import { historyReader } from './recurring.js'
 import type { Settings } from './settings.js'
+import { readSpendingLimit, type SpendingLimit } from './spendingLimit.js'
 import { suggestionsOf, untrackedSeries } from './untrackedRecurring.js'
 
 /** How far back the net worth change is measured. */
 export const NET_WORTH_DAYS = 30
+
+/** The spending limit without its days and categories, which get_spending_limit has. */
+function limitGlance(limit: SpendingLimit) {
+  const { by, start, end, limitCents, spentCents, leftCents, projectedCents } = limit
+  return { by, start, end, limitCents, spentCents, leftCents, projectedCents }
+}
 
 export async function getCheckin(db: Db, settings: Settings, now: Date, today: IsoDate) {
   // One read of the history serves the suggestions, the leak alerts and the budget's projection.
@@ -60,6 +67,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     { monthly, pay },
     paystub,
     yourPlan,
+    limit,
   ] = await Promise.all([
     budgetReport(db, settings, now, 0, history),
     getCashFlow(db, settings, today),
@@ -79,6 +87,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     typicalMonth(db, settings, today),
     readPaystubPayroll(db, today),
     readYourPlan(db, settings, today, now).then(planDate),
+    readSpendingLimit(db, settings, now, history),
   ])
   const budget = withRoom(report, cashFlow, settings)
   // Read once with the goals, so the fund's goal, its card and this check-in agree.
@@ -109,6 +118,8 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     attention,
     /** Overdrawn accounts, cards over their limit, overdraft fees and low balances (see list_alerts). */
     alerts,
+    /** The one limit on everyday spending and how it is going (see get_spending_limit). */
+    limit: limit && limitGlance(limit),
     budget: {
       periodStart: period.start,
       periodEnd: period.end,
@@ -116,12 +127,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       daysToSpend: period.daysToSpend,
       budgetedCents: totals.budgetedCents,
       spentCents: totals.spentCents,
-      leftCents: totals.leftCents,
       setAsideCents: totals.setAsideCents,
-      leewayCents: totals.leewayCents,
-      safePerDayCents: totals.safePerDayCents,
-      projectedCents: totals.projectedCents,
-      projectedBudgetedCents: totals.projectedBudgetedCents,
       incomeCents: totals.incomeCents,
       previousSpentToDateCents: budget.previous.spentToDateCents,
     },
