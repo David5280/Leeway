@@ -1,8 +1,9 @@
-// The last part of the picture: how the free money could grow each year once
-// the list is done, as a low, middle and high case. Pure.
+// The last part of the picture: how the free money, and each loan's payment once
+// it ends, could grow each year once the list is done, as a low, middle and high case. Pure.
 
-import { listDoneIn, type LaterFacts } from '../../../../server/src/domain/horizon/later'
-import { savedBand, type Band } from '../../../../server/src/domain/retirement/projection'
+import { freeLater, listDoneIn, type LaterFacts } from '../../../../server/src/domain/horizon/later'
+import type { Band } from '../../../../server/src/domain/retirement/projection'
+import { freedBy } from '../../../../server/src/domain/retirement/stopping'
 import type { Ahead } from '../outcome'
 
 export interface LaterPoint extends Band {
@@ -17,10 +18,11 @@ const POINTS = 24
 export function laterFan(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): LaterPoint[] | null {
   const from = listDoneIn(ahead)
   if (from === null || from >= facts.monthsToGo) return null
+  const free = freeLater(facts, ahead)
   const months = facts.monthsToGo - from
   return Array.from({ length: POINTS + 1 }, (_, index) => {
-    const along = Math.round((months * index) / POINTS)
-    return { month: from + along, ...savedBand(facts.monthlyCents, along, facts) }
+    const month = from + Math.round((months * index) / POINTS)
+    return { month, ...freedBy(free, month, facts) }
   })
 }
 

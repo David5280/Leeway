@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { addedLater, laterFacts, listDoneIn, type LaterFacts } from '../src/domain/horizon/later.js'
-import { retirementSchema } from '../src/domain/retirement/assumptions.js'
 import { growthBand, savedBand } from '../src/domain/retirement/projection.js'
+import { retirement } from './fixtures/profile.js'
 
 const RATES = { returnPercent: 6, inflationPercent: 2.5 }
 const FACTS: LaterFacts = {
   monthlyCents: 50_000,
+  endings: [],
   age: 40,
   atAge: 65,
   monthsToGo: 300,
@@ -44,9 +45,17 @@ describe('addedLater', () => {
   })
 })
 
+describe('a payment that ends', () => {
+  const facts = { ...FACTS, endings: [{ monthlyCents: 20_000, inMonths: 100 }] }
+
+  it('is added from the month it ends', () => {
+    const [plan, loan] = [savedBand(50_000, 290, RATES), savedBand(20_000, 200, RATES)]
+    expect(addedLater(facts, { doneIn: { cards: 10 } }).mid).toBe(plan.mid + loan.mid)
+  })
+})
+
 describe('laterFacts', () => {
   it('waits for a birth year', () => {
-    const assumptions = retirementSchema.parse({})
-    expect(laterFacts({ projection: null, assumptions }, 50_000)).toBeNull()
+    expect(laterFacts(retirement(), 50_000)).toBeNull()
   })
 })

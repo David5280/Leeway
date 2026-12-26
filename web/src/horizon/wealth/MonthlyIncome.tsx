@@ -75,13 +75,23 @@ export const PensionLater = ({ age, monthlyCents }: NonNullable<Future['laterPen
 )
 
 function Against({ target }: { target: NonNullable<Future['target']> }) {
-  return target.source === 'spending' ? (
+  const { source, monthlyCents, nowMonthlyCents } = target
+  if (source === 'entered') {
+    return (
+      <>
+        You want <Money cents={monthlyCents} />.
+      </>
+    )
+  }
+  return (
     <>
-      You spend about <Money cents={target.monthlyCents} /> a month now.
-    </>
-  ) : (
-    <>
-      You want <Money cents={target.monthlyCents} />.
+      You spend about <Money cents={nowMonthlyCents} /> a month now
+      {monthlyCents < nowMonthlyCents && (
+        <>
+          , and would need <Money cents={monthlyCents} /> once your loans are paid off
+        </>
+      )}
+      .
     </>
   )
 }

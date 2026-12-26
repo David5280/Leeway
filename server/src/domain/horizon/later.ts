@@ -7,14 +7,17 @@
 // return and inflation the owner's retirement assumptions hold. So it is a
 // range, never a promise, and every screen says what it rests on beside it.
 
+import type { Ending } from '../retirement/endings.js'
 import type { RetirementPlan } from '../retirement/plan.js'
-import { couldStop, type CouldStop, type FreeLater } from '../retirement/stopping.js'
-import { savedBand, type Band } from '../retirement/projection.js'
+import { couldStop, freedBy, type CouldStop, type FreeLater } from '../retirement/stopping.js'
+import type { Band } from '../retirement/projection.js'
 import type { Ahead } from './ahead.js'
 
 export interface LaterFacts {
   /** Free each month, invested once the list is done. */
   monthlyCents: number
+  /** Payments that end, free from then on as well (retirement/endings.ts). */
+  endings: Pick<Ending, 'monthlyCents' | 'inMonths'>[]
   /** The owner's age this year, and the age looked ahead to. */
   age: number
   atAge: number
@@ -27,13 +30,17 @@ export interface LaterFacts {
 
 /** What the far view is worked out from; null until the owner gives a birth year. */
 export function laterFacts(
-  { projection, assumptions }: Pick<RetirementPlan, 'projection' | 'assumptions'>,
+  { facts, projection, assumptions }: Pick<RetirementPlan, 'facts' | 'projection' | 'assumptions'>,
   monthlyCents: number,
 ): LaterFacts | null {
   if (!projection) return null
   const { returnPercent, inflationPercent } = assumptions
   return {
     monthlyCents,
+    endings: facts.endings.map(({ monthlyCents: cents, inMonths }) => ({
+      monthlyCents: cents,
+      inMonths,
+    })),
     age: projection.age,
     atAge: projection.atAge,
     monthsToGo: projection.yearsToGo * 12,
@@ -49,23 +56,36 @@ export function listDoneIn({ doneIn }: Pick<Ahead, 'doneIn'>): number | null {
   return months.every((month) => month !== null) ? Math.max(0, ...months) : null
 }
 
-/** The free money and the month it is free from; null when the list is never done. */
-export function freeLater(monthlyCents: number, ahead: Pick<Ahead, 'doneIn'>): FreeLater | null {
-  const fromMonth = listDoneIn(ahead)
-  return fromMonth === null ? null : { monthlyCents, fromMonth }
+/**
+ * The money free every month and when from: the plan's own once the list is
+ * done, and each payment that ends, once it has and the list is done too.
+ * None when the list never is.
+ */
+export function freeLater(
+  { monthlyCents, endings }: Pick<LaterFacts, 'monthlyCents' | 'endings'>,
+  ahead: Pick<Ahead, 'doneIn'>,
+): FreeLater[] {
+  const done = listDoneIn(ahead)
+  if (done === null) return []
+  return [
+    { monthlyCents, fromMonth: done },
+    ...endings.map((one) => ({
+      monthlyCents: one.monthlyCents,
+      fromMonth: Math.max(done, one.inMonths),
+    })),
+  ]
 }
 
 /** When work could be a choice, with the free money joining the savings once the list is done. */
 export function couldStopWith(
   { facts }: Pick<RetirementPlan, 'facts'>,
-  monthlyCents: number,
+  later: Pick<LaterFacts, 'monthlyCents' | 'endings'>,
   ahead: Pick<Ahead, 'doneIn'>,
 ): CouldStop | null {
-  return couldStop(facts, { extraMonthlyCents: 0, free: freeLater(monthlyCents, ahead) })
+  return couldStop(facts, { extraMonthlyCents: 0, free: freeLater(later, ahead) })
 }
 
 /** What the free money adds by retirement once the list is done; nothing when it never is. */
 export function addedLater(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): Band {
-  const from = listDoneIn(ahead)
-  return savedBand(facts.monthlyCents, from === null ? 0 : facts.monthsToGo - from, facts)
+  return freedBy(freeLater(facts, ahead), facts.monthsToGo, facts)
 }

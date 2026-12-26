@@ -8,7 +8,8 @@
 // - A pension grows only with the years worked, so stopping early leaves it
 //   smaller, and it still starts at its own age.
 // - The money the owner's plan frees up once their cards and goals are done
-//   joins the savings from that month on.
+//   joins the savings from that month on, and so does a loan's payment once
+//   the loan has ended. What is lived on falls by that payment then too.
 
 import {
   ageOf,
@@ -18,24 +19,27 @@ import {
   pensionsAt,
   retirementPlan,
   savingsTo,
+  targetIn,
   withMore,
   type RetirementInput,
   type RetirementPlan,
 } from './plan.js'
 import {
+  addBands,
   caseReturns,
   drawnDown,
   mapBand,
   savedBand,
   type Band,
   type BandPoint,
+  ZERO_BAND,
 } from './projection.js'
 
 /** The oldest age looked at for stopping, and the age savings should last to. */
 export const LAST_STOP_AGE = 85
 export const LAST_AGE = 95
 
-/** The plan's free money, saved once the cards and every goal are done. */
+/** Money saved every month from some month on. */
 export interface FreeLater {
   monthlyCents: number
   /** Months from today until it is free. */
@@ -46,16 +50,29 @@ export interface FreeLater {
 export interface GoingIn {
   /** On top of it, every month from today. */
   extraMonthlyCents: number
-  free: FreeLater | null
+  /** The plan's own free money once the list is done, and the payments that end. */
+  free: FreeLater[]
 }
 
 /** One age the owner could stop at: the savings then, and what they could live on from then. */
 export interface StopYear extends BandPoint {
-  /** The middle case without the plan's free money. */
+  /** The middle case without the money freed later. */
   alone: number
   /** Each month: savings at the withdrawal rate, and the pensions started by then. */
   pays: { savings: Band; pension: Band }
+  /** What they would live on a month by then; null when Leeway cannot tell. */
+  needCents: number | null
 }
+
+/** What money freed later comes to after this many months, in each case. */
+export const freedBy = (
+  free: FreeLater[],
+  months: number,
+  assumptions: Parameters<typeof savedBand>[2],
+): Band =>
+  free
+    .map((one) => savedBand(one.monthlyCents, months - one.fromMonth, assumptions))
+    .reduce(addBands, ZERO_BAND)
 
 /** Every age from now to `until`; none without a birth year. */
 export function stopYears(input: RetirementInput, goingIn: GoingIn, until: number): StopYear[] {
@@ -64,16 +81,7 @@ export function stopYears(input: RetirementInput, goingIn: GoingIn, until: numbe
   const { extraMonthlyCents, free } = goingIn
   const { assumptions } = input
   return savingsTo(withMore(input, extraMonthlyCents), age, until).map((alone, year) => {
-    const freed = savedBand(
-      free?.monthlyCents ?? 0,
-      year * 12 - (free?.fromMonth ?? 0),
-      assumptions,
-    )
-    const savings = {
-      low: alone.low + freed.low,
-      mid: alone.mid + freed.mid,
-      high: alone.high + freed.high,
-    }
+    const savings = addBands(alone, freedBy(free, year * 12, assumptions))
     return {
       age: alone.age,
       ...savings,
@@ -82,6 +90,7 @@ export function stopYears(input: RetirementInput, goingIn: GoingIn, until: numbe
         savings: mapBand(savings, (cents) => monthlyDraw(cents, assumptions.withdrawalPercent)),
         pension: pensionIncome(pensionsAt(input, age, alone.age), alone.age),
       },
+      needCents: targetIn(input, year)?.monthlyCents ?? null,
     }
   })
 }
@@ -90,31 +99,35 @@ export function stopYears(input: RetirementInput, goingIn: GoingIn, until: numbe
 export type CaseAges = Record<keyof Band, number | null>
 
 /** The first age in each case whose income covers what is lived on. */
-export function firstStop(years: StopYear[], needMonthlyCents: number): CaseAges {
+export function firstStop(years: StopYear[]): CaseAges {
   const first = (one: keyof Band) =>
-    years.find(({ pays }) => pays.savings[one] + pays.pension[one] >= needMonthlyCents)?.age ?? null
+    years.find(
+      ({ pays, needCents }) =>
+        needCents !== null && pays.savings[one] + pays.pension[one] >= needCents,
+    )?.age ?? null
   return { low: first('low'), mid: first('mid'), high: first('high') }
 }
 
 /**
- * The savings from the year the owner stops to LAST_AGE, spending the same
- * every month: a pension pays its part from the age it starts, and the savings
+ * The savings from the year the owner stops to LAST_AGE, spending what they
+ * live on now less the loans ended by each year: a pension pays its part from the age it starts, and the savings
  * the rest. The low case has slow markets before and after.
  */
 export function spentDown(
   input: RetirementInput,
   { age: stop, low, mid, high }: StopYear,
-  needMonthlyCents: number,
 ): BandPoint[] {
   const { returnPercent, inflationPercent } = input.assumptions
   const returns = caseReturns(returnPercent)
-  const pensions = pensionsAt(input, ageOf(input)!, stop)
+  const now = ageOf(input)!
+  const pensions = pensionsAt(input, now, stop)
   const points: BandPoint[] = [{ age: stop, low, mid, high }]
   for (let age = stop; age < LAST_AGE; age++) {
     const before = points.at(-1)!
     const pension = pensionIncome(pensions, age)
+    const needCents = targetIn(input, age - now)?.monthlyCents ?? 0
     const after = (one: keyof Band) =>
-      drawnDown(before[one], Math.max(0, needMonthlyCents - pension[one]), {
+      drawnDown(before[one], Math.max(0, needCents - pension[one]), {
         returnPercent: returns[one],
         inflationPercent,
       })
@@ -158,7 +171,7 @@ export function uncountedIn({
 }
 
 export interface CouldStop {
-  /** What the owner lives on a month now, or the income they said they want. */
+  /** What the owner lives on a month now, loans that end included, or the income they said they want. */
   needMonthlyCents: number
   /** The first age that covers it, by LAST_STOP_AGE. */
   ages: CaseAges
@@ -169,10 +182,10 @@ export interface CouldStop {
 export function couldStop(input: RetirementInput, goingIn: GoingIn): CouldStop | null {
   const plan = retirementPlan(input)
   if (!plan.projection?.target) return null
-  const { monthlyCents } = plan.projection.target
+  const { nowMonthlyCents } = plan.projection.target
   return {
-    needMonthlyCents: monthlyCents,
-    ages: firstStop(stopYears(input, goingIn, LAST_STOP_AGE), monthlyCents),
+    needMonthlyCents: nowMonthlyCents,
+    ages: firstStop(stopYears(input, goingIn, LAST_STOP_AGE)),
     uncounted: uncountedIn(plan),
   }
 }

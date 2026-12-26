@@ -4,9 +4,10 @@
 
 import type { ReactNode } from 'react'
 import type { CaseAges, Uncounted } from '../../../../server/src/domain/retirement/stopping'
+import { listed } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { About } from '../About'
-import { paysAt, type Stopping } from './stop'
+import { paidOffBy, paysAt, type Stopping } from './stop'
 
 export function RetirementHeadline({
   stopping,
@@ -40,6 +41,7 @@ export function RetirementHeadline({
         ) : (
           <>
             You {fromSpending ? 'live on' : 'want'} <Money cents={needMonthlyCents} />.{' '}
+            <Falls paidOff={paidOffBy(stopping, plannedAge)} toCents={planned.needCents!} />
             {ages.high !== null && (
               <>With strong markets, savings alone could cover it at {ages.high}. </>
             )}
@@ -63,10 +65,10 @@ export function RetirementHeadline({
     >
       That is when your savings{planned.pays.pension.mid > 0 && ' and pension'} could pay the{' '}
       <strong>
-        <Money cents={needMonthlyCents!} /> a month
+        <Money cents={years.find(({ age }) => age === ages.mid)!.needCents!} /> a month
       </strong>{' '}
-      you {fromSpending ? 'live on now' : 'want'}. <Range ages={ages} />{' '}
-      <NotCounted uncounted={uncounted} would="bring it closer" />
+      <Wanted fromSpending={fromSpending} paidOff={paidOffBy(stopping, ages.mid)} />.{' '}
+      <Range ages={ages} /> <NotCounted uncounted={uncounted} would="bring it closer" />
     </Answer>
   )
 }
@@ -78,6 +80,26 @@ export const Answer = ({ title, children }: { title: ReactNode; children: ReactN
     <p className="hz-why">{children}</p>
   </header>
 )
+
+type PaidOff = ReturnType<typeof paidOffBy>
+
+/** How what the savings could pay compares with now: the same, or less once these loans are gone. */
+function Wanted({ fromSpending, paidOff }: { fromSpending: boolean; paidOff: PaidOff }) {
+  if (!fromSpending) return 'you want'
+  if (paidOff.length === 0) return 'you live on now'
+  return <>you’d live on by then, with {listed(paidOff.map(({ name }) => name))} paid off</>
+}
+
+/** What is lived on falls to, once these loans are gone. */
+function Falls({ paidOff, toCents }: { paidOff: PaidOff; toCents: number }) {
+  if (paidOff.length === 0) return null
+  return (
+    <>
+      That falls to <Money cents={toCents} /> once {listed(paidOff.map(({ name }) => name))}{' '}
+      {paidOff.length === 1 ? 'is' : 'are'} paid off.{' '}
+    </>
+  )
+}
 
 /** How far strong and slow markets move it. */
 function Range({ ages: { low, high, mid } }: { ages: CaseAges }) {

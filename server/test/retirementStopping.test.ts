@@ -17,7 +17,7 @@ import {
 import { couldStopWith, freeLater } from '../src/domain/horizon/later.js'
 import { pension, retirement } from './fixtures/profile.js'
 
-const NOTHING_MORE = { extraMonthlyCents: 0, free: null }
+const NOTHING_MORE = { extraMonthlyCents: 0, free: [] }
 
 /** An owner of 40 with savings of $100,000, $500 a month going in and $4,000 lived on. */
 const factsOf = (
@@ -70,9 +70,9 @@ describe('stopYears', () => {
 
   it('adds what more goes in, and the free money once the list is done', () => {
     const facts = factsOf()
-    const more = yearAt(facts, 45, { extraMonthlyCents: 10_000, free: null })
+    const more = yearAt(facts, 45, { extraMonthlyCents: 10_000, free: [] })
     expect(more.mid).toBeGreaterThan(yearAt(facts, 45).mid + 600_000)
-    const goingIn = { extraMonthlyCents: 0, free: { monthlyCents: 10_000, fromMonth: 24 } }
+    const goingIn = { extraMonthlyCents: 0, free: [{ monthlyCents: 10_000, fromMonth: 24 }] }
     const years = stopYears(facts, goingIn, 45)
     expect(years.map(({ mid, alone }) => mid > alone)).toEqual([
       ...[false, false, false],
@@ -111,8 +111,9 @@ describe('stopYears', () => {
 
 describe('firstStop', () => {
   it('is the first age that covers it: strong markets sooner, slow ones later', () => {
-    const years = stopYears(factsOf(), NOTHING_MORE, LAST_STOP_AGE)
-    const { low, mid, high } = firstStop(years, 250_000)
+    const facts = factsOf({ recentMonthlySpendingCents: 250_000 })
+    const years = stopYears(facts, NOTHING_MORE, LAST_STOP_AGE)
+    const { low, mid, high } = firstStop(years)
     expect(high!).toBeLessThan(mid!)
     expect(low === null || low > mid!).toBe(true)
     const pays = (age: number) => years.find((year) => year.age === age)!.pays.savings.mid
@@ -121,15 +122,19 @@ describe('firstStop', () => {
   })
 
   it('is null where no age covers it', () => {
-    const years = stopYears(factsOf(), NOTHING_MORE, LAST_STOP_AGE)
-    expect(firstStop(years, 90_000_000)).toEqual({ low: null, mid: null, high: null })
+    const facts = factsOf({ recentMonthlySpendingCents: 90_000_000 })
+    expect(firstStop(stopYears(facts, NOTHING_MORE, LAST_STOP_AGE))).toEqual({
+      low: null,
+      mid: null,
+      high: null,
+    })
   })
 })
 
 describe('spentDown', () => {
   it('spends the savings to nothing, sooner in slow markets', () => {
     const facts = factsOf()
-    const points = spentDown(facts, yearAt(facts, 55), 400_000)
+    const points = spentDown(facts, yearAt(facts, 55))
     expect(points[0]).toMatchObject({ age: 55, mid: yearAt(facts, 55).mid })
     expect(points.at(-1)).toMatchObject({ age: LAST_AGE, mid: 0 })
     const gone = goneBy(points)
@@ -141,7 +146,7 @@ describe('spentDown', () => {
     const carried = factsOf({
       pensions: [pension({ statementBenefitMonthlyCents: 500_000, benefitAge: 58 })],
     })
-    const points = spentDown(carried, yearAt(carried, 55), 400_000)
+    const points = spentDown(carried, yearAt(carried, 55))
     // From 58 the pension covers everything, so what is left only grows.
     expect(points[4]!.mid).toBeGreaterThan(points[3]!.mid)
     expect(goneBy(points)).toEqual({ low: null, mid: null, high: null })
@@ -169,10 +174,67 @@ describe('couldStop', () => {
 
   it('counts the plan’s free money only when its list is done some day', () => {
     const plan = { facts: factsOf() }
-    const done = couldStopWith(plan, 100_000, { doneIn: { cards: 12 } })!
-    const never = couldStopWith(plan, 100_000, { doneIn: { cards: null } })!
+    const later = { monthlyCents: 100_000, endings: [{ monthlyCents: 5_000, inMonths: 3 }] }
+    const done = couldStopWith(plan, later, { doneIn: { cards: 12 } })!
+    const never = couldStopWith(plan, later, { doneIn: { cards: null } })!
     expect(done.ages.mid!).toBeLessThan(never.ages.mid ?? Infinity)
     expect(never).toEqual(couldStop(plan.facts, NOTHING_MORE))
-    expect(freeLater(100_000, { doneIn: { cards: null } })).toBeNull()
+    expect(freeLater(later, { doneIn: { cards: null } })).toEqual([])
+    // The payment that ended while the cards still took everything joins with the rest.
+    expect(freeLater(later, { doneIn: { cards: 12 } })).toEqual([
+      { monthlyCents: 100_000, fromMonth: 12 },
+      { monthlyCents: 5_000, fromMonth: 12 },
+    ])
+    expect(freeLater(later, { doneIn: { cards: 1 } })[1]).toEqual({
+      monthlyCents: 5_000,
+      fromMonth: 3,
+    })
+  })
+})
+
+describe('a loan that ends', () => {
+  /** A car loan paid off in two years, held in the $4,000 lived on. */
+  const car = {
+    billId: 'car',
+    name: 'Car loan',
+    monthlyCents: 50_000,
+    lastDueOn: '2028-11-14',
+    inMonths: 24,
+    inSpending: true,
+  }
+  const needs = (facts: RetirementInput) =>
+    stopYears(facts, NOTHING_MORE, 43).map(({ needCents }) => needCents)
+
+  it('is lived on until it is paid off, and not after', () => {
+    expect(needs(factsOf({ endings: [car] }))).toEqual([400_000, 400_000, 350_000, 350_000])
+  })
+
+  it('changes nothing lived on when its payments are no spending, or the income was chosen', () => {
+    const moved = { ...car, inSpending: false }
+    expect(new Set(needs(factsOf({ endings: [moved] })))).toEqual(new Set([400_000]))
+    const chosen = factsOf({ endings: [car] }, { targetMonthlyIncomeCents: 380_000 })
+    expect(new Set(needs(chosen))).toEqual(new Set([380_000]))
+  })
+
+  it('makes work a choice sooner, and the savings last longer', () => {
+    const without = couldStop(factsOf(), NOTHING_MORE)!
+    const facts = factsOf({ endings: [car] })
+    const answer = couldStop(facts, NOTHING_MORE)!
+    expect(answer.needMonthlyCents).toBe(400_000)
+    expect(answer.ages.high!).toBeLessThan(without.ages.high!)
+    const left = (one: RetirementInput) => spentDown(one, yearAt(one, 60))[3]!.mid
+    expect(left(facts)).toBeGreaterThan(left(factsOf()))
+  })
+
+  it('judges the planned age by what is lived on then', () => {
+    const { projection } = retirement(
+      { recentMonthlySpendingCents: 400_000, endings: [car], paystubKnown: true },
+      { birthYear: 1986, retirementAge: 65 },
+    )
+    expect(projection!.target).toEqual({
+      monthlyCents: 350_000,
+      nowMonthlyCents: 400_000,
+      source: 'spending',
+    })
   })
 })

@@ -9,6 +9,7 @@ import {
   retirementPlan,
   type RetirementInput,
 } from '../../../../server/src/domain/retirement/plan'
+import type { Ending } from '../../../../server/src/domain/retirement/endings'
 import {
   firstStop,
   goneBy,
@@ -26,8 +27,10 @@ import { withFreed } from '../spending/trim'
 
 /** Every age the owner could stop at, for what they live on. */
 export interface Stopping {
+  /** What it is worked out from, living on less included. */
+  facts: RetirementInput
   years: StopYear[]
-  /** What they live on a month once stopped; null when Leeway cannot tell yet. */
+  /** What they live on a month now, before any loan ends; null when Leeway cannot tell yet. */
   needMonthlyCents: number | null
   /** The first age that covers it in each case. */
   ages: CaseAges
@@ -35,34 +38,41 @@ export interface Stopping {
 
 /** What goes into savings when this much less is spent every month. */
 function goingInWith(horizon: Horizon | undefined, lessCents: number): GoingIn {
-  if (!horizon?.ahead || !horizon.later) return { extraMonthlyCents: lessCents, free: null }
+  if (!horizon?.ahead || !horizon.later) return { extraMonthlyCents: lessCents, free: [] }
   const freed = withFreed(horizon, lessCents)
   const { now } = outcomeOf(freed, AS_PLANNED).ahead!
-  return { extraMonthlyCents: 0, free: freeLater(freed.later!.monthlyCents, now) }
+  return { extraMonthlyCents: 0, free: freeLater(freed.later!, now) }
 }
 
-const NEVER: CaseAges = { low: null, mid: null, high: null }
+/** The same facts for someone spending this much less a month. */
+const livingOnLess = (facts: RetirementInput, lessCents: number): RetirementInput => ({
+  ...facts,
+  recentMonthlySpendingCents:
+    facts.recentMonthlySpendingCents && facts.recentMonthlySpendingCents - lessCents,
+})
 
 /** The ages ahead when the owner lives on this much less a month. */
 export function stoppingWith(
-  facts: RetirementInput,
+  given: RetirementInput,
   horizon: Horizon | undefined,
   lessCents: number,
 ): Stopping | null {
+  // An income the owner chose stays as they chose it, however they live now.
+  const facts = livingOnLess(given, lessCents)
   const { projection } = retirementPlan(facts)
   if (!projection) return null
-  const { target } = projection
   const years = stopYears(facts, goingInWith(horizon, lessCents), LAST_STOP_AGE)
-  if (!target) return { years, needMonthlyCents: null, ages: NEVER }
-  // An income the owner chose stays as they chose it, however they live now.
-  const saved = target.source === 'spending' ? lessCents : 0
-  const needMonthlyCents = target.monthlyCents - saved
-  return { years, needMonthlyCents, ages: firstStop(years, needMonthlyCents) }
+  return {
+    facts,
+    years,
+    needMonthlyCents: projection.target?.nowMonthlyCents ?? null,
+    ages: firstStop(years),
+  }
 }
 
 /** The age the owner plans to stop at, or their age now once past it. */
-export const plannedAgeOf = ({ assumptions }: RetirementInput, { years }: Stopping): number =>
-  projectedAge(years[0]!.age, assumptions.retirementAge)
+export const plannedAgeOf = ({ facts, years }: Stopping): number =>
+  projectedAge(years[0]!.age, facts.assumptions.retirementAge)
 
 /** Living on this much less a month, tried for the owner. */
 const TRIES_CENTS = [25_000, 50_000, 100_000]
@@ -95,14 +105,10 @@ export interface WholeWay {
   pensionLater: ReturnType<typeof pensionStillToCome>
 }
 
-export function wholeWay(
-  facts: RetirementInput,
-  { years, needMonthlyCents }: Stopping,
-  atAge: number,
-): WholeWay {
+export function wholeWay({ facts, years }: Stopping, atAge: number): WholeWay {
   const place = years.findIndex((year) => year.age === atAge)
   const stop = years[place]!
-  const after = spentDown(facts, stop, needMonthlyCents ?? 0)
+  const after = spentDown(facts, stop)
   return {
     stop,
     until: years.slice(0, place + 1),
@@ -127,3 +133,9 @@ export function farthestAge({ years, ages }: Stopping, plannedAge: number): numb
   if (now >= LAST_STOP_AGE) return now
   return Math.min(LAST_STOP_AGE, Math.max(now + PAST_ANSWER, answer + 1, plannedAge + 1))
 }
+
+/** The loans paid off by an age whose payments are part of what is lived on now. */
+export const paidOffBy = ({ facts, years }: Stopping, age: number): Ending[] =>
+  facts.endings.filter(
+    ({ inSpending, inMonths }) => inSpending && inMonths <= (age - years[0]!.age) * 12,
+  )

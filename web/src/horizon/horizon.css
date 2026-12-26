@@ -391,6 +391,7 @@
 
 /* A level drawn across a picture: an average, what is lived on, or a limit. */
 .hz-average-line {
+  fill: none;
   stroke: var(--ink);
   stroke-width: 1.5;
   stroke-dasharray: 6 5;

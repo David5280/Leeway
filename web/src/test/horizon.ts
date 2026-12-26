@@ -120,6 +120,7 @@ const DUE = [
 
 const LATER: LaterFacts = {
   monthlyCents: 110_000,
+  endings: [],
   age: 36,
   atAge: 65,
   monthsToGo: 348,

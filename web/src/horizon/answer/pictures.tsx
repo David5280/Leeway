@@ -156,7 +156,7 @@ export function RetirementPicture() {
   // The plan's free money joins the savings, so it waits to hear of it or that it can't be read.
   const settled = horizon || error
   if (!facts || !stopping || !settled) return null
-  const plannedAge = plannedAgeOf(facts, stopping)
+  const plannedAge = plannedAgeOf(stopping)
   const atAge = tried ?? stopping.ages.mid ?? plannedAge
   return (
     <>
@@ -170,10 +170,7 @@ export function RetirementPicture() {
           onAge={setTried}
         />
       </Titled>
-      <StopReadout
-        way={wholeWay(facts, stopping, atAge)}
-        needMonthlyCents={stopping.needMonthlyCents}
-      />
+      <StopReadout way={wholeWay(stopping, atAge)} needMonthlyCents={stopping.needMonthlyCents} />
     </>
   )
 }
