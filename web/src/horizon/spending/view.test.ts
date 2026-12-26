@@ -4,6 +4,7 @@ import {
   categoryRows,
   climbOf,
   isToday,
+  moneyBack,
   latestStretches,
   spotAt,
   offsetOf,
@@ -107,6 +108,23 @@ describe('categoryRows', () => {
     expect(rows.map((row) => [row.usualCents, row.extraCents])).toEqual(
       Array.from({ length: 3 }, () => [null, 0]),
     )
+  })
+})
+
+describe('moneyBack', () => {
+  it('is what the rows add up past the total by', () => {
+    const refunded = paycheck('2026-08-21', [
+      [0, FOOD, 6_000],
+      [1, CLOTHES, -2_500],
+    ])
+    const returned = { ...lately, stretches: [refunded] }
+    expect(moneyBack(returned, 0)).toBe(2_500)
+    const listed = categoryRows(returned, 0).reduce((sum, row) => sum + row.cents, 0)
+    expect(listed - moneyBack(returned, 0)).toBe(refunded.spentCents)
+  })
+
+  it('is nothing for a refund the same category made up for', () => {
+    expect(moneyBack(lately, 1)).toBe(0)
   })
 })
 

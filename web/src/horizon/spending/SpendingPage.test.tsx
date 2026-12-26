@@ -190,6 +190,12 @@ describe('moving along the picture', () => {
     expect(readout()).not.toHaveTextContent('plan')
   })
 
+  it('says what came back for things bought before', async () => {
+    const { days } = paycheck('2026-08-21', [[1, EATING_OUT, -2_500]], {}, 5)
+    await openSpending({ lately: runningWith({ days }) })
+    expect(where()).toHaveTextContent('You also got $25 back for things bought before.')
+  })
+
   it('goes by where the pointer is', async () => {
     await openSpending()
     fireEvent.pointerDown(screen.getByRole('group', { name: 'The day to look at' }), { clientX: 0 })
