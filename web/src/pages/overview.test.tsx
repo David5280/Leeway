@@ -6,13 +6,10 @@
 // holds is tested beside it in widgets/.
 
 import { screen, waitFor, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SCREEN_ROUTES } from '../routes'
-import { account, alertsFor, forgetWidgets, renderSignedIn, settings } from '../test/fake'
+import { account, alertsFor, forgetWidgets, settings } from '../test/fake'
 import { homeList } from '../test/homeAlerts'
 import { layout, renderHome, serveHome, shownCards } from '../test/overview'
-import { Overview } from './Overview'
 
 afterEach(() => vi.unstubAllGlobals())
 
