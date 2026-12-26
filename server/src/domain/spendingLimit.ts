@@ -18,6 +18,7 @@ import { hasBudget, listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange } from './categoryTotals.js'
 import { partsOf, type LimitPart } from './limitParts.js'
 import { readPlanSpending } from './playbook/planSpending.js'
+import type { PlanSpent } from './playbook/progressFacts.js'
 import { windowsThrough, type Window } from './playbook/window.js'
 import { projectSpending, scheduledBefore, type RecentSpending } from './projection.js'
 import { historyReader, type HistoryReader } from './recurring.js'
@@ -44,21 +45,23 @@ export interface SpendingLimit {
   parts: LimitPart[]
 }
 
+/** What was spent by the end of one day, in all and by category. */
+export type SpentSoFar = Pick<PlanSpent, 'spentCents' | 'byCategory'>
+
 /** Everyday spending against its limit, day by day, as the plan or the budgets read it. */
-interface Spending extends Pick<SpendingLimit, 'by' | 'limitCents' | 'projectedCents'> {
+export interface Spending extends Pick<SpendingLimit, 'by' | 'limitCents' | 'projectedCents'> {
   /** The days it covers; the end is exclusive. */
   window: Window
   /** What was spent by the end of each day, the window's first through today. */
-  spentByDay: number[]
-  byCategory: Map<string | null, number>
+  byDay: SpentSoFar[]
 }
 
 /** The limit from its spending by day and by category. Pure. */
 export function limitOf(
-  { by, window, limitCents, projectedCents, spentByDay, byCategory }: Spending,
+  { by, window, limitCents, projectedCents, byDay }: Spending,
   names: ReadonlyMap<string, string>,
 ): SpendingLimit {
-  const spentCents = spentByDay.at(-1) ?? 0
+  const { spentCents, byCategory } = byDay.at(-1) ?? { spentCents: 0, byCategory: new Map() }
   return {
     by,
     start: window.start,
@@ -68,7 +71,7 @@ export function limitOf(
     spentCents,
     leftCents: limitCents - spentCents,
     projectedCents,
-    cumulative: spentByDay.map((cents, i) => ({ date: addDays(window.start, i), cents })),
+    cumulative: byDay.map((day, i) => ({ date: addDays(window.start, i), cents: day.spentCents })),
     parts: partsOf(byCategory, names),
   }
 }
@@ -108,7 +111,7 @@ async function planSpending(source: Source): Promise<Spending | null> {
   const { window, limitCents, spent, billsAhead } = plan
   const everyday = (totals: Totals) => everydaySpentCents(categories, totals, bills)
   const recent = await recentSpending(db, settings, today, history)
-  const { spentCents, byCategory } = spent.at(-1)!
+  const { spentCents } = spent.at(-1)!
   return {
     by: 'plan',
     window,
@@ -121,8 +124,7 @@ async function planSpending(source: Source): Promise<Spending | null> {
       recentDays: recent?.days ?? 0,
       scheduledCents: recent ? everyday(chargesAhead(recent, window.end, billsAhead)) : 0,
     }),
-    spentByDay: spent.map((day) => day.spentCents),
-    byCategory,
+    byDay: spent,
   }
 }
 
@@ -133,15 +135,37 @@ async function budgetSpending(source: Source): Promise<Spending | null> {
   const { totals } = await budgetSummary(db, settings, now, 0, history)
   const { period } = currentPeriod(settings, now)
   const windows = windowsThrough(period.start, today)
-  const byDay = await categoryTotalsByRange(db, windows, settings.includePending)
+  const totalsByDay = await categoryTotalsByRange(db, windows, settings.includePending)
   return {
     by: 'budget',
     window: period,
     limitCents: totals.budgetedCents - totals.setAsideCents,
     projectedCents: totals.projectedEverydayCents,
-    spentByDay: byDay.map((day) => everydaySpentCents(categories, day, bills)),
-    byCategory: everydayByCategory(categories, byDay.at(-1)!, bills),
+    byDay: totalsByDay.map((day) => ({
+      spentCents: everydaySpentCents(categories, day, bills),
+      byCategory: everydayByCategory(categories, day, bills),
+    })),
   }
+}
+
+/** Spending against the limit as of now; null with neither a paycheck plan nor a budget. */
+export async function readSpending(
+  db: Db,
+  settings: Settings,
+  now: Date,
+  history?: HistoryReader,
+): Promise<Spending | null> {
+  const { today } = currentPeriod(settings, now)
+  const source: Source = {
+    db,
+    settings,
+    now,
+    today,
+    categories: await listCategories(db),
+    bills: await billCategoryIds(db),
+    history: history ?? historyReader(db, today),
+  }
+  return (await planSpending(source)) ?? (await budgetSpending(source))
 }
 
 /** The spending limit as of now; null with neither a paycheck plan nor a budget. */
@@ -151,18 +175,8 @@ export async function readSpendingLimit(
   now: Date,
   history?: HistoryReader,
 ): Promise<SpendingLimit | null> {
-  const { today } = currentPeriod(settings, now)
+  const spending = await readSpending(db, settings, now, history)
+  if (!spending) return null
   const categories = await listCategories(db)
-  const source: Source = {
-    db,
-    settings,
-    now,
-    today,
-    categories,
-    bills: await billCategoryIds(db),
-    history: history ?? historyReader(db, today),
-  }
-  const spending = (await planSpending(source)) ?? (await budgetSpending(source))
-  const names = new Map(categories.map((category) => [category.id, category.name]))
-  return spending && limitOf(spending, names)
+  return limitOf(spending, new Map(categories.map(({ id, name }) => [id, name])))
 }

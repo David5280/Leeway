@@ -9,7 +9,7 @@ import { shortDate } from '../../lib/format'
 import { addDays } from '../../lib/dates'
 import type { Horizon, Outcome } from '../outcome'
 import { layerAreas, owedOnDay, type DrawnStretch, type LayerKind } from './layers'
-import { areaPath, linePath, place, REACH, textWidth, type MoneyScale } from './scale'
+import { areaPath, LINE_GAP, linePath, place, REACH, textWidth, type MoneyScale } from './scale'
 import { TodayStack, type CardsHandle, type StackPart } from './TodayStack'
 
 const LAYER_TONE: Record<LayerKind, string> = {
@@ -137,9 +137,8 @@ function StretchLayers({
   ))
 }
 
-/** Between a payday's line and its words, and between two lines of them. */
+/** Between a payday's line and its words. */
 const WORDS_GAP = 6
-const LINE_GAP = 19
 
 /** The payday a stretch starts on, its usual paycheck, and about what that leaves spare. */
 function PaydayMark({

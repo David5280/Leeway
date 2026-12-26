@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { budgetReportWithRoom } from '../domain/budgetRoom.js'
 import { getSettings } from '../domain/settings.js'
+import { readSpendingLately } from '../domain/spendingLately.js'
 import { readSpendingLimit } from '../domain/spendingLimit.js'
 import { defineAction } from './action.js'
 
@@ -27,4 +28,22 @@ export const getSpendingLimitAction = defineAction({
   scope: 'read',
   surface: 'all',
   run: async (ctx) => readSpendingLimit(ctx.db, await getSettings(ctx.db), ctx.now()),
+})
+
+/** What get_spending_lately returns, one part per line. */
+const LATELY_PARTS = [
+  'Everyday spending day by day and category by category, for the stretch running now and up to six before it, oldest first. A stretch is a pay period while a paycheck plan is kept (by plan) and a budget period otherwise (by budget, or null with neither a plan nor a budget). Bills are left out. Use it for what a day or a paycheck went to, and for what is running higher or lower than usual.',
+  "Each stretch runs from start through end, with limitCents (what it was held to; null where nothing was planned, and today's budgets for past budget periods), spentCents, projectedCents (what will be spent by its end; null once it is over) and days: each day so far with what was spent in each category, below zero where refunds outran it.",
+  'categories names each one with its job (everyday for essentials, fun, or unsorted) and usualCents, what a whole stretch as long as the running one usually costs there: from the 56 days before it, holidays and one-off purchases left out; null with too few such days. For part of a stretch, take the same part of it.',
+  'The running stretch is the one get_spending_limit gives. Read only. Amounts are in cents.',
+]
+
+export const getSpendingLatelyAction = defineAction({
+  name: 'get_spending_lately',
+  title: 'See spending day by day',
+  description: LATELY_PARTS.join(' '),
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => readSpendingLately(ctx.db, await getSettings(ctx.db), ctx.now()),
 })

@@ -4,6 +4,7 @@
 // draws these, and the day under the pointer reads them. Pure.
 
 import { addDays, daysBetween } from '../../../../server/src/lib/dates'
+import { DAYS_A_MONTH } from '../../../../server/src/lib/periods'
 import type { Horizon, Outcome } from '../outcome'
 
 /** What a layer's money is for; `spare` is what the stretch does not need. */
@@ -120,5 +121,3 @@ export function owedOnDay(owedByMonth: number[], day: number): number {
   const to = owedByMonth[Math.min(Math.floor(month) + 1, owedByMonth.length - 1)] ?? 0
   return from + (to - from) * (month % 1)
 }
-
-const DAYS_A_MONTH = 365.25 / 12

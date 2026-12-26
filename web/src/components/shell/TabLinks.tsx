@@ -5,7 +5,7 @@
 
 import { Link, useLocation } from 'react-router-dom'
 import { Icon } from '../ui'
-import { TABS, tabFor } from './tabs'
+import { TABS, tabFor, tabHref } from './tabs'
 
 /** The four tab links, each with its icon and name; `className` styles them for their bar. */
 export function TabLinks({ className }: { className: string }) {
@@ -16,7 +16,7 @@ export function TabLinks({ className }: { className: string }) {
     return (
       <Link
         key={tab.to}
-        to={tab.to}
+        to={tabHref(tab, pathname)}
         className={active ? `${className} active` : className}
         aria-current={active ? 'page' : undefined}
         data-place={tab.place}

@@ -5,7 +5,7 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 import { SHORT_QUERY, SIDEBAR_QUERY } from '../components/shell/frame'
-import { WIDE } from '../horizon/picture/Picture'
+import { WIDE } from '../horizon/Page'
 import { REDUCE_QUERY } from '../lib/motion'
 
 /** The window's size, as the media queries the shell asks about see it. */

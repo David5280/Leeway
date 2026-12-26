@@ -218,12 +218,16 @@ describe('limitOf', () => {
         window: { start: '2026-11-13', end: '2026-11-27' },
         limitCents: 10_000,
         projectedCents: 9_000,
-        spentByDay: [3_000],
-        byCategory: new Map([
-          ['b', 2_000],
-          ['refunded', -1_000],
-          ['a', 2_000],
-        ]),
+        byDay: [
+          {
+            spentCents: 3_000,
+            byCategory: new Map([
+              ['b', 2_000],
+              ['refunded', -1_000],
+              ['a', 2_000],
+            ]),
+          },
+        ],
       },
       new Map([
         ['a', 'Art'],

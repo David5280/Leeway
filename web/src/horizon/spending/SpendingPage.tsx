@@ -1,0 +1,110 @@
+// Spending in the new look: what can still be spent, and the picture of each
+// paycheck's spending climbing toward its plan. Moving along it changes the
+// day and the paycheck everything under it tells about.
+
+import { useMemo, useState } from 'react'
+import { useAction } from '../../api/hooks'
+import type { Budget } from '../../api/client'
+import { Shell } from '../../components/Shell'
+import { daysBetween, type IsoDate } from '../../lib/dates'
+import { useMediaQuery } from '../../lib/useMediaQuery'
+import { paths } from '../../routes'
+import '../horizon.css'
+import '../look.css'
+import type { Horizon } from '../outcome'
+import { Foot, Problem, WIDE } from '../Page'
+import { Unusual } from '../Unusual'
+import { Categories } from './Categories'
+import { Climbs } from './Climbs'
+import { DayReadout } from './DayReadout'
+import { PlanKept } from './PlanKept'
+import { Purchases } from './Purchases'
+import { SpendingHeadline } from './SpendingHeadline'
+import './spending.css'
+import {
+  categoryRows,
+  isToday,
+  latestStretches,
+  spotAt,
+  planRecord,
+  standingOn,
+  todayIn,
+  type SpendingLately,
+} from './view'
+
+/** How many stretches there is room to tell apart. */
+const SHOWN = { wide: 7, narrow: 4 }
+
+export function SpendingPage() {
+  const lately = useAction('get_spending_lately')
+  const budget = useAction('get_budget', { offset: 0 })
+  const { data: horizon } = useAction('get_horizon')
+  const error = lately.error ?? budget.error
+  return (
+    <Shell look="horizon">
+      <div className="hz">
+        {lately.data && budget.data && (
+          <Spending lately={lately.data} spendable={budget.data.spendable} horizon={horizon} />
+        )}
+        {error && !(lately.data && budget.data) && (
+          <Problem>Leeway couldn’t read your spending just now. {error.message}</Problem>
+        )}
+        <Foot to={paths.spending()}>The new Spending, still being built.</Foot>
+      </div>
+    </Shell>
+  )
+}
+
+function Spending({
+  lately: all,
+  spendable,
+  horizon,
+}: {
+  lately: SpendingLately
+  spendable: Budget['spendable']
+  horizon: Horizon | undefined
+}) {
+  const wide = useMediaQuery(WIDE)
+  const lately = useMemo(() => latestStretches(all, wide ? SHOWN.wide : SHOWN.narrow), [all, wide])
+  // The day picked; today until one is.
+  const [picked, setPicked] = useState<IsoDate | null>(null)
+  const spot = picked
+    ? spotAt(lately, daysBetween(lately.stretches[0]!.start, picked))
+    : todayIn(lately)
+  const running = lately.stretches.length - 1
+  const today = isToday(lately, spot)
+  return (
+    <>
+      <div className="hz-view">
+        <div className="hz-lead">
+          <SpendingHeadline
+            spendable={spendable}
+            running={lately.stretches[running]!}
+            by={lately.by}
+            rows={categoryRows(lately, running)}
+            horizon={horizon}
+          />
+        </div>
+        <DayReadout lately={lately} spot={spot} />
+        <Climbs
+          lately={lately}
+          spot={spot}
+          wide={wide}
+          onSpot={(to) => setPicked(standingOn(lately, to).date)}
+        >
+          <PlanKept record={planRecord(all)} by={all.by} />
+        </Climbs>
+      </div>
+      <div className="hz-low hz-low-spending">
+        <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
+        <div className="hz-beside">
+          <Purchases
+            day={today ? null : standingOn(lately, spot).date}
+            since={lately.stretches[running]!.start}
+          />
+          <Unusual today={lately.today} />
+        </div>
+      </div>
+    </>
+  )
+}

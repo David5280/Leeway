@@ -9,6 +9,8 @@ import type { IconName } from '../ui'
 export interface Tab {
   /** Where the tab opens; its deeper pages share this start (see tabFor). */
   to: string
+  /** Its page rebuilt in the new look, where there is one (web/src/horizon). */
+  rebuilt?: string
   label: string
   icon: IconName
   /** The tab's color, on its link when active and across its pages (lib/places.ts). */
@@ -16,8 +18,20 @@ export interface Tab {
 }
 
 export const TABS: readonly Tab[] = [
-  { to: paths.home(), label: 'Home', icon: 'overview', place: TAB_PLACES.home },
-  { to: paths.spending(), label: 'Spending', icon: 'budgets', place: TAB_PLACES.spending },
+  {
+    to: paths.home(),
+    rebuilt: paths.horizon(),
+    label: 'Home',
+    icon: 'overview',
+    place: TAB_PLACES.home,
+  },
+  {
+    to: paths.spending(),
+    rebuilt: paths.horizonSpending(),
+    label: 'Spending',
+    icon: 'budgets',
+    place: TAB_PLACES.spending,
+  },
   { to: paths.plan(), label: 'Plan', icon: 'wallet', place: TAB_PLACES.plan },
   { to: paths.wealth(), label: 'Wealth', icon: 'growth', place: TAB_PLACES.wealth },
 ]
@@ -35,11 +49,19 @@ const HOME_DEEPER = SCREEN_ROUTES.account.replace(':id', '')
  * and its accounts' pages, so the Inbox, Settings and Chat light no tab.
  */
 export function tabFor(pathname: string): Tab | undefined {
-  return TABS.find((tab) =>
-    tab.to === '/'
-      ? pathname === '/' || pathname === paths.horizon() || pathname.startsWith(HOME_DEEPER)
-      : pathname === tab.to || pathname.startsWith(`${tab.to}/`),
+  return TABS.find(
+    (tab) =>
+      pathname === tab.rebuilt ||
+      (tab.to === '/'
+        ? pathname === '/' || pathname.startsWith(HOME_DEEPER)
+        : pathname === tab.to || pathname.startsWith(`${tab.to}/`)),
   )
+}
+
+/** Where a tab leads from a page: on one rebuilt in the new look, to its own rebuilt page if it has one. */
+export function tabHref(tab: Tab, pathname: string): string {
+  const inNewLook = TABS.some(({ rebuilt }) => rebuilt === pathname)
+  return (inNewLook && tab.rebuilt) || tab.to
 }
 
 /** Where focus means typing, so a key is the person's, never a shortcut. */

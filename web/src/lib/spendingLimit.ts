@@ -32,8 +32,8 @@ export const LIMIT_WORDS: Record<By, LimitWords> = {
   },
 }
 
-/** The period the limit covers, in a word: a paycheck for a plan, or the budget period's own. */
-export const limitPeriod = (by: By, budgetWord: string): string =>
+/** The period the limit covers, in a word: a paycheck for a plan, or the budget period's own, as with no limit. */
+export const limitPeriod = (by: By | null, budgetWord: string): string =>
   by === 'plan' ? 'paycheck' : budgetWord
 
 /** What went to one category, and what went everywhere else, beside the limit. */
