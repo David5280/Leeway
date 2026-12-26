@@ -48,6 +48,13 @@ export const textWidth = (text: string): number => text.length * LETTER_WIDTH
 /** From one line of the picture's text to the next, so neither touches the other. */
 export const LINE_GAP = 19
 
+/** The least space between two names on one line. */
+const BETWEEN_NAMES = 6
+
+/** How many places apart names under a drawing stand, so none runs into the next. */
+export const labelEvery = (names: string[], room: number): number =>
+  Math.ceil((Math.max(...names.map(textWidth)) + BETWEEN_NAMES) / room)
+
 /** A name cut to the room it has, with an ellipsis where it was cut. */
 export function shortened(name: string, room: number): string {
   if (textWidth(name) <= room) return name

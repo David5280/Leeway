@@ -56,13 +56,20 @@ export function Categories({
               }
             >
               {categoryId !== null && (
-                <Trim
-                  key={categoryId}
-                  row={row}
-                  usual={lately.categories.find((one) => one.categoryId === categoryId)!.usualCents}
-                  days={lengthOf(lately.stretches.at(-1)!)}
-                  horizon={horizon}
-                />
+                <>
+                  <Trim
+                    key={categoryId}
+                    categoryId={categoryId}
+                    usual={
+                      lately.categories.find((one) => one.categoryId === categoryId)!.usualCents
+                    }
+                    days={lengthOf(lately.stretches.at(-1)!)}
+                    horizon={horizon}
+                  />
+                  <Link to={paths.category(categoryId)} className="hz-link">
+                    Everything about {row.name}
+                  </Link>
+                </>
               )}
             </Category>
           )

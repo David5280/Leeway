@@ -14,13 +14,22 @@ import {
 } from './goalMarks'
 import { laterFan, pointAlong } from './later'
 import { drawnStretches, heldAt, layerAreas, layersAt, owedOnDay, stretchOn } from './layers'
-import { areaPath, linePath, moneyScale, place, shortened, REACH } from './scale'
+import { areaPath, labelEvery, linePath, moneyScale, place, shortened, REACH } from './scale'
 import { dueMarks, weeksAcross } from './SixWeeks'
 import { keyAmount, snapped, type CardsHandle } from './TodayStack'
 
 const horizon = exampleHorizon()
 const outcome = outcomeOf(horizon, AS_PLANNED)
 const stretches = drawnStretches(horizon, outcome)
+
+describe('labelEvery', () => {
+  it('names every place while there is room, and fewer as they narrow', () => {
+    const names = ['Oct', 'Nov', 'Dec']
+    expect(labelEvery(names, 30)).toBe(1)
+    expect(labelEvery(names, 24)).toBe(2)
+    expect(labelEvery(names, 12)).toBe(3)
+  })
+})
 
 describe('moneyScale', () => {
   it('draws a dollar owed and a dollar held the same size when both fit', () => {

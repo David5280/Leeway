@@ -5,7 +5,7 @@
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear, shortMonth } from '../../lib/format'
-import { place, textWidth } from '../picture/scale'
+import { labelEvery, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
 import { amountOf, type Totals, type Way } from './months'
 
@@ -53,12 +53,15 @@ export function MonthBars({
     >
       {(width) => {
         const room = width / months.length
+        const every = labelEvery(
+          months.map((month) => shortMonth(month.start, locale)),
+          room,
+        )
         return (
           <>
             {months.map((month, index) => {
               const cents = amounts[index]!
               const middle = (index + 0.5) * room
-              const label = shortMonth(month.start, locale)
               return (
                 <g key={month.start} className={way === 'income' ? 'hz-save' : 'hz-owe'}>
                   <rect
@@ -72,14 +75,14 @@ export function MonthBars({
                   {index === picked && cents > 0 && (
                     <AmountOver cents={cents} middle={middle} y={y(cents) - 7} width={width} />
                   )}
-                  {textWidth(label) <= room && (
+                  {(last - index) % every === 0 && (
                     <text
                       x={middle}
                       y={height - 5}
                       textAnchor="middle"
                       className={index === picked ? 'hz-strong' : undefined}
                     >
-                      {label}
+                      {shortMonth(month.start, locale)}
                     </text>
                   )}
                 </g>

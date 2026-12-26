@@ -3,26 +3,23 @@
 // owner's list and retirement. Only a look, until they press to make it the budget.
 
 import { useId, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
 import { BudgetHere } from './BudgetHere'
 import { Freed } from './Freed'
 import { aMonth } from './trim'
-import type { CategoryRow } from './view'
 
 /** The slider moves by this much a month. */
 const STEP_CENTS = 500
 
 export function Trim({
-  row,
+  categoryId,
   usual,
   days,
   horizon,
 }: {
-  row: Pick<CategoryRow, 'categoryId' | 'name'>
+  categoryId: string
   /** What it usually takes over `days`; null when that is not known. */
   usual: number | null
   days: number
@@ -59,12 +56,9 @@ export function Trim({
         </>
       )}
       <BudgetHere
-        categoryId={row.categoryId!}
+        categoryId={categoryId}
         triedCents={lessCents > 0 ? usualMonthCents - lessCents : null}
       />
-      <Link to={paths.category(row.categoryId!)} className="hz-link">
-        Everything about {row.name}
-      </Link>
     </div>
   )
 }
