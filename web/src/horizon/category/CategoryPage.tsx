@@ -45,9 +45,11 @@ function OneCategory(shown: CategoryShown) {
   return (
     <Shell>
       <div className="hz">
-        <Link to={paths.spending(period.offset)} className="hz-link">
-          <Icon name="back" size={16} /> All categories
-        </Link>
+        <p className="hz-back">
+          <Link to={paths.spending(period.offset)} className="hz-link">
+            <Icon name="back" size={16} /> All categories
+          </Link>
+        </p>
         {/* Moves between the owner's own accounts are no cost to work out. */}
         {category.kind === 'transfer' ? (
           <header className="hz-headline">
