@@ -14,7 +14,7 @@ import {
 } from './goalMarks'
 import { laterFan, pointAlong } from './later'
 import { drawnStretches, heldAt, layerAreas, layersAt, owedOnDay, stretchOn } from './layers'
-import { areaPath, linePath, moneyScale, place, shortened } from './scale'
+import { areaPath, linePath, moneyScale, place, shortened, REACH } from './scale'
 import { dueMarks, weeksAcross } from './SixWeeks'
 import { keyAmount, snapped, type CardsHandle } from './TodayStack'
 
@@ -103,7 +103,7 @@ describe('layers', () => {
 })
 
 describe('dueMarks', () => {
-  const across = weeksAcross(360, false, 38)
+  const across = weeksAcross(380, false, 38)
 
   it('names a day only where it does not run into the name before', () => {
     const marks = dueMarks(stretches, across)
@@ -211,16 +211,16 @@ describe('placedMarks', () => {
 
   it('names a marker on the side with more room', () => {
     const [early, late] = place36([at('Trip', 2), at('Roof', 34)])
-    expect(early).toMatchObject({ x: 20, left: false, from: -2 })
-    expect(late).toMatchObject({ x: 340, left: true, to: 362 })
+    expect(early).toMatchObject({ x: 20, left: false, from: 20 - REACH })
+    expect(late).toMatchObject({ x: 340, left: true, to: 340 + REACH })
   })
 
   it('cuts a long name to its room, so nothing runs off the drawing', () => {
     const name = 'Emergency fund for unexpected car repairs'
     for (const mark of [place36([at('a', 9, name)])[0]!, place36([at('a', 20, name)])[0]!]) {
       expect(mark.shown).toMatch(/^Emerg.*…$/)
-      expect(mark.from).toBeGreaterThanOrEqual(-22)
-      expect(mark.to).toBeLessThanOrEqual(382)
+      expect(mark.from).toBeGreaterThanOrEqual(-REACH)
+      expect(mark.to).toBeLessThanOrEqual(360 + REACH)
     }
   })
 

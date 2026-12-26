@@ -5,7 +5,7 @@
 /** Room for the money held above the baseline and owed below it, at each size of picture. */
 const ROOM = {
   wide: { held: 170, owed: 330, top: 62 },
-  narrow: { held: 128, owed: 200, top: 58 },
+  narrow: { held: 128, owed: 200, top: 60 },
 } as const
 
 /** The least room kept under the baseline, for the names of what is due. */
@@ -52,8 +52,11 @@ export function shortened(name: string, room: number): string {
   return `${name.slice(0, letters).trimEnd()}…`
 }
 
-/** Room a finger needs around anything that can be dragged, each way from its middle. */
-export const REACH = 22
+/**
+ * Room a finger needs around anything that can be dragged, each way from its
+ * middle: half of 44px and one more, since a drawing's places fall between pixels.
+ */
+export const REACH = 23
 
 const tenth = (value: number) => Math.round(value * 10) / 10
 
