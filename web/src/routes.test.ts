@@ -60,6 +60,7 @@ describe('the route list', () => {
 describe('the link builders', () => {
   it.each([
     [paths.home(), 'home'],
+    [paths.horizon(), 'horizon'],
     [paths.spending(), 'spending'],
     [paths.activity(), 'activity'],
     [paths.importTransactions(), 'importTransactions'],

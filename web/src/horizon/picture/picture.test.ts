@@ -1,0 +1,210 @@
+// The picture's math: scales, layers, marks and the fan to retirement.
+
+import { describe, expect, it } from 'vitest'
+import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import { exampleHorizon } from '../../test/horizon'
+import { AS_PLANNED, outcomeOf } from '../outcome'
+import { entryName, goalMarks, monthsShown, orderDroppedAt, type GoalMark } from './goalMarks'
+import { laterFan, pointAlong } from './later'
+import { drawnStretches, heldAt, layerAreas, layersAt, owedOnDay, stretchOn } from './layers'
+import { areaPath, linePath, moneyScale, place } from './scale'
+import { dueMarks, weeksAcross } from './SixWeeks'
+import { keyAmount, snapped, type CardsHandle } from './TodayStack'
+
+const horizon = exampleHorizon()
+const outcome = outcomeOf(horizon, AS_PLANNED)
+const stretches = drawnStretches(horizon, outcome)
+
+describe('moneyScale', () => {
+  it('draws a dollar owed and a dollar held the same size when both fit', () => {
+    const scale = moneyScale(100_000, 150_000, true)
+    expect(scale.owed).toBe(scale.held)
+    expect(scale.owedShrunk).toBe(false)
+  })
+
+  it('shrinks what is owed to fit, and says so', () => {
+    const scale = moneyScale(100_000, 5_000_000, false)
+    expect(scale.owed).toBeLessThan(scale.held)
+    expect(scale.owedShrunk).toBe(true)
+  })
+
+  it('keeps room for names under the line with nothing owed or held', () => {
+    const scale = moneyScale(0, 0, false)
+    expect(scale.height - scale.baseline).toBe(34)
+  })
+})
+
+describe('place and the paths', () => {
+  it('never leaves its two ends', () => {
+    expect(place(5, 0, 10, 100, 200)).toBe(150)
+    expect(place(-5, 0, 10, 100, 200)).toBe(100)
+    expect(place(50, 0, 10, 100, 200)).toBe(200)
+    expect(place(3, 3, 3, 100, 200)).toBe(100)
+  })
+
+  it('joins points to a tenth of a pixel', () => {
+    expect(
+      linePath([
+        [0, 1.234],
+        [10, 2],
+      ]),
+    ).toBe('M0 1.2L10 2')
+    expect(areaPath([[0, 1]], [[0, 5]])).toBe('M0 1L0 5Z')
+  })
+})
+
+describe('drawnStretches', () => {
+  it('has today’s card money gone, and leaves out a payment to a card cleared today', () => {
+    const names = stretches.flatMap((stretch) => stretch.due.map((item) => item.name))
+    expect(names).toEqual(['Internet', 'Rent', 'Old card', 'Internet'])
+    expect(stretches[0]).toMatchObject({ paid: false, funCents: 52_000, everydayCents: 80_000 })
+    expect(stretches[1]).toMatchObject({
+      paid: true,
+      startDay: 10,
+      funCents: 0,
+      spareCents: -15_000,
+    })
+  })
+})
+
+describe('layers', () => {
+  it('drops a bill on its day and drains spending money by payday', () => {
+    const [first] = stretches
+    expect(layersAt(first!, 0)).toEqual({ spare: 0, bills: 8_000, everyday: 80_000, fun: 52_000 })
+    expect(heldAt(layersAt(first!, 10))).toBe(0)
+  })
+
+  it('draws a step where a bill leaves, and no layer for nothing', () => {
+    const areas = layerAreas(stretches[0]!)
+    expect(areas.map((area) => area.kind)).toEqual(['bills', 'everyday', 'fun'])
+    const bills = areas[0]!.edge.map(({ top, bottom }) => top - bottom)
+    expect(bills).toEqual([8_000, 8_000, 0, 0])
+  })
+
+  it('finds the stretch a day is in, the last for any day after', () => {
+    expect(stretchOn(stretches, 10)).toBe(stretches[1])
+    expect(stretchOn(stretches, 999)).toBe(stretches.at(-1))
+    expect(stretchOn([], 0)).toBeUndefined()
+  })
+
+  it('runs what is owed straight between months, and flat after the last', () => {
+    expect(owedOnDay([1000, 400], 0)).toBe(1000)
+    expect(owedOnDay([1000, 400], 365.25 / 24)).toBeCloseTo(700)
+    expect(owedOnDay([1000, 400], 400)).toBe(400)
+    expect(owedOnDay([], 3)).toBe(0)
+  })
+})
+
+describe('dueMarks', () => {
+  const across = weeksAcross(360, false, 38)
+
+  it('names a day only where it does not run into the name before', () => {
+    const marks = dueMarks(stretches, across)
+    // The old card is due the day after the rent, so only its dot shows.
+    expect(marks.map((mark) => mark.name)).toEqual(['Internet', 'Rent', null, 'Internet'])
+  })
+
+  it('ends a name at its dot by the right edge', () => {
+    expect(dueMarks(stretches, across).at(-1)!.atEdge).toBe(true)
+    expect(dueMarks(stretches, across)[0]!.atEdge).toBe(false)
+  })
+
+  it('reads a day back from its place', () => {
+    expect(across.dayAt(across.x(12))).toBeCloseTo(12)
+  })
+})
+
+describe('the handle', () => {
+  const handle: CardsHandle = {
+    cents: 50_000,
+    least: 10_000,
+    most: 90_000,
+    snaps: [60_250],
+    onChange: () => {},
+  }
+
+  it('lands on an amount worth landing on when close, else on whole dollars', () => {
+    expect(snapped(60_900, handle, 100)).toBe(60_250)
+    expect(snapped(70_049, handle, 100)).toBe(70_000)
+    expect(snapped(999_999, handle, 100)).toBe(90_000)
+    expect(snapped(-5, handle, 100)).toBe(10_000)
+  })
+
+  it.each([
+    ['ArrowUp', 52_500],
+    ['ArrowRight', 52_500],
+    ['ArrowDown', 47_500],
+    ['ArrowLeft', 47_500],
+    ['PageUp', 60_000],
+    ['PageDown', 40_000],
+    ['Home', 10_000],
+    ['End', 90_000],
+    ['a', null],
+  ])('moves with %s', (key, amount) => {
+    expect(keyAmount(key, handle)).toBe(amount)
+  })
+})
+
+describe('goalMarks', () => {
+  const marks = goalMarks(horizon, outcome)
+
+  it('puts what is done soonest first, each in a lane of its own', () => {
+    expect(marks.map((mark) => mark.name)).toEqual([
+      'Cards paid off',
+      'Lake trip',
+      'Emergency fund',
+      'New roof',
+    ])
+    expect(marks.map((mark) => mark.lane)).toEqual([0, 1, 2, 3])
+    expect(entryName(horizon, 'gone')).toBe('')
+  })
+
+  it('leaves out what is already done, and keeps what never is at the end', () => {
+    const doneIn = { [CARDS]: 0, trip: null, fund: 3, roof: 40 }
+    const { ahead } = outcome
+    const some = { ...outcome, ahead: { ...ahead!, now: { ...ahead!.now, doneIn } } }
+    expect(goalMarks(horizon, some).map(({ id }) => id)).toEqual(['fund', 'roof', 'trip'])
+  })
+
+  it('shows a year at least, room for what never comes, and ten years at most', () => {
+    const at = (month: number | null): GoalMark => ({ id: 'a', name: '', month, lane: 0 })
+    expect(monthsShown([])).toBe(12)
+    expect(monthsShown([at(30)])).toBe(32)
+    expect(monthsShown([at(28), at(null)])).toBe(39)
+    expect(monthsShown([at(400)])).toBe(120)
+  })
+
+  it('drops a goal after everything done before then', () => {
+    const order = [CARDS, 'trip', 'fund', 'roof']
+    const [cards, trip] = marks
+    expect(orderDroppedAt(order, marks, 'roof', cards!.month! - 1)).toEqual([
+      'roof',
+      CARDS,
+      'trip',
+      'fund',
+    ])
+    expect(orderDroppedAt(order, marks, 'roof', trip!.month! + 1)).toEqual([
+      CARDS,
+      'trip',
+      'roof',
+      'fund',
+    ])
+  })
+})
+
+describe('laterFan', () => {
+  const facts = horizon.later!
+
+  it('grows from nothing when the list is done to the band by retirement', () => {
+    const fan = laterFan(facts, outcome.ahead!.now)!
+    expect(fan[0]).toMatchObject({ low: 0, mid: 0, high: 0 })
+    expect(fan.at(-1)).toEqual({ month: facts.monthsToGo, ...facts.addedBand })
+    expect(pointAlong(fan, 0)).toBe(fan[0])
+    expect(pointAlong(fan, 7)).toBe(fan.at(-1))
+  })
+
+  it('has no such stretch when the list outlasts the years, or never ends', () => {
+    expect(laterFan(facts, { doneIn: { roof: 600 } })).toBeNull()
+    expect(laterFan(facts, { doneIn: { roof: null } })).toBeNull()
+  })
+})

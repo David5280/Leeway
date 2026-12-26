@@ -87,6 +87,14 @@ export const SCREENS: Screen[] = [
     before: ai.pretendSummaryModelGone,
     then: ai.seeSummaryModelGone,
   }),
+  at('horizon', '/horizon'),
+  at('horizon', '/horizon', {
+    name: '/horizon with a splurge typed in and its price shown',
+    then: async (page) => {
+      await page.getByRole('textbox', { name: 'Want to buy something?' }).fill('1000000')
+      await expect(page.getByRole('button', { name: 'Back to the plan' })).toBeVisible()
+    },
+  }),
   // Each account's own page, a tap deeper from Home, named for its kind.
   ...SEEDED_ACCOUNTS.map((kind, index) => ({
     ...at('account', `the ${kind} account page`),
