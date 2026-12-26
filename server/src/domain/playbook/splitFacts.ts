@@ -118,6 +118,7 @@ export function splitSetAsides(period: Omit<SplitPeriod, 'plan'>): SplitSetAside
       name: held.name,
       amountCents: paycheckShare(held, period),
       kind: held.kind === 'sinking_fund' ? 'sinking_fund' : 'set_aside',
+      ...(held.forBill && { forBill: held.forBill }),
     }))
 }
 

@@ -21,7 +21,7 @@
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import { saysCardPayment } from './cardPaymentWords.js'
-import { CARD_PAYMENT_CODE } from './transfers.js'
+import { CARD_PAYMENT_CODE, type Movement } from './transfers.js'
 import {
   filedOrUnfiledLeg,
   pairTransfers,
@@ -50,7 +50,7 @@ export const looseLeg: HintTest<StoredLeg> = (hint, leg) =>
     : unfiledOrFiledTransfer(hint, leg)
 
 /** Whether a leg shows it pays a credit card: Plaid's card payment code, or its words. */
-export function paysCard(leg: StoredLeg): boolean {
+export function paysCard(leg: Movement): boolean {
   const code = leg.providerCategoryDetailed ?? leg.providerCategoryPrimary
   return code === CARD_PAYMENT_CODE || saysCardPayment(leg.name, leg.merchantName)
 }

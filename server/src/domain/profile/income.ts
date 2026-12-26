@@ -272,6 +272,10 @@ function yearAheadOf(
   )
 }
 
+/** The usual days a typical month is measured over, for an owner paid by the job they have since `since`. */
+export const readUsualDays = async (db: Db, since: IsoDate | null, today: IsoDate) =>
+  usualDaysOf(today, since, await firstTransactionDay(db))
+
 /** The owner's typical month as of today: the one place income and spending are worked out. */
 export async function typicalMonth(
   db: Db,
@@ -280,8 +284,7 @@ export async function typicalMonth(
 ): Promise<TypicalMonth> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const currentPay = await readCurrentPay(db, settings, today)
-  const since = payingSince(currentPay)
-  const window = usualDaysOf(today, since, await firstTransactionDay(db))
+  const window = await readUsualDays(db, payingSince(currentPay), today)
   const spending = await monthlySpending(db, settings, today, window)
   return {
     pay: await payScheduleOf(db, currentPay, settings, today),

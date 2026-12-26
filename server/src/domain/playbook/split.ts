@@ -145,6 +145,8 @@ export interface SplitSetAside {
   /** One paycheck's share of what the budget holds back. */
   amountCents: number
   kind: 'set_aside' | 'sinking_fund'
+  /** Set on one that saves for a tracked bill (SetAside). */
+  forBill?: true
 }
 
 /** One paycheck's spending beyond the tracked bills (splitSpending.ts). */

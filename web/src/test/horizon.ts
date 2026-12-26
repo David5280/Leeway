@@ -8,6 +8,7 @@ import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/
 import type { Move } from '../../../server/src/domain/horizon/move'
 import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
+import type { UsualPace } from '../../../server/src/domain/horizon/usualPace'
 import { laterFinishes } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut } from '../../../server/src/domain/horizon/share'
 import {
@@ -194,6 +195,23 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     ahead: { facts, choice, plan, usual: null },
     later: { ...LATER, addedBand: addedLater(LATER, plan), couldStop: null },
     ...changes,
+  }
+}
+
+/** A usual month of $5,800 in pay that leaves this much, everyday spending taking the rest. */
+export function usualLeaving(
+  monthlyCents: number,
+  parts: Partial<UsualPace> = {},
+): UsualPace & { plan: null } {
+  const held = { billsCents: 150_000, sentAwayCents: 0, yearlyCents: 0, setAsideCents: 0, ...parts }
+  const payCents = 580_000
+  const taken = Object.values(held).reduce((sum, cents) => sum + cents, 0)
+  return {
+    payCents,
+    ...held,
+    everydayCents: payCents - taken - monthlyCents,
+    monthlyCents,
+    plan: null,
   }
 }
 

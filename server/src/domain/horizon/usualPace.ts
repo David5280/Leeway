@@ -1,0 +1,87 @@
+// A usual month as the owner really lives it, from pay down to what is left:
+// what the months ahead run on beside the plan, whose dates count on the
+// budgets. Every part is counted once, and the parts always add up to pay.
+//
+// - Bills and everyday spending are the typical month's (profile/income.ts),
+//   less card interest: the months ahead charge that themselves.
+// - Money sent to accounts Leeway cannot see is no spending, but it is not
+//   there for the cards or a goal either (sentAway.ts).
+// - Costs that come once a year are in no usual month, so each gives its even
+//   share, whether or not the owner has started saving for it. One charged
+//   inside the usual days is in everyday spending already, and one a tracked
+//   bill covers is among the bills.
+// - What the budget sets aside for goals reaches them on its own (ahead.ts).
+
+import type { Db } from '../../db/pool.js'
+import type { IsoDate } from '../../lib/dates.js'
+import { addCadence, perMonth } from '../../lib/periods.js'
+import type { DateRange } from '../categoryTotals.js'
+import type { FinancialProfile } from '../profile/profile.js'
+import { readUsualDays } from '../profile/income.js'
+import { readSentAway } from '../sentAway.js'
+import { listFunds } from '../sinkingFunds/funds.js'
+import { shareOf, type FundCadence } from '../sinkingFunds/math.js'
+import { findFundSuggestions } from '../sinkingFunds/suggest.js'
+import { usualMonth } from '../surplus.js'
+
+/** A usual month's money by where it goes; every part but the last is 0 or more. */
+export interface UsualPace {
+  payCents: number
+  billsCents: number
+  everydayCents: number
+  sentAwayCents: number
+  yearlyCents: number
+  setAsideCents: number
+  /** What is left for the cards and goals, below 0 when more goes out than comes in. */
+  monthlyCents: number
+}
+
+/** A cost that comes round, tracked as no bill. */
+interface RoundCost {
+  billId: string | null
+  amountCents: number
+  cadence: FundCadence
+  dueDate: IsoDate
+}
+
+/** Whether a cost last landed inside the usual days, so everyday spending holds it. */
+function inUsualDays({ dueDate, cadence }: RoundCost, ranges: DateRange[]): boolean {
+  const last = addCadence(dueDate, cadence, -1)
+  return ranges.some(({ start, end }) => start <= last && last < end)
+}
+
+/** A month's share of the costs that come round and nothing else counts. Pure. */
+export function yearlyShare(costs: RoundCost[], ranges: DateRange[]): number {
+  return costs
+    .filter((cost) => cost.billId === null && !inUsualDays(cost, ranges))
+    .reduce((sum, cost) => sum + shareOf(cost, 'month'), 0)
+}
+
+/** The yearly costs saved for, and those Leeway found that nobody has. */
+async function readRoundCosts(db: Db, today: IsoDate): Promise<RoundCost[]> {
+  const funds = await listFunds(db, today, 'month')
+  const found = await findFundSuggestions(db, today)
+  return [...funds.map((fund) => ({ ...fund, dueDate: fund.nextDueDate })), ...found]
+}
+
+/** The usual month in full; null with no pay or too little history to call one usual. */
+export async function readUsualPace(
+  db: Db,
+  { pay, monthly }: Pick<FinancialProfile, 'pay' | 'monthly'>,
+  goalSetAsideCents: number,
+  today: IsoDate,
+): Promise<UsualPace | null> {
+  const usual = usualMonth(monthly)
+  if (!usual) return null
+  const { ranges, days } = (await readUsualDays(db, pay.since, today))!
+  const everyday = monthly.everydaySpendingCents!
+  const parts = {
+    billsCents: usual.spentCents - everyday,
+    everydayCents: everyday - monthly.interestCents!,
+    sentAwayCents: perMonth(await readSentAway(db, ranges), days),
+    yearlyCents: yearlyShare(await readRoundCosts(db, today), ranges),
+    setAsideCents: goalSetAsideCents,
+  }
+  const goesCents = Object.values(parts).reduce((sum, cents) => sum + cents, 0)
+  return { payCents: usual.payCents, ...parts, monthlyCents: usual.payCents - goesCents }
+}

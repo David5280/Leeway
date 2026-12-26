@@ -37,6 +37,8 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
     ...facts,
     debts,
     spending: { ...facts.spending, essentialsCents },
+    // Saving for a tracked bill is paying it, and every bill has its even share below.
+    setAsides: facts.setAsides.filter((aside) => !aside.forBill),
     // Cash carried in comes once, and with bills spread evenly no paycheck falls short for another.
     carriedCents: 0,
     keepAhead: null,

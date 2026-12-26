@@ -1,6 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { exampleHorizon } from '../../test/horizon'
+import { exampleHorizon, usualLeaving } from '../../test/horizon'
 import { renderSignedIn } from '../../test/fake'
 import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
@@ -12,13 +12,14 @@ import { UsualPace } from './UsualPace'
 function paced(monthlyCents: number | null, debts?: []): Horizon {
   const { ahead, ...rest } = exampleHorizon()
   const facts = debts ? { ...ahead!.facts, debts } : ahead!.facts
-  const usual = monthlyCents === null ? null : { monthlyCents, plan: ahead!.plan }
+  const usual = monthlyCents === null ? null : usualLeaving(monthlyCents)
   return { ...rest, ahead: { ...ahead!, facts, usual } }
 }
 
 function said(horizon: Horizon): string | null {
   const outcome = outcomeOf(horizon, AS_PLANNED)
-  return renderSignedIn(<UsualPace horizon={horizon} outcome={outcome} />).container.textContent
+  const { container } = renderSignedIn(<UsualPace horizon={horizon} outcome={outcome} />)
+  return container.textContent.replace(' See where a usual month goes', '')
 }
 
 /** The dashed line's name as drawn at a width: where it stands, and which way it reads from there. */

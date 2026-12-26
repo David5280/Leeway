@@ -23,6 +23,9 @@ const USUAL_DAYS = daysBetween(BIWEEKLY[0]!, TODAY)
 /** One payment in each month of them. */
 const MONTHS = ['2026-09', '2026-10', '2026-11']
 
+/** The bank's broader codes, by which each detailed one starts. */
+const PRIMARY = ['BANK_FEES', 'TRANSFER_IN', 'TRANSFER_OUT']
+
 const PAYCHECK = 400_000
 /** $100 a month more. */
 const MORE = 10_000
@@ -34,6 +37,7 @@ describe('the months ahead', () => {
   const { call } = actionCaller(() => ctx)
   let checking: string
   let card: string
+  let savings: string
   let ids: Record<'groceries' | 'fun' | 'insurance' | 'fees' | 'moved', string>
 
   const fileUnder = (id: string, categoryId: string) =>
@@ -52,7 +56,7 @@ describe('the months ahead', () => {
       const date = `${month}-08`
       const id = await insertBankTransaction(ctx.db, accountId, {
         ...{ date, name, amountCents: each, detailed },
-        primary: detailed && 'BANK_FEES',
+        primary: detailed && PRIMARY.find((code) => detailed.startsWith(code))!,
       })
       await fileUnder(id, categoryId)
     }
@@ -63,12 +67,21 @@ describe('the months ahead', () => {
     amountCents: number,
     categoryId: string,
     accountId: string | null = null,
+    cadence = 'month',
   ) =>
     ctx.db.query(
       `INSERT INTO bills (name, amount_cents, cadence, anchor_date, category_id, account_id, match_pattern)
-       VALUES ($1, $2, 'month', '2026-12-01', $3, $4, lower($1))`,
-      [name, amountCents, categoryId, accountId],
+       VALUES ($1, $2, $5, '2026-12-01', $3, $4, lower($1))`,
+      [name, amountCents, categoryId, accountId, cadence],
     )
+
+  /** Money moved out of checking each month, arriving in `to` when that is an account Leeway sees, and some of it back. */
+  async function moveMonthly(monthlyCents: number, { back, to }: { back: number; to?: string }) {
+    const code = (way: 'IN' | 'OUT') => `TRANSFER_${way}_ACCOUNT_TRANSFER`
+    await spendMonthly(checking, 'Online Transfer', ids.moved, monthlyCents, code('OUT'))
+    if (to) await spendMonthly(to, 'Online Transfer', ids.moved, -monthlyCents, code('IN'))
+    if (back) await spendMonthly(checking, 'Transfer From', ids.moved, -back, code('IN'))
+  }
 
   /** What the plan and a usual month leave free. */
   async function free() {
@@ -90,6 +103,8 @@ describe('the months ahead', () => {
     card = (
       await insertBankAccount(ctx.db, { name: 'Acme Card', type: 'credit', balanceCents: 500_000 })
     ).accountId
+    savings = (await insertBankAccount(ctx.db, { name: 'Acme Savings', subtype: 'savings' }))
+      .accountId
     await ctx.db.query(
       `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date,
          minimum_payment_cents, last_statement_balance_cents, interest_charged_cents)
@@ -155,9 +170,42 @@ describe('the months ahead', () => {
       () => spendMonthly(checking, 'SERVICE FEE', ids.fees, MORE, 'BANK_FEES_OTHER_BANK_FEES'),
     ],
     [
-      'money moved to an account of their own',
+      'money moved to another account of their own',
       { plan: 0, usual: 0 },
-      () => spendMonthly(checking, 'Online Transfer', ids.moved, MORE),
+      () => moveMonthly(MORE, { back: 0, to: savings }),
+    ],
+    [
+      'money sent to an account Leeway cannot see',
+      { plan: 0, usual: MORE },
+      () => moveMonthly(MORE, { back: 0 }),
+    ],
+    [
+      'money sent there and brought back',
+      { plan: 0, usual: 0 },
+      () => moveMonthly(MORE, { back: MORE }),
+    ],
+    [
+      'money the bank says went to savings',
+      { plan: 0, usual: 0 },
+      () => spendMonthly(checking, 'To Savings', ids.moved, MORE, 'TRANSFER_OUT_SAVINGS'),
+    ],
+    [
+      'a yearly cost saved for',
+      { plan: MORE, usual: MORE },
+      () =>
+        call('add_sinking_fund', {
+          ...{ name: 'Club', amountCents: 12 * MORE, cadence: 'year', dueDate: '2027-06-01' },
+        }),
+    ],
+    [
+      'a tracked bill that comes round slowly, saved for as well',
+      { plan: MORE, usual: MORE },
+      async () => {
+        await bill('Water', 3 * MORE, ids.insurance, null, 'quarter')
+        const { bills } = await call('list_bills')
+        const water = bills.find((one) => one.name === 'Water')!
+        await call('add_sinking_fund', { billId: water.id })
+      },
     ],
   ])('count %s once', async (_, expected, spend) => {
     const before = await free()
@@ -165,6 +213,26 @@ describe('the months ahead', () => {
     const after = await free()
     expect(Math.abs(before.plan - after.plan - expected.plan)).toBeLessThan(CLOSE_CENTS)
     expect(Math.abs(before.usual - after.usual - expected.usual)).toBeLessThan(CLOSE_CENTS)
+  })
+
+  it('count what the budget sets aside for a goal once, and give the usual month in parts', async () => {
+    const before = await free()
+    const trip = { name: 'Trip', targetCents: 60_000, targetDate: '2027-05-15', setAside: true }
+    await call('create_goal', trip)
+    const { facts, usual } = (await call('get_horizon')).ahead!
+    const { setAsideMonthlyCents } = facts.goals.find((goal) => goal.name === 'Trip')!
+    expect(setAsideMonthlyCents).toBeGreaterThan(0)
+    expect(Math.abs(before.plan - facts.monthlyCents - setAsideMonthlyCents)).toBeLessThan(
+      CLOSE_CENTS,
+    )
+    expect(before.usual - usual!.monthlyCents).toBe(setAsideMonthlyCents)
+    const { payCents, billsCents, everydayCents, sentAwayCents, yearlyCents, setAsideCents } =
+      usual!
+    expect({ billsCents, sentAwayCents, yearlyCents, setAsideCents }).toEqual({
+      ...{ billsCents: 150_000, sentAwayCents: 0, yearlyCents: 0 },
+      setAsideCents: setAsideMonthlyCents,
+    })
+    expect(payCents - billsCents - everydayCents - setAsideCents).toBe(usual!.monthlyCents)
   })
 
   it('count a bill once however many times it has been paid', async () => {

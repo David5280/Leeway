@@ -28,5 +28,6 @@ export async function fundSetAsides(
     color: FUND_COLOR,
     amountCents: fund.perPeriodCents,
     kind: 'sinking_fund' as const,
+    ...(fund.billId ? { forBill: true as const } : {}),
   }))
 }

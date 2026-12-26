@@ -15,6 +15,7 @@ export function withFreed(horizon: Horizon, freedCents: number): Horizon {
       facts: { ...ahead.facts, monthlyCents: ahead.facts.monthlyCents + freedCents },
       usual: ahead.usual && {
         ...ahead.usual,
+        everydayCents: ahead.usual.everydayCents - freedCents,
         monthlyCents: ahead.usual.monthlyCents + freedCents,
       },
     },

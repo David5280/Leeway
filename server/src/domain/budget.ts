@@ -28,6 +28,8 @@ export interface SetAside {
   amountCents: number
   /** Present only for a sinking fund (sinkingFunds/setAsides.ts). */
   kind?: 'sinking_fund'
+  /** Set on one that saves for a tracked bill, which the bills already count. */
+  forBill?: true
 }
 
 export interface BudgetSummary {

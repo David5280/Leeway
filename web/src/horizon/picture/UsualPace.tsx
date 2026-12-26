@@ -3,8 +3,11 @@
 // only when the two end in different months.
 
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { paths } from '../../routes'
 import type { Horizon, Outcome } from '../outcome'
+import { USUAL_MONTH } from '../plan/monthSteps'
 import { useDoneDate } from './GoalsAhead'
 import { entryName } from './goalMarks'
 import { paceGap } from './pace'
@@ -33,10 +36,16 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
           )}
         </>
       )}
-      .
+      . <SeeMonth />
     </p>
   )
 }
+
+const SeeMonth = () => (
+  <Link to={{ pathname: paths.horizonPlan(), hash: USUAL_MONTH }}>
+    See where a usual month goes
+  </Link>
+)
 
 /** A usual month that spends all it brings in, or more: none of the dates come true on it. */
 const Overspent = ({ cents }: { cents: number }) => (
@@ -52,6 +61,6 @@ const Overspent = ({ cents }: { cents: number }) => (
     ) : (
       'leaves nothing for them'
     )}
-    .
+    . <SeeMonth />
   </p>
 )

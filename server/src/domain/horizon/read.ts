@@ -22,7 +22,6 @@ import type { Band } from '../retirement/projection.js'
 import type { CouldStop } from '../retirement/stopping.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
-import { usualMonth } from '../surplus.js'
 import {
   lookAhead,
   lookAtUsual,
@@ -40,6 +39,7 @@ import { leftOf, movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
 import { everydayOf, readStretches } from './readStretches.js'
+import { readUsualPace, type UsualPace } from './usualPace.js'
 import { sparesAfter, tightestPaycheck, type Stretch } from './stretches.js'
 
 /** The paychecks just ahead, each with what it leaves spare. */
@@ -73,10 +73,10 @@ export interface Horizon {
     choice: AheadChoice
     plan: Ahead
     /**
-     * The same choice on what a usual month leaves before any card interest, below 0 when more goes out
-     * than comes in and there is no plan to it; null with too little to go by.
+     * A usual month in full (usualPace.ts) and the same choice on what it leaves: no plan when more goes
+     * out than comes in. Null with too little to go by.
      */
-    usual: { monthlyCents: number; plan: Ahead | null } | null
+    usual: (UsualPace & { plan: Ahead | null }) | null
   } | null
   /** By retirement; null until the owner gives a birth year too. */
   later: (LaterFacts & { addedBand: Band; couldStop: CouldStop | null }) | null
@@ -115,7 +115,7 @@ async function readPaychecks(
   }
 }
 
-/** What a usual month really leaves, and the months ahead on it. */
+/** A usual month in full, and the months ahead on what it leaves. */
 async function readUsual(
   db: Db,
   settings: Settings,
@@ -123,12 +123,10 @@ async function readUsual(
   facts: AheadFacts,
   choice: AheadChoice,
 ): Promise<NonNullable<Horizon['ahead']>['usual']> {
-  const { monthly } = await getFinancialProfile(db, settings, today)
-  const usual = usualMonth(monthly)
-  if (!usual) return null
-  // Interest is spending there, and charged again month by month here.
-  const monthlyCents = usual.keptCents + monthly.interestCents!
-  return { monthlyCents, plan: lookAtUsual(facts, monthlyCents, choice) }
+  const profile = await getFinancialProfile(db, settings, today)
+  const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
+  const pace = await readUsualPace(db, profile, setAside, today)
+  return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
 }
 
 /** The months ahead under the moves the plan makes today. */
