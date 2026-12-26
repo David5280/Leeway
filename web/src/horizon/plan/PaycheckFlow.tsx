@@ -8,6 +8,7 @@ import { useWidth } from '../../lib/useWidth'
 import { flowNodes, flowSources } from '../../pages/plan/payday/DollarFlow'
 import { flowLayout, ribbonPath } from '../../pages/plan/payday/flowLayout'
 import {
+  isKept,
   isLimit,
   isOver,
   JOB_OF,
@@ -149,6 +150,7 @@ function State({ line }: { line: TrackedLine }) {
       </small>
     )
   }
+  if (isKept(line)) return <small>stays in checking</small>
   if (!isLimit(line) && line.doneCents === 0) return <small>Not yet</small>
   return (
     <small>

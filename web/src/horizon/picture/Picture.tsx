@@ -19,7 +19,7 @@ import type { Choice, Horizon, Outcome } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
 import { goalMarks, monthsShown } from './goalMarks'
 import { laterFan, pointAlong } from './later'
-import type { DrawnStretch } from './layers'
+import { startsWith, type DrawnStretch } from './layers'
 import { moneyScale, place, type MoneyScale } from './scale'
 import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
@@ -45,7 +45,7 @@ interface Props {
 export function Picture(props: Props) {
   const wide = useMediaQuery(WIDE)
   const { horizon, outcome, stretches } = props
-  const mostHeld = Math.max(horizon.now.cashCents, ...stretches.map((one) => one.startCents))
+  const mostHeld = Math.max(horizon.now.cashCents, ...stretches.map(startsWith))
   const scale = moneyScale(mostHeld, outcome.owedCents, wide)
   const part = { ...props, scale, wide }
   return (

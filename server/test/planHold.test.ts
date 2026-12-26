@@ -40,6 +40,13 @@ const minimumDue = (accountId: string, amountCents: number): BillDue => ({
 })
 
 describe('planHolds', () => {
+  it('holds what waits in checking for a later paycheck, so it is never safe to spend', () => {
+    const kept = tracked({ kind: 'next_bills', label: 'Kept', amountCents: 9_000, reason: '' })
+    expect(planHolds([kept], [])).toEqual([
+      { kind: 'next_bills', label: 'Kept', accountId: null, amountCents: 9_000 },
+    ])
+  })
+
   const lines = [
     tracked({ kind: 'bill', label: 'Rent', amountCents: 150_000, reason: '' }),
     tracked({

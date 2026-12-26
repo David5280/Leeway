@@ -11,7 +11,14 @@ import {
   settingsWith,
 } from '../test/fake'
 import { paths } from '../routes'
-import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
+import {
+  CARD_MOVE,
+  exampleHorizon,
+  FREE_MOVE,
+  move,
+  shortPaycheckHorizon,
+  type HorizonChanges,
+} from '../test/horizon'
 import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
 import { HorizonPage } from './HorizonPage'
@@ -208,6 +215,16 @@ describe('moving along the picture', () => {
     await openHorizon({ now: { moves: [CARD_MOVE] }, paychecks: roomyPaychecks() })
     expect(readout()).toHaveTextContent(
       'Everyday card can wait for your Apr 3 paycheck. Paid by Apr 4, it costs no interest.',
+    )
+  })
+
+  it.each([
+    [0, 'Your Mar 20 paycheck keeps $400 for it.'],
+    [40_000, 'This one keeps $400 for it.'],
+  ])('says which paycheck helps one that falls short', async (heldCents, helper) => {
+    await openHorizon(shortPaycheckHorizon(heldCents))
+    expect(readout()).toHaveTextContent(
+      `More is due from your Apr 3 paycheck than it covers. ${helper}`,
     )
   })
 

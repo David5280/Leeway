@@ -124,6 +124,20 @@ describe('every dollar’s job', () => {
     expect(readout()).toHaveTextContent('Planned$100Spent so far$125Past it$25')
   })
 
+  it('says what stays in checking for a later paycheck, and which one', async () => {
+    await openPlan({
+      playbook: withLines((line) =>
+        line.kind === 'emergency_fund'
+          ? { kind: 'next_bills', forPayday: '2026-12-11', doneCents: 0, done: false }
+          : {},
+      ),
+    })
+    expect(job(/Emergency fund/)).toHaveTextContent('$140.00 stays in checking')
+    await userEvent.click(job(/Emergency fund/))
+    expect(readout()).toHaveTextContent('Stays in checking$140')
+    expect(readout()).toHaveTextContent('It is for your Dec 11 paycheck.')
+  })
+
   it('tells how the paycheck stands until a job is pressed, and again after', async () => {
     await openPlan()
     expect(readout()).toHaveTextContent('This paycheck, Nov 13 to Nov 26')

@@ -53,7 +53,7 @@ describe('Until payday', () => {
     const card = await show(cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }))
     expect(card).toHaveTextContent('at its lowest $1,440 on Nov 20.')
     expect(card).toHaveTextContent(
-      'Your plan sends $400 of that to cards and savings, leaving $1,040 safe to spend.',
+      'Your plan holds $400 of that for cards, savings and later bills, leaving $1,040 safe to spend.',
     )
   })
 
@@ -67,7 +67,7 @@ describe('Until payday', () => {
       }),
     )
     expect(both).toHaveTextContent(
-      'You still owe $500 on card charges since Nov 6 and your plan sends $400 to cards and savings, leaving $540 safe to spend.',
+      'You still owe $500 on card charges since Nov 6 and your plan holds $400 for cards, savings and later bills, leaving $540 safe to spend.',
     )
   })
 

@@ -198,12 +198,12 @@ describe('spendable', () => {
     expect(room(140_400, held)).toMatchObject({
       leadCents: 12_800,
       planHeldCents: 5_000,
-      note: 'Your budget has $1,404 left, but you have $128 you can safely spend before payday on Nov 30. That is after $50 your money plan sends to cards and savings.',
+      note: 'Your budget has $1,404 left, but you have $128 you can safely spend before payday on Nov 30. That is after $50 your money plan holds for cards, savings and later bills.',
       problem: false,
     })
     // Nothing budgeted: the cash leads, and the hold still needs its why.
     expect(room(0, held).note).toBe(
-      'You can safely spend $128 before payday on Nov 30. That is after $50 your money plan sends to cards and savings.',
+      'You can safely spend $128 before payday on Nov 30. That is after $50 your money plan holds for cards, savings and later bills.',
     )
     const overdrawn = safeToSpend(
       [everyday, { availableCents: 0, balanceCents: -1_000 }],
@@ -213,7 +213,7 @@ describe('spendable', () => {
       plan,
     )
     expect(room(0, overdrawn).note).toBe(
-      'You can safely spend $118 before payday on Nov 30. That is after $50 your money plan sends to cards and savings and $10 to bring an overdraft back to zero.',
+      'You can safely spend $118 before payday on Nov 30. That is after $50 your money plan holds for cards, savings and later bills and $10 to bring an overdraft back to zero.',
     )
   })
 
@@ -244,7 +244,7 @@ describe('spendable', () => {
         note: 'Your budget has $1,404 left, but you have $100 you can safely spend before payday on Nov 30. That is after $78 you still owe on card charges since Nov 13.',
       })
       expect(room(0, charged(7_800, 5_000)).note).toBe(
-        'You can safely spend $50 before payday on Nov 30. That is after $78 you still owe on card charges since Nov 13 and $50 your money plan sends to cards and savings.',
+        'You can safely spend $50 before payday on Nov 30. That is after $78 you still owe on card charges since Nov 13 and $50 your money plan holds for cards, savings and later bills.',
       )
     })
 
@@ -270,7 +270,7 @@ describe('spendable', () => {
 
     it('says when the money plan had used the cash up before them', () => {
       expect(room(0, charged(1_000, 20_000)).note).toBe(
-        'Nothing is safe to spend before payday on Nov 30: checking has nothing left for the $10 you still owe on card charges since Nov 13, after $200 your money plan sends to cards and savings.',
+        'Nothing is safe to spend before payday on Nov 30: checking has nothing left for the $10 you still owe on card charges since Nov 13, after $200 your money plan holds for cards, savings and later bills.',
       )
     })
 

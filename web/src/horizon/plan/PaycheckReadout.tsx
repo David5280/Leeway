@@ -5,6 +5,7 @@ import { periodLabel, shortDate } from '../../lib/format'
 import { addDays } from '../../lib/dates'
 import {
   CHECKS_OFF,
+  isKept,
   isLimit,
   isOver,
   lineReason,
@@ -47,6 +48,7 @@ export function PaycheckReadout({
 }
 
 function JobFigures({ line }: { line: TrackedLine }) {
+  if (isKept(line)) return <Figure name="Stays in checking" cents={line.amountCents} />
   const limit = isLimit(line)
   return (
     <>

@@ -3,7 +3,7 @@
 // evenly until payday, and what nothing needs stays. The six weeks' picture
 // draws these, and the day under the pointer reads them. Pure.
 
-import { addDays, daysBetween } from '../../../../server/src/lib/dates'
+import { addDays, daysBetween, type IsoDate } from '../../../../server/src/lib/dates'
 import { DAYS_A_MONTH } from '../../../../server/src/lib/periods'
 import type { Horizon, Outcome } from '../outcome'
 
@@ -26,7 +26,15 @@ export interface DrawnStretch {
   everydayCents: number
   funCents: number
   spareCents: number
+  /** What stays in checking through it for a later paycheck that falls short. */
+  keptCents: number
 }
+
+/** What a paycheck, and the ones before it, keep past the next payday for one that falls short. */
+const keptThrough = ({ kept }: Outcome, from: IsoDate): number =>
+  kept
+    .filter((one) => (one.from ?? '') <= from && one.payday > from)
+    .reduce((sum, one) => sum + one.cents, 0)
 
 /**
  * The stretches as the owner's choice leaves them. In the one running, the
@@ -60,6 +68,7 @@ export function drawnStretches(horizon: Horizon, outcome: Outcome): DrawnStretch
         : stretch.everydayCents,
       funCents: running ? funCents : 0,
       spareCents: running ? unplannedCents : outcome.spareCents[index]!,
+      keptCents: running ? paychecks!.heldCents : keptThrough(outcome, stretch.from),
     }
   })
 }
@@ -72,7 +81,7 @@ export function layersAt(stretch: DrawnStretch, day: number): Layers {
   return {
     // Below zero there is nothing spare to draw: the label says how short it is.
     spare: Math.max(0, stretch.spareCents),
-    bills: bills.reduce((sum, item) => sum + item.cents, 0),
+    bills: bills.reduce((sum, item) => sum + item.cents, stretch.keptCents),
     everyday: stretch.everydayCents * left,
     fun: stretch.funCents * left,
   }
@@ -81,6 +90,10 @@ export function layersAt(stretch: DrawnStretch, day: number): Layers {
 /** All of it together. */
 export const heldAt = (layers: Layers): number =>
   LAYERS.reduce((sum, kind) => sum + layers[kind], 0)
+
+/** How tall a stretch stands on its first day: its money, and any kept for it from before. */
+export const startsWith = (stretch: DrawnStretch): number =>
+  Math.max(stretch.startCents, heldAt(layersAt(stretch, stretch.startDay)))
 
 /** One layer's outline: where its bottom and top edges are on each day drawn. */
 export interface LayerArea {

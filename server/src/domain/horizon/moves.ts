@@ -35,7 +35,7 @@ export const URGENT_DAYS = 3
 
 export interface MovesToday {
   moves: Move[]
-  /** Kept in checking until payday: bills not late yet, new card charges to cover, essentials and set-asides. */
+  /** Kept in checking until payday: bills not late yet, new card charges to cover, essentials, set-asides and what a later paycheck needs. */
   keptCents: number
   /** Fun money left until payday once every move is made. */
   funLeftCents: number
@@ -121,7 +121,7 @@ function debtMoves(facts: MoveFacts): Move[] {
 /** What the plan still puts by: the emergency fund, goals, and saving or investing. */
 function savingMoves(facts: MoveFacts): Move[] {
   return facts.lines
-    .filter((line) => line.kind !== 'debt')
+    .filter((line) => line.kind !== 'debt' && line.kind !== 'next_bills')
     .flatMap((line): Move[] => {
       const amountCents = heldFor(line, facts)
       if (amountCents === 0) return []
@@ -140,7 +140,7 @@ function rank(move: Move, today: IsoDate): number {
 }
 
 /** What the plan's lines of these kinds still leave, never below zero. */
-const leftOf = (lines: TrackedLine[], ...kinds: SplitKind[]): number =>
+export const leftOf = (lines: TrackedLine[], ...kinds: SplitKind[]): number =>
   lines
     .filter((line) => kinds.includes(line.kind))
     .reduce((sum, line) => sum + Math.max(0, line.amountCents - line.doneCents), 0)
@@ -150,7 +150,7 @@ function keptInChecking({ flow, lines }: MoveFacts): number {
   const billsCents = flow.billsDue
     .filter((bill) => !bill.overdue && !bill.accountId)
     .reduce((sum, bill) => sum + bill.amountCents, 0)
-  return billsCents + flow.cardChargesCents + leftOf(lines, 'essentials', 'set_aside')
+  return billsCents + flow.cardChargesCents + leftOf(lines, 'essentials', 'set_aside', 'next_bills')
 }
 
 /** Today's moves, best first; see the top of this file. */

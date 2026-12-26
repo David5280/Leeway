@@ -127,14 +127,14 @@ describe('cashFlowDrill', () => {
     )
   })
 
-  it('takes out what the plan sends to cards and savings, so the math adds up', () => {
+  it('takes out what the plan holds for cards, savings and later bills, so the math adds up', () => {
     const hold = { kind: 'debt' as const, label: 'Visa', accountId: 'visa', amountCents: 40000 }
     const drill = cashFlowDrill(
       cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }),
       date,
     )
     expect(said(drill)).toBe(
-      'Safe to spend $1,040 = In checking $1,500 minus bills due before payday $60 minus your plan sends to cards and savings $400',
+      'Safe to spend $1,040 = In checking $1,500 minus bills due before payday $60 minus your plan holds for cards, savings and later bills $400',
     )
   })
 

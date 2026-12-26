@@ -8,6 +8,7 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
 import { listBills } from '../bills.js'
+import { readBillsFromCash } from '../cardBills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import { cashLeft, getCashFlow, type CashFlow } from '../cashFlow.js'
@@ -27,6 +28,7 @@ import {
   type SplitFacts,
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
+import { steadyPaycheck } from '../playbook/steady.js'
 import type { FreeMoney } from '../retirement/endings.js'
 import { readEndings } from '../retirement/readEndings.js'
 import { periodConfig, type Settings } from '../settings.js'
@@ -208,13 +210,17 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   if (!facts) return null
   const choice = planChoice(settings.savingsPlan)
   const current = shown ?? splitPaycheck({ ...facts, ...choice })
-  // Cash carried in comes once, so the months ahead pay from the paycheck alone.
-  const steady = splitPaycheck({ ...facts, ...choice, carriedCents: 0 })
-  // What a month leaves for cards, goals and savings once this paycheck's extra cash is gone.
+  const bills = await listBills(db, today)
+  const steady = steadyPaycheck(facts, {
+    bills: await readBillsFromCash(db, bills),
+    payCadence: period.cadence,
+    today,
+  })
+  // What an ordinary month leaves for cards, goals and savings, whichever bills this paycheck pays.
   const free: FreeMoney = {
     monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     // Their payments are lines of the plan until they end, then free as well.
-    endings: await readEndings(db, await listBills(db, today), today),
+    endings: await readEndings(db, bills, today),
   }
   const splits = Object.fromEntries(
     CARD_PLANS.map((cardPlan) => [

@@ -21,7 +21,7 @@ export interface Spendable {
   shortfallCents: number
   /** What overdrawn checking needs to get back to zero. */
   overdraftCents: number
-  /** What the money plan still sends to cards and savings this pay period, taken out of safe to spend. */
+  /** What the money plan still holds for cards, savings and later bills this pay period, taken out of safe to spend. */
   planHeldCents: number
   /** What was put on cards since payday and is still to pay, taken out of safe to spend too. */
   cardChargesCents: number

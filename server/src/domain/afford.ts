@@ -73,7 +73,7 @@ interface Weighed {
 /**
  * Whether the cash covers the purchase, the bills before payday and what is
  * already on cards since the last one ("no" if not: that money is spent),
- * then what the money plan still sends to cards and savings, and the goals
+ * then what the money plan still holds for cards, savings and later bills, and the goals
  * ("tight" when it dips into either: both can wait or change).
  */
 function cashReason(
@@ -102,7 +102,7 @@ function cashReason(
   if (afterCards < cashFlow.planHeldCents) {
     return {
       level: 'tight',
-      text: `It would dip into the ${money(cashFlow.planHeldCents)} your money plan sends to cards and savings before payday.`,
+      text: `It would dip into the ${money(cashFlow.planHeldCents)} your money plan holds for cards, savings and later bills before payday.`,
     }
   }
   if (afterCards - cashFlow.planHeldCents < budget.totals.setAsideCents) {

@@ -375,7 +375,7 @@ describe('can_i_afford', () => {
     const result = await call('can_i_afford', { amountCents: 130000 })
     expect(result).toMatchObject({ verdict: 'tight', leftAfterBillsCents: -20000 })
     expect(result.reasons[0]).toBe(
-      'It would dip into the $400 your money plan sends to cards and savings before payday.',
+      'It would dip into the $400 your money plan holds for cards, savings and later bills before payday.',
     )
   })
 

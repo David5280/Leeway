@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
-import { exampleHorizon } from '../../test/horizon'
+import { exampleHorizon, shortPaycheckHorizon } from '../../test/horizon'
 import { AS_PLANNED, outcomeOf } from '../outcome'
 import {
   entryName,
@@ -13,7 +13,15 @@ import {
   type GoalMark,
 } from './goalMarks'
 import { laterFan, pointAlong } from './later'
-import { drawnStretches, heldAt, layerAreas, layersAt, owedOnDay, stretchOn } from './layers'
+import {
+  drawnStretches,
+  heldAt,
+  layerAreas,
+  layersAt,
+  owedOnDay,
+  startsWith,
+  stretchOn,
+} from './layers'
 import { areaPath, labelEvery, linePath, moneyScale, place, shortened, REACH } from './scale'
 import { dueMarks, weeksAcross } from './SixWeeks'
 import { keyAmount, snapped, type CardsHandle } from './TodayStack'
@@ -80,6 +88,29 @@ describe('drawnStretches', () => {
       funCents: 0,
       spareCents: -15_000,
     })
+  })
+})
+
+describe('money kept for a later paycheck', () => {
+  const drawn = (heldCents?: number) => {
+    const helped = shortPaycheckHorizon(heldCents)
+    return drawnStretches(helped, outcomeOf(helped, AS_PLANNED))
+  }
+
+  it('waits in the paycheck that keeps it, and stands on top of the one it is for', () => {
+    const [, before, short] = drawn()
+    expect(before).toMatchObject({ spareCents: 100_000, keptCents: 40_000 })
+    // On its last day only what is spare and what is kept are left.
+    expect(heldAt(layersAt(before!, before!.endDay))).toBe(140_000)
+    expect(short).toMatchObject({ spareCents: 0, keptCents: 0, startCents: 290_000 })
+    expect(startsWith(short!)).toBe(330_000)
+  })
+
+  it('is part of today’s money while this pay period’s plan keeps it', () => {
+    const [today, next] = drawn(40_000)
+    expect(today!.keptCents).toBe(40_000)
+    // It is kept already, so the next paycheck is free of it, and only carries it through.
+    expect(next).toMatchObject({ spareCents: 140_000, keptCents: 40_000 })
   })
 })
 

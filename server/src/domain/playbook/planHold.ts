@@ -1,6 +1,7 @@
 // What safe to spend holds back for the money plan (savings/planSettings.ts):
 // the part of this pay period's kept paycheck split that still has to leave
-// checking for cards, the emergency fund, goals and savings. Without it, the
+// checking for cards, the emergency fund, goals and savings, or stay there for
+// a later paycheck's bills. Without it, the
 // dollars the plan sends to a card would read as free to spend until the
 // card's due date came inside the pay period.
 //
@@ -50,8 +51,14 @@ const SPENDING_KINDS: ReadonlySet<SplitKind> = new Set(['essentials', 'fun'])
 /** Whether a line of the split is spending money: its essentials or its fun money. */
 export const isSpendingMoney = (line: Pick<SplitLine, 'kind'>) => SPENDING_KINDS.has(line.kind)
 
-/** The kinds of line whose money has to move out of checking for the plan. */
-const HELD_KINDS: ReadonlySet<SplitKind> = new Set(['debt', 'emergency_fund', 'goal', 'savings'])
+/** The kinds of line whose money is not to spend: it moves out of checking, or waits there for a later paycheck. */
+const HELD_KINDS: ReadonlySet<SplitKind> = new Set([
+  'next_bills',
+  'debt',
+  'emergency_fund',
+  'goal',
+  'savings',
+])
 
 /**
  * What each line of the tracked split still needs from checking: its amount

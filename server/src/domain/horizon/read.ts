@@ -10,12 +10,9 @@ import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
 import { listEveryBill } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
-import { listAccounts } from '../accounts.js'
-import { getCashFlow, readBillsAhead, type CashFlow } from '../cashFlow.js'
+import { getCashFlow, type CashFlow } from '../cashFlow.js'
 import { goalReading } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
-import { paydaysAhead } from '../pay/payday.js'
-import { readCurrentPay } from '../pay/source.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { PaycheckSplit, SplitDebt } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
@@ -27,27 +24,25 @@ import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, couldStopWith, laterFacts, type LaterFacts } from './later.js'
+import { coverShort, type Kept } from './coverShort.js'
 import type { SavingFacts } from './extraCash.js'
 import { finishedLately, type Finished } from './finished.js'
 import { laterFinishes, type LaterFinish } from './laterFinish.js'
-import { movesToday, type MovesToday } from './moves.js'
+import { leftOf, movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
-import {
-  dueAhead,
-  paydaysNeededTo,
-  sparesAfter,
-  stretchesAhead,
-  tightestPaycheck,
-  stretchesEnd,
-  type Stretch,
-} from './stretches.js'
+import { everydayOf, readStretches } from './readStretches.js'
+import { sparesAfter, tightestPaycheck, type Stretch } from './stretches.js'
 
 /** The paychecks just ahead, each with what it leaves spare. */
 export interface PaychecksAhead {
   stretches: Stretch[]
-  /** What each leaves spare once today's moves are made, in the same order. */
+  /** What this pay period's plan keeps in checking for a paycheck that falls short. */
+  heldCents: number
+  /** What each leaves spare once today's moves are made and every later one is covered, in the same order. */
   spareCents: number[]
+  /** What is kept for the paychecks that fall short, and from which (coverShort.ts). */
+  kept: Kept[]
   /** The place of the paycheck with the least to spare; null with none in sight. */
   tightest: number | null
   /** Statements free of interest that one of them can still finish in time (laterFinish.ts). */
@@ -77,14 +72,6 @@ async function readSetAsideMonthly(db: Db, settings: Settings, today: IsoDate) {
   return new Map(held.map((one) => [one.goalId, convertCadence(one.amountCents, cadence, 'month')]))
 }
 
-const EVERYDAY_KINDS = new Set(['essentials', 'fun', 'set_aside'])
-
-/** What a plan's lines give everyday spending and set-asides, less anything already spent. */
-const everydayOf = (lines: (PaycheckSplit['lines'][number] & { doneCents?: number })[]): number =>
-  lines
-    .filter((line) => EVERYDAY_KINDS.has(line.kind))
-    .reduce((sum, line) => sum + Math.max(0, line.amountCents - (line.doneCents ?? 0)), 0)
-
 /** The paychecks just ahead, with the cards today's moves pay off left out of what comes due. */
 async function readPaychecks(
   db: Db,
@@ -94,23 +81,18 @@ async function readPaychecks(
   plan: { lines: TrackedLine[]; steady: PaycheckSplit },
   { facts, choice }: NonNullable<Horizon['ahead']>,
 ): Promise<PaychecksAhead> {
-  const pay = await readCurrentPay(db, settings, today)
-  const paydays = paydaysAhead(pay, settings, today, paydaysNeededTo(today))
-  const end = stretchesEnd(today, paydays)
-  const bills = await readBillsAhead(db, await listAccounts(db, false), today, end)
-  const stretches = stretchesAhead({
-    today,
-    paydays,
-    paycheckCents: plan.steady.paycheckCents,
+  const stretches = await readStretches(db, settings, today, plan.steady, {
     cashCents: flow.cashCents - flow.overdraftCents,
-    due: dueAhead(bills, end),
     everydayLeftCents: everydayOf(plan.lines) + flow.cardChargesCents,
-    everydayPerPaycheckCents: everydayOf(plan.steady.lines),
   })
-  const spareCents = sparesAfter(stretches, paidOffBy(facts, choice.toCardsCents))
+  const heldCents = leftOf(plan.lines, 'next_bills')
+  const spares = sparesAfter(stretches, paidOffBy(facts, choice.toCardsCents))
+  const { spareCents, kept } = coverShort(stretches, spares, heldCents)
   return {
     stretches,
+    heldCents,
     spareCents,
+    kept,
     tightest: tightestPaycheck(stretches, spareCents),
     finishes: laterFinishes(facts, choice.toCardsCents, stretches, spareCents),
   }

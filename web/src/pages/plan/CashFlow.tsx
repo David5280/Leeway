@@ -119,8 +119,8 @@ function SpokenFor({ flow }: { flow: CashFlow }) {
       )}
       {planHeldCents > 0 && (
         <>
-          {cardChargesCents === 0 && 'Your'} plan sends <Money cents={planHeldCents} />
-          {cardChargesCents === 0 && ' of that'} to cards and savings
+          {cardChargesCents === 0 && 'Your'} plan holds <Money cents={planHeldCents} />
+          {cardChargesCents === 0 && ' of that'} for cards, savings and later bills
         </>
       )}
       {flow.safeCents > 0 ? (
