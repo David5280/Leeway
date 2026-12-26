@@ -40,15 +40,7 @@ import {
   reorderCategoriesAction,
   updateCategoryAction,
 } from './categories.js'
-import {
-  getSpendingPaceAction,
-  getTrendsAction,
-  getMonthlyTotalsAction,
-  getSavingsRatesAction,
-  suggestBudgetsAction,
-  suggestStarterBudgetsAction,
-  topMerchantsAction,
-} from './insights.js'
+import { insightsActions } from './insights.js'
 import {
   addToGoalAction,
   createGoalAction,
@@ -165,12 +157,7 @@ export const actionList = [
   canIAffordAction,
   whenCanIAffordAction,
   getBudgetAction,
-  getTrendsAction,
-  getMonthlyTotalsAction,
-  getSavingsRatesAction,
-  getSpendingPaceAction,
-  topMerchantsAction,
-  suggestBudgetsAction,
+  ...insightsActions,
   getSettingsAction,
   updateSettingsAction,
   setAiSummaryAction,
@@ -287,7 +274,6 @@ export const actionList = [
   importConfigAction,
   starterCategoriesAction,
   completeSetupAction,
-  suggestStarterBudgetsAction,
   listTokensAction,
   createTokenAction,
   deleteTokenAction,

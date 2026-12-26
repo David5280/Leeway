@@ -19,6 +19,7 @@ import { Problem } from '../Page'
 import { Answer } from '../PageAnswer'
 import { Figure, Standing } from '../Standing'
 import { River } from './River'
+import { WhatCovered } from './WhatCovered'
 import './year.css'
 import { bestAndWorst, yearOf, yearsKnown, yearToOpen, type YearMoney } from './year'
 
@@ -90,10 +91,11 @@ function TheYear({
         <h2 id="river">Where every dollar went</h2>
         <p className="hz-hint">
           Each is as thick as its money. Press one to look closer.
-          {keptCents < 0 && ' The red end is what savings or cards had to cover.'}
+          {keptCents < 0 && ` The red end is what ${money.year} did not bring in.`}
         </p>
         <River money={money} />
       </section>
+      {keptCents < 0 && <WhatCovered money={money} />}
       {keptCents > 0 && horizon?.later && <YearsLikeIt money={money} later={horizon.later} />}
     </div>
   )

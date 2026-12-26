@@ -2,9 +2,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OutsideMoney } from '../../../../server/src/domain/outsideMoney'
 import type { MonthlyTotals } from '../../lib/flows'
 import { paths } from '../../routes'
-import { category, failing, fakeServer, renderSignedIn } from '../../test/fake'
+import { category, failing, fakeServer, renderSignedIn, transaction } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
 import { YearPage } from './YearPage'
 import { YearTurn } from './YearTurn'
@@ -35,7 +36,9 @@ const KEPT = [
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-03-10T18:00:00Z'), toFake: ['Date'] }))
 afterEach(() => vi.useRealTimers())
 
-async function openYear(months: Month[], horizon = exampleHorizon()) {
+const NOTHING: OutsideMoney = { totalCents: 0, count: 0, biggest: [] }
+
+async function openYear(months: Month[], { horizon = exampleHorizon(), outside = NOTHING } = {}) {
   fakeServer({
     get_monthly_totals: () => ({
       firstTransactionDate: months[0]?.start ?? null,
@@ -44,6 +47,7 @@ async function openYear(months: Month[], horizon = exampleHorizon()) {
     }),
     list_categories: () => [RENT],
     get_horizon: () => horizon,
+    get_outside_money: () => outside,
   })
   renderSignedIn(<YearPage />, { route: paths.year() })
   return screen.findByRole('heading', { level: 1 })
@@ -85,7 +89,7 @@ describe('a year of money', () => {
     const title = await openYear([month('2026-01-01', 110_000), month('2026-02-01', 140_000)])
     expect(title).toHaveTextContent('2026 cost $500 more than it brought in')
     expect(screen.getByText(/For every \$100/)).toHaveTextContent('$125 went out')
-    expect(screen.getByText(/what savings or cards had to cover/)).toBeInTheDocument()
+    expect(screen.getByText(/what 2026 did not bring in/)).toBeInTheDocument()
     expect(rows()).toEqual(['Rent$1,000', 'Everything else$1,500'])
     expect(river().querySelector('rect.hz-owe')).not.toBeNull()
     expect(screen.getByText(/was the best month/)).toHaveTextContent(
@@ -93,6 +97,40 @@ describe('a year of money', () => {
     )
     expect(screen.queryByText(/Keep as much/)).toBeNull()
     expect(screen.queryByRole('group', { name: 'Year to show' })).toBeNull()
+  })
+
+  const SHORT = [month('2026-01-01', 110_000), month('2026-02-01', 140_000)]
+  const moneyIn = (id: string, name: string, amountCents: number) =>
+    transaction({ id, name, amountCents, date: '2026-01-15' })
+  const covered = () => screen.findByRole('region', { name: 'What covered the difference' })
+
+  it('says cards or balances covered it when nothing came from outside', async () => {
+    await openYear(SHORT)
+    expect(await covered()).toHaveTextContent('All $500 went on cards or came out of what you had.')
+  })
+
+  it('lists what came in from outside, each opening to be filed', async () => {
+    const loan = moneyIn('loan', 'Deposit', -30_000)
+    const small = moneyIn('small', 'Online deposit', -6_000)
+    const outside = { totalCents: 40_000, count: 4, biggest: [loan, small] }
+    await openYear(SHORT, { outside })
+    const section = await covered()
+    expect(section).toHaveTextContent('$400 came in from outside the accounts Leeway knows')
+    expect(section).toHaveTextContent('And 2 smaller.')
+    expect(section).toHaveTextContent('The other $100 went on cards or came out of what you had.')
+    const bars = [...section.querySelectorAll<HTMLElement>('.hz-bar')]
+    expect(bars.map((bar) => bar.style.width)).toEqual(['100%', '20%'])
+    await userEvent.click(within(section).getByRole('button', { name: /^Deposit/ }))
+    const sheet = await screen.findByRole('dialog', { name: /Deposit/ })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(sheet).not.toBeInTheDocument())
+  })
+
+  it('stops at what came in when that covers all of it', async () => {
+    const loan = moneyIn('loan', 'Deposit', -90_000)
+    await openYear(SHORT, { outside: { totalCents: 90_000, count: 1, biggest: [loan] } })
+    const section = await covered()
+    expect(section).not.toHaveTextContent(/smaller|went on cards/)
   })
 
   it('leaves out a share of nothing', async () => {
@@ -104,7 +142,7 @@ describe('a year of money', () => {
   it('promises nothing more to someone already retired', async () => {
     const horizon = exampleHorizon()
     const later = horizon.later && { ...horizon.later, monthsToGo: 0 }
-    await openYear(KEPT, { ...horizon, later })
+    await openYear(KEPT, { horizon: { ...horizon, later } })
     expect(screen.queryByText(/Keep as much/)).toBeNull()
   })
 

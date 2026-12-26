@@ -61,6 +61,41 @@
   }
 }
 
+/* What covered a short year (WhatCovered.tsx): a name and amount over a bar. */
+.hz-covered {
+  display: grid;
+  gap: 8px 48px;
+}
+
+.hz-covered > div > p + p {
+  margin-top: 8px;
+}
+
+.hz-arrivals button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.hz-arrivals small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.hz-arrivals .hz-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+
 @media (min-width: 1080px) {
   .hz-river {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -69,5 +104,10 @@
   /* An amount stays near the name it belongs to. */
   .hz-river li > * {
     max-width: 340px;
+  }
+
+  .hz-covered {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-top: 18px;
   }
 }

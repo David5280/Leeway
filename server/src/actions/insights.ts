@@ -11,10 +11,12 @@ import {
 } from '../domain/insights.js'
 import { topMerchants } from '../domain/merchantTotals.js'
 import { monthlyTotals } from '../domain/monthlyTotals.js'
+import { readOutsideMoney } from '../domain/outsideMoney.js'
 import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import { savingsRates } from '../domain/savingsRates.js'
 import { getSettings } from '../domain/settings.js'
 import { typicalUsualMonth } from '../domain/surplus.js'
+import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
 
 const offset = z.number().int().min(-120).max(12).default(0)
@@ -44,6 +46,17 @@ export const getMonthlyTotalsAction = defineAction({
     const totals = await monthlyTotals(ctx.db, settings, ctx.now(), months)
     return { ...totals, usual: await typicalUsualMonth(ctx.db, settings, ctx.now()) }
   },
+})
+
+export const getOutsideMoneyAction = defineAction({
+  name: 'get_outside_money',
+  title: 'Money in from outside',
+  description:
+    "Money that came in from start to end (inclusive) and counts as no income because it is filed as a transfer, but whose other side is in no account Leeway knows: a loan paid out, savings moved from another bank, something sold, a card paid by someone else. totalCents and count are all of it, biggest the largest few (amounts are negative, money in). Use it to say what covered a stretch where more went out than came in (get_monthly_totals), and never call it income. What each was is the owner's to say: if one was pay, offer to file it as income with update_transaction.",
+  input: z.object({ start: isoDateSchema, end: isoDateSchema }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, range) => readOutsideMoney(ctx.db, range),
 })
 
 export const getSavingsRatesAction = defineAction({
@@ -111,3 +124,14 @@ export const getSpendingPaceAction = defineAction({
     return spendingPace(ctx.db, settings, ctx.now(), offset, flexible)
   },
 })
+
+export const insightsActions = [
+  getTrendsAction,
+  getMonthlyTotalsAction,
+  getOutsideMoneyAction,
+  getSavingsRatesAction,
+  getSpendingPaceAction,
+  topMerchantsAction,
+  suggestBudgetsAction,
+  suggestStarterBudgetsAction,
+]
