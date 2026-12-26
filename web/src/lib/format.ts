@@ -145,10 +145,15 @@ export function timeAgo(iso: string | null, now = Date.now()): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+/** "Mar", for a row of months whose year is plain. */
+export function shortMonth(iso: string, locale = 'en-US'): string {
+  return asDate(iso).toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' })
+}
+
 /** A short label for a period's bar in a chart: "Mar" for months, "Mar 4" otherwise. */
 export function periodBarLabel(start: string, kind: string, locale = 'en-US'): string {
   if (kind !== 'monthly') return shortDate(start, locale)
-  return asDate(start).toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' })
+  return shortMonth(start, locale)
 }
 
 /** "Mar 2028", for dates that only matter to the month, like a debt-free date. */

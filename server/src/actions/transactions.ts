@@ -10,13 +10,21 @@ import {
 import { fileAsOwnMoney } from '../domain/ownMoney.js'
 import { MAX_PARTS, splitPartSchema, splitTransaction } from '../domain/splits.js'
 import {
-  listTransactions,
   setCategory,
-  transactionFilterSchema,
   transactionPatchSchema,
   updateTransaction,
-} from '../domain/transactions.js'
+} from '../domain/transactionChanges.js'
+import { listTransactions, transactionFilterSchema } from '../domain/transactions.js'
+import { transactionTotals, transactionTotalsInputSchema } from '../domain/transactionTotals.js'
+import type { AppContext } from '../context.js'
 import { defineAction } from './action.js'
+import { settingsAndToday } from './today.js'
+
+/** An agent's search matches only what it can read: the display name, and the note but in Chat. */
+const searchScope = ({ agent, chat }: AppContext) => ({
+  searchBankText: !agent,
+  searchNotes: !chat,
+})
 
 export const listTransactionsAction = defineAction({
   name: 'list_transactions',
@@ -26,9 +34,22 @@ export const listTransactionsAction = defineAction({
   input: transactionFilterSchema,
   scope: 'read',
   surface: 'all',
-  // An agent's search matches only what it can read: the display name, and the note but in Chat.
-  run: (ctx, filter) =>
-    listTransactions(ctx.db, filter, { searchBankText: !ctx.agent, searchNotes: !ctx.chat }),
+  run: (ctx, filter) => listTransactions(ctx.db, filter, searchScope(ctx)),
+})
+
+export const getTransactionTotalsAction = defineAction({
+  name: 'get_transaction_totals',
+  title: 'Get what transactions come to',
+  description:
+    'What the transactions a filter matches come to, for questions like "how much do I spend on coffee?" or "what did I pay this shop last year?". Takes list_transactions\' own filters. total is over the dates given (start and end, inclusive), or everything held: spentCents (less refunds), incomeCents (filed as income) and count. biggest is the largest purchase in them. months is the same search in each of the last 12 calendar months, oldest first, whatever the dates given; the last one is still running (current true). averageMonth is over the whole months the bank history covers, null before there is one: lead with it when asked what something costs a month. Counted as budgets are: transfers between the owner\'s accounts, transactions left out of totals and hidden accounts are left out, and only the part of a split transaction in the category asked about counts. Amounts are in cents.',
+  input: transactionTotalsInputSchema,
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, filter) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    const { includePending } = settings
+    return transactionTotals(ctx.db, filter, { today, includePending }, searchScope(ctx))
+  },
 })
 
 export const updateTransactionAction = defineAction({
