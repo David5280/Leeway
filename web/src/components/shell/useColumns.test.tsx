@@ -57,11 +57,14 @@ function Page({
   heights,
   enabled = true,
   across = -1,
+  framed = false,
 }: {
   heights: number[]
   enabled?: boolean
   /** The card, by index, marked to run across both columns. */
   across?: number
+  /** Whether the frame's tabs and sections sit in the page, as the new look has them. */
+  framed?: boolean
 }) {
   const page = useRef<HTMLDivElement>(null)
   const [cards, setCards] = useState(heights)
@@ -70,6 +73,8 @@ function Page({
     <>
       <button onClick={() => setCards([...cards, 100])}>Add a card</button>
       <div ref={page} className="page">
+        {framed && <header className="topbar" data-height={50} />}
+        {framed && <nav className="subtabs" data-height={56} />}
         <h1 data-height={40}>Spending</h1>
         <section data-height={200}>Lead</section>
         {cards.map((height, i) => (
@@ -98,6 +103,17 @@ describe('useColumns', () => {
       '1 289 / span 300',
       '2 65 / span 700',
       '1 613 / span 350',
+    ])
+  })
+
+  it('runs the frame’s own rows across above the heading, where they sit in the page', () => {
+    const { container } = render(<Page heights={[300]} framed />)
+    expect(places(container)).toEqual([
+      '1 / -1 1 / span 50',
+      '1 / -1 75 / span 56',
+      '1 / -1 155 / span 40',
+      '1 219 / span 200',
+      '2 219 / span 300',
     ])
   })
 

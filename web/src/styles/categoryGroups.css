@@ -99,13 +99,13 @@
   @container cat-list (min-width: 760px) {
     /* Block layout, since a browser may not set a flex stack in columns.
        A card never splits between the two. */
-    .shell-sidebar .page-across .cat-groups {
+    :is(.shell-sidebar, .shell-top) .page-across .cat-groups {
       display: block;
       columns: 2;
       column-gap: 16px;
     }
 
-    .shell-sidebar .page-across .group-card {
+    :is(.shell-sidebar, .shell-top) .page-across .group-card {
       break-inside: avoid;
       margin-bottom: 16px;
     }
@@ -113,7 +113,7 @@
 
   /* Across three or four of the page's columns, three of its own. */
   @container cat-list (min-width: 1140px) {
-    .shell-sidebar .page-across .cat-groups {
+    :is(.shell-sidebar, .shell-top) .page-across .cat-groups {
       columns: 3;
     }
   }

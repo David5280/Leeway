@@ -1,6 +1,6 @@
 // Lays a tab's page out in balanced columns on a wide screen (columns.ts
 // decides how many and where each card goes). The stylesheet says when: it
-// makes the page a grid of 1px rows only in the sidebar frame at 1280px and
+// makes the page a grid of 1px rows only in a computer's frame at 1280px and
 // up (styles/shell.css). This gives the grid as many columns as the page's
 // width holds, two to four, and places each card in it by its measured
 // height. It measures again whenever a card changes size (as data loads, a
@@ -16,12 +16,14 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { columnsFor, placeBlocks, type Block, type Columns } from './columns'
 
 /**
- * The page's first child, its heading, runs across, as does a card marked
- * page-across (one long list, which sets itself in columns of its own);
- * the lead card after the heading starts the left column.
+ * Which cards run across: the page's heading, the frame's own rows above it
+ * (the tabs and sections, where they sit in the page), and any card marked
+ * page-across (one long list, which sets itself in columns of its own). The
+ * lead card after the heading starts the left column.
  */
-function runsAcross(card: HTMLElement, index: number): boolean {
-  return index === 0 || card.classList.contains('page-across')
+function acrossOf(cards: HTMLElement[]): boolean[] {
+  const heading = cards.findIndex((card) => !card.matches('.topbar, .subtabs'))
+  return cards.map((card, index) => index <= heading || card.classList.contains('page-across'))
 }
 
 /** Clears what place() wrote, back to the stylesheet's single stack. */
@@ -57,10 +59,11 @@ function place(page: HTMLElement, keep?: Columns): Columns | null {
     page.style.gridTemplateColumns = template
     page.dataset.columns = String(columns)
   }
+  const across = acrossOf(cards)
   const blocks: Block[] = cards.map((card, index) => ({
     // Whole pixels, since each grid row is one pixel tall.
     height: Math.ceil(card.getBoundingClientRect().height),
-    across: runsAcross(card, index),
+    across: across[index]!,
   }))
   const { placements } = placeBlocks(blocks, gap, columns, keep)
   placements.forEach(({ column, top }, index) => {

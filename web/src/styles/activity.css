@@ -24,7 +24,7 @@
 }
 
 @media (min-width: 1280px) {
-  .shell-sidebar .act-page {
+  :is(.shell-sidebar, .shell-top) .act-page {
     grid-template-columns: minmax(0, 860px) minmax(280px, 380px);
     max-width: none;
   }
