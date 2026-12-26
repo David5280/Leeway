@@ -9,28 +9,29 @@ import { Foot } from './Page'
 afterEach(() => vi.unstubAllGlobals())
 
 const harbor = settingsWith({ appearance: { theme: 'harbor', accent: 'pink' } })
-const wear = () => screen.queryByRole('button', { name: 'Use this look on every page' })
+const wear = () => screen.queryByRole('button', { name: 'Make this my Leeway' })
 
 function renderFoot(settings = harbor) {
-  renderSignedIn(<Foot to={paths.plan()}>The new Plan, still being built.</Foot>, { settings })
+  renderSignedIn(<Foot to={paths.plan()} />, { settings })
 }
 
 describe('the foot of a new page', () => {
   it('leads to the page it will replace', () => {
     fakeServer({})
     renderFoot()
-    expect(screen.getByRole('link', { name: 'Open the current one' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the current page' })).toHaveAttribute(
       'href',
       paths.plan(),
     )
   })
 
-  it('puts the whole app in this look as designed, and then has nothing left to offer', async () => {
+  it('makes the new pages the owner’s own, as designed, and then has nothing left to say', async () => {
     const server = fakeServer(settingsHandlers(harbor))
     renderFoot()
     await userEvent.click(wear()!)
     expect(server.actions('update_settings')).toEqual([{ appearance: HORIZON }])
     await waitFor(() => expect(wear()).toBeNull())
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('says when that did not save, and keeps offering it', async () => {

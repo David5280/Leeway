@@ -183,4 +183,16 @@ describe('the tab row and the tab cards on their own in Settings', () => {
       ['tab-row', true],
     ])
   })
+
+  it('leads to Home itself once the owner wears the new look, where it is arranged', () => {
+    fakeServer({})
+    renderSignedIn(<LayoutSection />, {
+      settings: settingsWith({ appearance: { theme: 'horizon' } }),
+    })
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open Home to arrange it' })).toHaveAttribute(
+      'href',
+      '/',
+    )
+  })
 })

@@ -177,7 +177,7 @@ export const THEMES: Record<
   // One open ground with hairlines for edges, and color kept for what money is doing.
   horizon: {
     name: 'Horizon',
-    description: 'The new look: open and bold',
+    description: 'The new Leeway: pictures first',
     mode: 'dark',
     font: 'saira',
     radius: 12,

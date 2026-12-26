@@ -39,7 +39,7 @@ test('the new look, with its tabs across the top, has room for one column more',
     appearance: { ...(settings.appearance as object), theme: 'horizon' },
   }))
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/spending')
+  await page.goto('/spending/bills')
   await expect.poll(async () => (await columnsOf(page)).columns).toBe(3)
   expect((await columnsOf(page)).overlap).toBe(false)
   // The tabs, the sections and the heading each run the whole width, one under the other.

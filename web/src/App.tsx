@@ -1,7 +1,7 @@
 // Decides what to show: first-run setup, sign-in, or the app and its screens.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, auth, setSignedOutHandler, UNREACHABLE } from './api/client'
 import { useAction } from './api/hooks'
@@ -31,6 +31,7 @@ import { RetirementPage } from './pages/Retirement'
 import { SettingsPage } from './pages/Settings'
 import { Spending } from './pages/Spending'
 import { Setup } from './pages/Setup'
+import { TabPage, TriedPage } from './pages/TabPage'
 import { Transactions } from './pages/Transactions'
 import { TripPage } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
@@ -41,6 +42,34 @@ import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
 
+/** Each tab by its route, the page there now, the one rebuilt in the new look and the route that is tried at. */
+const TABS = [
+  {
+    tab: 'home',
+    tried: 'horizon',
+    current: <Overview />,
+    rebuilt: <HorizonPage />,
+  },
+  {
+    tab: 'spending',
+    tried: 'horizonSpending',
+    current: <Spending />,
+    rebuilt: <SpendingPage />,
+  },
+  {
+    tab: 'plan',
+    tried: 'horizonPlan',
+    current: <Plan />,
+    rebuilt: <PlanPage />,
+  },
+  {
+    tab: 'wealth',
+    tried: 'horizonWealth',
+    current: <Wealth />,
+    rebuilt: <WealthPage />,
+  },
+] as const
+
 function Centered({ children }: { children: ReactNode }) {
   return <div className="auth">{children}</div>
 }
@@ -49,22 +78,26 @@ function Centered({ children }: { children: ReactNode }) {
 function Screens() {
   return (
     <Routes>
-      <Route path={SCREEN_ROUTES.home} element={<Overview />} />
-      <Route path={SCREEN_ROUTES.horizon} element={<HorizonPage />} />
-      <Route path={SCREEN_ROUTES.horizonSpending} element={<SpendingPage />} />
-      <Route path={SCREEN_ROUTES.horizonPlan} element={<PlanPage />} />
-      <Route path={SCREEN_ROUTES.horizonWealth} element={<WealthPage />} />
+      {TABS.map(({ tab, tried, current, rebuilt }) => (
+        <Fragment key={tab}>
+          <Route
+            path={SCREEN_ROUTES[tab]}
+            element={<TabPage current={current} rebuilt={rebuilt} />}
+          />
+          <Route
+            path={SCREEN_ROUTES[tried]}
+            element={<TriedPage tab={SCREEN_ROUTES[tab]}>{rebuilt}</TriedPage>}
+          />
+        </Fragment>
+      ))}
       <Route path={SCREEN_ROUTES.account} element={<AccountDetail />} />
       <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
-      <Route path={SCREEN_ROUTES.spending} element={<Spending />} />
       <Route path={SCREEN_ROUTES.activity} element={<Transactions />} />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
       <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
-      <Route path={SCREEN_ROUTES.plan} element={<Plan />} />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
-      <Route path={SCREEN_ROUTES.wealth} element={<Wealth />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
       <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />
       <Route path={SCREEN_ROUTES.chat} element={<ChatPage />} />

@@ -48,6 +48,7 @@ function renderSections(route: string) {
             <input aria-label="Note" />
             <svg aria-label="Readable chart">
               <rect className="chart-hit" data-testid="chart-hit" />
+              <g className="hz-picture" data-testid="picture" />
             </svg>
             <Address />
           </Shell>
@@ -133,6 +134,7 @@ describe('swiping between sections on a phone', () => {
     windowOf(PHONE)
     renderSections('/spending')
     sweep(screen.getByTestId('chart-hit'), 250, 100)
+    sweep(screen.getByTestId('picture'), 250, 100)
     expect(address()).toHaveTextContent(/^\/spending$/)
   })
 

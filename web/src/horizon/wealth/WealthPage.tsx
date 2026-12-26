@@ -17,10 +17,11 @@ import { RetirementFacts } from '../../pages/plan/retirement/RetirementSection'
 import { SavingsRateCard } from '../../pages/plan/SavingsRate'
 import { InvestmentMixCard } from '../../pages/wealth/InvestmentMixCard'
 import { Cards } from '../Cards'
+import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import '../horizon.css'
 import { Legend } from '../Legend'
 import type { Horizon } from '../outcome'
-import { Foot, Problem } from '../Page'
+import { Foot, Problem, useSectionsHere } from '../Page'
 import { AheadOfYou } from './AheadOfYou'
 import { behindOf, type Behind } from './behind'
 import { BehindYou } from './BehindYou'
@@ -47,8 +48,9 @@ export function WealthPage() {
   const { data: horizon } = useAction('get_horizon')
   const read = worth.data && retirement.data
   const error = worth.error ?? retirement.error
+  const sections = useSectionsHere(WEALTH_SECTIONS)
   return (
-    <Shell>
+    <Shell sections={sections}>
       <div className="hz">
         {read && (
           <Wealth
@@ -71,9 +73,7 @@ export function WealthPage() {
           <RetirementFacts view={retirement.data} />
         </Cards>
       )}
-      <div className="hz">
-        <Foot to={paths.wealth()}>The new Wealth, still being built.</Foot>
-      </div>
+      <Foot to={paths.wealth()} />
     </Shell>
   )
 }

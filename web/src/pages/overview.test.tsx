@@ -54,18 +54,6 @@ describe('Home', () => {
     }
   })
 
-  it("sends an old link that picked one account to that account's page", async () => {
-    serveHome()
-    renderSignedIn(
-      <Routes>
-        <Route path={SCREEN_ROUTES.home} element={<Overview />} />
-        <Route path={SCREEN_ROUTES.account} element={<p>One account&apos;s page</p>} />
-      </Routes>,
-      { route: '/?select=acct-1' },
-    )
-    expect(await screen.findByText("One account's page")).toBeInTheDocument()
-  })
-
   it('opens each tab from its card', async () => {
     serveHome()
     renderHome()

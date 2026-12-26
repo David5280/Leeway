@@ -596,8 +596,17 @@ button.hz-link {
   gap: 20px;
 }
 
-.hz-cards > h2 {
+.hz-cards-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.hz-cards-head h2 {
   font-size: 28px;
+  line-height: 1.15;
 }
 
 .hz-foot {

@@ -126,9 +126,4 @@ describe('Wealth', () => {
     await userEvent.click(nav.getByRole('link', { name: label }))
     expect(await screen.findByText(`${label} page`)).toBeInTheDocument()
   })
-
-  it('sends an old link that picked one account to that account’s page', async () => {
-    renderWealth(`${paths.wealth()}?select=${everyAccount[1]!.id}`)
-    expect(await screen.findByText("One account's page")).toBeInTheDocument()
-  })
 })

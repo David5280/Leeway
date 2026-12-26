@@ -1,8 +1,10 @@
 // Which cards Home shows under Leeway and Heads up, in what order and at what
 // size. The same choices as Edit layout on Home, for a phone too narrow for it.
 
+import { Link } from 'react-router-dom'
 import { Icon, Segmented, Switch } from '../../components/ui'
 import { useApp } from '../../lib/app'
+import { paths } from '../../routes'
 import {
   addableTypes,
   addWidget,
@@ -18,6 +20,23 @@ import {
 import { Section, useSave } from './Section'
 
 export function LayoutSection() {
+  const { settings } = useApp()
+  return settings.appearance.theme === 'horizon' ? <ArrangedOnHome /> : <HomeCards />
+}
+
+/** The new Home is arranged where it stands, on a phone too, so there is no second list here. */
+function ArrangedOnHome() {
+  return (
+    <Section id="layout" title="Home">
+      <p className="small muted">Choose and order what sits under the picture on Home itself.</p>
+      <Link to={paths.home()} className="btn">
+        Open Home to arrange it
+      </Link>
+    </Section>
+  )
+}
+
+function HomeCards() {
   const { settings } = useApp()
   const save = useSave()
   // Changes go to the full saved list, keeping the fixed Leeway and Heads up.

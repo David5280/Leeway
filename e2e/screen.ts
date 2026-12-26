@@ -19,6 +19,8 @@ export interface Screen {
   then?: (page: Page) => Promise<void>
   /** Only on the phones this holds for; by default, on every phone. */
   on?: (phone: GuardedPhone) => boolean
+  /** False for something only a tab's current page has, not the one the new look puts there. */
+  inNewLook?: boolean
 }
 
 export const at = (route: RouteName, path: string, more: Partial<Screen> = {}): Screen => ({

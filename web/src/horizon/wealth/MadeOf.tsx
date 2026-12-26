@@ -20,6 +20,11 @@ export function MadeOf() {
           <Group key={group.tone} group={group} most={most} />
         ))}
       </div>
+      {accounts && accounts.length > 1 && (
+        <Link to={paths.compareAccounts()} className="hz-link">
+          Look at some of them together
+        </Link>
+      )}
     </section>
   )
 }

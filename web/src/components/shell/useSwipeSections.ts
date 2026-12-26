@@ -9,9 +9,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { sectionStep, type Section } from './sections'
 import { swipeStep } from './swipe'
 
-/** Fields, widgets and chart readouts a finger drags or types into, never a page swipe. */
+/** Fields, widgets, chart readouts and the new look's pictures a finger moves in, never a page swipe. */
 const TAKES_INPUT =
-  'input, textarea, select, [contenteditable], [role="slider"], [role="dialog"], .chart-hit'
+  'input, textarea, select, [contenteditable], [role="slider"], [role="dialog"], .chart-hit, .hz-picture'
 
 /** Whether `element` scrolls sideways with room to, so a sweep on it moves it instead. */
 function scrollsSideways(element: Element): boolean {

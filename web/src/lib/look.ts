@@ -1,6 +1,7 @@
 // Which look a page wears. Horizon is the new one: the owner can pick it for
-// the whole app in Settings, like any theme, and the pages rebuilt in it
-// (/horizon) always wear it, so they can be tried beside the current ones.
+// the whole app in Settings, like any theme, and then the tabs open the pages
+// rebuilt in it (pages/TabPage.tsx). Those pages always wear it, so they can
+// be tried beside the current ones, at addresses of their own (/horizon).
 // Everything that asks (the frame, the colors on the page) asks here.
 
 import { paths } from '../routes'

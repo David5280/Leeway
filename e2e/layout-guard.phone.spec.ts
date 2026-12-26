@@ -303,11 +303,14 @@ test.describe('in the widest theme, packed tight', () => {
 })
 
 test.describe('in the new look', () => {
-  // Horizon sets larger type over the pages not rebuilt in it, so they run
-  // again on the narrowest screen. Its own pages wear it above already.
+  // Horizon puts its own pages at the tabs and sets larger type over all the
+  // others, so they run again on the narrowest screen. The addresses its pages
+  // are tried at wear it above already.
   const phone = GUARDED_PHONES.find(({ name }) => name === 'the first iPhone SE')!
-  const others = screensFor(phone).filter(({ route }) => !route.startsWith('horizon'))
-  guardWearing({ theme: 'horizon' }, phone, others, (page) =>
+  const screens = screensFor(phone).filter(
+    ({ route, inNewLook = true }) => inNewLook && !route.startsWith('horizon'),
+  )
+  guardWearing({ theme: 'horizon' }, phone, screens, (page) =>
     expect(page.locator('html')).toHaveCSS('--radius', '12px'),
   )
 })

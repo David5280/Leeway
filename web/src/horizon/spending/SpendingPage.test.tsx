@@ -155,7 +155,7 @@ describe('the answer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Leeway couldn’t read your spending just now. No answer.',
     )
-    expect(screen.getByRole('link', { name: 'Open the current one' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the current page' })).toHaveAttribute(
       'href',
       '/spending',
     )
@@ -439,5 +439,12 @@ describe('the budgets under the picture', () => {
     expect(cards().getByRole('button', { name: 'Cancel' })).toBeVisible()
     await userEvent.click(cards().getByRole('button', { name: 'Suggest from my spending' }))
     expect(await cards().findByRole('region', { name: /suggested/i })).toBeVisible()
+  })
+
+  it('steps back to an earlier period, where budgets only read', async () => {
+    const { server } = await openSpending()
+    await userEvent.click(cards().getByRole('button', { name: 'Previous period' }))
+    await waitFor(() => expect(server.actions('get_budget')).toContainEqual({ offset: -1 }))
+    expect(cards().queryByRole('region', { name: 'Bills and subscriptions' })).toBeNull()
   })
 })

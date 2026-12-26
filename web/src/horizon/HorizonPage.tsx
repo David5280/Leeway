@@ -29,8 +29,8 @@ export function HorizonPage() {
         {error && !data && (
           <Problem>Leeway couldn’t work this out just now. {error.message}</Problem>
         )}
-        <Foot to={paths.home()}>The new Home, still being built.</Foot>
       </div>
+      <Foot to={paths.home()} />
     </Shell>
   )
 }

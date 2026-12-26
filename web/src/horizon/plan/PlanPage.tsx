@@ -19,9 +19,10 @@ import { PaystubCard } from '../../pages/plan/payday/PaystubCard'
 import { hasCloseOut } from '../../pages/plan/payday/playbookText'
 import { paths } from '../../routes'
 import { Cards } from '../Cards'
+import { PLAN_SECTIONS } from '../../pages/plan/sections'
 import '../horizon.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem } from '../Page'
+import { Foot, Problem, useSectionsHere } from '../Page'
 import { DebtPlans } from './DebtPlans'
 import { Goals } from './Goals'
 import { LastPaycheck } from './LastPaycheck'
@@ -35,8 +36,9 @@ export function PlanPage() {
   const { data: moneyPlan } = useAction('get_money_plan')
   const { data: horizon } = useAction('get_horizon')
   const goals = useGoalEditing()
+  const sections = useSectionsHere(PLAN_SECTIONS)
   return (
-    <Shell>
+    <Shell sections={sections}>
       <div className="hz">
         {playbook && (
           <Plan
@@ -64,9 +66,7 @@ export function PlanPage() {
           />
         </Cards>
       )}
-      <div className="hz">
-        <Foot to={paths.plan()}>The new Plan, still being built.</Foot>
-      </div>
+      <Foot to={paths.plan()} />
     </Shell>
   )
 }

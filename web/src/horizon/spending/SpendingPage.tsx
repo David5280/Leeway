@@ -10,9 +10,10 @@ import { Shell } from '../../components/Shell'
 import { daysBetween, type IsoDate } from '../../lib/dates'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
+import { useSpendingSections } from '../../pages/spending/sections'
 import '../horizon.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, WIDE } from '../Page'
+import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
 import { Budgets } from './Budgets'
 import { Categories } from './Categories'
@@ -43,8 +44,9 @@ export function SpendingPage() {
   const budget = useAction('get_budget', { offset: 0 })
   const { data: horizon } = useAction('get_horizon')
   const error = lately.error ?? budget.error
+  const sections = useSectionsHere(useSpendingSections())
   return (
-    <Shell>
+    <Shell sections={sections}>
       <div className="hz">
         {lately.data && budget.data && (
           <Spending lately={lately.data} spendable={budget.data.spendable} horizon={horizon} />
@@ -53,10 +55,8 @@ export function SpendingPage() {
           <Problem>Leeway couldn’t read your spending just now. {error.message}</Problem>
         )}
       </div>
-      {lately.data && budget.data && <Budgets budget={budget.data} />}
-      <div className="hz">
-        <Foot to={paths.spending()}>The new Spending, still being built.</Foot>
-      </div>
+      {lately.data && budget.data && <Budgets />}
+      <Foot to={paths.spending()} />
     </Shell>
   )
 }
