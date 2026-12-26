@@ -21,7 +21,6 @@ import { getFinancialProfile, type FinancialProfile } from '../profile/profile.j
 import { essentialsFrom } from '../savings/emergency.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
-import { byUrgency } from './suggestions.js'
 import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
 import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
@@ -83,16 +82,13 @@ export function openGoals(goals: Goal[]): Goal[] {
     .filter((goal) => goal.status === 'in_progress' || goal.status === 'past_due')
 }
 
-/** A goal as a plan fills it. */
-export const toFill = ({ id, name, remainingCents }: Goal): SplitFacts['goals'][number] => ({
-  goalId: id,
-  name,
-  remainingCents,
-})
-
-/** Open goals other than the emergency fund, most pressing first. */
+/**
+ * The goals as a plan fills them, in the owner's own order (goalRanking.ts):
+ * the paycheck, the best move and the months ahead all go down the one list
+ * they see and drag.
+ */
 export const splitGoals = (goals: Goal[]): SplitFacts['goals'] =>
-  openGoals(goals).sort(byUrgency).map(toFill)
+  openGoals(goals).map(({ id, name, remainingCents }) => ({ goalId: id, name, remainingCents }))
 
 /**
  * Usual spending in one pay period beyond the tracked bills: the typical

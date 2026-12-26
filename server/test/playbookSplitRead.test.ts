@@ -119,7 +119,7 @@ describe('splitGoals and everydayPerPaycheck', () => {
       ...fields,
     }) as Goal
 
-  it('keeps open goals, most pressing first, and leaves out the fund and finished ones', () => {
+  it('keeps open goals in the owner’s order, whatever is due first, and leaves out the fund and finished ones', () => {
     const goals = [
       goal({ id: 'g1', name: 'Bike' }),
       goal({ id: 'g2', name: 'Trip', targetDate: '2027-01-01', status: 'past_due' }),
@@ -127,7 +127,7 @@ describe('splitGoals and everydayPerPaycheck', () => {
       goal({ id: 'g4', name: 'Done', remainingCents: 0 }),
       goal({ id: 'g5', name: 'Paused', status: 'paused' as Goal['status'] }),
     ]
-    expect(splitGoals(goals).map((one) => one.goalId)).toEqual(['g2', 'g1'])
+    expect(splitGoals(goals).map((one) => one.goalId)).toEqual(['g1', 'g2'])
   })
 
   it('spreads a month of everyday spending to each paycheck', () => {

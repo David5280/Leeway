@@ -3,17 +3,12 @@
 // still left, with a costly card ahead of the fund as the money plan says.
 // Every name and amount is made up.
 
+import { openGoals } from '../src/domain/playbook/splitFacts.js'
 import { describe, expect, it } from 'vitest'
 import type { Goal } from '../src/domain/goalProgress.js'
-import {
-  costliestDebt,
-  fundShortfalls,
-  openGoals,
-  retirementGap,
-} from '../src/domain/playbook/facts.js'
+import { costliestDebt, fundShortfalls, retirementGap } from '../src/domain/playbook/facts.js'
 import type { FinancialProfile } from '../src/domain/profile/profile.js'
 import {
-  byUrgency,
   MAX_GOALS,
   suggestLeftover,
   type SuggestionFacts,
@@ -80,14 +75,14 @@ describe('suggestLeftover', () => {
     })
   })
 
-  it(`suggests at most ${MAX_GOALS} goals, the soonest due first`, () => {
+  it(`suggests at most ${MAX_GOALS} goals, the owner’s first`, () => {
     const goals = [
       { name: 'Someday', remainingCents: 1_000, targetDate: null },
       { name: 'Spring trip', remainingCents: 1_000, targetDate: '2027-04-01' },
       { name: 'New laptop', remainingCents: 1_000, targetDate: '2027-01-15' },
     ]
     const labels = suggestLeftover(10_000, { ...NOTHING, goals }).map((one) => one.label)
-    expect(labels).toEqual(['New laptop', 'Spring trip'])
+    expect(labels).toEqual(['Someday', 'Spring trip'])
   })
 
   it("sends a goal's target date as a field, never as a date in its reason", () => {
@@ -177,15 +172,6 @@ describe('fundShortfalls', () => {
       emergencyShortCents: null,
       starterShortCents: null,
     })
-  })
-})
-
-describe('byUrgency', () => {
-  it('puts a dated goal before one with no date, and ties by name', () => {
-    const undated = { name: 'A', remainingCents: 1, targetDate: null }
-    const dated = { name: 'B', remainingCents: 1, targetDate: '2027-01-01' }
-    expect([undated, dated].sort(byUrgency)).toEqual([dated, undated])
-    expect(byUrgency({ ...undated, name: 'B' }, undated)).toBeGreaterThan(0)
   })
 })
 

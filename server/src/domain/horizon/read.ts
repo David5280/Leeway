@@ -19,7 +19,7 @@ import { readCurrentPay } from '../pay/source.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { PaycheckSplit, SplitDebt } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
-import { openGoals, toFill } from '../playbook/splitFacts.js'
+import { splitGoals } from '../playbook/splitFacts.js'
 import { getFinancialProfile } from '../profile/profile.js'
 import type { Band } from '../retirement/projection.js'
 import type { CouldStop } from '../retirement/stopping.js'
@@ -125,7 +125,7 @@ async function readAheadOf(
 ): Promise<NonNullable<Horizon['ahead']>> {
   const { goals, order } = ownersList(
     split.emergency,
-    openGoals(await listGoals(db, goalReading(settings, today))).map(toFill),
+    splitGoals(await listGoals(db, goalReading(settings, today))),
     await readSetAsideMonthly(db, settings, today),
     planned,
   )
