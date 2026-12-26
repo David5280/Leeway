@@ -23,7 +23,7 @@ import { findSeries, historyReader, type HistoryReader } from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
 import { periodConfig, type Settings } from './settings.js'
-import { oneOffsIn } from './usualSpending.js'
+import { readSpendingHistory } from './spendingHistory.js'
 
 /**
  * Today in the owner's time zone, and the budget period `offset` periods from
@@ -69,27 +69,13 @@ export async function recentSpending(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  readHistory: HistoryReader = historyReader(db, today),
+  readHistory?: HistoryReader,
 ): Promise<RecentSpending | null> {
-  // The same filters as the totals: no excluded rows, no hidden accounts, pending only if counted.
-  const { rows } = await db.query<{ first: IsoDate | null }>(
-    `SELECT min(t.date) AS first
-     FROM transactions t JOIN accounts a ON a.id = t.account_id
-     WHERE NOT t.excluded AND NOT a.hidden AND ($1 OR NOT t.pending) AND t.date <= $2`,
-    [settings.includePending, today],
-  )
-  const first = rows[0]?.first ?? null
-  if (first === null) return null
-  const ranges = recentDays(today, first)
-  const [totals, history, masks] = await Promise.all([
-    categoryTotalsByRange(db, ranges, settings.includePending),
-    readHistory(),
-    accountMasks(db),
-  ])
-  const found = findSeries(history, today, masks)
-  const repeating = new Set(found.flatMap((one) => one.charges))
-  const oneOffs = oneOffsIn(history.filter((charge) => !repeating.has(charge)))
-  return recentOf(totals, found, oneOffs, ranges)
+  const past = await readSpendingHistory(db, settings, today, readHistory)
+  if (past === null) return null
+  const ranges = recentDays(today, past.first)
+  const totals = await categoryTotalsByRange(db, ranges, settings.includePending)
+  return recentOf(totals, past.found, past.oneOffs, ranges)
 }
 
 /**

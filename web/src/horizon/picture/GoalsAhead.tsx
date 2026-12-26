@@ -102,6 +102,7 @@ export function GoalsAhead({
           y={scale.baseline - LOWEST - mark.lane * (wide ? LANE_HEIGHT.wide : LANE_HEIGHT.narrow)}
           baseline={scale.baseline}
           monthsAPixel={shown / width}
+          pastMiddle={x(mark.month ?? shown) > width / 2}
           onOrder={onOrder}
         />
       ))}
@@ -118,6 +119,7 @@ function Marker({
   y,
   baseline,
   monthsAPixel,
+  pastMiddle,
   onOrder,
 }: {
   mark: GoalMark
@@ -128,6 +130,8 @@ function Marker({
   y: number
   baseline: number
   monthsAPixel: number
+  /** Whether it stands in the right half, with more room on its left. */
+  pastMiddle: boolean
   onOrder: OnOrder
 }) {
   const doneDate = useDoneDate(today)
@@ -157,8 +161,8 @@ function Marker({
   const release = () => {
     grabbed.current = null
   }
-  // Left of its marker, where the line is lower, unless that would cut it off.
-  const left = x >= NAME_GAP + textWidth(mark.name) + DATE_GAP + textWidth(date)
+  // Left of its marker, where the line is lower, unless that would cut its name off.
+  const left = pastMiddle || x >= NAME_GAP + textWidth(mark.name) + DATE_GAP + textWidth(date)
   return (
     <g
       className={mark.id === CARDS ? 'hz-mark hz-owe' : 'hz-mark hz-goal'}

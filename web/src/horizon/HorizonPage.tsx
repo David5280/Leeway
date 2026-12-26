@@ -25,6 +25,7 @@ import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
 import { Readout } from './Readout'
 import { Splurge } from './Splurge'
+import { Unusual } from './Unusual'
 
 export function HorizonPage() {
   const { data, error } = useAction('get_horizon')
@@ -111,6 +112,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
         {outcome.ahead && (
           <GoalList horizon={horizon} outcome={outcome} onOrder={(order) => change({ order })} />
         )}
+        <Unusual today={horizon.today} />
       </div>
     </>
   )

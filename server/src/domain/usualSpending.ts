@@ -25,12 +25,17 @@ export interface Season extends DateRange {
 /** Holiday shopping: from the week before Thanksgiving through Christmas Day. */
 const HOLIDAYS = { fromMonth: 11, fromDay: 20, untilMonth: 12, untilDay: 26 }
 
+/** A year's holidays. */
+export const holidaysOf = (year: number): Season => ({
+  name: 'holidays',
+  start: makeDate(year, HOLIDAYS.fromMonth, HOLIDAYS.fromDay),
+  end: makeDate(year, HOLIDAYS.untilMonth, HOLIDAYS.untilDay),
+})
+
 /** The season a day falls in, if any. */
 export function seasonAt(day: IsoDate): Season | null {
-  const { year } = dateParts(day)
-  const start = makeDate(year, HOLIDAYS.fromMonth, HOLIDAYS.fromDay)
-  const end = makeDate(year, HOLIDAYS.untilMonth, HOLIDAYS.untilDay)
-  return day >= start && day < end ? { name: 'holidays', start, end } : null
+  const season = holidaysOf(dateParts(day).year)
+  return day >= season.start && day < season.end ? season : null
 }
 
 /** The parts of a range outside any season, oldest first. */

@@ -12,6 +12,7 @@ import { useApp } from '../../lib/app'
 import { dayLabel, monthYear } from '../../lib/format'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Money } from '../../components/design/Money'
+import { Legend, type LegendEntry } from '../Legend'
 import type { Moment } from '../moment'
 import type { Choice, Horizon, Outcome } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
@@ -109,7 +110,7 @@ function WeeksPart(props: PartProps) {
       hint={
         <>
           {handle ? 'Drag the round handle to split today’s money' : 'Move along it to see any day'}
-          <Legend />
+          <Legend entries={LEGEND} />
         </>
       }
     >
@@ -129,21 +130,11 @@ function WeeksPart(props: PartProps) {
 }
 
 /** What each color above the line means after today; the stack for today names its own. */
-const LEGEND = [
+const LEGEND: LegendEntry[] = [
   ['everyday', 'Everyday'],
   ['bills', 'Bills'],
   ['save', 'Spare'],
-] as const
-
-const Legend = () => (
-  <ul className="hz-legend">
-    {LEGEND.map(([tone, name]) => (
-      <li key={tone} className={`hz-${tone}`}>
-        {name}
-      </li>
-    ))}
-  </ul>
-)
+]
 
 function GoalsPart(props: PartProps) {
   const { horizon, outcome, scale, moment, onMoment, onChoice } = props

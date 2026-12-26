@@ -1,7 +1,9 @@
-// The action behind the Horizon: today's best money move, and what it leads to.
+// The actions behind the Horizon: today's best money move and what it leads
+// to, and what was out of the ordinary lately.
 
 import { z } from 'zod'
 import { readHorizon } from '../domain/horizon/read.js'
+import { readUnusualSpending } from '../domain/unusualSpending.js'
 import { defineAction } from './action.js'
 import { settingsAndToday } from './today.js'
 
@@ -28,3 +30,26 @@ export const getHorizonAction = defineAction({
     return readHorizon(ctx.db, settings, today, ctx.now())
   },
 })
+
+/** What get_unusual_spending returns, one part per line. */
+const UNUSUAL_PARTS = [
+  'What was out of the ordinary lately, and is left out of every typical month and projection.',
+  'holidays compares holiday shopping (Nov 20 through Dec 25) with what the same number of usual days costs: spentCents, usualCents and extraCents, repeating charges aside, with the categories where most of the extra went. through is the last day counted and over says whether the season has ended. next is what to set aside each perPeriodCents (a cadence: week, biweek, semimonth or month) for the same extra to be there when the next holidays start. null when they cost little more than usual, when there are too few usual days to compare with, and from three months after them.',
+  'oneOffs are purchases of the last 60 days far bigger than others in their category, latest first.',
+  'Say it without judgment: the money is spent, and the point is making the next time easy. Read only. Amounts are in cents.',
+]
+
+export const getUnusualSpendingAction = defineAction({
+  name: 'get_unusual_spending',
+  title: 'See holiday and one-off spending',
+  description: UNUSUAL_PARTS.join(' '),
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readUnusualSpending(ctx.db, settings, today)
+  },
+})
+
+export const horizonActions = [getHorizonAction, getUnusualSpendingAction]
