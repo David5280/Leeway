@@ -89,6 +89,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
   const stretches = useMemo(() => drawnStretches(horizon, outcome), [horizon, outcome])
   const change = (part: Partial<Choice>) => setChoice((before) => ({ ...before, ...part }))
   const looking = { horizon, outcome, stretches, moment }
+  if (!horizon.now.cashKnown) return <Headline horizon={horizon} outcome={outcome} />
   return (
     <>
       <div className="hz-view">

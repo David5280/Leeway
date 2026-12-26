@@ -19,10 +19,10 @@ describe('Moved', () => {
   it.each([
     [{}, 'It costs no extra interest.'],
     [{ interestCents: 10_099 }, 'It costs no extra interest.'],
-    [{ interestCents: 15_000 }, 'That adds $50 of interest, with the cards paid off in Sep 2026.'],
+    [{ interestCents: 15_000 }, 'That adds $50 of interest, with your debt paid off in Sep 2026.'],
     [
       { interestCents: 2_000, doneIn: { cards: 0, trip: 8 } },
-      'That saves $80 of interest, with the cards paid off today. Your whole list is done a month sooner.',
+      'That saves $80 of interest, with your debt paid off today. Your whole list is done a month sooner.',
     ],
     [
       { doneIn: { cards: 6, trip: 12 } },
@@ -32,7 +32,7 @@ describe('Moved', () => {
       { doneIn: { cards: 6, trip: null } },
       'It costs no extra interest. Your whole list is then never done.',
     ],
-    [{ doneIn: { cards: null, trip: null } }, 'At this pace the cards are never paid off.'],
+    [{ doneIn: { cards: null, trip: null } }, 'At this pace your debt is never paid off.'],
   ])('says what changes', (now, expected) => {
     expect(words(now)).toBe(expected)
   })

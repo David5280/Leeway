@@ -157,7 +157,7 @@ function Handle({
       className="hz-handle"
       role="slider"
       tabIndex={0}
-      aria-label="To your cards today"
+      aria-label="To your debt today"
       aria-orientation="vertical"
       aria-valuemin={Math.round(handle.least / 100)}
       aria-valuemax={Math.round(handle.most / 100)}

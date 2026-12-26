@@ -11,13 +11,14 @@ import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { movedTo, type Horizon, type Outcome } from '../outcome'
 import { goalMarks, LANES, monthsShown, orderDroppedAt, type GoalMark } from './goalMarks'
-import { areaPath, linePath, place, type MoneyScale } from './scale'
+import { areaPath, linePath, place, textWidth, type MoneyScale } from './scale'
 
 const LANE_HEIGHT = { wide: 32, narrow: 26 }
 /** The lowest marker's height above the line. */
 const LOWEST = 26
-/** Room a name needs to the left of its marker before it goes to the right instead. */
-const NAME_ROOM = 150
+/** Between a marker and its name, and between the name and its date. */
+const NAME_GAP = 14
+const DATE_GAP = 7
 
 export type OnOrder = (order: string[]) => void
 
@@ -156,7 +157,8 @@ function Marker({
   const release = () => {
     grabbed.current = null
   }
-  const left = x >= NAME_ROOM
+  // Left of its marker, where the line is lower, unless that would cut it off.
+  const left = x >= NAME_GAP + textWidth(mark.name) + DATE_GAP + textWidth(date)
   return (
     <g
       className={mark.id === CARDS ? 'hz-mark hz-owe' : 'hz-mark hz-goal'}
@@ -173,13 +175,13 @@ function Marker({
       <circle cx={x} cy={y} r={22} className="hz-touch" />
       <circle cx={x} cy={y} r={8} />
       <text
-        x={left ? x - 14 : x + 14}
+        x={left ? x - NAME_GAP : x + NAME_GAP}
         y={y + 5}
         textAnchor={left ? 'end' : 'start'}
         className="hz-clear"
       >
         <tspan className="hz-strong">{mark.name}</tspan>
-        <tspan className="hz-quiet" dx={7}>
+        <tspan className="hz-quiet" dx={DATE_GAP}>
           {date}
         </tspan>
       </text>

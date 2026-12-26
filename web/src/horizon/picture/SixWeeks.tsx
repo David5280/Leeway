@@ -9,7 +9,7 @@ import { shortDate } from '../../lib/format'
 import { addDays } from '../../lib/dates'
 import type { Horizon, Outcome } from '../outcome'
 import { layerAreas, owedOnDay, type DrawnStretch, type LayerKind } from './layers'
-import { areaPath, linePath, place, type MoneyScale } from './scale'
+import { areaPath, linePath, place, textWidth, type MoneyScale } from './scale'
 import { TodayStack, type CardsHandle, type StackPart } from './TodayStack'
 
 const LAYER_TONE: Record<LayerKind, string> = {
@@ -41,7 +41,7 @@ export function stackParts(outcome: Outcome, running: DrawnStretch | undefined):
   const bills = running?.due ?? []
   const billsCents = bills.reduce((sum, item) => sum + item.cents, 0)
   return [
-    { tone: 'owe', label: 'Cards', cents: share.toCardsCents },
+    { tone: 'owe', label: 'Debt', cents: share.toCardsCents },
     { tone: 'save', label: 'Savings', cents: share.toSavingsCents },
     { tone: 'bills', label: 'Bills', cents: billsCents },
     { tone: 'everyday', label: 'Essentials', cents: running?.everydayCents ?? 0 },
@@ -137,7 +137,7 @@ function StretchLayers({
   ))
 }
 
-/** The payday a stretch starts on, its paycheck, and what that leaves spare. */
+/** The payday a stretch starts on, its usual paycheck, and about what that leaves spare. */
 function PaydayMark({
   stretch,
   today,
@@ -163,7 +163,7 @@ function PaydayMark({
         {shortDate(addDays(today, stretch.startDay), settings.locale)}
       </text>
       <text x={start + 6} y={top - 10} className="hz-quiet">
-        <Money as="tspan" cents={stretch.startCents} sign="change" />
+        about <Money as="tspan" cents={stretch.startCents} />
       </text>
       <text x={start + 6} y={baseline - 6} className={short ? 'hz-short hz-clear' : 'hz-on-fill'}>
         <Money as="tspan" cents={Math.abs(stretch.spareCents)} /> {short ? 'short' : 'spare'}
@@ -173,8 +173,7 @@ function PaydayMark({
   )
 }
 
-/** Space a letter of a name takes along the line, near enough to tell what fits. */
-const LETTER_WIDTH = 7.5
+/** The least space between two names along the line. */
 const NAME_GAP = 10
 
 /** Every day something is due, in order, with its name wherever that does not run into the one before. */
@@ -185,7 +184,7 @@ export function dueMarks(stretches: DrawnStretch[], across: Across) {
     .map((item) => {
       const x = across.x(item.day)
       const name = shortName(item.name)
-      const width = name.length * LETTER_WIDTH
+      const width = textWidth(name)
       // A name by the right edge ends at its dot, so it is never cut off.
       const atEdge = across.right - x < width / 2
       const from = atEdge ? x - width : x - width / 2

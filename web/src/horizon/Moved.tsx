@@ -1,5 +1,5 @@
 // What a choice of the owner's changes against the plan, in one or two plain
-// sentences: the interest it adds or saves, when the cards are paid off, and
+// sentences: the interest it adds or saves, when the debt is paid off, and
 // how much later or sooner their whole list is done.
 
 import { CARDS } from '../../../server/src/domain/horizon/ahead'
@@ -26,8 +26,8 @@ export function Moved({ horizon, outcome }: { horizon: Horizon; outcome: Outcome
   if (!outcome.ahead) return null
   const { now, planned } = outcome.ahead
   const cents = now.interestCents - planned.interestCents
-  const cardsMonth = now.doneIn[CARDS] ?? null
-  if (cardsMonth === null) return <>At this pace the cards are never paid off.</>
+  const debtMonth = now.doneIn[CARDS] ?? null
+  if (debtMonth === null) return <>At this pace your debt is never paid off.</>
   return (
     <>
       {Math.abs(cents) < ROUNDING_CENTS ? (
@@ -38,7 +38,7 @@ export function Moved({ horizon, outcome }: { horizon: Horizon; outcome: Outcome
           <strong>
             <Money cents={Math.abs(cents)} /> of interest
           </strong>
-          , with the cards paid off {cardsMonth === 0 ? 'today' : `in ${doneDate(cardsMonth)}`}.
+          , with your debt paid off {debtMonth === 0 ? 'today' : `in ${doneDate(debtMonth)}`}.
         </>
       )}
       {listMoved(listDoneIn(planned), listDoneIn(now))}

@@ -6,6 +6,7 @@
 
 import type { ReactNode } from 'react'
 import { payoffMonth } from '../../../../server/src/domain/payoff'
+import { RETURN_SPREAD } from '../../../../server/src/domain/retirement/projection'
 import { addDays } from '../../lib/dates'
 import { useApp } from '../../lib/app'
 import { dayLabel, monthYear } from '../../lib/format'
@@ -17,7 +18,7 @@ import { GoalsAhead } from './GoalsAhead'
 import { goalMarks, monthsShown } from './goalMarks'
 import { laterFan, pointAlong } from './later'
 import type { DrawnStretch } from './layers'
-import { moneyScale } from './scale'
+import { moneyScale, place, type MoneyScale } from './scale'
 import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
 import type { CardsHandle } from './TodayStack'
@@ -53,7 +54,7 @@ export function Picture(props: Props) {
   )
 }
 
-type PartProps = Props & { scale: ReturnType<typeof moneyScale>; wide: boolean }
+type PartProps = Props & { scale: MoneyScale; wide: boolean }
 
 /** A part's title over its drawing. */
 function Part({
@@ -157,7 +158,7 @@ function GoalsPart(props: PartProps) {
         value={month ?? 0}
         most={Math.floor(shown)}
         height={scale.height}
-        valueAt={(x, width) => (Math.min(Math.max(0, x), width) / width) * shown}
+        valueAt={(x, width) => place(x, 0, width, 0, shown)}
         onChange={(to) => onMoment({ part: 'goals', month: Math.round(to) })}
       >
         {(width) => (
@@ -201,8 +202,8 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
               <Money cents={fan.at(-1)!.high} precision="compact" />
             </strong>
             <span>
-              more, in today’s dollars, at {facts.returnPercent - 2}% to {facts.returnPercent + 2}%
-              a year. A range, not a promise.
+              more, in today’s dollars, at {facts.returnPercent - RETURN_SPREAD}% to{' '}
+              {facts.returnPercent + RETURN_SPREAD}% a year. A range, not a promise.
             </span>
           </p>
           <Scrubber
@@ -211,7 +212,7 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
             value={(along ?? 0) * LATER_STEPS}
             most={LATER_STEPS}
             height={height}
-            valueAt={(x, width) => (Math.min(Math.max(0, x), width) / width) * LATER_STEPS}
+            valueAt={(x, width) => place(x, 0, width, 0, LATER_STEPS)}
             onChange={(to) => onMoment({ part: 'later', along: to / LATER_STEPS })}
           >
             {(width) => (

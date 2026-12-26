@@ -150,7 +150,7 @@ describe('goalMarks', () => {
 
   it('puts what is done soonest first, each in a lane of its own', () => {
     expect(marks.map((mark) => mark.name)).toEqual([
-      'Cards paid off',
+      'Debt paid off',
       'Lake trip',
       'Emergency fund',
       'New roof',

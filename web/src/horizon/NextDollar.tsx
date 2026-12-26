@@ -56,6 +56,6 @@ function noteFor(uses: Use[], close: boolean): string {
     return 'Left unpaid, a card also charges interest on each new purchase, so keeping it clear comes first.'
   }
   if (first?.kind === 'debt')
-    return 'Paying down a card is a sure gain. Investing is only a likely one.'
+    return 'Paying down debt is a sure gain. Investing is only a likely one.'
   return 'Investing is a middle guess, and some years lose money. Savings are safe.'
 }

@@ -66,11 +66,7 @@ function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day
       }
     >
       <Figure name="In checking" cents={now ? horizon.now.cashCents : standing.heldCents} />
-      <Figure
-        name="On cards"
-        cents={now ? outcome.owedCents : standing.owedCents}
-        tone="hz-tone-owe"
-      />
+      <Figure name="Owed" cents={now ? outcome.owedCents : standing.owedCents} tone="hz-tone-owe" />
       <Figure
         name="For fun"
         cents={now ? outcome.share.funCents : standing.funCents}

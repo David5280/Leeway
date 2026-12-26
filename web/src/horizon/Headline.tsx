@@ -3,10 +3,12 @@
 // has moved the money themselves, it says what their way does instead.
 
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { rateWords } from '../../../server/src/domain/playbook/splitCards'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
+import { settingsPath } from '../pages/settings/paths'
 import { Moved } from './Moved'
 import { paysDifferently, type Horizon, type Outcome } from './outcome'
 
@@ -31,6 +33,7 @@ const toneOf = (move: Move) => (move.kind === 'save' ? 'hz-tone-save' : 'hz-tone
 
 export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
   const [best, ...rest] = horizon.now.moves
+  if (!horizon.now.cashKnown) return <NoChecking />
   if (horizon.now.shortCents > 0) return <Short horizon={horizon} />
   if (paysDifferently(outcome)) return <OwnWay horizon={horizon} outcome={outcome} />
   if (!best) return <NothingToSend horizon={horizon} outcome={outcome} />
@@ -116,10 +119,22 @@ function OwnWay({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
         <span className="hz-tone-owe">
           <Money cents={outcome.share.toCardsCents} precision="cents" />
         </span>{' '}
-        to your cards
+        to your debt
       </h1>
       <p className="hz-why">
         <Moved horizon={horizon} outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
+      </p>
+    </header>
+  )
+}
+
+/** Without a checking balance there is no telling what can be sent, so it asks for one. */
+function NoChecking() {
+  return (
+    <header className="hz-headline">
+      <h1>Leeway can’t see your checking yet</h1>
+      <p className="hz-why">
+        <Link to={settingsPath('banks')}>Connect it</Link> to get your best move today.
       </p>
     </header>
   )

@@ -93,4 +93,4 @@ function Price({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
 }
 
 const placesWords = (savings: boolean, cards: boolean): string =>
-  [savings && 'savings', cards && 'card payment'].filter(Boolean).join(' and ')
+  [savings && 'savings', cards && 'debt payment'].filter(Boolean).join(' and ')

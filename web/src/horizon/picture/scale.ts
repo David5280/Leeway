@@ -39,6 +39,12 @@ export function place(value: number, from: number, to: number, left: number, rig
   return left + Math.min(1, Math.max(0, part)) * (right - left)
 }
 
+/** Space a letter takes, a little wide of the truth, so what is judged to fit always does. */
+const LETTER_WIDTH = 7.5
+
+/** About how wide a line of the picture's text is, in pixels. */
+export const textWidth = (text: string): number => text.length * LETTER_WIDTH
+
 const tenth = (value: number) => Math.round(value * 10) / 10
 
 /** An SVG path through points, to one decimal: enough for a sharp edge, and short. */

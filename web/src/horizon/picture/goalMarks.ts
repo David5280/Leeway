@@ -22,8 +22,8 @@ const PAST_LAST = 2
 /** Markers stand at one of this many heights. */
 export const LANES = 5
 
-/** What the cards' own entry is called. */
-export const CARDS_NAME = 'Cards paid off'
+/** What the entry for the cards and loans is called. */
+export const CARDS_NAME = 'Debt paid off'
 
 /** The name of an entry on the list. */
 export function entryName(horizon: Horizon, id: string): string {

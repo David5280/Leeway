@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { failing, fakeServer, renderSignedIn, sentence } from '../test/fake'
 import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
+import { settingsPath } from '../pages/settings/paths'
 import { HorizonPage } from './HorizonPage'
 
 async function openHorizon(changes: HorizonChanges = {}) {
@@ -94,12 +95,12 @@ describe('a splurge', () => {
     const heading = await openHorizon()
     buy('900')
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Fun money covers $520 of it. The other $380 comes from your card payment. Your call.',
+      'Fun money covers $520 of it. The other $380 comes from your debt payment. Your call.',
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Your way: $1,620.00 to your cards',
+      'Your way: $1,620.00 to your debt',
     )
-    expect(why()).toMatch(/That adds \$\d+ of interest, with the cards paid off in \w+ \d{4}\./)
+    expect(why()).toMatch(/That adds \$\d+ of interest, with your debt paid off in \w+ \d{4}\./)
     await user.click(screen.getByRole('button', { name: 'Back to the plan' }))
     expect(screen.getByRole('textbox')).toHaveValue('')
     expect(heading.textContent).toBeDefined()
@@ -121,7 +122,7 @@ describe('a splurge', () => {
       now: { moves: [FREE_MOVE, move({ kind: 'save', name: 'Lake trip', amountCents: 40_000 })] },
     })
     buy('1200')
-    expect(screen.getByRole('status')).toHaveTextContent('comes from your savings and card payment')
+    expect(screen.getByRole('status')).toHaveTextContent('comes from your savings and debt payment')
   })
 
   it('is firm only when the money is not there', async () => {
@@ -139,7 +140,7 @@ describe('moving along the picture', () => {
   it('starts from today, and warns of a paycheck ahead that falls short', async () => {
     await openHorizon()
     expect(readout()).toHaveTextContent('Today, Tue, Mar 10')
-    expect(readout()).toHaveTextContent('In checking$3,400On cards$8,000For fun$520')
+    expect(readout()).toHaveTextContent('In checking$3,400Owed$8,000For fun$520')
     expect(readout()).toHaveTextContent('The Mar 20 paycheck runs $150 short.')
   })
 
@@ -171,7 +172,7 @@ describe('moving along the picture', () => {
     await openHorizon()
     slide('Month to look at', 1)
     expect(readout()).toHaveTextContent('Apr 2026')
-    expect(readout()).toHaveTextContent('Working on: Cards paid off.')
+    expect(readout()).toHaveTextContent('Working on: Debt paid off.')
     slide('Month to look at', 120)
     expect(readout()).toHaveTextContent('Everything on your list is done.')
     slide('Year to look at', 100)
@@ -190,7 +191,7 @@ describe('moving along the picture', () => {
 })
 
 describe('the handle on today’s money', () => {
-  const handle = () => slider('To your cards today')
+  const handle = () => slider('To your debt today')
 
   it('moves money between the cards and fun, by keyboard', async () => {
     await openHorizon()
@@ -215,7 +216,7 @@ describe('the handle on today’s money', () => {
 
   it('is not there with no cards to pay', async () => {
     await openHorizon({ now: { moves: [], funLeftCents: 0 } })
-    expect(screen.queryByRole('slider', { name: 'To your cards today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider', { name: 'To your debt today' })).not.toBeInTheDocument()
     expect(screen.getByText('Move along it to see any day')).toBeInTheDocument()
   })
 })
@@ -230,12 +231,12 @@ describe('the owner’s list', () => {
   it('is reordered with its buttons, and says what that costs', async () => {
     const user = userEvent.setup()
     await openHorizon()
-    expect(list()).toHaveTextContent(/This way costs \$[\d,]+ of card interest from here\./)
+    expect(list()).toHaveTextContent(/This way costs \$[\d,]+ of interest from here\./)
     await user.click(screen.getByRole('button', { name: 'Move Lake trip up' }))
-    expect(names()).toEqual(['Lake trip', 'Cards paid off', 'Emergency fund', 'New roof'])
+    expect(names()).toEqual(['Lake trip', 'Debt paid off', 'Emergency fund', 'New roof'])
     expect(list()).toHaveTextContent(/Your way: That adds \$[\d,]+ of interest/)
     await user.click(screen.getByRole('button', { name: 'Move Lake trip down' }))
-    expect(names()[0]).toBe('Cards paid off')
+    expect(names()[0]).toBe('Debt paid off')
   })
 
   it('is reordered by dragging or by arrow keys on the picture', async () => {
@@ -295,11 +296,21 @@ describe('the next dollar', () => {
 })
 
 describe('with less to go on', () => {
+  it('asks for a checking account rather than guess', async () => {
+    const heading = await openHorizon({ now: { cashKnown: false, cashCents: 0 } })
+    expect(heading).toHaveTextContent('Leeway can’t see your checking yet')
+    expect(screen.getByRole('link', { name: 'Connect it' })).toHaveAttribute(
+      'href',
+      settingsPath('banks'),
+    )
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
   it('still answers with no pay schedule or plan', async () => {
     await openHorizon({ paychecks: null, ahead: null, later: null })
     expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Then your goals' })).not.toBeInTheDocument()
-    fireEvent.keyDown(slider('To your cards today'), { key: 'PageDown' })
+    fireEvent.keyDown(slider('To your debt today'), { key: 'PageDown' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your way')
   })
 
@@ -339,7 +350,7 @@ describe('on a wide screen', () => {
       removeEventListener: () => {},
     }))
     await openHorizon()
-    expect(screen.getByText(sentence('Cards $2,000'))).toBeInTheDocument()
+    expect(screen.getByText(sentence('Debt $2,000'))).toBeInTheDocument()
     expect(screen.getByText('Paid today')).toBeInTheDocument()
   })
 })
