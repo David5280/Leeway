@@ -1,10 +1,5 @@
 /* What only a category's page has in the new look (CategoryPage.tsx). */
 
-/* The headline's letters stand taller than its lines, so the way back keeps clear of them. */
-.hz-back {
-  margin-bottom: 12px;
-}
-
 .hz-less {
   margin-top: 28px;
 }

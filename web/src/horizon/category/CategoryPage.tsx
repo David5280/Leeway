@@ -7,7 +7,6 @@ import { Link } from 'react-router-dom'
 import { DAYS_A_MONTH } from '../../../../server/src/lib/periods'
 import { useAction } from '../../api/hooks'
 import { Shell } from '../../components/Shell'
-import { Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { categoryStatus } from '../../lib/categoryStatus'
 import { monthYear, shortDate } from '../../lib/format'
@@ -26,6 +25,7 @@ import { paths } from '../../routes'
 import { ActivityHeadline } from '../activity/ActivityHeadline'
 import { Months } from '../activity/Months'
 import { useJobOf } from '../activity/useJobOf'
+import { Back } from '../Back'
 import { Cards } from '../Cards'
 import '../horizon.css'
 import { Problem } from '../Page'
@@ -45,11 +45,7 @@ function OneCategory(shown: CategoryShown) {
   return (
     <Shell>
       <div className="hz">
-        <p className="hz-back">
-          <Link to={paths.spending(period.offset)} className="hz-link">
-            <Icon name="back" size={16} /> All categories
-          </Link>
-        </p>
+        <Back to={paths.spending(period.offset)} label="All categories" />
         {/* Moves between the owner's own accounts are no cost to work out. */}
         {category.kind === 'transfer' ? (
           <header className="hz-headline">

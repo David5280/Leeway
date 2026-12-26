@@ -168,7 +168,7 @@ export async function getNetWorth(
 }
 
 /** Posted transactions on the accounts whose past balances they can rebuild, up to today. */
-async function postedMovements(
+export async function postedMovements(
   db: Db,
   accounts: RebuildAccount[],
   today: IsoDate,

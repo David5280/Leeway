@@ -124,7 +124,7 @@ function Holidays({ from, days, scale }: { from: string; days: number; scale: Sc
       <g key={year}>
         <rect x={left} y={0} width={width} height={scale.baseline} className="hz-season" />
         {textWidth('Holidays') + 2 * WORDS_GAP <= width && (
-          <text x={left + WORDS_GAP} y={16} className="hz-quiet">
+          <text x={left + WORDS_GAP} y={16}>
             Holidays
           </text>
         )}

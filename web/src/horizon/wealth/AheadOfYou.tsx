@@ -105,7 +105,7 @@ function Growth({
       <text x={endX - 12} y={endY - 10} textAnchor="end" className="hz-clear hz-strong hz-large">
         <About as="tspan" cents={end.mid} />
       </text>
-      <text x={0} y={height - 8} className="hz-quiet">
+      <text x={0} y={height - 8}>
         Now, {from}
       </text>
       <Mark

@@ -136,7 +136,7 @@ function CategoryLine({ row, longest }: { row: CategoryRow; longest: number }) {
   const { name, cents, usualCents, extraCents } = row
   return (
     <>
-      <span className="hz-category-name">{name}</span>
+      <span>{name}</span>
       <strong>
         <Money cents={cents} />
       </strong>

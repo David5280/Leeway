@@ -13,7 +13,7 @@ export function MadeOf() {
   if (groups.length === 0) return null
   const most = Math.max(...groups.map((group) => group.cents))
   return (
-    <section className="hz-block hz-made" aria-labelledby="made">
+    <section className="hz-block" aria-labelledby="made">
       <h2 id="made">What it’s made of</h2>
       <div className="hz-made-groups">
         {groups.map((group) => (

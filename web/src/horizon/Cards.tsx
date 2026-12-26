@@ -8,11 +8,14 @@ import { useColumns } from '../components/shell/useColumns'
 
 export function Cards({
   title,
+  id,
   about,
   controls,
   children,
 }: {
   title: string
+  /** For a link further up the page that leads here. */
+  id?: string
   /** A line under the title, like the dates the cards are for. */
   about?: string
   /** Buttons at the title's end. */
@@ -22,7 +25,7 @@ export function Cards({
   const page = useRef<HTMLElement>(null)
   useColumns(page, true)
   return (
-    <section ref={page} className="hz-cards page-columns" aria-label={title}>
+    <section ref={page} id={id} className="hz-cards page-columns" aria-label={title}>
       <header className="hz-cards-head">
         <div>
           <h2>{title}</h2>

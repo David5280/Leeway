@@ -24,7 +24,7 @@ export function Tags({ start, end }: { start: IsoDate; end: IsoDate }) {
         {tags.map((one) => (
           <li key={one.tag} className="hz-everyday">
             <Link to={paths.activity({ tag: one.tag, range: 'all' })} className="hz-category">
-              <span className="hz-category-name">{one.tag}</span>
+              <span>{one.tag}</span>
               <strong>
                 <Money cents={one.spentCents} />
               </strong>

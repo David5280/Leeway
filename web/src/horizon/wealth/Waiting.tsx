@@ -40,7 +40,7 @@ export function Waiting({
         Waiting {later.wait} years keeps <Money cents={now.putInCents - later.putInCents} /> in your
         pocket and costs you about <About cents={total(now) - total(later)} />.
       </p>
-      <ul className="hz-bars hz-starts">
+      <ul className="hz-bars">
         {starts.map((start) => (
           <li key={start.wait}>
             <span>{startWords(start.wait)}</span>

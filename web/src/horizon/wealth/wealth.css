@@ -1,23 +1,6 @@
 /* What only Wealth has in the new look (WealthPage.tsx). */
 
-/* Before the bank showed it, worked out from the transactions since. */
-.hz-estimate {
-  stroke-dasharray: 5 4;
-}
-
-/* Money put by already: the same color as what joins it, held back. */
-.hz-had {
-  --job: color-mix(in srgb, var(--save) 42%, var(--bg));
-}
-
-/* The edge of a range, and the way on past the age looked at. */
-.hz-bound {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.25;
-  stroke-dasharray: 3 4;
-}
-
+/* The way on past the age looked at. */
 .hz-onward {
   stroke: var(--save);
   stroke-width: 2;

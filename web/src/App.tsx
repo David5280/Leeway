@@ -10,12 +10,14 @@ import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
 import { ActivityPage } from './horizon/activity/ActivityPage'
 import { BillsPage } from './horizon/bills/BillsPage'
+import { AccountPage } from './horizon/account/AccountPage'
 import { CategoryPage } from './horizon/category/CategoryPage'
 import { RetirementPage } from './horizon/retirement/RetirementPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
+import { TripPage } from './horizon/trip/TripPage'
 import { WealthPage } from './horizon/wealth/WealthPage'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
@@ -38,7 +40,7 @@ import { Spending } from './pages/Spending'
 import { Setup } from './pages/Setup'
 import { TabPage, TriedPage } from './pages/TabPage'
 import { Transactions } from './pages/Transactions'
-import { TripPage } from './pages/Trip'
+import { TripPage as CurrentTrip } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
 import { CardPayoffPage } from './pages/CardPayoff'
 import { CONNECT_ROUTES, OLD_ROUTES, paths, SCREEN_ROUTES } from './routes'
@@ -95,7 +97,10 @@ function Screens() {
           />
         </Fragment>
       ))}
-      <Route path={SCREEN_ROUTES.account} element={<AccountDetail />} />
+      <Route
+        path={SCREEN_ROUTES.account}
+        element={<TabPage current={<AccountDetail />} rebuilt={<AccountPage />} />}
+      />
       <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
       <Route
         path={SCREEN_ROUTES.activity}
@@ -114,7 +119,10 @@ function Screens() {
         path={SCREEN_ROUTES.cardPayoff}
         element={<TabPage current={<CardPayoffPage />} rebuilt={<DebtsPage />} />}
       />
-      <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
+      <Route
+        path={SCREEN_ROUTES.trip}
+        element={<TabPage current={<CurrentTrip />} rebuilt={<TripPage />} />}
+      />
       <Route
         path={SCREEN_ROUTES.retirement}
         element={<TabPage current={<CurrentRetirement />} rebuilt={<RetirementPage />} />}

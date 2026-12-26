@@ -1,0 +1,16 @@
+/* What only a trip's page has in the new look (TripPage.tsx). */
+
+.hz-trip-parts {
+  align-self: start;
+}
+
+.hz-trip-parts h2 {
+  font-size: 20px;
+}
+
+/* One column: the bars come after the answer, not against it. */
+@media (max-width: 859px) {
+  .hz-trip-parts {
+    margin-top: 28px;
+  }
+}

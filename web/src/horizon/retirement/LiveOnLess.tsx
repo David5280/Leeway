@@ -5,22 +5,28 @@ import { useId } from 'react'
 import { plural } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import type { Stopping } from './stop'
+import { About } from '../About'
+import { Tries } from '../Tries'
+import { paysAt, type Stopping, type triesOf } from './stop'
 
 const STEP_CENTS = 2_500
-const MOST_CENTS = 150_000
-/** Never more than this share of what is lived on: past it nobody could follow. */
-const MOST_SHARE = 0.4
 
 export function LiveOnLess({
   planned,
+  plannedAge,
   tried,
+  tries,
+  mostCents,
   lessCents,
   countsTwice,
   onLess,
 }: {
   planned: Stopping
+  /** The age in the owner's plan, or their own once past it. */
+  plannedAge: number
   tried: Stopping
+  tries: ReturnType<typeof triesOf>
+  mostCents: number
   lessCents: number
   /** What is lived on now is what is wanted later, so less now is less then too. */
   countsTwice: boolean
@@ -28,7 +34,6 @@ export function LiveOnLess({
 }) {
   const { money } = useApp()
   const label = useId()
-  const most = Math.min(MOST_CENTS, planned.needMonthlyCents! * MOST_SHARE)
   return (
     <section className="hz-wide hz-live-less" aria-labelledby={label}>
       <h2 id={label}>What if you lived on less?</h2>
@@ -41,7 +46,7 @@ export function LiveOnLess({
         <input
           type="range"
           min={0}
-          max={Math.floor(most / STEP_CENTS) * STEP_CENTS}
+          max={mostCents}
           step={STEP_CENTS}
           value={lessCents}
           aria-valuetext={`${money(lessCents)} less a month`}
@@ -58,6 +63,16 @@ export function LiveOnLess({
           ? 'It counts twice: more is saved now, and less is needed later.'
           : 'Your plan puts it to your cards and goals first, then to savings.'}
       </p>
+      <Tries
+        label="What living on less would do"
+        way="less"
+        tries={tries.map(({ lessCents: cents, stopping }) => ({
+          cents,
+          leadsTo: <LeadsTo stopping={stopping} plannedAge={plannedAge} />,
+        }))}
+        picked={lessCents}
+        onPick={onLess}
+      />
     </section>
   )
 }
@@ -77,6 +92,17 @@ function Sooner({ before, after }: { before: number | null; after: number | null
     <>
       Work could be a choice at about {after},{' '}
       <strong className="hz-tone-save">{plural(sooner, 'year')} sooner</strong>.
+    </>
+  )
+}
+
+/** What an amount tried leads to: an age, or while none is in sight, what the planned one would pay. */
+function LeadsTo({ stopping, plannedAge }: { stopping: Stopping; plannedAge: number }) {
+  if (stopping.ages.mid !== null) return <>Work a choice at {stopping.ages.mid}</>
+  const planned = stopping.years.find(({ age }) => age === plannedAge)!
+  return (
+    <>
+      About <About cents={paysAt(planned)} /> a month at {plannedAge}
     </>
   )
 }

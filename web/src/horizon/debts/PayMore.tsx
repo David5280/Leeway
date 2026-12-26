@@ -11,6 +11,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
+import { Tries } from '../Tries'
 import { AimFor } from './AimFor'
 import { moreRange, STEP_CENTS, triesOf, type DebtsAhead, type Gain } from './payoff'
 
@@ -64,23 +65,16 @@ export function PayMore({
           <GainWords gain={gain} />
         )}
       </p>
-      <ul className="hz-tries" aria-label="What paying more would do">
-        {triesOf(horizon, planned).map((one) => (
-          <li key={one.moreCents}>
-            <button
-              type="button"
-              className="hz-job"
-              aria-pressed={one.moreCents === moreCents}
-              onClick={() => onMore(one.moreCents === moreCents ? 0 : one.moreCents)}
-            >
-              <span className="hz-job-name">
-                <Money cents={one.moreCents} /> more
-              </span>
-              <span className="hz-job-state">{tryWords(one.gain, money)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Tries
+        label="What paying more would do"
+        way="more"
+        tries={triesOf(horizon, planned).map((one) => ({
+          cents: one.moreCents,
+          leadsTo: tryWords(one.gain, money),
+        }))}
+        picked={moreCents}
+        onPick={onMore}
+      />
       {moreCents !== 0 && (
         <div className="hz-pay-next">
           {moreCents > 0 && (

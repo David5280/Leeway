@@ -186,7 +186,7 @@ function PaycheckBar({
         </text>
       )}
       {said && (
-        <text x={from + BAR_GAP} y={top + BAR_HEIGHT + 2 * LINE_GAP} className="hz-quiet">
+        <text x={from + BAR_GAP} y={top + BAR_HEIGHT + 2 * LINE_GAP}>
           {said}
         </text>
       )}

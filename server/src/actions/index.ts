@@ -69,6 +69,7 @@ import { notificationActions } from './notifications.js'
 import {
   getCashFlowAction,
   getNetWorthAction,
+  getAccountHistoryAction,
   listRecentBalancesAction,
   planDebtPayoffAction,
 } from './planning.js'
@@ -248,6 +249,7 @@ export const actionList = [
   listOwnedAndOwedAction,
   addOwnedOrOwedAction,
   updateOwnedOrOwedAction,
+  getAccountHistoryAction,
   listRecentBalancesAction,
   planDebtPayoffAction,
   getCashFlowAction,
