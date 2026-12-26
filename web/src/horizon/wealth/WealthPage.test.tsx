@@ -118,6 +118,12 @@ describe('the answer', () => {
     expect(why()).toHaveTextContent('You own the same and owe $94,000 more.')
   })
 
+  it('shortens a figure from a million up, so three fit side by side', async () => {
+    const fields = { assetsCents: 123_456_700, netWorthCents: 99_999_900 }
+    await openWealth({ get_net_worth: () => worthNow(fields) })
+    expect(readout()).toHaveTextContent('You own$1.2MYou owe$6,000You’re worth$999,999')
+  })
+
   it('says only what it is worth with no days behind it', async () => {
     const { heading } = await openWealth({ get_net_worth: () => worthNow({ history: [] }) })
     expect(heading.textContent).toBe('You’re worth $90,000')

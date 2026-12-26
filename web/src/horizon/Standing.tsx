@@ -5,13 +5,17 @@
 import type { ReactNode } from 'react'
 import { Money } from '../components/design/Money'
 
+/** From a million up, an amount is shortened, so three fit side by side on the smallest phone. */
+const MILLION_CENTS = 100_000_000
+const precisionOf = (cents: number) => (Math.abs(cents) < MILLION_CENTS ? 'whole' : 'compact')
+
 /** One figure under its name; `tone` colors it by its job. */
 export function Figure({ name, cents, tone = '' }: { name: string; cents: number; tone?: string }) {
   return (
     <div>
       <dt>{name}</dt>
       <dd className={tone}>
-        <Money cents={cents} />
+        <Money cents={cents} precision={precisionOf(cents)} />
       </dd>
     </div>
   )

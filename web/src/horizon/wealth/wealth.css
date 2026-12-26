@@ -90,7 +90,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  /* The line above it is not part of what a finger can press. */
+  min-height: 46px;
   border-top: 1px solid var(--edge);
   color: var(--ink);
   text-decoration: none;
