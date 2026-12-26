@@ -30,7 +30,7 @@ type Event = Extract<ForecastItem, { type: 'event' }>
 type Bill = Extract<ForecastItem, { type: 'bill' }>
 
 /** Where the amount to set aside comes from ("From 2 past trips"), or why there is none. */
-function setAsideText(event: Event): string {
+export function setAsideText(event: Event): string {
   if (event.budgeted) return 'Trip budget planned'
   if (event.suggestedCents === null) return 'No past ones to go by yet'
   if (event.suggestedCents === 0) return 'Nothing left to set aside'
@@ -85,7 +85,7 @@ function EventRow({ event, today }: { event: Event; today: string }) {
  * one place, its budget; any other event to a goal to save for it. With
  * nothing left to set aside there is no goal to start, so the row opens nothing.
  */
-function eventLink(event: Event, today: string): string | null {
+export function eventLink(event: Event, today: string): string | null {
   if (event.tripPage) return tripPath({ startsOn: event.date, endsOn: event.endsOn })
   if (event.suggestedCents === 0) return null
   return saveForPath(event, today)
@@ -186,7 +186,7 @@ function runsOf(weeks: Week[]): [number, Week[]][] {
  * weeks never wait on it. Without a calendar no trip can be found, so the
  * card stays out of sight unless one is listed.
  */
-function Trips({ connected }: { connected: boolean }) {
+export function Trips({ connected }: { connected: boolean }) {
   const { settings } = useApp()
   const trips = useAction('list_trips')
   if (!connected && !trips.data?.length) return null

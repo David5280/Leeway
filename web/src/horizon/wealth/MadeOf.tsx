@@ -31,7 +31,7 @@ export function MadeOf() {
 
 function Group({ group, most }: { group: HoldingGroup; most: number }) {
   return (
-    <section className={`hz-made-group hz-${group.tone}`} aria-label={group.title}>
+    <section className={`hz-group hz-${group.tone}`} aria-label={group.title}>
       <h3>
         {group.title}{' '}
         <strong>

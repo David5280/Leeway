@@ -544,6 +544,38 @@ button.hz-link {
   cursor: pointer;
 }
 
+/* Money by name under a bar: what a group holds, or what a paycheck pays. */
+.hz .hz-group h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.hz-group .hz-bar {
+  min-width: 3px;
+}
+
+.hz-group :is(a, li > div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* The line above it is not part of what a finger can press. */
+  min-height: 46px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hz-group :is(a, li > div) > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .hz-one-offs {
   margin-top: 4px;
 }
