@@ -229,6 +229,17 @@ describe('get_horizon', () => {
     expect(plans[chosen].months).toBe(months)
   })
 
+  it('counts the same free money a month whichever paycheck the rent falls in', async () => {
+    await paidOwner()
+    const rent = { name: 'Rent', amountCents: 90_000, cadence: 'month' } as const
+    const { id } = await call('create_bill', { ...rent, anchorDate: '2026-11-20' })
+    const monthly = async () => (await call('get_horizon')).ahead!.facts.monthlyCents
+    const dueNow = await monthly()
+    // After the next payday, so this paycheck pays none of it.
+    await call('update_bill', { id, anchorDate: '2026-12-05' })
+    expect(await monthly()).toBe(dueNow)
+  })
+
   it('fills goals in the owner’s order, in the paycheck plan and the months ahead alike', async () => {
     await paidOwner()
     // The emergency fund comes before any goal, so it is full.
