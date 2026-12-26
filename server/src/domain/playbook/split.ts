@@ -113,6 +113,12 @@ export interface SplitDebt {
   statementCents: number
   /** The latest statement's date; null without one, left out by splits kept before it was recorded. */
   statementDate?: IsoDate | null
+  /**
+   * Whether the statement costs no interest yet, but would at the card's rate
+   * unless it is paid whole by its due date; left out by splits kept before it
+   * was recorded.
+   */
+  startsCharging?: boolean
   /** Yearly rate in basis points; null when unknown, which leaves it to its minimum. */
   aprBps: number | null
   /**

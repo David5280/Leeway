@@ -131,6 +131,42 @@ describe('every card shows', () => {
     })
   })
 
+  describe('a statement still free of interest', () => {
+    const free: SplitDebt = { ...STORE_CARD, paydownCents: 0, startsCharging: true }
+    // $800 is left after the musts, and the cushion is short.
+    const facts: SplitFacts = {
+      ...BASE,
+      debts: [CARD, free],
+      emergency: CUSHION,
+    }
+    const linesOf = (changes: Partial<SplitFacts> = {}) =>
+      new Map(splitPaycheck({ ...facts, ...changes }).lines.map((l) => [l.label, l]))
+
+    it('is paid whole before the cushion and the card that charges already', () => {
+      const lines = linesOf({ paycheckCents: 310_000 })
+      expect(lines.get('Store Card')).toMatchObject({
+        amountCents: 80_000,
+        reason: 'Pays off the statement, so it costs no interest.',
+      })
+      // What is left, $50 beyond the other card's minimum, is shared as split does.
+      expect(lines.get('Emergency fund')?.amountCents).toBe(2_500)
+      expect(lines.get('Acme Card')?.amountCents).toBe(7_500)
+    })
+
+    it('waits when there is too little to clear it, since paying a part still has it charging', () => {
+      expect(linesOf().get('Store Card')).toMatchObject({
+        amountCents: 0,
+        reason: 'Nothing is left for it this paycheck.',
+      })
+    })
+
+    it('gets its minimum alone when the owner chose minimums', () => {
+      expect(
+        linesOf({ cardPlan: 'minimums', paycheckCents: 400_000 }).get('Store Card'),
+      ).toMatchObject({ amountCents: 0, reason: 'Nothing is due on it before your next payday.' })
+    })
+  })
+
   it('leaves out a card that owes nothing at all', () => {
     const paid: SplitDebt = {
       ...STORE_CARD,

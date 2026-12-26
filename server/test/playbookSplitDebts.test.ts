@@ -121,10 +121,22 @@ describe('debtTerms', () => {
     expect(terms(inFull)).toEqual({
       paydownCents: 0,
       statementCents: 80_000,
+      // Left unpaid past its due date, the statement would start to cost interest.
+      startsCharging: true,
       minimumCents: 3_500,
       minimumDueCents: 3_500,
       dueDate: '2026-11-20',
     })
+  })
+
+  it.each([
+    ['a promotion at 0%', { aprPercent: 0, balanceCents: 80_000 }, 80_000, false],
+    ['a 0% rate with nothing at it', { aprPercent: 0, balanceCents: 0 }, 80_000, true],
+    ['a statement already paid', { aprPercent: 24.99, balanceCents: null }, 0, false],
+  ])('knows whether a statement will start to charge: %s', (_case, rate, owedCents, expected) => {
+    const rates = [{ type: 'purchase' as const, interestCents: null, ...rate }]
+    const free = { interestChargedCents: 0, rates, lastStatementBalanceCents: owedCents }
+    expect(terms(card('2026-11-20', { ...statement, ...free })).startsCharging).toBe(expected)
   })
 
   it('pays down the whole balance without a statement', () => {

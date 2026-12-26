@@ -9,7 +9,9 @@
 //     taken off, and its minimum is owed on top of new charges;
 //   - a card the bank says charged no interest carries nothing worth paying
 //     early (paid in full each month, or a 0% promotion), so it only keeps
-//     its minimum, the least that has to reach it, until a payment covers it;
+//     its minimum, the least that has to reach it, until a payment covers it.
+//     Unless a 0% rate is why, its statement starts charging once it is left
+//     unpaid past its due date (startsCharging);
 //   - without a statement (a loan, or a card the bank sends no details for)
 //     the whole balance is the debt.
 // What is left of the statement balance is kept too, for an owner who pays
@@ -26,12 +28,18 @@ import { listAccounts, type Account } from '../accounts.js'
 import { interestOnBalance } from '../cardInterest.js'
 import { listDebts } from '../debts.js'
 import { paidSinceStatements } from '../liabilities/cardDue.js'
+import type { BankRate } from '../liabilities/details.js'
 import { bankPaidSinceStatement, statementLeft } from '../liabilities/statement.js'
 import type { SplitDebt } from './split.js'
 
 type DebtTerms = Pick<
   SplitDebt,
-  'paydownCents' | 'statementCents' | 'minimumCents' | 'minimumDueCents' | 'dueDate'
+  | 'paydownCents'
+  | 'statementCents'
+  | 'startsCharging'
+  | 'minimumCents'
+  | 'minimumDueCents'
+  | 'dueDate'
 >
 
 type MinimumTerms = Pick<SplitDebt, 'minimumCents' | 'minimumDueCents' | 'dueDate'>
@@ -61,6 +69,10 @@ export function minimumDue(
   return { minimumCents: left, minimumDueCents: dueNow ? left : 0, dueDate }
 }
 
+/** Whether some of a card's balance sits at a 0% rate, as a promotion's does. */
+const hasZeroRate = (rates: BankRate[]) =>
+  rates.some((rate) => rate.aprPercent === 0 && rate.balanceCents !== 0)
+
 /** What a card or loan carries and owes this pay period; see the top of this file. */
 export function debtTerms(
   account: Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents'>,
@@ -78,7 +90,10 @@ export function debtTerms(
   if (left === null) return { paydownCents: balance, statementCents: 0, ...minimum }
   // What is left of the statement: paid by its due date, a card charges no interest.
   const statementCents = Math.min(balance, left)
-  if (details.interestChargedCents === 0) return { paydownCents: 0, statementCents, ...minimum }
+  if (details.interestChargedCents === 0) {
+    const startsCharging = statementCents > 0 && !hasZeroRate(details.rates)
+    return { paydownCents: 0, statementCents, startsCharging, ...minimum }
+  }
   return { paydownCents: statementCents, statementCents, ...minimum }
 }
 
