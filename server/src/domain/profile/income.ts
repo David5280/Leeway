@@ -17,6 +17,7 @@ import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
 import { perMonth, type Cadence } from '../../lib/periods.js'
 import { accountMasks } from '../accounts.js'
 import { listCategories } from '../categories.js'
+import type { DateRange } from '../categoryTotals.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
 import { billPaymentsByRange } from '../paidToBills.js'
@@ -29,6 +30,7 @@ import { payYearOf, type PayYear } from '../pay/payYear.js'
 import { nextOwnPayday } from '../pay/periodPayday.js'
 import type { Settings } from '../settings.js'
 import { merchantDisplayName } from '../transactionName.js'
+import { daysIn, outsideSeasons } from '../usualSpending.js'
 
 /** The longest stretch typical spending looks back over: about three months. */
 export const SPENDING_MAX_DAYS = 91
@@ -132,7 +134,10 @@ export interface MonthlyAverages {
   everydaySpendingCents: number | null
   /** The first day spending was measured from, or null with too little history. */
   spendingSince: IsoDate | null
-  /** The days spending was measured over, up to yesterday; 0 with too little history. */
+  /**
+   * The days spending was measured over, up to yesterday, a season of higher
+   * spending left out; 0 with too little history.
+   */
   spendingDays: number
 }
 
@@ -163,30 +168,51 @@ export function spendingWindow(
   return held < SPENDING_LEAST_DAYS ? null : { start, days: held }
 }
 
-/** Spending a month over the window, its essential share, and what is left beyond the bills. */
-async function monthlySpending(
-  db: Db,
-  settings: Settings,
+const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
+
+/** The days typical spending is measured over. */
+interface UsualDays {
+  start: IsoDate
+  days: number
+  ranges: DateRange[]
+}
+
+/**
+ * The window's days outside a season of higher spending (usualSpending.ts),
+ * so a December of gifts is no typical month. All of them when that leaves
+ * less than SPENDING_LEAST_DAYS to go by.
+ */
+export function usualDaysOf(
   window: { start: IsoDate; days: number } | null,
   today: IsoDate,
-) {
+): UsualDays | null {
+  if (window === null) return null
+  const whole = { start: window.start, end: today }
+  const usual = outsideSeasons(whole)
+  const ranges = daysIn(usual) >= SPENDING_LEAST_DAYS ? usual : [whole]
+  return { start: ranges[0]!.start, days: daysIn(ranges), ranges }
+}
+
+/** Spending a month over the window, its essential share, and what is left beyond the bills. */
+async function monthlySpending(db: Db, settings: Settings, window: UsualDays | null) {
   if (window === null) {
     return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
   }
-  const range = { start: window.start, end: today }
   // One at a time: db may be a transaction's client, which runs one query at once.
   // The same reading the emergency fund's essentials go by (essentialMonths.ts).
-  const [month] = await readEssentialMonths(db, [range])
+  const stretches = await readEssentialMonths(db, window.ranges)
   const categories = await listCategories(db)
   // Posted only, as the spending it comes out of is.
-  const [paidToBills] = await billPaymentsByRange(db, [range], false)
-  const essential = essentialCentsOf(categories, month!, settings.savingsPlan.essentialCategoryIds)
+  const paidToBills = await billPaymentsByRange(db, window.ranges, false)
+  const { essentialCategoryIds } = settings.savingsPlan
+  const essential = sum(stretches.map((s) => essentialCentsOf(categories, s, essentialCategoryIds)))
+  const spentCents = sum(stretches.map((stretch) => stretch.spentCents))
   const monthly = (cents: number) => perMonth(cents, window.days)
   return {
-    spendingCents: monthly(month!.spentCents),
+    spendingCents: monthly(spentCents),
     essentialSpendingCents: monthly(essential),
     // A refund can net a bill's category below what was paid, so never below zero.
-    everydaySpendingCents: monthly(Math.max(0, month!.spentCents - paidToBills!)),
+    everydaySpendingCents: monthly(Math.max(0, spentCents - sum(paidToBills))),
   }
 }
 
@@ -272,8 +298,8 @@ export async function typicalMonth(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const currentPay = await readCurrentPay(db, settings, today)
   const since = payingSince(currentPay)
-  const window = spendingWindow(today, since, await firstTransactionDay(db))
-  const spending = await monthlySpending(db, settings, window, today)
+  const window = usualDaysOf(spendingWindow(today, since, await firstTransactionDay(db)), today)
+  const spending = await monthlySpending(db, settings, window)
   return {
     pay: await payScheduleOf(db, currentPay, settings, today),
     monthly: {

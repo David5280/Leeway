@@ -1,7 +1,7 @@
 // The budget from stored data: loads what computeBudget needs from the database.
 
 import type { Db } from '../db/pool.js'
-import { addDays, daysBetween, maxDate, todayIn, type IsoDate } from '../lib/dates.js'
+import { addDays, todayIn, type IsoDate } from '../lib/dates.js'
 import { periodContaining, shiftPeriod, type Period } from '../lib/periods.js'
 import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } from './budget.js'
 import { listCategories, type Category } from './categories.js'
@@ -18,11 +18,12 @@ import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
 import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
-import { RECENT_DAYS, recentOf, type RecentSpending } from './projection.js'
+import { recentDays, recentOf, type RecentSpending } from './projection.js'
 import { findSeries, historyReader, type HistoryReader } from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
 import { periodConfig, type Settings } from './settings.js'
+import { oneOffsIn } from './usualSpending.js'
 
 /**
  * Today in the owner's time zone, and the budget period `offset` periods from
@@ -58,10 +59,11 @@ export async function setAsides(db: Db, settings: Settings, today: IsoDate): Pro
 }
 
 /**
- * Spending per category over the last RECENT_DAYS days through today, the
- * rate projections run on, with repeating charges kept on their schedule
- * instead (projection.ts). A shorter history uses the days it has, from the
- * first transaction that counts; with none yet there is nothing to go on (null).
+ * Spending per category over the recent days, the rate projections run on,
+ * with repeating charges kept on their schedule instead and what is not usual
+ * left out (projection.ts, usualSpending.ts). A shorter history uses the days
+ * it has, from the first transaction that counts; with none yet there is
+ * nothing to go on (null).
  */
 export async function recentSpending(
   db: Db,
@@ -78,13 +80,16 @@ export async function recentSpending(
   )
   const first = rows[0]?.first ?? null
   if (first === null) return null
-  const start = maxDate(addDays(today, 1 - RECENT_DAYS), first)
+  const ranges = recentDays(today, first)
   const [totals, history, masks] = await Promise.all([
-    categoryTotals(db, start, addDays(today, 1), settings.includePending),
+    categoryTotalsByRange(db, ranges, settings.includePending),
     readHistory(),
     accountMasks(db),
   ])
-  return recentOf(totals, findSeries(history, today, masks), start, daysBetween(start, today) + 1)
+  const found = findSeries(history, today, masks)
+  const repeating = new Set(found.flatMap((one) => one.charges))
+  const oneOffs = oneOffsIn(history.filter((charge) => !repeating.has(charge)))
+  return recentOf(totals, found, oneOffs, ranges)
 }
 
 /**
