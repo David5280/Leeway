@@ -19,7 +19,7 @@ export { lengthOf }
 export type { SpendingLately, SpendingStretch }
 
 /** The day looked at: a stretch, and one of its days so far, each by its place. */
-export interface Look {
+export interface Spot {
   stretch: number
   day: number
 }
@@ -34,18 +34,18 @@ export const latestStretches = (lately: SpendingLately, most: number): SpendingL
 })
 
 /** Today, in the stretch that is running. */
-export function todayIn({ stretches }: SpendingLately): Look {
+export function todayIn({ stretches }: SpendingLately): Spot {
   const stretch = stretches.length - 1
   return { stretch, day: stretches[stretch]!.days.length - 1 }
 }
 
-export const isToday = (lately: SpendingLately, look: Look): boolean => {
+export const isToday = (lately: SpendingLately, spot: Spot): boolean => {
   const today = todayIn(lately)
-  return look.stretch === today.stretch && look.day === today.day
+  return spot.stretch === today.stretch && spot.day === today.day
 }
 
 /** The day looked at `offset` days after the first one shown; never one still to come. */
-export function lookAt(lately: SpendingLately, offset: number): Look {
+export function spotAt(lately: SpendingLately, offset: number): Spot {
   const { stretches } = lately
   const starts = stretches.map((one) => daysBetween(stretches[0]!.start, one.start))
   const whole = Math.max(0, Math.floor(offset))
@@ -55,7 +55,7 @@ export function lookAt(lately: SpendingLately, offset: number): Look {
 }
 
 /** How many days after the first one shown the day looked at is. */
-export const offsetOf = ({ stretches }: SpendingLately, { stretch, day }: Look): number =>
+export const offsetOf = ({ stretches }: SpendingLately, { stretch, day }: Spot): number =>
   daysBetween(stretches[0]!.start, stretches[stretch]!.start) + day
 
 /** What was spent by the end of a day, by what it was for. */
@@ -92,7 +92,7 @@ export interface DayStanding {
 const totalOf = ({ spent }: SpendingDay) => spent.reduce((sum, part) => sum + part.cents, 0)
 
 /** How things stood at the end of the day looked at. */
-export function standingOn(lately: SpendingLately, { stretch: at, day }: Look): DayStanding {
+export function standingOn(lately: SpendingLately, { stretch: at, day }: Spot): DayStanding {
   const stretch = lately.stretches[at]!
   const names = new Map(lately.categories.map((one) => [one.categoryId, one.name]))
   const { date, spent } = stretch.days[day]!

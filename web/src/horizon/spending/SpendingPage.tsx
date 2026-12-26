@@ -25,7 +25,7 @@ import {
   categoryRows,
   isToday,
   latestStretches,
-  lookAt,
+  spotAt,
   planRecord,
   standingOn,
   todayIn,
@@ -68,11 +68,11 @@ function Spending({
   const lately = useMemo(() => latestStretches(all, wide ? SHOWN.wide : SHOWN.narrow), [all, wide])
   // The day picked; today until one is.
   const [picked, setPicked] = useState<IsoDate | null>(null)
-  const look = picked
-    ? lookAt(lately, daysBetween(lately.stretches[0]!.start, picked))
+  const spot = picked
+    ? spotAt(lately, daysBetween(lately.stretches[0]!.start, picked))
     : todayIn(lately)
   const running = lately.stretches.length - 1
-  const today = isToday(lately, look)
+  const today = isToday(lately, spot)
   return (
     <>
       <div className="hz-view">
@@ -80,25 +80,26 @@ function Spending({
           <SpendingHeadline
             spendable={spendable}
             running={lately.stretches[running]!}
+            by={lately.by}
             rows={categoryRows(lately, running)}
             horizon={horizon}
           />
         </div>
-        <DayReadout lately={lately} look={look} />
+        <DayReadout lately={lately} spot={spot} />
         <Climbs
           lately={lately}
-          look={look}
+          spot={spot}
           wide={wide}
-          onLook={(to) => setPicked(standingOn(lately, to).date)}
+          onSpot={(to) => setPicked(standingOn(lately, to).date)}
         >
-          <PlanKept record={planRecord(all)} />
+          <PlanKept record={planRecord(all)} by={all.by} />
         </Climbs>
       </div>
       <div className="hz-low hz-low-spending">
-        <Categories lately={lately} stretch={look.stretch} horizon={horizon} />
+        <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
         <div className="hz-beside">
           <Purchases
-            day={today ? null : standingOn(lately, look).date}
+            day={today ? null : standingOn(lately, spot).date}
             since={lately.stretches[running]!.start}
           />
           <Unusual today={lately.today} />

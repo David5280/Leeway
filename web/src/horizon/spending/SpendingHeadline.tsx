@@ -2,10 +2,12 @@
 // past the plan it is, then the one thing worth doing about it.
 
 import { Link } from 'react-router-dom'
+import type { LimitBy } from '../../../../server/src/domain/spendingLimit'
 import type { Budget } from '../../api/client'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { dayLabel, periodWord } from '../../lib/format'
+import { LIMIT_WORDS } from '../../lib/spendingLimit'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
 import { runningHigh, type CategoryRow, type SpendingStretch } from './view'
@@ -14,6 +16,8 @@ interface Props {
   spendable: NonNullable<Budget['spendable']>
   /** The stretch running now. */
   running: SpendingStretch
+  /** What it is held to. */
+  by: LimitBy | null
   /** What it went to, beside usual. */
   rows: CategoryRow[]
   /** For what a dollar not spent is worth; undefined until it is read. */
@@ -48,7 +52,7 @@ function NothingPlanned({ running }: { running: SpendingStretch }) {
 }
 
 /** Past the line: how far, what did it, and what waiting is worth. */
-function PastPlan({ spendable, rows, horizon, pastCents }: Props & { pastCents: number }) {
+function PastPlan({ spendable, by, rows, horizon, pastCents }: Props & { pastCents: number }) {
   const { settings } = useApp()
   const high = runningHigh(rows)
   return (
@@ -58,7 +62,9 @@ function PastPlan({ spendable, rows, horizon, pastCents }: Props & { pastCents: 
         <span className="hz-tone-owe">
           <Money cents={pastCents} /> past
         </span>{' '}
-        this paycheck’s plan
+        {by === 'plan'
+          ? 'this paycheck’s plan'
+          : `this ${periodWord(settings.period.kind)}’s budgets`}
       </h1>
       <p className="hz-why">
         {high && (
@@ -74,7 +80,7 @@ function PastPlan({ spendable, rows, horizon, pastCents }: Props & { pastCents: 
 }
 
 /** Room left: how much, until when, a day, and whether the pace keeps inside it. */
-function Left({ spendable, running, rows }: Props) {
+function Left({ spendable, running, by, rows }: Props) {
   const { settings } = useApp()
   const payday = dayLabel(spendable.payday, settings.locale)
   const high = runningHigh(rows)
@@ -102,7 +108,7 @@ function Left({ spendable, running, rows }: Props) {
         <strong>
           <Money cents={spendable.perDayCents} /> a day
         </strong>
-        . <Landing running={running} />
+        . <Landing running={running} by={by} />
         {high && (
           <>
             {' '}
@@ -121,8 +127,8 @@ const Extra = ({ row }: { row: CategoryRow }) => (
 )
 
 /** Where the last weeks' pace ends the stretch. */
-function Landing({ running: { limitCents, projectedCents } }: { running: SpendingStretch }) {
-  if (limitCents === null || projectedCents === null) return null
+function Landing({ running: { limitCents, projectedCents }, by }: Pick<Props, 'running' | 'by'>) {
+  if (!by || limitCents === null || projectedCents === null) return null
   const over = projectedCents - limitCents
   return over > 0 ? (
     <>
@@ -130,7 +136,7 @@ function Landing({ running: { limitCents, projectedCents } }: { running: Spendin
       <strong className="hz-tone-owe">
         <Money cents={over} /> past
       </strong>{' '}
-      your plan.
+      {LIMIT_WORDS[by].yours}.
     </>
   ) : (
     <>

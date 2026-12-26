@@ -5,7 +5,7 @@ import {
   climbOf,
   isToday,
   latestStretches,
-  lookAt,
+  spotAt,
   offsetOf,
   planRecord,
   runningHigh,
@@ -30,8 +30,8 @@ describe('the day looked at', () => {
     [14, { stretch: 1, day: 0 }],
     // Days still to come read as today.
     [55, { stretch: 3, day: 4 }],
-  ])('is found %s days along', (offset, look) => {
-    expect(lookAt(lately, offset)).toEqual(look)
+  ])('is found %s days along', (offset, spot) => {
+    expect(spotAt(lately, offset)).toEqual(spot)
   })
 
   it('knows how far along it is', () => {

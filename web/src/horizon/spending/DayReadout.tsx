@@ -4,15 +4,16 @@
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { dayLabel, shortDate } from '../../lib/format'
+import { LIMIT_WORDS } from '../../lib/spendingLimit'
 import { Figure, Standing } from '../Standing'
-import { isToday, standingOn, type Look, type SpendingLately } from './view'
+import { isToday, standingOn, type Spot, type SpendingLately } from './view'
 
-export function DayReadout({ lately, look }: { lately: SpendingLately; look: Look }) {
+export function DayReadout({ lately, spot }: { lately: SpendingLately; spot: Spot }) {
   const { settings } = useApp()
-  const { date, dayCents, soFarCents, leftCents, most } = standingOn(lately, look)
+  const { date, dayCents, soFarCents, leftCents, most } = standingOn(lately, spot)
   const label = dayLabel(date, settings.locale)
-  const today = isToday(lately, look)
-  const since = shortDate(lately.stretches[look.stretch]!.start, settings.locale)
+  const today = isToday(lately, spot)
+  const since = shortDate(lately.stretches[spot.stretch]!.start, settings.locale)
   const onlyThing = most !== null && most.cents === dayCents
   return (
     <Standing
@@ -37,9 +38,9 @@ export function DayReadout({ lately, look }: { lately: SpendingLately; look: Loo
       <Figure name={`Since ${since}`} cents={soFarCents} />
       {leftCents !== null &&
         (leftCents < 0 ? (
-          <Figure name="Past the plan" cents={-leftCents} tone="hz-tone-owe" />
+          <Figure name={LIMIT_WORDS[lately.by!].past} cents={-leftCents} tone="hz-tone-owe" />
         ) : (
-          <Figure name="Left of the plan" cents={leftCents} tone="hz-tone-save" />
+          <Figure name="Left to spend" cents={leftCents} tone="hz-tone-save" />
         ))}
     </Standing>
   )

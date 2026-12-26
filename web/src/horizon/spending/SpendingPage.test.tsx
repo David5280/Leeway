@@ -108,6 +108,17 @@ describe('the answer', () => {
     expect(why()).toMatch(/worth waiting for\.$/)
   })
 
+  it('speaks of the budgets while they are what it is held to', async () => {
+    const byBudget = { ...runningWith({ limitCents: 10_000 }), by: 'budget' as const }
+    const { heading, unmount } = await openSpending({ lately: byBudget })
+    expect(heading).toHaveTextContent('You’re $125 past this month’s budgets')
+    expect(readout()).toHaveTextContent('Over budget$125')
+    expect(picture()).toHaveAccessibleName('Each month, day by day')
+    unmount()
+    await openSpending({ lately: { ...exampleLately(), by: 'budget' } })
+    expect(why()).toContain('$50 past your budgets.')
+  })
+
   it('is firm when checking is spoken for', async () => {
     const { heading } = await openSpending({ budget: planLeft(37_500, 0) })
     expect(heading).toHaveTextContent('Hold off on spending until Fri, Nov 27')
@@ -149,7 +160,7 @@ describe('moving along the picture', () => {
   it('starts on today, and says so when nothing has come in yet', async () => {
     await openSpending()
     expect(readout()).toHaveTextContent('Today, Tue, Aug 25')
-    expect(readout()).toHaveTextContent('Today$0Since Aug 21$225Left of the plan$375')
+    expect(readout()).toHaveTextContent('Today$0Since Aug 21$225Left to spend$375')
     expect(readout()).toHaveTextContent('Nothing has come in from today yet.')
   })
 
@@ -158,11 +169,11 @@ describe('moving along the picture', () => {
     // Two weeks and nine days in: the day the clothes were bought.
     lookAtDay(23)
     expect(readout()).toHaveTextContent('Sun, Aug 2')
-    expect(readout()).toHaveTextContent('That day$180Since Jul 24$560Left of the plan$40')
+    expect(readout()).toHaveTextContent('That day$180Since Jul 24$560Left to spend$40')
     expect(readout()).toHaveTextContent('All of it went to Clothes.')
     expect(where()).toHaveAccessibleName('Where it went, Jul 24 to Aug 6')
     lookAtDay(27)
-    expect(readout()).toHaveTextContent('Past the plan$80')
+    expect(readout()).toHaveTextContent('Past your plan$80')
     expect(readout()).toHaveTextContent('Nothing was spent that day.')
   })
 
@@ -188,7 +199,7 @@ describe('the picture', () => {
       'Essentials',
       'Fun',
       'Not sorted yet',
-      'Past the plan',
+      'Past your plan',
     ])
     // One went past its plan, three had one.
     expect(document.querySelectorAll('.hz-climbs .hz-owe.hz-fill')).toHaveLength(1)
@@ -242,25 +253,38 @@ describe('whether the plan is one that is kept', () => {
   it('says so when it always is', async () => {
     await opened([1_000, 1_000, 1_000])
     expect(picture()).toHaveTextContent(
-      'Outside the holidays, all of your last 3 stayed inside their plan.',
+      'Outside the holidays, your last 3 paychecks all stayed inside their plan.',
     )
   })
 
   it('says how far past it usually ends, and offers more room when that is most times', async () => {
     const { unmount } = await opened([1_000, 1_000, 70_000])
     expect(picture()).toHaveTextContent(
-      '1 of your last 3 went past their plan, usually by about $100.',
+      '1 of your last 3 paychecks went past their plan, usually by about $100.',
     )
     expect(within(picture()).queryByRole('link')).toBeNull()
     unmount()
     await opened([1_000, 80_000, 70_000])
     expect(picture()).toHaveTextContent(
-      '2 of your last 3 went past their plan, usually by about $150.',
+      '2 of your last 3 paychecks went past their plan, usually by about $150.',
     )
     expect(within(picture()).getByRole('link', { name: 'give it more room' })).toHaveAttribute(
       'href',
       '/plan',
     )
+  })
+
+  it('speaks of the budgets, or of nothing held to', async () => {
+    const stretches = finished([1_000, 80_000, 70_000])
+    const { unmount } = await openSpending({ lately: exampleLately({ by: 'budget', stretches }) })
+    expect(picture()).toHaveTextContent('2 of your last 3 months went past today’s budgets')
+    expect(within(picture()).getByRole('link', { name: 'give them more room' })).toHaveAttribute(
+      'href',
+      '/spending',
+    )
+    unmount()
+    await openSpending({ lately: exampleLately({ by: null }) })
+    expect(picture()).toHaveTextContent('Everyday spending, bills left out.')
   })
 })
 

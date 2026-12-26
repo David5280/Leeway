@@ -45,6 +45,9 @@ const LETTER_WIDTH = 7.5
 /** About how wide a line of the picture's text is, in pixels. */
 export const textWidth = (text: string): number => text.length * LETTER_WIDTH
 
+/** From one line of the picture's text to the next, so neither touches the other. */
+export const LINE_GAP = 19
+
 /** A name cut to the room it has, with an ellipsis where it was cut. */
 export function shortened(name: string, room: number): string {
   if (textWidth(name) <= room) return name
