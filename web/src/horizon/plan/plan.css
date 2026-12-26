@@ -53,7 +53,25 @@
   font-size: var(--text-title);
 }
 
+/* A year of paychecks across the whole page, between this one and what it leads to. */
+.hz-pay-year {
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1.5px solid var(--line);
+}
+
+/* What the year comes to, or the paycheck looked at: room for the longest, so nothing below moves. */
+.hz-pay-said {
+  min-height: 6.4em;
+  margin: 4px 0 6px;
+  font-size: var(--text-md);
+}
+
 @media (min-width: 1080px) {
+  .hz-pay-said {
+    min-height: 3.2em;
+  }
+
   .hz-plan-picture {
     grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
     column-gap: 56px;

@@ -6,13 +6,10 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { neededFrom } from '../horizon/coverShort.js'
-import { readStretches } from '../horizon/readStretches.js'
+import { NOTHING_NOW, readStretches } from '../horizon/readStretches.js'
 import { sparesAfter } from '../horizon/stretches.js'
 import type { Settings } from '../settings.js'
 import type { PaycheckSplit, SplitDebt, SplitFacts } from './split.js'
-
-/** Only the paychecks after this one are looked at, so what there is now plays no part. */
-const NOTHING_NOW = { cashCents: 0, everydayLeftCents: 0 }
 
 /**
  * What to keep for the paychecks from `nextPayday` on, and the first that

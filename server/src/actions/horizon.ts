@@ -3,6 +3,7 @@
 
 import { z } from 'zod'
 import { moveDebt } from '../domain/horizon/moveDebt.js'
+import { readPaycheckYear } from '../domain/horizon/paycheckYear.js'
 import { readHorizon } from '../domain/horizon/read.js'
 import { readUnusualSpending } from '../domain/unusualSpending.js'
 import { defineAction } from './action.js'
@@ -81,4 +82,23 @@ export const tryLowerRateAction = defineAction({
   },
 })
 
-export const horizonActions = [getHorizonAction, getUnusualSpendingAction, tryLowerRateAction]
+export const getPaycheckYearAction = defineAction({
+  name: 'get_paycheck_year',
+  title: 'See the next year of paychecks',
+  description:
+    'Every paycheck of the next year with what it has to pay and what it leaves, for timing anything big: which paychecks have room and which have none. Each of paychecks has payday, to (the day before the next), bills due from it, billsCents and freeCents (what bills and everydayCents, the essentials, fun money and set-asides of each, leave of paycheckCents; below 0 when it falls short). freeCents beside them is the whole year. kept says which paycheck keeps how much (cents) for a later one that falls short (payday), as the paycheck plan does by itself. extraMonths are the months that bring one paycheck more than usual. Card payments are left out: free money is what pays the cards. An estimate from pay, bills and budgets as they are now, so say so. null without a pay schedule, a usual paycheck or enough to plan from. Read only. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return { year: await readPaycheckYear(ctx.db, settings, today, ctx.now()) }
+  },
+})
+
+export const horizonActions = [
+  getHorizonAction,
+  getUnusualSpendingAction,
+  tryLowerRateAction,
+  getPaycheckYearAction,
+]

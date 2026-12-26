@@ -29,6 +29,9 @@ export const everydayOf = (
     .filter((line) => EVERYDAY_KINDS.has(line.kind))
     .reduce((sum, line) => sum + Math.max(0, line.amountCents - (line.doneCents ?? 0)), 0)
 
+/** For a look at the paychecks ahead alone, where what there is now plays no part. */
+export const NOTHING_NOW = { cashCents: 0, everydayLeftCents: 0 }
+
 /** The stretches from today, each paycheck ahead as the steady one (playbook/steady.ts). */
 export async function readStretches(
   db: Db,
@@ -36,18 +39,21 @@ export async function readStretches(
   today: IsoDate,
   steady: PaycheckSplit,
   now: Pick<StretchFacts, 'cashCents' | 'everydayLeftCents'>,
+  /** How far to look at the least, on to the next payday; the weeks ahead unless more is asked for. */
+  leastDays?: number,
 ): Promise<Stretch[]> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const pay = await readCurrentPay(db, settings, today)
-  const paydays = paydaysAhead(pay, settings, today, paydaysNeededTo(today))
-  const end = stretchesEnd(today, paydays)
+  const paydays = paydaysAhead(pay, settings, today, paydaysNeededTo(today, leastDays))
+  const end = stretchesEnd(today, paydays, leastDays)
   const bills = await readBillsAhead(db, await listAccounts(db, false), today, end)
-  return stretchesAhead({
+  const facts = {
     ...now,
     today,
     paydays,
     paycheckCents: steady.paycheckCents,
     due: dueAhead(bills, end),
     everydayPerPaycheckCents: everydayOf(steady.lines),
-  })
+  }
+  return stretchesAhead(facts, end)
 }
