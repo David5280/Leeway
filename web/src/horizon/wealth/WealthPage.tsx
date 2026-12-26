@@ -12,7 +12,6 @@ import type { RetirementInput } from '../../../../server/src/domain/retirement/p
 import { paths } from '../../routes'
 import '../horizon.css'
 import { Legend } from '../Legend'
-import '../look.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem } from '../Page'
 import { AheadOfYou } from './AheadOfYou'
@@ -42,7 +41,7 @@ export function WealthPage() {
   const read = worth.data && retirement.data
   const error = worth.error ?? retirement.error
   return (
-    <Shell look="horizon">
+    <Shell>
       <div className="hz">
         {read && (
           <Wealth

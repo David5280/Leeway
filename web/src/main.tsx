@@ -29,6 +29,8 @@ import './styles/ask.css'
 import './styles/askMotion.css'
 // Last: each tab's colors layer over the cards and labels drawn above.
 import './styles/places.css'
+// The new look, over all of it, on the pages that wear it.
+import './horizon/look.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {

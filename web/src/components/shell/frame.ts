@@ -2,6 +2,7 @@
 // one slim top row for a phone turned sideways, or a computer's sidebar (a
 // row across the top in the new look).
 
+import type { Look } from '../../lib/look'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 
 /**
@@ -17,9 +18,6 @@ export const SHORT_QUERY = '(orientation: landscape) and (max-height: 500px) and
 export const SIDEBAR_QUERY = '(min-width: 1024px)'
 
 export type Frame = 'tabbar' | 'short' | 'sidebar' | 'top'
-
-/** The app's look; `horizon` is the new one, on the pages rebuilt in it so far. */
-export type Look = 'current' | 'horizon'
 
 /**
  * The frame for this window, kept up to date as it is resized or turned. The

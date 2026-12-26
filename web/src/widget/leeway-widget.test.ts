@@ -32,7 +32,7 @@ import {
   toneColors,
   updatedText,
 } from '../../../widget/leeway-widget.js'
-import { THEMES, type ThemeId } from '../lib/theme'
+import { THEMES, type ThemeId } from '../lib/themes'
 import { troubledWidgetSummary, widgetSummary } from '../test/widget'
 
 const usd = { currency: 'USD', locale: 'en-US' }

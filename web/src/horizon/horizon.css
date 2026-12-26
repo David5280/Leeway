@@ -53,7 +53,7 @@
 .hz-why {
   max-width: 38em;
   margin-top: 14px;
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 20px;
 }
 
@@ -63,23 +63,23 @@
   align-items: center;
   gap: 10px 14px;
   margin-top: 20px;
-  color: var(--quiet);
+  color: var(--muted);
 }
 
 .hz-splurge input {
   width: 7em;
   min-height: 48px;
   padding: 0 14px;
-  border: 1.5px solid var(--edge);
+  border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--field);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
 }
 
 .hz-splurge input::placeholder {
-  color: var(--quiet);
+  color: var(--muted);
   font-weight: 400;
 }
 
@@ -123,7 +123,7 @@
 
 .hz-readout dt,
 .hz-readout p {
-  color: var(--quiet);
+  color: var(--muted);
 }
 
 .hz-readout dd {
@@ -147,7 +147,7 @@
   min-height: 56px;
   padding: 4px 6px;
   border-radius: 12px;
-  background: var(--field);
+  background: var(--surface);
 }
 
 .hz-alerts .alert-row {
@@ -165,7 +165,7 @@
 }
 
 .hz-alerts .alert-icon.info {
-  color: var(--quiet);
+  color: var(--muted);
 }
 
 .hz-alerts > .row-between {
@@ -190,7 +190,7 @@
 }
 
 .hz-hint {
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 16px;
 }
 
@@ -207,7 +207,7 @@
 }
 
 .hz-block .hz-legend {
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 16px;
 }
 
@@ -229,7 +229,7 @@
 
 .hz-say {
   max-width: 34em;
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 20px;
 }
 
@@ -242,7 +242,7 @@
 }
 
 .hz svg text {
-  fill: var(--quiet);
+  fill: var(--muted);
   font-size: 15px;
 }
 
@@ -263,7 +263,7 @@
 /* A word that may cross a line or a color keeps a rim of the ground around it. */
 .hz svg .hz-clear {
   paint-order: stroke;
-  stroke: var(--ground);
+  stroke: var(--bg);
   stroke-width: 5px;
   stroke-linejoin: round;
 }
@@ -322,7 +322,7 @@
 
 .hz-due {
   fill: var(--ink);
-  stroke: var(--ground);
+  stroke: var(--bg);
   stroke-width: 2;
 }
 
@@ -350,13 +350,13 @@
 
 .hz-knob {
   fill: var(--ink);
-  stroke: var(--ground);
+  stroke: var(--bg);
   stroke-width: 3;
 }
 
 .hz-handle path {
   fill: none;
-  stroke: var(--ground);
+  stroke: var(--bg);
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -374,7 +374,7 @@
 
 .hz-mark circle {
   fill: var(--job);
-  stroke: var(--ground);
+  stroke: var(--bg);
   stroke-width: 2;
 }
 
@@ -395,7 +395,7 @@
 }
 
 .hz-range span {
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 16px;
 }
 
@@ -407,7 +407,7 @@
   gap: 32px 56px;
   margin-top: 34px;
   padding-top: 24px;
-  border-top: 1.5px solid var(--edge);
+  border-top: 1.5px solid var(--line);
 }
 
 /* A block with nothing to show today leaves no gap. */
@@ -429,8 +429,8 @@
   margin-bottom: 12px;
   padding-left: 14px;
   border-radius: 12px;
-  background: var(--field);
-  color: var(--quiet);
+  background: var(--surface);
+  color: var(--muted);
   cursor: grab;
 }
 
@@ -451,7 +451,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--edge);
+  border: 1.5px solid var(--line);
   border-radius: 10px;
   background: none;
   color: var(--ink);
@@ -460,7 +460,7 @@
 }
 
 .hz .hz-chip[aria-pressed='true'] {
-  background: var(--field);
+  background: var(--surface);
 }
 
 .hz-bars,
@@ -508,7 +508,7 @@
   margin-left: -1.5px;
   border-radius: 2px;
   background: var(--ink);
-  box-shadow: 0 0 0 2px var(--ground);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 /* A part of a drawing not looked at just now. */
@@ -524,6 +524,15 @@
   color: var(--ink);
 }
 
+button.hz-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .hz-one-offs {
   margin-top: 4px;
 }
@@ -535,7 +544,7 @@
 }
 
 .hz-one-offs small {
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 15px;
 }
 
@@ -548,12 +557,12 @@
 }
 
 .hz-goals li + li {
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--line);
 }
 
 .hz-goal-name small {
   display: block;
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 15px;
 }
 
@@ -565,13 +574,13 @@
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--quiet);
+  color: var(--muted);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .hz-move:hover {
-    background: var(--field);
+    background: var(--surface);
     color: var(--ink);
   }
 }
@@ -586,7 +595,7 @@
   align-items: center;
   gap: 0 8px;
   margin-top: 28px;
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 16px;
 }
 
@@ -636,7 +645,7 @@
     padding: calc(8px + var(--sat)) 0 10px;
     border-left: 0;
     border-bottom: 2px solid var(--save);
-    background: var(--ground);
+    background: var(--bg);
   }
 
   .hz-readout p {

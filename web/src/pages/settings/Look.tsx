@@ -3,7 +3,8 @@
 import type { Settings } from '../../api/client'
 import { Segmented, Setting } from '../../components/ui'
 import { useApp, usePrefersDark } from '../../lib/app'
-import { ACCENTS, CORNERS, FONTS, THEMES, themeVariables, type ThemeId } from '../../lib/theme'
+import { ACCENTS, CORNERS, FONTS, themeVariables } from '../../lib/theme'
+import { THEMES, type ThemeId } from '../../lib/themes'
 import { Section, useSave } from './Section'
 
 export function LookSection() {

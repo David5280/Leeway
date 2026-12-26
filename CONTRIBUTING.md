@@ -152,7 +152,7 @@ assistant: POST /mcp                 http/mcp.ts, OAuth token or agent key
   `WidgetSummary` type. Everything above its "Scriptable" section is pure
   (connecting, formatting, and layouts as plain data) and is tested as it is
   in `web/src/widget/leeway-widget.test.ts`, including a check that its
-  colors match `web/src/lib/theme.ts`. The thin Scriptable part takes
+  colors match `web/src/lib/themes.ts`. The thin Scriptable part takes
   Scriptable's globals as an argument, so `scriptable.test.ts` runs it
   against stand-ins that record what it draws, sends and saves, and
   `autorun.test.ts` checks the last line starts it when those globals exist.

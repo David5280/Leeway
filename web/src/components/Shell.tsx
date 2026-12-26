@@ -26,12 +26,14 @@ import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useChatAvailable } from '../api/chat'
 import { Helm } from './design/Helm'
+import { useApp } from '../lib/app'
+import { type Look, lookAt } from '../lib/look'
 import { paths } from '../routes'
 import { AskBox } from './ask/AskBox'
 import { AskButton } from './ask/AskButton'
 import { useAskControls, useAskOffered, type AskControls } from './ask/AskProvider'
 import { useSlashKey } from './ask/keys'
-import { type Frame, type Look, useFrame } from './shell/frame'
+import { type Frame, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
 import type { Sections } from './shell/sections'
 import { SubTabs } from './shell/SubTabs'
@@ -172,29 +174,28 @@ function pageClass(columns: boolean): string {
  * for the top row (Home's Edit layout); beside a sidebar, which holds the
  * logo and links, that row shows only when there are some. `columns` is for a
  * tab's own page whose first child is its heading and whose next is its lead card.
- * `sections` are the pages of its tab, shown as sub-tabs. `look` is the new
- * look on a page rebuilt in it (horizon/look.css).
+ * `sections` are the pages of its tab, shown as sub-tabs. The new look, where
+ * the page wears it (lib/look.ts), is drawn by horizon/look.css.
  */
 export function Shell({
   children,
   actions,
   columns = false,
   sections,
-  look = 'current',
 }: {
   children: ReactNode
   actions?: ReactNode
   columns?: boolean
   sections?: Sections
-  look?: Look
 }) {
+  const { pathname } = useLocation()
+  const look = lookAt(useApp().settings.appearance.theme, pathname)
   const frame = useFrame(look)
   const page = useRef<HTMLDivElement>(null)
   useColumns(page, columns)
   const side = frame === 'sidebar'
   // A computer has no swipe; its sections sit in their own column.
   useSwipeSections(page, sections?.list, !side)
-  const { pathname } = useLocation()
   const place = tabFor(pathname)?.place
   const ready = usePageReveal(pathname)
   useHoldStart(ready)

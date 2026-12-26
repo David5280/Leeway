@@ -1,7 +1,17 @@
 // App-wide context: settings, server status and money formatting for the signed-in app.
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useLocation } from 'react-router-dom'
 import type { Settings, Status } from '../api/client'
+import { appearanceAt } from './look'
 import { money, signedAmount, type MoneyOptions } from './money'
 import { applyAppearance } from './theme'
 
@@ -60,10 +70,14 @@ export function usePrefersDark(): boolean {
   return dark
 }
 
-/** Keeps the page's look in step with the appearance settings. */
+/**
+ * Keeps the page's look in step with the appearance settings and the address
+ * (lib/look.ts), before each paint, so a page never flashes in another look.
+ */
 export function useAppearance(appearance: Settings['appearance'] | undefined): void {
   const prefersDark = usePrefersDark()
-  useEffect(() => {
-    if (appearance) applyAppearance(appearance, prefersDark)
-  }, [appearance, prefersDark])
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    if (appearance) applyAppearance(appearanceAt(appearance, pathname), prefersDark)
+  }, [appearance, pathname, prefersDark])
 }

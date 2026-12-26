@@ -10,7 +10,7 @@
 //   --raised (surface 2)   a tile or chip nested in a card
 //   --elev-2               sheets, menus and a screen's one hero card
 
-import type { ThemeId } from './theme'
+import type { ThemeId } from './themes'
 
 export type Mode = 'light' | 'dark'
 
@@ -50,6 +50,16 @@ const DARK_ELEVATION = {
     '0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 14px -4px rgba(0, 0, 0, 0.45), 0 22px 44px -18px rgba(0, 0, 0, 0.7)',
   'elev-2':
     '0 2px 8px rgba(0, 0, 0, 0.5), 0 16px 32px -8px rgba(0, 0, 0, 0.55), 0 40px 80px -24px rgba(0, 0, 0, 0.8)',
+} as const
+
+/** No light and no shadow: a surface shows by its color and its edge alone. */
+const FLAT = {
+  glow: 'transparent',
+  'glow-accent': '0%',
+  sheen: 'transparent',
+  hi: '0 0 transparent',
+  'elev-1': '0 0 transparent',
+  'elev-2': '0 18px 48px -18px rgba(0, 0, 0, 0.5)',
 } as const
 
 export const DEPTH: Record<ThemeId, Record<Mode, DepthTokens>> = {
@@ -103,5 +113,10 @@ export const DEPTH: Record<ThemeId, Record<Mode, DepthTokens>> = {
       'elev-1': `0 0 0 1px #25274B, 0 0 28px -10px color-mix(in srgb, var(--accent) 28%, transparent), ${DARK_ELEVATION['elev-1']}`,
       'elev-2': `0 0 0 1px #2E3160, 0 0 44px -12px color-mix(in srgb, var(--accent) 36%, transparent), ${DARK_ELEVATION['elev-2']}`,
     },
+  },
+  // Horizon: flat on purpose. Surfaces step up in color and are edged by hairlines.
+  horizon: {
+    light: { ...FLAT, raised: '#F3F8F6' },
+    dark: { ...FLAT, raised: '#152925' },
   },
 }

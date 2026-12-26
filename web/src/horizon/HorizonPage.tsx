@@ -11,7 +11,6 @@ import { paths } from '../routes'
 import { Blocks } from './blocks/Blocks'
 import { Headline } from './Headline'
 import './horizon.css'
-import './look.css'
 import { TODAY, type Moment } from './moment'
 import { NeedsYou } from './NeedsYou'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
@@ -24,7 +23,7 @@ import { Splurge } from './Splurge'
 export function HorizonPage() {
   const { data, error } = useAction('get_horizon')
   return (
-    <Shell look="horizon">
+    <Shell>
       <div className="hz">
         {data && <Horizon horizon={data} />}
         {error && !data && (

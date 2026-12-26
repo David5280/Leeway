@@ -10,7 +10,6 @@ import { daysBetween, type IsoDate } from '../../lib/dates'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
 import '../horizon.css'
-import '../look.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
@@ -43,7 +42,7 @@ export function SpendingPage() {
   const { data: horizon } = useAction('get_horizon')
   const error = lately.error ?? budget.error
   return (
-    <Shell look="horizon">
+    <Shell>
       <div className="hz">
         {lately.data && budget.data && (
           <Spending lately={lately.data} spendable={budget.data.spendable} horizon={horizon} />

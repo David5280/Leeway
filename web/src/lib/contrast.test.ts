@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest'
 import { STARTER_CATEGORIES } from '../../../server/src/domain/starters'
 import { RUNNING_FILL_OPACITY } from './chartScale'
 import { contrastRatio, mixRgb, parseHex } from './contrast'
-import { CATEGORY_COLORS, THEMES } from './theme'
+import { CATEGORY_COLORS } from './theme'
+import { THEMES } from './themes'
 
 const MODES = Object.entries(THEMES).flatMap(([id, theme]) =>
   (['light', 'dark'] as const).map((mode) => ({ name: `${id} ${mode}`, tokens: theme[mode] })),

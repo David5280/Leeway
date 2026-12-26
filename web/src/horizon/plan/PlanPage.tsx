@@ -11,7 +11,6 @@ import type { MoneyPlan } from '../../pages/plan/cards/planText'
 import { hasCloseOut } from '../../pages/plan/payday/playbookText'
 import { paths } from '../../routes'
 import '../horizon.css'
-import '../look.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem } from '../Page'
 import { DebtPlans } from './DebtPlans'
@@ -27,7 +26,7 @@ export function PlanPage() {
   const { data: moneyPlan } = useAction('get_money_plan')
   const { data: horizon } = useAction('get_horizon')
   return (
-    <Shell look="horizon">
+    <Shell>
       <div className="hz">
         {playbook && <Plan playbook={playbook} moneyPlan={moneyPlan} horizon={horizon} />}
         {error && !playbook && (
