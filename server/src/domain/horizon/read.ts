@@ -23,11 +23,12 @@ import { getFinancialProfile } from '../profile/profile.js'
 import type { Band } from '../retirement/projection.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
-import { debtsAfter, lookAhead, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
+import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, laterFacts, type LaterFacts } from './later.js'
-import { movesToday, type Move, type MovesToday } from './moves.js'
+import { movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
+import { shareOut } from './share.js'
 import {
   dueAhead,
   paydaysNeededTo,
@@ -108,7 +109,7 @@ async function readAheadOf(
   settings: Settings,
   today: IsoDate,
   basis: PlanBasis,
-  moves: Move[],
+  moves: MovesToday,
 ): Promise<NonNullable<Horizon['ahead']>> {
   const { facts: split, choice: planned, freeMonthlyCents: monthlyCents } = basis
   const { goals, order } = ownersList(
@@ -118,18 +119,9 @@ async function readAheadOf(
     planned,
   )
   const facts = { debts: split.debts, payoffOrder: planned.payoffOrder, monthlyCents, goals }
-  const toCardsCents = moves
-    .filter((move) => move.kind === 'pay_debt')
-    .reduce((sum, move) => sum + move.amountCents, 0)
-  const choice = { order, toCardsCents }
+  const { toCardsCents, toSavingsCents } = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })
+  const choice = { order, toCardsCents, toGoalsCents: toSavingsCents }
   return { facts, choice, plan: lookAhead(facts, choice) }
-}
-
-/** The cards and loans owing nothing once the plan's payment today is in. */
-function paidOffBy({ facts, choice }: NonNullable<Horizon['ahead']>): Set<string> {
-  const left = debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder)
-  const clear = left.filter((debt) => debt.paydownCents === 0 && debt.statementCents === 0)
-  return new Set(clear.map((debt) => debt.accountId))
 }
 
 /** The Horizon as of today. */
@@ -155,13 +147,14 @@ export async function readHorizon(
   }
   if (!basis) return { ...shared, paychecks: null, ahead: null, later: null }
 
-  const ahead = await readAheadOf(db, settings, today, basis, moves.moves)
+  const ahead = await readAheadOf(db, settings, today, basis, moves)
   const plan = { lines, steady: basis.steady }
+  const paidOff = paidOffBy(ahead.facts, ahead.choice.toCardsCents)
   const { retirement } = await getFinancialProfile(db, settings, today)
   const later = laterFacts(retirement, basis.freeMonthlyCents)
   return {
     ...shared,
-    paychecks: await readPaychecks(db, settings, today, flow, plan, paidOffBy(ahead)),
+    paychecks: await readPaychecks(db, settings, today, flow, plan, paidOff),
     ahead,
     later: later && { ...later, addedBand: addedLater(later, ahead.plan) },
   }
