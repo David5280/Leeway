@@ -143,7 +143,10 @@ export async function readHorizon(
     cardPlan: settings.savingsPlan.cardPlan,
     flow,
   })
-  const uses = nextDollarUses(debts, settings.retirement)
+  const uses = nextDollarUses(debts, {
+    returnPercent: settings.retirement.returnPercent,
+    employerAddsPercent: settings.employerAddsPercent,
+  })
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow
   const shared = {
     today,

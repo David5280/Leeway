@@ -155,7 +155,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     toGoalsCents: toSavingsCents,
   }
   const plan = lookAhead(facts, choice)
-  const uses = nextDollarUses(DEBTS, LATER)
+  const uses = nextDollarUses(DEBTS, { ...LATER, employerAddsPercent: null })
   const stretches = stretchesAhead({
     today: TODAY,
     paydays: ['2026-03-20', '2026-04-03', '2026-04-17', '2026-05-01'],

@@ -2,7 +2,14 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
-import { failing, fakeServer, renderSignedIn, sentence } from '../test/fake'
+import {
+  failing,
+  fakeServer,
+  renderSignedIn,
+  sentence,
+  settingsHandlers,
+  settingsWith,
+} from '../test/fake'
 import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
 import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
@@ -309,6 +316,46 @@ describe('the next dollar', () => {
   ])('says what matters about how they compare', async (nextDollar, note) => {
     await openHorizon({ nextDollar })
     expect(screen.getByText(note)).toBeInTheDocument()
+  })
+})
+
+describe('what the owner’s job adds', () => {
+  const asked = () => screen.queryByRole('group', { name: 'What your job adds' })
+  async function openKnowing(employerAddsPercent: number | null) {
+    const settings = settingsWith({ employerAddsPercent })
+    const server = fakeServer({
+      get_horizon: () => exampleHorizon(),
+      list_alerts: () => [],
+      ...settingsHandlers(settings),
+    })
+    renderSignedIn(<HorizonPage />, { route: '/horizon', settings })
+    await screen.findByRole('heading', { level: 1 })
+    return server
+  }
+
+  it('is asked until they say, and one press answers it', async () => {
+    const server = await openKnowing(null)
+    await userEvent.click(within(asked()!).getByRole('button', { name: '$0.50' }))
+    expect(server.actions('update_settings')).toEqual([{ employerAddsPercent: 50 }])
+    expect(
+      await screen.findByText(sentence('Your job adds $0.50 for each $1. Change')),
+    ).toBeVisible()
+    expect(asked()).toBeNull()
+  })
+
+  it('stays out of the way once answered, and can be changed', async () => {
+    await openKnowing(0)
+    expect(screen.getByText(/Your job adds nothing more\./)).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+    expect(asked()).toBeVisible()
+  })
+
+  it('leads the comparison while there is any left to get', async () => {
+    const match = { kind: 'match', accountId: null, name: null, percent: 50, range: null } as const
+    const { uses } = exampleHorizon().nextDollar
+    await openHorizon({ nextDollar: { uses: [match, ...uses], close: false } })
+    expect(screen.getByText('Get what your job adds')).toBeVisible()
+    expect(screen.getByText(/Ask your employer to put in more/)).toBeVisible()
   })
 })
 

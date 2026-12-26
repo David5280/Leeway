@@ -78,6 +78,15 @@ describe("saving Home's cards", () => {
   })
 })
 
+describe('what the owner’s job adds', () => {
+  it('is not known until they say, and nothing is an answer too', async () => {
+    expect((await getSettings(ctx.db)).employerAddsPercent).toBeNull()
+    await call('update_settings', { employerAddsPercent: 0 })
+    expect((await getSettings(ctx.db)).employerAddsPercent).toBe(0)
+    await expect(call('update_settings', { employerAddsPercent: 301 })).rejects.toThrow()
+  })
+})
+
 describe('the blocks on Home', () => {
   it('opens with the usual ones, and keeps the owner’s own in their order', async () => {
     expect((await getSettings(ctx.db)).homeBlocks).toEqual(DEFAULT_HOME_BLOCKS)

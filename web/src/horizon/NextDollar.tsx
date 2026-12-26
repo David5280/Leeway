@@ -2,6 +2,7 @@
 // bars on one scale, best place first, so it is plain why the best move wins.
 
 import { Money } from '../components/design/Money'
+import { EmployerAdds } from './EmployerAdds'
 import type { Horizon } from './outcome'
 
 type Use = Horizon['nextDollar']['uses'][number]
@@ -10,6 +11,7 @@ type Use = Horizon['nextDollar']['uses'][number]
 const AMOUNT_CENTS = 10_000
 
 const NAMES: Record<Use['kind'], (name: string) => string> = {
+  match: () => 'Get what your job adds',
   free_statement: (name) => `Keep ${name} free of interest`,
   debt: (name) => `Pay down ${name}`,
   invest: () => 'Invest it',
@@ -17,6 +19,7 @@ const NAMES: Record<Use['kind'], (name: string) => string> = {
 }
 
 const TONES: Record<Use['kind'], string> = {
+  match: 'hz-save',
   free_statement: 'hz-owe',
   debt: 'hz-owe',
   invest: 'hz-save',
@@ -44,6 +47,7 @@ export function NextDollar({ nextDollar }: { nextDollar: Horizon['nextDollar'] }
         ))}
       </ul>
       <p className="hz-hint">{noteFor(uses, close)}</p>
+      <EmployerAdds />
     </section>
   )
 }
@@ -52,6 +56,9 @@ export function NextDollar({ nextDollar }: { nextDollar: Horizon['nextDollar'] }
 function noteFor(uses: Use[], close: boolean): string {
   const [first] = uses
   if (close) return 'The first two are close, so pick the one you like better.'
+  if (first?.kind === 'match') {
+    return 'Nothing else comes near it. Ask your employer to put in more from each paycheck until you get all of it.'
+  }
   if (first?.kind === 'free_statement') {
     return 'Left unpaid, a card also charges interest on each new purchase, so keeping it clear comes first.'
   }

@@ -110,6 +110,9 @@ const accountSelectionSchema = z.array(z.uuid()).max(100)
  * Every preference in one validated document. Defaults fill anything missing,
  * so an empty document is a complete, sensible setup.
  */
+/** From nothing to $3 for each dollar, more than any plan adds; null for not known. */
+const employerAddsSchema = z.number().int().min(0).max(300).nullable()
+
 export const settingsSchema = z.object({
   period: periodSchema.default({ kind: 'monthly', startDay: 1 }),
   timeZone: z.string().refine(isValidTimeZone, 'Unknown time zone').default('UTC'),
@@ -148,6 +151,12 @@ export const settingsSchema = z.object({
   /** Assumptions for retirement projections (retirement/assumptions.ts). */
   retirement: retirementSchema.default(retirementSchema.parse({})),
   /**
+   * What the owner's job adds for each dollar more they put into its
+   * retirement plan, in percent: 0 with no match, or once they get all of it.
+   * Null until they say, as nothing Leeway reads shows it.
+   */
+  employerAddsPercent: employerAddsSchema.default(null),
+  /**
    * The owner's name as payment apps write it, then any other way an app
    * wrote it that they said was them: a payment to or from one moves their
    * own money (ownNames.ts).
@@ -181,6 +190,7 @@ export const settingsPatchSchema = z
     accountSelection: accountSelectionSchema,
     savingsPlan: z.object(savingsPlanFields).partial(),
     retirement: retirementPatchSchema,
+    employerAddsPercent: employerAddsSchema,
     yourNames: yourNamesSchema,
   })
   .partial()

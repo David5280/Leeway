@@ -463,6 +463,17 @@
   background: var(--surface);
 }
 
+/* A question asked where its answer matters, and the answers to press. */
+.hz-asks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hz-asks p {
+  flex-basis: 100%;
+}
+
 .hz-bars,
 .hz-goals {
   display: grid;
