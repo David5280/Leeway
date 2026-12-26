@@ -10,7 +10,7 @@ import {
   whenWords,
   type MonthTotal,
   type Totals,
-} from './months'
+} from './monthTotals'
 
 const month = (fields: Partial<MonthTotal> = {}): MonthTotal => ({
   start: '2026-10-01',

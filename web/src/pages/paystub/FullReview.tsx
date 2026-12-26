@@ -15,7 +15,7 @@ import {
   type ConfirmedDetail,
   type FullText,
   type LineText,
-} from './fullReview'
+} from './reviewText'
 import { KeyFigures } from './KeyFigures'
 import { LINE_LABELS, PAY_LABELS, SECTIONS, type Section } from './labels'
 import { ColumnHeads, isFound, LineBlockFields, LineRow, ValueField } from './LineFields'

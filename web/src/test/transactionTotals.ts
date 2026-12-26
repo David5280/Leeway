@@ -1,6 +1,6 @@
 // What a search comes to (get_transaction_totals), for tests.
 
-import type { Totals } from '../horizon/activity/months'
+import type { Totals } from '../horizon/activity/monthTotals'
 
 /** Twelve months of the same $40, $55 in October and $20 so far in November. */
 export function totalsOf(fields: Partial<Totals> = {}): Totals {

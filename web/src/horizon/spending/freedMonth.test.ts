@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exampleHorizon } from '../../test/horizon'
-import { aMonth, withFreed } from './trim'
+import { aMonth, withFreed } from './freedMonth'
 
 describe('aMonth', () => {
   it('spreads an amount over an average month', () => {

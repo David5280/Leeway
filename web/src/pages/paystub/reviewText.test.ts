@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { confirmedDetailSchema } from '../../../../server/src/domain/paystubs/confirmed'
 import { cityRead } from '../../test/paystub'
-import { fullText, liveDetail, readFull, type FullText } from './fullReview'
+import { fullText, liveDetail, readFull, type FullText } from './reviewText'
 
 const city = () => fullText(cityRead().extraction)
 

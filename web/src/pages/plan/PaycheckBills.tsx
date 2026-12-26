@@ -4,7 +4,7 @@
 // rides on a card (paid later as that card's payment). Under it, a row per
 // paycheck: what leaves checking before the next payday, what goes on cards,
 // and the bills by name. Every figure is the weeks ahead's own
-// (get_forecast, grouped in paycheckBills.ts). The rows say it in words, so
+// (get_forecast, grouped in paycheckWindows.ts). The rows say it in words, so
 // the drawing stays out of screen readers.
 
 import type { Forecast } from '../../api/client'
@@ -15,7 +15,7 @@ import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
 import { addDays, daysBetween } from '../../lib/dates'
 import { shortDate } from '../../lib/format'
-import { dueItems, paycheckWindows, type DueItem, type PaycheckWindow } from './paycheckBills'
+import { dueItems, paycheckWindows, type DueItem, type PaycheckWindow } from './paycheckWindows'
 import { paydaysIn } from '../../lib/paydayWindows'
 import { useWidth } from '../../lib/useWidth'
 

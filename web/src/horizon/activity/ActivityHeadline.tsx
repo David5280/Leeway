@@ -9,7 +9,7 @@ import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
-import { amountOf, wayOf, type Totals } from './months'
+import { amountOf, wayOf, type Totals } from './monthTotals'
 import { Answer } from '../PageAnswer'
 
 const MONTHS_A_YEAR = 12

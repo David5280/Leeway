@@ -6,7 +6,7 @@ import type { Goal } from '../../api/client'
 import { useApp } from '../../lib/app'
 import { longDate } from '../../lib/format'
 import { useWidth } from '../../lib/useWidth'
-import { timelineLayout, type TimelineMark } from './goalTimeline'
+import { timelineLayout, type TimelineMark } from './timelineLayout'
 import { ChartFrame } from './parts'
 
 /** A label on the top or bottom row. */

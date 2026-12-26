@@ -8,7 +8,7 @@ import { useApp } from '../../lib/app'
 import type { Horizon } from '../outcome'
 import { BudgetHere } from './BudgetHere'
 import { Freed } from './Freed'
-import { aMonth } from './trim'
+import { aMonth } from './freedMonth'
 
 /** The slider moves by this much a month. */
 const STEP_CENTS = 500

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorFor, timelineLayout } from './goalTimeline'
+import { anchorFor, timelineLayout } from './timelineLayout'
 
 const labels = { target: 'Goal Apr 30, 2027', projected: 'At this pace Apr 1, 2027' }
 

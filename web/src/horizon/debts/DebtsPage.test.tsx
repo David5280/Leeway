@@ -8,7 +8,7 @@ import { failing, renderSignedIn, settingsHandlers, settingsWith } from '../../t
 import { exampleHorizon } from '../../test/horizon'
 import { moneyPlan } from '../../test/moneyPlan'
 import { bill, debtPlans, planServer } from '../../test/planning'
-import { withFreed } from '../spending/trim'
+import { withFreed } from '../spending/freedMonth'
 import type { Horizon } from '../outcome'
 import { DebtsPage } from './DebtsPage'
 import { payoffOf } from './payoff'
