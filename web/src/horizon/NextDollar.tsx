@@ -1,7 +1,9 @@
 // What the owner's next $100 does in a year in each place it could go, as
 // bars on one scale, best place first, so it is plain why the best move wins.
 
+import { Link } from 'react-router-dom'
 import { Money } from '../components/design/Money'
+import { paths } from '../routes'
 import { EmployerAdds } from './EmployerAdds'
 import type { Horizon } from './outcome'
 
@@ -47,6 +49,11 @@ export function NextDollar({ nextDollar }: { nextDollar: Horizon['nextDollar'] }
         ))}
       </ul>
       <p className="hz-hint">{noteFor(uses, close)}</p>
+      {uses.some((use) => use.kind === 'debt') && (
+        <Link to={paths.cardPayoff()} className="hz-link">
+          See what a lower rate would save
+        </Link>
+      )}
       <EmployerAdds />
     </section>
   )

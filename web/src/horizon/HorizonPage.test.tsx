@@ -10,6 +10,7 @@ import {
   settingsHandlers,
   settingsWith,
 } from '../test/fake'
+import { paths } from '../routes'
 import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
 import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
@@ -334,6 +335,10 @@ describe('the next dollar', () => {
   ])('says what matters about how they compare', async (nextDollar, note) => {
     await openHorizon({ nextDollar })
     expect(screen.getByText(note)).toBeInTheDocument()
+    // With a debt among them, a lower rate is worth a look too.
+    const lower = screen.queryByRole('link', { name: 'See what a lower rate would save' })
+    if (nextDollar.uses.includes(debt!)) expect(lower).toHaveAttribute('href', paths.cardPayoff())
+    else expect(lower).toBeNull()
   })
 })
 
