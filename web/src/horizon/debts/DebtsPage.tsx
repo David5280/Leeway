@@ -16,6 +16,7 @@ import { LoansThatEnd } from '../LoansThatEnd'
 import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import './debts.css'
+import { CheaperRate } from './CheaperRate'
 import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
@@ -88,6 +89,7 @@ function UntilGone({
         <PayMore {...pace} onMore={setMore} />
       </section>
       <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
+      <CheaperRate horizon={horizon} />
       <BillLoans />
     </div>
   )

@@ -71,7 +71,9 @@
   color: var(--muted);
 }
 
-.hz-splurge input {
+/* A box to type an amount or a rate in. */
+.hz-splurge input,
+.hz-offer input {
   width: 7em;
   min-height: 48px;
   padding: 0 14px;
@@ -83,7 +85,8 @@
   font-weight: 600;
 }
 
-.hz-splurge input::placeholder {
+.hz-splurge input::placeholder,
+.hz-offer input::placeholder {
   color: var(--muted);
   font-weight: 400;
 }
