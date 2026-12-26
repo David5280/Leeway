@@ -1,0 +1,120 @@
+/* A year of money (River.tsx): the river on the left, and beside it a row for
+   each place it went, as tall as the band that reaches it. */
+
+.hz-river {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  margin-top: 14px;
+}
+
+.hz-river svg {
+  display: block;
+}
+
+/* A hairline of the ground keeps two bands of one color apart. */
+.hz-river path {
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.hz-river .hz-save {
+  fill: var(--save);
+}
+
+.hz-river .hz-owe {
+  fill: var(--owe);
+}
+
+.hz-river .hz-went {
+  fill: var(--everyday);
+}
+
+.hz-river .hz-rest {
+  fill: var(--everyday);
+  opacity: var(--layer);
+}
+
+.hz-river li {
+  display: flex;
+}
+
+/* All of a row can be pressed. */
+.hz-river li > * {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* Two lines at most, which is all the thinnest row has room for. */
+.hz-river li span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .hz-river a:hover span {
+    text-decoration: underline;
+  }
+}
+
+/* What covered a short year (WhatCovered.tsx): a name and amount over a bar. */
+.hz-covered {
+  display: grid;
+  gap: 8px 48px;
+}
+
+.hz-covered > div > p + p {
+  margin-top: 8px;
+}
+
+.hz-arrivals button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.hz-arrivals small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.hz-arrivals .hz-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+
+@media (min-width: 1080px) {
+  .hz-river {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  /* An amount stays near the name it belongs to. */
+  .hz-river li > * {
+    max-width: 340px;
+  }
+
+  .hz-covered {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-top: 18px;
+  }
+}

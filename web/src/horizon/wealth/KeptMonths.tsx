@@ -2,11 +2,13 @@
 // money kept, to the left for more out than in. The habit every other figure
 // on the page grows from.
 
+import { Link } from 'react-router-dom'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { flowsFrom, type FlowMonth, type Flows } from '../../lib/flows'
 import { monthYear } from '../../lib/format'
+import { paths } from '../../routes'
 
 const MONTHS = 6
 
@@ -26,6 +28,9 @@ export function KeptMonths() {
           <Month key={month.start} month={month} most={most} />
         ))}
       </ul>
+      <Link to={paths.year()} className="hz-link">
+        See where the whole year went
+      </Link>
     </section>
   )
 }

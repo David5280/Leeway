@@ -168,6 +168,7 @@ export const SCREENS: Screen[] = [
     then: seePastLimit,
   }),
   at('spending', '/spending?period=-1', { name: '/spending on the last period' }),
+  at('year', '/spending/year'),
   at('activity', '/spending/activity?period=-1', {
     name: '/spending/activity on the last period',
   }),

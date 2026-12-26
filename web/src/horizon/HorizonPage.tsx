@@ -20,6 +20,7 @@ import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
 import { Readout } from './Readout'
 import { Splurge } from './Splurge'
+import { YearTurn } from './year/YearTurn'
 
 export function HorizonPage() {
   const { data, error } = useAction('get_horizon')
@@ -57,6 +58,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
         <div className="hz-lead">
           <Headline horizon={horizon} outcome={outcome} />
           <JustFinished horizon={horizon} />
+          <YearTurn today={horizon.today} />
           <Splurge
             horizon={horizon}
             outcome={outcome}
