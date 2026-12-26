@@ -4,6 +4,7 @@
 
 import type { CloseOut, LeftoverSuggestion, PlanLine } from '../../../api/client'
 import type { MoneyTone } from '../../../lib/money'
+import { LIMIT_WORDS } from '../../../lib/spendingLimit'
 
 /** What the close-out says comes next for the money left: ideas below, or the split's plan for it. */
 export function leftoverNext(leftCents: number, ideas: boolean, planned: boolean): string {
@@ -11,18 +12,18 @@ export function leftoverNext(leftCents: number, ideas: boolean, planned: boolean
   return leftCents > 0 && planned ? "Every dollar's job, below, plans it with this paycheck." : ''
 }
 
-/** What the leftover is called: money left, or how far spending ran over. */
+/** What the leftover is called: money left, or how far past the plan or the budgets spending ran. */
 export function leftoverLabel(closeOut: CloseOut): string {
-  return closeOut.leftoverCents < 0 ? 'Over budget by' : 'Left over'
+  return closeOut.leftoverCents < 0 ? `${LIMIT_WORDS[closeOut.by].past} by` : 'Left over'
 }
 
-/** Money left is green, spending over budget amber: a nudge, not an emergency, so never red. */
+/** Money left is green, spending past it amber: a nudge, not an emergency, so never red. */
 export function leftoverTone(cents: number): MoneyTone {
   if (cents > 0) return 'in'
   return cents < 0 ? 'warn' : 'neutral'
 }
 
-/** Whether the close-out has anything to show: a flexible budget, or spending in one. */
+/** Whether the close-out has anything to show: money to spend, or some spent. */
 export const hasCloseOut = (closeOut: CloseOut | null): closeOut is CloseOut =>
   closeOut !== null && (closeOut.budgetedCents > 0 || closeOut.spentCents > 0)
 

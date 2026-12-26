@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Playbook } from '../../../api/client'
 import { planServer, renderPlanning } from '../../../test/planning'
-import { IDEAS, OVER_BUDGET, planOf, playbookOf } from '../../../test/playbook'
+import { IDEAS, OVER_BUDGET, PAST_PLAN, planOf, playbookOf } from '../../../test/playbook'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -52,6 +52,13 @@ describe('Last paycheck', () => {
     expect(within(card).getByText('$36', { selector: '.money-xl' })).toHaveClass('money-warn')
     expect(card).not.toHaveTextContent('ideas')
     expect(screen.queryByRole('region', { name: 'Ideas for what was left' })).toBeNull()
+  })
+
+  it('says how far past its own plan the last paycheck went', async () => {
+    show({ ...playbookOf({ justPaid: true }), closeOut: PAST_PLAN })
+    const card = await region('Last paycheck')
+    expect(card).toHaveTextContent('Past your plan by$50')
+    expect(card).toHaveTextContent('You spent $450 of the $400 its plan left to spend.')
   })
 
   it('opens budget by budget', async () => {

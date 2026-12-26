@@ -14,6 +14,7 @@ import type { Settings } from '../settings.js'
 import { readCurrentKeptSplit } from './keptPlans.js'
 import { isSpendingMoney } from './planHold.js'
 import { planSpentByWindow, type BillAmount, type PlanSpent } from './progressFacts.js'
+import type { PaycheckSplit } from './split.js'
 import { windowsThrough, type Window } from './window.js'
 
 export interface PlanSpending {
@@ -26,6 +27,10 @@ export interface PlanSpending {
   /** The bills it still has to pay on lines of their own, never spending of this money. */
   billsAhead: BillAmount[]
 }
+
+/** What a split leaves to spend: its essentials and fun money together. */
+export const spendingMoneyOf = ({ lines }: Pick<PaycheckSplit, 'lines'>): number =>
+  lines.filter(isSpendingMoney).reduce((sum, line) => sum + line.amountCents, 0)
 
 /** The plan's spending money day by day; null while no plan is kept for the pay period. */
 export async function readPlanSpending(
@@ -40,9 +45,7 @@ export async function readPlanSpending(
   const bills = await listBills(db, today)
   return {
     window: { start: periodStart, end: nextPayday },
-    limitCents: split.lines
-      .filter(isSpendingMoney)
-      .reduce((sum, line) => sum + line.amountCents, 0),
+    limitCents: spendingMoneyOf(split),
     ...(await planSpentByWindow(db, settings, split, bills, windowsThrough(periodStart, today))),
   }
 }
