@@ -23,7 +23,7 @@ import {
   type PayPattern,
 } from '../src/domain/pay/cadence.js'
 import { CONFIRM_FROM } from '../src/domain/pay/fortnight.js'
-import { businessDayOnOrAfter, businessDayOnOrBefore } from '../src/domain/pay/businessDays.js'
+import { businessDayOnOrAfter, businessDayOnOrBefore } from '../src/lib/businessDays.js'
 import { MONTH_END, type SemimonthSchedule } from '../src/domain/pay/semimonthly.js'
 import {
   biweeklyPaid,

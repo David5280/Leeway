@@ -2,7 +2,7 @@
 // a payday that falls on a weekend or a bank holiday (holidays.ts) moved to
 // the business day before or after. Pure.
 
-import { addDays, dayOfWeek, toDayNumber, type IsoDate } from '../../lib/dates.js'
+import { addDays, dayOfWeek, toDayNumber, type IsoDate } from './dates.js'
 import { bankHolidaysAfter, isBankHoliday } from './holidays.js'
 
 const isWeekend = (date: IsoDate) => dayOfWeek(date) === 0 || dayOfWeek(date) === 6
