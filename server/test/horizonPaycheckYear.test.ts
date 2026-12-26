@@ -6,7 +6,12 @@ import { yearOf } from '../src/domain/horizon/paycheckYear.js'
 import type { DueItem, Stretch } from '../src/domain/horizon/stretches.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
-import { createTestContext, insertBankAccount, resetData } from './helpers.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
 
 const due = (name: string, amountCents: number, accountId: string | null = null): DueItem => ({
   ...{ name, date: '2026-12-01', amountCents, accountId, billId: null, estimated: false },
@@ -34,6 +39,14 @@ describe('yearOf', () => {
     expect(year.extraMonths).toEqual(['2027-04-01'])
     expect(year.kept).toEqual([{ from: '2026-11-27', payday: '2026-12-11', cents: 30_000 }])
   })
+
+  it('puts a cost expected once a year on the paycheck it falls to', () => {
+    const club = { name: 'Club', date: '2026-12-11', amountCents: 60_000, expected: true as const }
+    const stretches = [stretch('2026-11-27'), stretch('2026-12-11', [due('Rent', 50_000)])]
+    const { paychecks } = yearOf(stretches, [], [club, { ...club, date: '2028-01-01' }])
+    expect(paychecks.map((one) => one.freeCents)).toEqual([80_000, -30_000])
+    expect(paychecks[1]!.bills.map((one) => one.name)).toEqual(['Rent', 'Club'])
+  })
 })
 
 describe('get_paycheck_year', () => {
@@ -53,6 +66,25 @@ describe('get_paycheck_year', () => {
 
   it('is null before a paycheck can be planned', async () => {
     expect(await call('get_paycheck_year')).toEqual({ year: null })
+  })
+
+  it('expects a yearly renewal no bill tracks, until it is saved for', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)
+    await call('create_category', { name: 'Groceries', budgetCents: 40_000 })
+    const renewed = { name: 'Acme Annual Membership', amountCents: 48_000, date: '2026-01-10' }
+    await insertBankTransaction(ctx.db, accountId, renewed)
+    const expected = async () => {
+      const { year } = await call('get_paycheck_year')
+      return year!.paychecks.flatMap((one) => one.bills)
+    }
+    const [club, ...others] = await expected()
+    expect(others).toEqual([])
+    expect(club).toMatchObject({ amountCents: 48_000, date: '2027-01-10', expected: true })
+    const { suggestions } = await call('list_sinking_funds')
+    const { key, name, amountCents, cadence, dueDate } = suggestions[0]!
+    await call('add_sinking_fund', { sourceKey: key, name, amountCents, cadence, dueDate })
+    expect(await expected()).toEqual([])
   })
 
   it('reaches a year ahead, with every date a bill is due on', async () => {

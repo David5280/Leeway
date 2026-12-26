@@ -2,7 +2,11 @@
 // 1st, a car payment on the 10th and insurance once a year, worked out by the
 // server's own functions. Every name and amount is made up.
 
-import { yearOf, type PaycheckYear } from '../../../server/src/domain/horizon/paycheckYear'
+import {
+  yearOf,
+  type PaycheckYear,
+  type YearBill,
+} from '../../../server/src/domain/horizon/paycheckYear'
 import { stretchesAhead, type DueItem } from '../../../server/src/domain/horizon/stretches'
 import { addDays } from '../lib/dates'
 
@@ -19,8 +23,8 @@ const bill = (name: string, date: string, amountCents: number): DueItem => ({
   ...{ name, date, amountCents, billId: name, accountId: null, estimated: false },
 })
 
-/** The example year, with more due when a test asks for it. */
-export function examplePaycheckYear(more: DueItem[] = []): PaycheckYear {
+/** The example year, with more due, or expected once a year, when a test asks for it. */
+export function examplePaycheckYear(more: DueItem[] = [], expected: YearBill[] = []): PaycheckYear {
   const due = [
     ...MONTHS.flatMap((month) => [
       bill('Rent', `${month}-01`, 110_000),
@@ -34,5 +38,5 @@ export function examplePaycheckYear(more: DueItem[] = []): PaycheckYear {
     ...{ cashCents: 0, everydayLeftCents: 0, everydayPerPaycheckCents: 150_000 },
   }
   // The months with a third payday among them.
-  return yearOf(stretchesAhead(facts, PAYDAYS.at(-1)), ['2026-05-01', '2026-10-01'])
+  return yearOf(stretchesAhead(facts, PAYDAYS.at(-1)), ['2026-05-01', '2026-10-01'], expected)
 }

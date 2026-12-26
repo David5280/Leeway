@@ -5,6 +5,7 @@ import type { Output } from '../../api/client'
 
 export type PaycheckYearData = NonNullable<Output<'get_paycheck_year'>['year']>
 export type YearPaycheck = PaycheckYearData['paychecks'][number]
+export type YearBill = YearPaycheck['bills'][number]
 
 /** Paychecks near enough to wait for, about a season of them. */
 export const NEAR = 6
@@ -23,6 +24,10 @@ export function roomiest({
   const most = Math.max(...near.map((one) => one.cents))
   return most > 0 ? near.find((one) => one.cents === most)! : null
 }
+
+/** The yearly costs in it that nothing is saved for yet, soonest first. */
+export const expectedCosts = ({ paychecks }: PaycheckYearData): YearBill[] =>
+  paychecks.flatMap((one) => one.bills.filter((bill) => bill.expected))
 
 /** Where each month begins: the place of its first paycheck. */
 export const monthStarts = (paychecks: YearPaycheck[]): number[] =>

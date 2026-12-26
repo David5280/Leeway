@@ -11,17 +11,29 @@ import { fullerMonths } from '../pay/payYear.js'
 import { getFinancialProfile } from '../profile/profile.js'
 import { readPlanBasis } from '../savings/moneyPlan.js'
 import type { Settings } from '../settings.js'
+import { findFundSuggestions } from '../sinkingFunds/suggest.js'
 import { coverShort, type Kept } from './coverShort.js'
 import { NOTHING_NOW, readStretches } from './readStretches.js'
 import type { Stretch } from './stretches.js'
 
 const DAYS_A_YEAR = 365
 
+export interface YearBill {
+  name: string
+  date: IsoDate
+  amountCents: number
+  /** Set for a cost that came about a year ago, which no bill tracks and nothing saves for yet. */
+  expected?: true
+  /** What a model is shown in place of a name that could be anyone's (modelLabels.ts). */
+  modelLabel?: string
+}
+
 export interface YearPaycheck {
   payday: IsoDate
   /** The day before the next payday. */
   to: IsoDate
-  bills: { name: string; date: IsoDate; amountCents: number }[]
+  /** What is due from it, soonest first. */
+  bills: YearBill[]
   billsCents: number
   /** What bills and everyday spending leave; below zero when they need more than it brings. */
   freeCents: number
@@ -40,13 +52,25 @@ export interface PaycheckYear {
   extraMonths: IsoDate[]
 }
 
+/** The bills due in a stretch, and the expected costs that fall in it. */
+function billsIn({ from, to, due }: Stretch, expected: YearBill[]): YearBill[] {
+  const tracked = due
+    .filter((item) => item.accountId === null)
+    .map(({ name, date, amountCents }) => ({ name, date, amountCents }))
+  const falling = expected.filter(({ date }) => from <= date && date <= to)
+  return [...tracked, ...falling].sort((a, b) => a.date.localeCompare(b.date))
+}
+
 /** Each paycheck with what it pays and leaves, today's own stretch left out. Pure. */
-export function yearOf(stretches: Stretch[], extraMonths: IsoDate[]): PaycheckYear {
+export function yearOf(
+  stretches: Stretch[],
+  extraMonths: IsoDate[],
+  expected: YearBill[] = [],
+): PaycheckYear {
   const ahead = stretches.filter((stretch) => stretch.paid)
-  const paychecks = ahead.map(({ from, to, due, startCents, everydayCents }): YearPaycheck => {
-    const bills = due
-      .filter((item) => item.accountId === null)
-      .map(({ name, date, amountCents }) => ({ name, date, amountCents }))
+  const paychecks = ahead.map((stretch): YearPaycheck => {
+    const { from, to, startCents, everydayCents } = stretch
+    const bills = billsIn(stretch, expected)
     const billsCents = bills.reduce((sum, bill) => sum + bill.amountCents, 0)
     const freeCents = startCents - everydayCents - billsCents
     return { payday: from, to, bills, billsCents, freeCents }
@@ -60,6 +84,17 @@ export function yearOf(stretches: Stretch[], extraMonths: IsoDate[]): PaycheckYe
     kept: coverShort(ahead, free, 0).kept,
     extraMonths,
   }
+}
+
+/** The costs found a year ago with no bill and no savings for them; a tracked bill is due on its own. */
+async function readExpected(db: Db, today: IsoDate): Promise<YearBill[]> {
+  const found = await findFundSuggestions(db, today)
+  return found
+    .filter((one) => one.billId === null)
+    .map(({ name, dueDate, amountCents, modelLabel }) => ({
+      ...{ name, date: dueDate, amountCents, expected: true },
+      ...(modelLabel && { modelLabel }),
+    }))
 }
 
 /** The year as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
@@ -79,5 +114,6 @@ export async function readPaycheckYear(
   return yearOf(
     stretches,
     fuller.map(({ month }) => month),
+    await readExpected(db, today),
   )
 }
