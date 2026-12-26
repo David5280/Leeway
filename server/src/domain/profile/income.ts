@@ -17,10 +17,11 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { perMonth, type Cadence } from '../../lib/periods.js'
 import { accountMasks } from '../accounts.js'
-import { listCategories } from '../categories.js'
+import { listBills } from '../bills.js'
+import { listCategories, movesMoney, type Category } from '../categories.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
-import { billPaymentsByRange } from '../paidToBills.js'
+import { billPaymentsByRange, matchedBills } from '../paidToBills.js'
 import type { CurrentPay, Employer } from '../pay/current.js'
 import { namesBusiness } from '../pay/deposits.js'
 import { ownMonthlyCents } from '../pay/ownPay.js'
@@ -106,7 +107,10 @@ export interface MonthlyAverages {
    * paydays that fit two cadences): the month is the cautious projection.
    */
   incomeEstimated: boolean
-  /** Spending a month, transfers and card payments left out; null with too little history. */
+  /**
+   * Spending a month, transfers and card payments left out: everyday
+   * spending and the bills as they are now. Null with too little history.
+   */
   spendingCents: number | null
   /**
    * Spending in the essential categories: the owner's pick, or the ones found
@@ -115,9 +119,9 @@ export interface MonthlyAverages {
    */
   essentialSpendingCents: number | null
   /**
-   * Everyday spending: spending a month less what went to tracked bills,
-   * counted only for payments that fit a bill (paidToBills.ts), so it never
-   * reads low. The one reading of usual spending beyond the bills.
+   * Everyday spending: what a month's spending comes to less what went to
+   * tracked bills, counted only for payments that fit a bill (paidToBills.ts),
+   * so it never reads low. The one reading of usual spending beyond the bills.
    */
   everydaySpendingCents: number | null
   /** The first day spending was measured from, or null with too little history. */
@@ -139,8 +143,31 @@ export interface TypicalMonth {
 
 const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
-/** Spending a month over the window, its essential share, and what is left beyond the bills. */
-async function monthlySpending(db: Db, settings: Settings, window: UsualDays | null) {
+/**
+ * A month of the bills taken out of everyday spending, as they are now. One
+ * whose payments Leeway cannot find is in everyday spending already, and one
+ * filed as money moved is no spending.
+ */
+async function billsAMonth(db: Db, categories: Category[], today: IsoDate): Promise<number> {
+  const moved = movesMoney(categories)
+  const found = new Set((await matchedBills(db)).map((bill) => bill.id))
+  const bills = (await listBills(db, today))
+    .filter((bill) => found.has(bill.id))
+    .filter(({ categoryId }) => categoryId === null || !moved.has(categoryId))
+  return sum(bills.map((bill) => bill.monthlyCents))
+}
+
+/**
+ * Spending a month: what the window's days show beyond the bills, and the
+ * bills as they are now, so a new loan counts from the day it is tracked and
+ * a price change at once. With it, its essential share over those days.
+ */
+async function monthlySpending(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  window: UsualDays | null,
+) {
   if (window === null) {
     return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
   }
@@ -153,12 +180,13 @@ async function monthlySpending(db: Db, settings: Settings, window: UsualDays | n
   const { essentialCategoryIds } = settings.savingsPlan
   const essential = sum(stretches.map((s) => essentialCentsOf(categories, s, essentialCategoryIds)))
   const spentCents = sum(stretches.map((stretch) => stretch.spentCents))
-  const monthly = (cents: number) => perMonth(cents, window.days)
+  // A refund can net a bill's category below what was paid, so never below zero.
+  const everydayCents = Math.max(0, spentCents - sum(paidToBills))
+  const everydaySpendingCents = perMonth(everydayCents, window.days)
   return {
-    spendingCents: monthly(spentCents),
-    essentialSpendingCents: monthly(essential),
-    // A refund can net a bill's category below what was paid, so never below zero.
-    everydaySpendingCents: monthly(Math.max(0, spentCents - sum(paidToBills))),
+    spendingCents: everydaySpendingCents + (await billsAMonth(db, categories, today)),
+    essentialSpendingCents: perMonth(essential, window.days),
+    everydaySpendingCents,
   }
 }
 
@@ -245,7 +273,7 @@ export async function typicalMonth(
   const currentPay = await readCurrentPay(db, settings, today)
   const since = payingSince(currentPay)
   const window = usualDaysOf(today, since, await firstTransactionDay(db))
-  const spending = await monthlySpending(db, settings, window)
+  const spending = await monthlySpending(db, settings, today, window)
   return {
     pay: await payScheduleOf(db, currentPay, settings, today),
     monthly: {

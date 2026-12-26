@@ -39,8 +39,8 @@ export interface MatchedPayment {
   amountCents: number
 }
 
-/** The bills whose payments SQL finds. */
-async function matchedBills(db: Db): Promise<MatchedBill[]> {
+/** The bills whose payments SQL finds: the only ones taken out of everyday spending. */
+export async function matchedBills(db: Db): Promise<MatchedBill[]> {
   const { rows } = await db.query<MatchedBill>(
     `SELECT b.id, b.amount_cents AS "amountCents", b.cadence, b.anchor_date AS "anchorDate",
        b.last_due_on AS "lastDueOn",
