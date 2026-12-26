@@ -40,6 +40,7 @@ export function closeOutOf(budgets: Budgeted[]): CloseOut {
   const budgetedCents = sum((one) => one.budgetCents)
   const spentCents = sum((one) => one.spentCents)
   return {
+    by: 'budget',
     start: '2026-10-30',
     end: '2026-11-12',
     days: 14,
@@ -54,6 +55,31 @@ export function closeOutOf(budgets: Budgeted[]): CloseOut {
       leftCents: one.budgetCents - one.spentCents,
     })),
   }
+}
+
+/** A pay period closed out against its own $400 plan, $450 spent, $30 of it not sorted yet. */
+export const PAST_PLAN: CloseOut = {
+  ...closeOutOf([]),
+  by: 'plan',
+  budgetedCents: 40_000,
+  spentCents: 45_000,
+  leftoverCents: -5_000,
+  categories: [
+    {
+      categoryId: 'cat-shopping',
+      name: 'Shopping',
+      budgetCents: null,
+      spentCents: 42_000,
+      leftCents: null,
+    },
+    {
+      categoryId: null,
+      name: 'Not sorted yet',
+      budgetCents: null,
+      spentCents: 3_000,
+      leftCents: null,
+    },
+  ],
 }
 
 /** The emergency fund first, then a goal due in January, sharing out a $44 leftover. */

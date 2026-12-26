@@ -1,5 +1,5 @@
-// The payday playbook's drill-downs: the last paycheck's leftover, budget
-// by budget; the leftover shared out over the ideas for it; and the new
+// The payday playbook's drill-downs: the last paycheck's leftover, category
+// by category; the leftover shared out over the ideas for it; and the new
 // paycheck's plan, line by line. Pure, like every drill in lib/drills.
 
 import type { CloseOut, LeftoverSuggestion, PaycheckPlan, PlanLine } from '../../api/client'
@@ -16,9 +16,40 @@ import { paths } from '../../routes'
 type Dates = (iso: string) => string
 type Money = (cents: number) => string
 
-/** What was left of the everyday budgets, and each budget's share of it. */
+/** What a close-out counts, by what it is measured against. */
+const CLOSE_OUT_WORDS: Record<CloseOut['by'], { first: string; note: string; items: string }> = {
+  plan: {
+    first: 'Its plan left to spend',
+    note: 'Counts every category but bills, which the plan paid on their own. Moves between your own accounts never count.',
+    items: 'Where it went',
+  },
+  budget: {
+    first: 'Budgeted',
+    note: 'Counts everyday budgets, like groceries and dining. Bills belong to the new paycheck, and moves between your own accounts never count.',
+    items: 'Budget by budget',
+  },
+}
+
+/** One category: what a plan's money went to, or what was left of its own budget. */
+function closeOutItem(row: CloseOut['categories'][number], money: Money): DrillItem {
+  const { categoryId, name, spentCents, budgetCents, leftCents } = row
+  const item = {
+    key: categoryId ?? 'unsorted',
+    label: name,
+    to: categoryId === null ? undefined : paths.category(categoryId),
+  }
+  if (budgetCents === null || leftCents === null) return { ...item, value: { cents: spentCents } }
+  return {
+    ...item,
+    detail: `Spent ${money(spentCents)} of ${money(budgetCents)}`,
+    value: { cents: leftCents, tone: leftCents < 0 ? 'warn' : 'neutral' },
+  }
+}
+
+/** What was left of the last paycheck's plan, or of the everyday budgets, and where it went. */
 export function closeOutDrill(closeOut: CloseOut, period: string, money: Money): DrillDown {
   const label = leftoverLabel(closeOut)
+  const words = CLOSE_OUT_WORDS[closeOut.by]
   const cents = Math.abs(closeOut.leftoverCents)
   return {
     title: 'Last paycheck',
@@ -26,21 +57,15 @@ export function closeOutDrill(closeOut: CloseOut, period: string, money: Money):
     figure: { cents, tone: leftoverTone(closeOut.leftoverCents) },
     math: {
       terms: [
-        { label: 'Budgeted', value: { cents: closeOut.budgetedCents } },
+        { label: words.first, value: { cents: closeOut.budgetedCents } },
         { label: 'spent', value: { cents: closeOut.spentCents }, op: 'minus' },
       ],
       result: { label, value: { cents } },
-      note: 'Counts everyday budgets, like groceries and dining. Bills belong to the new paycheck, and moves between your own accounts never count.',
+      note: words.note,
     },
     items: {
-      title: 'Budget by budget',
-      rows: closeOut.categories.map((row) => ({
-        key: row.categoryId,
-        label: row.name,
-        detail: `Spent ${money(row.spentCents)} of ${money(row.budgetCents)}`,
-        value: { cents: row.leftCents, tone: row.leftCents < 0 ? 'warn' : 'neutral' },
-        to: paths.category(row.categoryId),
-      })),
+      title: words.items,
+      rows: closeOut.categories.map((row) => closeOutItem(row, money)),
     },
   }
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { closeOutOf, IDEAS, LINES, OVER_BUDGET, planOf, UNDER_BUDGET } from '../../test/playbook'
+import {
+  closeOutOf,
+  IDEAS,
+  LINES,
+  OVER_BUDGET,
+  PAST_PLAN,
+  planOf,
+  UNDER_BUDGET,
+} from '../../test/playbook'
 import { mathSentence } from '../drill'
 import { closeOutDrill, planDrill, suggestionsDrill } from './playbook'
 
@@ -17,6 +25,20 @@ describe('closeOutDrill', () => {
       label: 'Dining',
       detail: 'Spent $120 of $74',
       value: { cents: -4_600, tone: 'warn' },
+    })
+  })
+
+  it("takes what was spent from the paycheck's own plan, and lists where it went", () => {
+    const drill = closeOutDrill(PAST_PLAN, 'Oct 30 to Nov 12', money)
+    expect(mathSentence(drill.math, money)).toBe(
+      'Past your plan by $50 = Its plan left to spend $400 minus spent $450',
+    )
+    expect(drill.items).toMatchObject({
+      title: 'Where it went',
+      rows: [
+        { label: 'Shopping', value: { cents: 42_000 }, to: '/spending/cat-shopping' },
+        { label: 'Not sorted yet', value: { cents: 3_000 }, to: undefined },
+      ],
     })
   })
 })

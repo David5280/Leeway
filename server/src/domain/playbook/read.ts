@@ -12,12 +12,13 @@ import { readBillsFromCash } from '../cardBills.js'
 import { budgetCategories, setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import type { CashFlow } from '../cashFlow.js'
+import { listCategories } from '../categories.js'
 import { categoryTotals } from '../categoryTotals.js'
 import { readCurrentPay } from '../pay/source.js'
 import { planChoice } from '../savings/planSettings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { readAhead, type PaycheckAhead } from './ahead.js'
-import { closeOut, type CloseOut } from './closeOut.js'
+import { closeOut, closeOutPlan, type CloseOut } from './closeOut.js'
 import type { Spendable } from '../spendable.js'
 import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
@@ -27,7 +28,8 @@ import { readKept, readKeptSplit } from './keptPlans.js'
 import { readPaySchedule } from './payPeriod.js'
 import { planPaycheck, type PaycheckPlan, type PlanFacts } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
-import { readProgressFacts } from './progressFacts.js'
+import { spendingMoneyOf } from './planSpending.js'
+import { planSpentByWindow, readProgressFacts } from './progressFacts.js'
 import { SPLIT_VERSION, splitPaycheck } from './split.js'
 import { splitDebts } from './splitDebts.js'
 import { readSplitFacts, splitBills, type SplitPeriod } from './splitFacts.js'
@@ -75,8 +77,10 @@ export interface Playbook {
 }
 
 /**
- * The close-out of the period that just closed, from what was spent in it,
- * its categories read as the budget reads them, so one that rolls over is known.
+ * The close-out of the period that just closed: against the paycheck plan
+ * kept for it, spending counted as it was while the plan ran; or, before one
+ * was kept, against the budgets, read as the budget reads them, so one that
+ * rolls over is known.
  */
 async function readCloseOut(
   db: Db,
@@ -84,6 +88,14 @@ async function readCloseOut(
   period: ClosedPeriod,
   today: IsoDate,
 ): Promise<CloseOut> {
+  const pay = await readCurrentPay(db, settings, today)
+  const kept = await readKeptSplit(db, pay, period.start, null)
+  if (kept) {
+    const bills = await listBills(db, today)
+    const { spent } = await planSpentByWindow(db, settings, kept, bills, [period])
+    const names = new Map((await listCategories(db)).map(({ id, name }) => [id, name]))
+    return closeOutPlan(spendingMoneyOf(kept), spent[0]!, names, period)
+  }
   const categories = await budgetCategories(db, settings, period.start, today)
   const totals = await categoryTotals(db, period.start, period.end, settings.includePending)
   return closeOut(categories, totals, period)

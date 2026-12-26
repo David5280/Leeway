@@ -16,6 +16,7 @@ import { everydayByCategory, everydaySpentCents, type CategoryTotal } from './bu
 import { budgetSummary, currentPeriod, recentSpending } from './budgetReport.js'
 import { hasBudget, listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange } from './categoryTotals.js'
+import { partsOf, type LimitPart } from './limitParts.js'
 import { readPlanSpending } from './playbook/planSpending.js'
 import { windowsThrough, type Window } from './playbook/window.js'
 import { projectSpending, scheduledBefore, type RecentSpending } from './projection.js'
@@ -24,13 +25,6 @@ import type { Settings } from './settings.js'
 
 /** Which limit it is: the paycheck plan's spending money, or the budgets before a plan is kept. */
 export type LimitBy = 'plan' | 'budget'
-
-/** What was spent of the limit in one category; null for what is not sorted yet. */
-export interface LimitPart {
-  categoryId: string | null
-  name: string
-  cents: number
-}
 
 export interface SpendingLimit {
   by: LimitBy
@@ -50,9 +44,6 @@ export interface SpendingLimit {
   parts: LimitPart[]
 }
 
-/** What spending not filed under a category yet is called. */
-const UNSORTED = 'Not sorted yet'
-
 /** Everyday spending against its limit, day by day, as the plan or the budgets read it. */
 interface Spending extends Pick<SpendingLimit, 'by' | 'limitCents' | 'projectedCents'> {
   /** The days it covers; the end is exclusive. */
@@ -68,7 +59,6 @@ export function limitOf(
   names: ReadonlyMap<string, string>,
 ): SpendingLimit {
   const spentCents = spentByDay.at(-1) ?? 0
-  const nameOf = (id: string | null) => (id === null ? undefined : names.get(id)) ?? UNSORTED
   return {
     by,
     start: window.start,
@@ -79,10 +69,7 @@ export function limitOf(
     leftCents: limitCents - spentCents,
     projectedCents,
     cumulative: spentByDay.map((cents, i) => ({ date: addDays(window.start, i), cents })),
-    parts: [...byCategory]
-      .filter(([, cents]) => cents > 0)
-      .map(([categoryId, cents]) => ({ categoryId, name: nameOf(categoryId), cents }))
-      .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name)),
+    parts: partsOf(byCategory, names),
   }
 }
 

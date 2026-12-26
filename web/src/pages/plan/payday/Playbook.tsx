@@ -29,7 +29,7 @@ import {
   SUGGESTIONS_ONLY,
 } from './playbookText'
 
-/** The last paycheck closed out: the everyday budgets less what was spent. */
+/** The last paycheck closed out: what its plan (or the budgets) left to spend, less what was spent. */
 function LastPaycheck({ closeOut, next }: { closeOut: CloseOut; next: string }) {
   const { money, settings } = useApp()
   const period = periodLabel(closeOut.start, closeOut.end, settings.locale)
@@ -51,7 +51,9 @@ function LastPaycheck({ closeOut, next }: { closeOut: CloseOut; next: string }) 
             <b>
               <Money cents={closeOut.spentCents} />
             </b>{' '}
-            of the <Money cents={closeOut.budgetedCents} /> budgeted for everyday spending. {next}
+            of the <Money cents={closeOut.budgetedCents} />{' '}
+            {closeOut.by === 'plan' ? 'its plan left to spend' : 'budgeted for everyday spending'}.{' '}
+            {next}
           </>
         }
       />

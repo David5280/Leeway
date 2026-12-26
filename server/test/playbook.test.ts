@@ -5,10 +5,14 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
+import { keepSplit } from '../src/domain/playbook/keptPlans.js'
+import { SPLIT_VERSION } from '../src/domain/playbook/split.js'
+import { line } from '../src/domain/playbook/splitLine.js'
 import { getSettings, periodConfig } from '../src/domain/settings.js'
 import { cadenceOf, convertBudget, convertCadence } from '../src/lib/periods.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import { CHOICE } from './fixtures/split.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -73,12 +77,69 @@ describe('get_payday_playbook', () => {
       paydaySource: 'detected_income',
     })
     expect(playbook.closeOut).toMatchObject({
+      by: 'budget',
       start: '2026-10-30',
       end: '2026-11-12',
       budgetedCents: GROCERIES_A_PAYCHECK,
       spentCents: 12_000,
       leftoverCents: GROCERIES_A_PAYCHECK - 12_000,
     })
+  })
+
+  it('closes a paycheck out against its own plan, ending where the spending limit left off', async () => {
+    const accountId = await paidChecking()
+    const { id } = await groceries()
+    const treats = await call('create_category', { name: 'Treats' })
+    await keepSplit(
+      ctx.db,
+      { periodStart: '2026-10-30', nextPayday: '2026-11-13' },
+      {
+        version: SPLIT_VERSION,
+        ...CHOICE,
+        paycheckCents: 210_000,
+        carriedCents: 0,
+        shortCents: 0,
+        funCategoryIds: [],
+        lines: [
+          line({ kind: 'savings', label: 'Savings', amountCents: 170_000, reason: '' }),
+          line({ kind: 'essentials', label: 'Essentials', amountCents: 30_000, reason: '' }),
+          line({ kind: 'fun', label: 'Fun money', amountCents: 10_000, reason: '' }),
+        ],
+      },
+    )
+    await spend(accountId, id, '2026-11-05', 12_000)
+    // No budget of its own, so the budgets alone would never have counted it.
+    await spend(accountId, treats.id, '2026-11-12', 33_000)
+    ctx.setNow(new Date('2026-11-12T18:00:00Z'))
+    const lastDay = await call('get_spending_limit')
+    ctx.setNow(new Date('2026-11-13T18:00:00Z'))
+    const { closeOut } = await call('get_payday_playbook')
+    expect(closeOut).toEqual({
+      by: 'plan',
+      start: '2026-10-30',
+      end: '2026-11-12',
+      days: 14,
+      budgetedCents: 40_000,
+      spentCents: 45_000,
+      leftoverCents: -5_000,
+      categories: [
+        {
+          categoryId: treats.id,
+          name: 'Treats',
+          budgetCents: null,
+          spentCents: 33_000,
+          leftCents: null,
+        },
+        {
+          categoryId: id,
+          name: 'Groceries',
+          budgetCents: null,
+          spentCents: 12_000,
+          leftCents: null,
+        },
+      ],
+    })
+    expect(lastDay).toMatchObject({ by: 'plan', limitCents: 40_000, leftCents: -5_000 })
   })
 
   it('leaves a quarterly charge out of the leftover, since its budget saved for it', async () => {
