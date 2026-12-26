@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CARDS, lookAhead } from '../src/domain/horizon/ahead.js'
 import { CUSHION, FUND, ownersList } from '../src/domain/horizon/ownersList.js'
+import { payoffMonth } from '../src/domain/payoff.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import { MET_FUND } from './fixtures/split.js'
@@ -33,6 +34,12 @@ describe('ownersList', () => {
     expect(ownersList(MET_FUND, [trip], new Map(), split).order).toEqual([CARDS, 'trip'])
     const minimums = { ...split, cardPlan: 'minimums' as const }
     expect(ownersList(MET_FUND, [trip], new Map(), minimums).order).toEqual(['trip', CARDS])
+  })
+
+  it('puts the cards before the cushion too when statements are paid in full', () => {
+    const short = { ...MET_FUND, starterShortCents: 50_000, shortCents: 50_000 }
+    const statement = { cardPlan: 'statement', cushionSharePercent: 50 } as const
+    expect(ownersList(short, [], new Map(), statement).order).toEqual([CARDS, CUSHION])
   })
 })
 
@@ -166,6 +173,26 @@ describe('get_horizon', () => {
     expect(ahead!.choice.order).toHaveLength(4)
     expect(lookAhead(ahead!.facts, ahead!.choice)).toEqual(ahead!.plan)
   })
+
+  it.each(['split', 'statement'] as const)(
+    'gives the debt-free date and the interest every other screen gives, paying by %s',
+    async (cardPlan) => {
+      await paidOwner()
+      await card('Acme Card', 700_000)
+      await card('Store Card', 400_000, 0)
+      await call('update_settings', { savingsPlan: { cardPlan } })
+      const { ahead, today } = await call('get_horizon')
+      const months = ahead!.plan.doneIn[CARDS]!
+      const { options } = (await call('get_money_plan'))!
+      const { outlook } = options.find((option) => option.cardPlan === cardPlan)!
+      const { yourPlan, chosen, ...plans } = await call('plan_debt_payoff', {})
+      // What is sent today is the same money on every screen, so it brings each date as near.
+      expect(ahead!.choice.toCardsCents).toBeGreaterThan(0)
+      expect(outlook).toMatchObject({ months, totalInterestCents: ahead!.plan.interestCents })
+      expect(yourPlan).toMatchObject({ months, debtFreeDate: payoffMonth(today, months) })
+      if (cardPlan === 'statement') expect(plans[chosen].months).toBe(months)
+    },
+  )
 
   it('looks as far as retirement once it knows a birth year', async () => {
     await paidOwner()

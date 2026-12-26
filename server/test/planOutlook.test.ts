@@ -11,7 +11,7 @@ import {
   extraWithCushion,
   type OutlookFacts,
 } from '../src/domain/savings/planOutlook.js'
-import { CARD, STORE_CARD } from './fixtures/split.js'
+import { CARD, NOTHING_SENT, STORE_CARD } from './fixtures/split.js'
 
 /** A car loan at 4%: paid on schedule by every plan, so left out. */
 const LOW_RATE: SplitDebt = { ...CARD, accountId: 'car', name: 'Car loan', aprBps: 400 }
@@ -22,6 +22,7 @@ const FACTS: OutlookFacts = {
   cushionShortCents: 100_000,
   cushionSharePercent: 50,
   payoffOrder: 'rate',
+  sent: NOTHING_SENT,
   today: '2026-12-03',
 }
 
@@ -87,6 +88,25 @@ describe('cardOutlooks', () => {
     expect(new Set([minimums, statement, split].map((plan) => plan!.owedByMonth[0]))).toEqual(
       new Set([CARD.paydownCents + STORE_CARD.paydownCents]),
     )
+  })
+
+  it('starts each plan from what it sends today, all from the same balances now', () => {
+    const sending = { toCardsCents: 100_000, toCushionCents: 40_000 }
+    const before = byPlan(FACTS).split!
+    const after = byPlan({ ...FACTS, sent: { ...NOTHING_SENT, split: sending } })
+    expect(after.split!.months!).toBeLessThan(before.months!)
+    expect(after.split!.totalInterestCents).toBeLessThan(before.totalInterestCents)
+    expect(after.split!.owedByMonth[0]).toBe(before.owedByMonth[0])
+    expect(after.split!.owedByMonth[1]!).toBeLessThan(before.owedByMonth[1]! - 90_000)
+    // The others send nothing, so nothing changes for them.
+    expect(after.statement).toEqual(byPlan(FACTS).statement)
+  })
+
+  it('counts a statement still free of interest that today leaves unpaid', () => {
+    const free = { ...STORE_CARD, paydownCents: 0, startsCharging: true }
+    const { statement } = byPlan({ ...FACTS, debts: [free] })
+    expect(statement!.owedByMonth[0]).toBe(free.statementCents)
+    expect(statement!.totalInterestCents).toBeGreaterThan(0)
   })
 
   it('dates each card and the last one, leaving out low-rate debts', () => {

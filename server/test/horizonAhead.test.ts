@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   CARDS,
-  debtsAfter,
   lookAhead,
   paidOffBy,
   type AheadFacts,
   type AheadGoal,
 } from '../src/domain/horizon/ahead.js'
+import { debtsAfter } from '../src/domain/playbook/debtsAfter.js'
 import { MAX_MONTHS, planPayoff, startingMinimums } from '../src/domain/payoff.js'
 import type { SplitDebt } from '../src/domain/playbook/split.js'
 import { payoffDebts } from '../src/domain/savings/planOutlook.js'

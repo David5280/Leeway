@@ -8,6 +8,10 @@
 //   - split: the same, except that while the starter cushion fills, the
 //     owner's share of the free money goes to it instead.
 //
+// Each starts from what is owed now, less what the plan still sends to the
+// cards today (sentToday.ts): a payment about to be made is not left out of
+// the date it brings nearer.
+//
 // Debts at a low rate (split.ts's LOW_RATE_BPS) are left out: every plan
 // pays them on schedule, so they change nothing between the three.
 
@@ -20,9 +24,12 @@ import {
   startingMinimums,
   type Debt,
   type DebtOutcome,
+  type PayoffRun,
 } from '../payoff.js'
 import { LOW_RATE_BPS, type SplitDebt } from '../playbook/split.js'
-import type { CardPlan, PayoffOrder } from './planSettings.js'
+import { debtsAfter } from '../playbook/debtsAfter.js'
+import { CARD_PLANS, type CardPlan, type PayoffOrder } from './planSettings.js'
+import type { SentToday } from './sentToday.js'
 
 export interface OutlookFacts {
   debts: SplitDebt[]
@@ -32,6 +39,8 @@ export interface OutlookFacts {
   cushionShortCents: number
   cushionSharePercent: number
   payoffOrder: PayoffOrder
+  /** What each plan still sends from the money that is here now. */
+  sent: Record<CardPlan, SentToday>
   today: IsoDate
 }
 
@@ -50,12 +59,12 @@ export interface CardOutlook {
   interestSavedCents: number
   /** Paid to the cards in the first month, minimums included. */
   firstMonthCents: number
-  /** Each card, in the order it is paid off. */
+  /** Each card, in the order it is paid off; the ones today's payment clears come first, at 0 months. */
   debts: CardOutcome[]
   /**
-   * What is owed in all at the start and after each month, over the months
-   * every plan's chart shares (chartMonths): the last entry is 0 once the
-   * plan is done within them.
+   * What is owed in all now, before today's payment, and after each month,
+   * over the months every plan's chart shares (chartMonths): the last entry
+   * is 0 once the plan is done within them.
    */
   owedByMonth: number[]
 }
@@ -110,34 +119,46 @@ export function extraWithCushion(
   }
 }
 
+/** One plan's months ahead, from what is owed once today's payment is in. */
+function outlookRun(facts: OutlookFacts, cardPlan: CardPlan): PayoffRun {
+  const { toCardsCents, toCushionCents } = facts.sent[cardPlan]
+  const debts = payoffDebts(debtsAfter(facts.debts, toCardsCents, facts.payoffOrder))
+  if (cardPlan === 'minimums') return planPayoff(debts, 0, 'minimums')
+  const pool = Math.max(0, facts.freeMonthlyCents - startingMinimums(debts))
+  const shortCents = cardPlan === 'split' ? facts.cushionShortCents - toCushionCents : 0
+  return planPayoff(
+    debts,
+    extraWithCushion(pool, shortCents, facts.cushionSharePercent),
+    facts.payoffOrder === 'rate' ? 'avalanche' : 'snowball',
+  )
+}
+
 /** The three card plans' outlooks, minimums first. */
 export function cardOutlooks(facts: OutlookFacts): CardOutlook[] {
-  const debts = payoffDebts(facts.debts)
-  const strategy = facts.payoffOrder === 'rate' ? 'avalanche' : 'snowball'
-  const pool = Math.max(0, facts.freeMonthlyCents - startingMinimums(debts))
-  const minimums = planPayoff(debts, 0, 'minimums')
-  const plans = {
-    minimums,
-    statement: planPayoff(debts, pool, strategy),
-    split: planPayoff(
-      debts,
-      extraWithCushion(pool, facts.cushionShortCents, facts.cushionSharePercent),
-      strategy,
-    ),
-  }
+  const runs = CARD_PLANS.map((cardPlan) => ({ cardPlan, run: outlookRun(facts, cardPlan) }))
+  const monthsOf = (cardPlan: CardPlan) => runs.find((one) => one.cardPlan === cardPlan)!.run.months
+  const minimumsInterest = runs.find((one) => one.cardPlan === 'minimums')!.run.totalInterestCents
+  const owedNow = payoffDebts(debtsAfter(facts.debts, 0, facts.payoffOrder))
+  const owedNowCents = owedNow.reduce((sum, debt) => sum + debt.balanceCents, 0)
+  /** The cards today's payment pays off, which have no months ahead to plan. */
+  const clearedToday = ({ debts }: PayoffRun): DebtOutcome[] =>
+    owedNow
+      .filter(({ id }) => !debts.some((debt) => debt.id === id))
+      .map(({ id, name }) => ({ id, name, months: 0, interestCents: 0 }))
   const dateIn = (months: number | null) => payoffMonth(facts.today, months)
-  const shown = chartMonths([plans.statement.months, plans.split.months])
-  return (['minimums', 'statement', 'split'] as const).map((cardPlan) => {
-    const plan = plans[cardPlan]
-    return {
-      cardPlan,
-      months: plan.months,
-      debtFreeDate: dateIn(plan.months),
-      totalInterestCents: plan.totalInterestCents,
-      interestSavedCents: Math.max(0, minimums.totalInterestCents - plan.totalInterestCents),
-      firstMonthCents: plan.monthlyPaymentCents,
-      debts: plan.debts.map((debt) => ({ ...debt, paidOffDate: dateIn(debt.months) })),
-      owedByMonth: plan.owedByMonth.slice(0, shown + 1),
-    }
-  })
+  const shown = chartMonths([monthsOf('statement'), monthsOf('split')])
+  return runs.map(({ cardPlan, run }) => ({
+    cardPlan,
+    months: run.months,
+    debtFreeDate: dateIn(run.months),
+    totalInterestCents: run.totalInterestCents,
+    interestSavedCents: Math.max(0, minimumsInterest - run.totalInterestCents),
+    // Once today clears every card, there is nothing left to pay next month.
+    firstMonthCents: run.debts.length > 0 ? run.monthlyPaymentCents : 0,
+    debts: [...clearedToday(run), ...run.debts].map((debt) => ({
+      ...debt,
+      paidOffDate: dateIn(debt.months),
+    })),
+    owedByMonth: [owedNowCents, ...run.owedByMonth.slice(1, shown + 1)],
+  }))
 }

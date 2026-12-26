@@ -100,6 +100,9 @@ export type SavingsPlan = z.infer<typeof savingsPlanSchema>
 /** How the paycheck plan pays cards beyond their minimums (playbook/splitCards.ts). */
 export type CardPlan = SavingsPlan['cardPlan']
 
+/** Every card plan, in the order they are compared: the least paid to the cards first. */
+export const CARD_PLANS = ['minimums', 'statement', 'split'] as const satisfies readonly CardPlan[]
+
 /** Which debt extra money goes to first. */
 export type PayoffOrder = SavingsPlan['payoffOrder']
 

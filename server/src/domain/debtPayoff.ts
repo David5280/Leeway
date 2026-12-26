@@ -7,7 +7,8 @@ import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import type { DebtPlans } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
-import { readYourPlan, type YourPlan } from './savings/moneyPlan.js'
+import { readYourPlan } from './savings/moneyPlan.js'
+import type { CardOutlook } from './savings/planOutlook.js'
 import type { CardPlan } from './savings/planSettings.js'
 import type { Settings } from './settings.js'
 
@@ -30,7 +31,7 @@ export interface DebtPayoff extends DebtPlans {
 }
 
 /** The date the owner's plan clears the cards, when it plans any. Pure. */
-export function planDate(plan: YourPlan | null): PlanDate | null {
+export function planDate(plan: CardOutlook | null): PlanDate | null {
   if (!plan || plan.debts.length === 0) return null
   return {
     cardPlan: plan.cardPlan,
@@ -55,6 +56,6 @@ export async function debtPayoff(
 ): Promise<DebtPayoff> {
   const plan = await readYourPlan(db, settings, today, now)
   const extra = extraCents ?? plan?.extraCents ?? 0
-  const plans = await debtPlans(db, extra, today, settings.savingsPlan.payoffOrder)
+  const plans = await debtPlans(db, extra, today, settings.savingsPlan.payoffOrder, plan?.debtsLeft)
   return { ...plans, extraCents: extra, yourPlan: planDate(plan) }
 }

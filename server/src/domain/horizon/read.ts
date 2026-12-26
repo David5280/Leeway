@@ -30,7 +30,6 @@ import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
-import { shareOut } from './share.js'
 import {
   dueAhead,
   paydaysNeededTo,
@@ -117,10 +116,8 @@ async function readAheadOf(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  basis: PlanBasis,
-  moves: MovesToday,
+  { facts: split, choice: planned, freeMonthlyCents: monthlyCents, share }: PlanBasis,
 ): Promise<NonNullable<Horizon['ahead']>> {
-  const { facts: split, choice: planned, freeMonthlyCents: monthlyCents } = basis
   const { goals, order } = ownersList(
     split.emergency,
     openGoals(await listGoals(db, goalReading(settings, today))).map(toFill),
@@ -128,8 +125,11 @@ async function readAheadOf(
     planned,
   )
   const facts = { debts: split.debts, payoffOrder: planned.payoffOrder, monthlyCents, goals }
-  const { toCardsCents, toSavingsCents } = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })
-  const choice = { order, toCardsCents, toGoalsCents: toSavingsCents }
+  const choice = {
+    order,
+    toCardsCents: share.toCardsCents,
+    toGoalsCents: share.toSavingsCents,
+  }
   return { facts, choice, plan: lookAhead(facts, choice) }
 }
 
@@ -153,6 +153,15 @@ const NOTHING_TO_SAVE: SavingFacts = {
   goals: [],
 }
 
+/** Today's money before a paycheck can be planned: only what is due has a claim on it. */
+async function readWithoutPlan(db: Db, settings: Settings, today: IsoDate) {
+  const flow = await getCashFlow(db, settings, today)
+  const debts = await splitDebts(db, today, flow.nextPayday)
+  const { cardPlan } = settings.savingsPlan
+  const moves = movesToday({ today, lines: [], debts, cardPlan, saving: NOTHING_TO_SAVE, flow })
+  return { flow, debts, moves }
+}
+
 /** The Horizon as of today. */
 export async function readHorizon(
   db: Db,
@@ -162,17 +171,9 @@ export async function readHorizon(
 ): Promise<Horizon> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const basis = await readPlanBasis(db, settings, today, now)
-  const flow = await getCashFlow(db, settings, today)
-  const debts = basis?.facts.debts ?? (await splitDebts(db, today, flow.nextPayday))
-  const lines = basis?.shown?.lines ?? []
-  const moves = movesToday({
-    today,
-    lines,
-    debts,
-    cardPlan: settings.savingsPlan.cardPlan,
-    saving: basis?.facts ?? NOTHING_TO_SAVE,
-    flow,
-  })
+  const { flow, debts, moves } = basis
+    ? { ...basis, debts: basis.facts.debts }
+    : await readWithoutPlan(db, settings, today)
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow
   const shared = {
     today,
@@ -184,8 +185,8 @@ export async function readHorizon(
     return { ...shared, nextDollar, paychecks: null, ahead: null, later: null }
   }
 
-  const ahead = await readAheadOf(db, settings, today, basis, moves)
-  const plan = { lines, steady: basis.steady }
+  const ahead = await readAheadOf(db, settings, today, basis)
+  const plan = { lines: basis.shown?.lines ?? [], steady: basis.steady }
   const paychecks = await readPaychecks(db, settings, today, flow, plan, ahead)
   const { retirement } = await getFinancialProfile(db, settings, today)
   const later = laterFacts(retirement, basis.freeMonthlyCents)

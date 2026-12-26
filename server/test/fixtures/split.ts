@@ -2,6 +2,7 @@
 
 import type { SplitDebt, SplitFacts } from '../../src/domain/playbook/split.js'
 import type { PlanChoice } from '../../src/domain/savings/planSettings.js'
+import type { SentToday } from '../../src/domain/savings/sentToday.js'
 
 /** A card at 24.99% with $50 due before payday. */
 export const CARD: SplitDebt = {
@@ -38,6 +39,11 @@ export const MET_FUND: SplitFacts['emergency'] = {
   shortCents: 0,
   homed: true,
 }
+
+const NO_MONEY: SentToday = { toCardsCents: 0, toCushionCents: 0 }
+
+/** Nothing left to send today under any card plan. */
+export const NOTHING_SENT = { split: NO_MONEY, statement: NO_MONEY, minimums: NO_MONEY }
 
 /** The default money plan: split, highest rate first, a $1,000 cushion filled half and half. */
 export const CHOICE: PlanChoice = {

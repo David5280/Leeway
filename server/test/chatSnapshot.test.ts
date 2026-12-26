@@ -54,7 +54,7 @@ describe('a household with a few months of history', () => {
       'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent, bills included; $2,330 by this day last period.',
       'Bills due by payday: $60.',
       // The household's own money plan clears the card: the date every screen gives.
-      "Debts: $1,850 owed on cards and loans, $45 a month in minimums; cards paid off around December 2026 on the owner's plan, Split with savings ($35 interest).",
+      "Debts: $1,850 owed on cards and loans, $45 a month in minimums; cards paid off around November 2026 on the owner's plan, Split with savings ($0 interest).",
       'Money plan: Split with savings (spare money split between a starter safety fund and cards until the fund is full, then all to cards), highest rate first; a $1,000 starter safety fund getting 50% of what is free while it fills (get_money_plan compares the plans).',
       'Net worth: $50,400, unchanged over 30 days.',
       'Needs attention, most urgent first: a bill, soon (list_bills); a budget, soon (get_budget); tidying up, fyi (list_transactions); and 1 more (get_checkin).',

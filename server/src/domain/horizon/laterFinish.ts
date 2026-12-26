@@ -5,7 +5,8 @@
 // an estimate. Pure, so the app works it out again as the owner decides.
 
 import type { IsoDate } from '../../lib/dates.js'
-import { debtsAfter, type AheadFacts } from './ahead.js'
+import { debtsAfter } from '../playbook/debtsAfter.js'
+import type { AheadFacts } from './ahead.js'
 import type { Stretch } from './stretches.js'
 
 /** A statement to finish from a later paycheck. */
