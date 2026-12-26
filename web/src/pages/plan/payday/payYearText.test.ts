@@ -2,7 +2,8 @@
 // what that paycheck can do. Every amount is made up.
 
 import { describe, expect, it } from 'vitest'
-import { fullerMonths, monthShort, payYearWords, type PayYear } from './payYearText'
+import { fullerMonths } from '../../../../../server/src/domain/pay/payYear'
+import { monthShort, payYearWords, type PayYear } from './payYearText'
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString('en-US')}`
 

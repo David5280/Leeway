@@ -33,5 +33,6 @@ export function examplePaycheckYear(more: DueItem[] = []): PaycheckYear {
     ...{ today: TODAY, paydays: PAYDAYS, due, paycheckCents: 290_000 },
     ...{ cashCents: 0, everydayLeftCents: 0, everydayPerPaycheckCents: 150_000 },
   }
-  return yearOf(stretchesAhead(facts, PAYDAYS.at(-1)), 'biweek')
+  // The months with a third payday among them.
+  return yearOf(stretchesAhead(facts, PAYDAYS.at(-1)), ['2026-05-01', '2026-10-01'])
 }

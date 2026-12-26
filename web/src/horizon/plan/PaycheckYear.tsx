@@ -75,7 +75,7 @@ function Year({ year }: { year: PaycheckYearData }) {
 function Summary({ year }: { year: PaycheckYearData }) {
   const { locale } = useApp().settings
   const best = roomiest(year)
-  const months = year.extraMonths.map((month) => shortMonth(`${month}-01`, locale))
+  const months = year.extraMonths.map((month) => shortMonth(month, locale))
   return (
     <>
       {year.freeCents > 0 ? (

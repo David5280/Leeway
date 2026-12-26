@@ -2,14 +2,11 @@
 // server): which months bring a paycheck more than usual, and what that
 // extra paycheck can do. Kept apart from the card so it can be tested alone.
 
+import { fullerMonths } from '../../../../../server/src/domain/pay/payYear'
 import type { PayView } from '../../../api/client'
 
 export type PayYear = NonNullable<PayView['year']>
 type Money = (cents: number) => string
-
-/** The months that bring more paychecks than most, in order. */
-export const fullerMonths = (year: PayYear): PayYear['months'] =>
-  year.months.filter((month) => month.paydays.length > year.usual)
 
 /** The paycheck a fuller month adds, by its count: every two weeks brings a third, every week a fifth. */
 const ORDINAL: Record<number, string> = { 3: 'a third', 5: 'a fifth' }

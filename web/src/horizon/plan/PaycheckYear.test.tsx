@@ -72,7 +72,13 @@ describe('PaycheckYear', () => {
   it('says so when the year takes more than it brings', async () => {
     const year = examplePaycheckYear()
     const paychecks = year.paychecks.slice(0, 3).map((one) => ({ ...one, freeCents: -5_000 }))
-    await openYear({ ...year, paychecks, kept: [], freeCents: -15_000, extraMonths: ['2026-04'] })
+    await openYear({
+      ...year,
+      paychecks,
+      kept: [],
+      freeCents: -15_000,
+      extraMonths: ['2026-04-01'],
+    })
     expect(document.querySelector('.hz-pay-said')!.textContent).toBe(
       'Bills and everyday spending take $150 more than your paychecks bring over the year. Apr brings an extra paycheck.',
     )
