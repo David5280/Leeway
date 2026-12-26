@@ -3,7 +3,8 @@
 // after every bank sync, so the plan is kept soon after payday, before most
 // of it is paid, whether or not the app is opened. A kept plan that no longer
 // stands (keptPlans.ts), such as one made before a bill due this pay period
-// was added, is planned again. One kept before a split recorded what each card
+// was added, or that a card's new statement has overtaken (newStatements.ts),
+// is planned again. One kept before a split recorded what each card
 // owed (PaycheckSplit's debts) gets that added, its amounts left as they are.
 
 import type { Db } from '../../db/pool.js'
@@ -14,6 +15,7 @@ import { readBillsFromCash } from '../cardBills.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { keepSplit, readKept, stands } from './keptPlans.js'
+import { overtakenByStatement } from './newStatements.js'
 import { periodBills } from './plan.js'
 import { readPayPeriod } from './payPeriod.js'
 import { paidIntoBetween } from './progressFacts.js'
@@ -37,7 +39,8 @@ async function readStanding(
   // The same bills the plan counts (read.ts), so a kept split compares like for like.
   const fromCash = await readBillsFromCash(db, await listBills(db, today))
   const bills = periodBills(fromCash, periodStart, kept.nextPayday, today)
-  return stands(kept.split, planChoice(settings.savingsPlan), splitBills(bills)) ? kept : null
+  if (!stands(kept.split, planChoice(settings.savingsPlan), splitBills(bills))) return null
+  return (await overtakenByStatement(db, kept.split, { ...kept, periodStart })) ? null : kept
 }
 
 /**

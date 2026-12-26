@@ -1,14 +1,12 @@
 // What the cards' interest has cost, month by month, as the banks charged it
-// (the BANK_FEES_INTEREST_CHARGE code): the record behind the estimate in
+// (INTEREST_CHARGE_CODE): the record behind the estimate in
 // cardInterest.ts. A charge given back the same month nets out, and a month
 // never shows less than nothing.
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
+import { INTEREST_CHARGE_CODE } from './liabilities/interestCharges.js'
 import { monthStarts } from './monthlyTotals.js'
-
-/** The bank code every interest charge carries. */
-export const INTEREST_CHARGE_CODE = 'BANK_FEES_INTEREST_CHARGE'
 
 /** How many months of interest are shown: a year, ending with this one. */
 export const INTEREST_MONTHS = 12

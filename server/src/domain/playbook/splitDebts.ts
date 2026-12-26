@@ -99,6 +99,8 @@ export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promi
     const terms = debtTerms(account, paid.get(account.id) ?? 0, start, payday)
     const balance = Math.max(0, account.balanceCents ?? 0)
     const interestCents = terms.paydownCents > 0 ? interestOnBalance(balance, aprBps) : 0
-    return { accountId: account.id, name: account.name, aprBps, interestCents, ...terms }
+    const statementDate = account.bankDetails?.lastStatementDate ?? null
+    const { id: accountId, name } = account
+    return { accountId, name, aprBps, interestCents, statementDate, ...terms }
   })
 }

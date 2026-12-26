@@ -6,6 +6,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Account } from '../src/domain/accounts.js'
 import type { BankDetails } from '../src/domain/liabilities/details.js'
+import { billedSince } from '../src/domain/playbook/newStatements.js'
+import type { SplitDebt } from '../src/domain/playbook/split.js'
 import { debtTerms, minimumDue, splitDebts } from '../src/domain/playbook/splitDebts.js'
 import { NO_DETAILS } from './bankDetails.js'
 import {
@@ -191,6 +193,7 @@ describe('splitDebts', () => {
         interestCents: 2_499,
         paydownCents: 87_000,
         statementCents: 87_000,
+        statementDate: '2026-11-01',
         minimumCents: 1_000,
         minimumDueCents: 1_000,
         dueDate: '2026-11-20',
@@ -212,5 +215,36 @@ describe('splitDebts', () => {
     )
     const [card] = await splitDebts(ctx.db, START, PAYDAY)
     expect(card).toMatchObject({ paydownCents: 0, interestCents: 0 })
+  })
+})
+
+describe('billedSince', () => {
+  const debt = (statementCents: number, statementDate?: string | null): SplitDebt => ({
+    accountId: 'card',
+    name: 'Card',
+    paydownCents: 0,
+    statementCents,
+    aprBps: 2499,
+    interestCents: 0,
+    minimumCents: 0,
+    minimumDueCents: 0,
+    dueDate: null,
+    ...(statementDate !== undefined && { statementDate }),
+  })
+
+  it.each([
+    ['a later statement', debt(100, '2026-10-20'), debt(100, '2026-11-20'), true],
+    ['the same statement, paid down', debt(100, '2026-10-20'), debt(40, '2026-10-20'), false],
+    ['a first statement', debt(0, null), debt(50, '2026-11-20'), true],
+    ['no statement either time', debt(0, null), debt(0, null), false],
+    ['more owed than a plan kept without dates knew', debt(0), debt(50, '2026-11-20'), true],
+    ['less owed than a plan kept without dates knew', debt(100), debt(50, '2026-11-20'), false],
+  ])('%s', (_case, planned, now, expected) => {
+    expect(billedSince([planned], [now])).toBe(expected)
+  })
+
+  it('counts a card the plan never saw, once it has a statement', () => {
+    expect(billedSince([], [debt(50, '2026-11-20')])).toBe(true)
+    expect(billedSince([], [debt(0, null)])).toBe(false)
   })
 })

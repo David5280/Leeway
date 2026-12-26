@@ -111,6 +111,8 @@ export interface SplitDebt {
   paydownCents: number
   /** What is left of the latest statement balance; 0 without one. */
   statementCents: number
+  /** The latest statement's date; null without one, left out by splits kept before it was recorded. */
+  statementDate?: IsoDate | null
   /** Yearly rate in basis points; null when unknown, which leaves it to its minimum. */
   aprBps: number | null
   /**

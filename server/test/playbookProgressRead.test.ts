@@ -206,35 +206,62 @@ describe('keepPaycheckPlan and the playbook', () => {
     })
   })
 
-  it('says so of a card whose statement reaches here after the plan is kept', async () => {
-    await paidChecking()
-    const planned = await owingCard()
-    const late = await owingCard()
-    const setStatement = (cents: number, minimumCents: number) =>
+  describe('a statement that reaches here after the plan is kept', () => {
+    const setStatement = (card: string, cents: number, date: string) =>
       ctx.db.query(
         `UPDATE account_liabilities
-         SET last_statement_date = '2026-11-11', last_statement_balance_cents = $2,
-             next_payment_due_date = '2026-12-10', minimum_payment_cents = $3
+         SET last_statement_date = $3, last_statement_balance_cents = $2,
+             next_payment_due_date = '2026-12-10', minimum_payment_cents = $4,
+             interest_charged_cents = 0
          WHERE account_id = $1`,
-        [late, cents, minimumCents],
+        [card, cents, date, cents / 10],
       )
-    const lateCard = async () =>
-      (await call('get_payday_playbook')).cards.find((share) => share.accountId === late)
-    await setStatement(0, 0)
-    expect(await keep()).toBe(true)
-    expect(await lateCard()).toMatchObject({ owedCents: 0, reason: expect.stringMatching(/paid/) })
+    /** A plan kept with a card owing more than there is, then a new statement on another; both ids. */
+    async function billedLate(payFirst = 0) {
+      await paidChecking()
+      await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
+      const planned = await owingCard()
+      const late = await owingCard()
+      await setStatement(planned, 900_000, '2026-10-20')
+      await setStatement(late, 0, '2026-10-12')
+      await ctx.db.query('UPDATE accounts SET balance_cents = 900000 WHERE id = $1', [planned])
+      expect(await keep()).toBe(true)
+      if (payFirst > 0) await moveIn(planned, TODAY, payFirst)
+      // Dated before payday, but only now sent by the bank.
+      await setStatement(late, 30_000, '2026-11-12')
+      return { planned, late }
+    }
+    const shares = async () => (await call('get_payday_playbook')).cards
 
-    // Dated before payday, but only now sent by the bank.
-    await setStatement(30_000, 4_000)
-    expect(await lateCard()).toMatchObject({
-      amountCents: 0,
-      owedCents: 30_000,
-      onStatement: true,
-      dueDate: '2026-12-10',
-      reason: 'Nothing was due on it when this paycheck was planned. Your next plan counts it.',
+    it('has the plan made again, so a statement that can be cleared whole is', async () => {
+      const { planned, late } = await billedLate()
+      const replanned = await shares()
+      expect(replanned[0]).toMatchObject({
+        accountId: late,
+        amountCents: 30_000,
+        leftCents: 0,
+        reason: 'Pays off the statement, so it costs no interest.',
+      })
+      expect(replanned[1]).toMatchObject({ accountId: planned })
+      // The next look keeps it, and once kept it holds still.
+      expect(await keep()).toBe(true)
+      expect(await shares()).toEqual(replanned)
+      expect(await keep()).toBe(false)
     })
-    const { cards } = await call('get_payday_playbook')
-    expect(cards.map((share) => share.accountId)).toEqual([planned, late])
+
+    it('leaves a plan whose card money has begun to move, and says why the card gets nothing', async () => {
+      const { planned, late } = await billedLate(10_000)
+      expect(await keep()).toBe(false)
+      const cards = await shares()
+      expect(cards.map((share) => share.accountId)).toEqual([planned, late])
+      expect(cards[1]).toMatchObject({
+        amountCents: 0,
+        owedCents: 30_000,
+        onStatement: true,
+        dueDate: '2026-12-10',
+        reason: 'Nothing was due on it when this paycheck was planned. Your next plan counts it.',
+      })
+    })
   })
 
   it('holds the kept amounts still and checks off what was paid since payday', async () => {
