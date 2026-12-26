@@ -76,13 +76,14 @@ function isOn(control: Element, hit: Element): boolean {
 }
 
 /**
- * Whether a tap TAP across, centred on the control as it now shows, lands on
- * it at each of the tap's four edges. Its hit area must reach to within half
+ * What keeps a tap TAP across, centred on the control as it now shows, from
+ * landing on it at each of the tap's four edges: what is drawn over it there,
+ * 'short' when its own hit area falls short, or null when nothing does. Its hit area must reach to within half
  * a pixel of each edge, which a hit area of exactly TAP does wherever it
  * sits and one a pixel short never does (taps.phone.spec.ts), and nothing
  * else may be drawn over it inside the tap.
  */
-function takesTap(control: Element): boolean {
+function missedBy(control: Element): Element | 'short' | null {
   const r = control.getBoundingClientRect()
   const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
   const half = TAP / 2
@@ -103,6 +104,7 @@ function takesTap(control: Element): boolean {
   const reaches = straddling
     .map(onScreen)
     .every(([px, py]) => document.elementsFromPoint(px, py).some((hit) => isOn(control, hit)))
+  if (!reaches) return 'short'
   // Squares just inside each edge: there the control must be on top.
   const inside: Point[] = [
     [x - half, y],
@@ -110,11 +112,9 @@ function takesTap(control: Element): boolean {
     [x, y - half],
     [x, y + half - 1],
   ]
-  const onTop = inside.map(onScreen).every(([px, py]) => {
-    const found = hitAt(px, py)
-    return found !== null && isOn(control, found.hit)
-  })
-  return reaches && onTop
+  const onTop = inside.map(onScreen).map(([px, py]) => hitAt(px, py)?.hit ?? null)
+  if (onTop.includes(null)) return 'short'
+  return onTop.find((hit) => hit !== null && !isOn(control, hit)) ?? null
 }
 
 /** Points along a box's edges, INSET inside it and STEP apart, within the screen. */
@@ -173,7 +173,11 @@ function underBar(found: Element, control: Element, x: number, y: number): boole
 function tapProblem(control: Element): string | null {
   const { width, height } = control.getBoundingClientRect()
   const size = `(${Math.round(width)}x${Math.round(height)})`
-  if (!takesTap(control)) return `${describe(control)} misses a ${TAP}px tap ${size}`
+  const missed = missedBy(control)
+  if (missed) {
+    const under = missed === 'short' ? '' : `, under ${describe(missed)}`
+    return `${describe(control)} misses a ${TAP}px tap${under} ${size}`
+  }
   const stealer = stealerOf(control)
   if (stealer) return `${describe(control)} loses taps to ${describe(stealer)}'s hit area`
   return null
