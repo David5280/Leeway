@@ -9,7 +9,7 @@ import { sendTestEmail, weeklyEmailView } from '../domain/weeklyEmail/send.js'
 import { updateWeeklyEmail, weeklyEmailPatchSchema } from '../domain/weeklyEmail/store.js'
 import { defineAction } from './action.js'
 
-export const getWeeklyEmailAction = defineAction({
+const getWeeklyEmailAction = defineAction({
   name: 'get_weekly_email',
   title: 'Weekly email',
   description:
@@ -20,7 +20,7 @@ export const getWeeklyEmailAction = defineAction({
   run: (ctx) => weeklyEmailView(ctx),
 })
 
-export const setWeeklyEmailAction = defineAction({
+const setWeeklyEmailAction = defineAction({
   name: 'set_weekly_email',
   title: 'Change the weekly email',
   description:
@@ -40,7 +40,7 @@ export const setWeeklyEmailAction = defineAction({
   },
 })
 
-export const sendTestWeeklyEmailAction = defineAction({
+const sendTestWeeklyEmailAction = defineAction({
   name: 'send_test_weekly_email',
   title: 'Send a test email',
   description: 'Send the weekly email now, marked as a test, to see how it looks.',
@@ -49,3 +49,10 @@ export const sendTestWeeklyEmailAction = defineAction({
   surface: 'app',
   run: (ctx) => sendTestEmail(ctx),
 })
+
+/** Every weekly email action, in the order the action list gives them. */
+export const weeklyEmailActions = [
+  getWeeklyEmailAction,
+  setWeeklyEmailAction,
+  sendTestWeeklyEmailAction,
+] as const

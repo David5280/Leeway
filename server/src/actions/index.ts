@@ -24,6 +24,7 @@ import { getBudgetAction, getSpendingLimitAction } from './budget.js'
 import { getCardDirectionAction } from './cardDirection.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
+import { getHorizonAction } from './horizon.js'
 import { getInvestmentsAction } from './investments.js'
 import { canIAffordAction, getCheckinAction, whenCanIAffordAction } from './coach.js'
 import {
@@ -139,11 +140,7 @@ import { chatActions } from './chat.js'
 import { exportTaxYearAction } from './taxExport.js'
 import { createTokenAction, deleteTokenAction, listTokensAction } from './tokens.js'
 import { createWidgetTokenAction, getWidgetTokenAction, revokeWidgetTokenAction } from './widget.js'
-import {
-  getWeeklyEmailAction,
-  sendTestWeeklyEmailAction,
-  setWeeklyEmailAction,
-} from './weeklyEmail.js'
+import { weeklyEmailActions } from './weeklyEmail.js'
 import {
   categorizeTransactionsAction,
   fileAsOwnMoneyAction,
@@ -177,9 +174,7 @@ export const actionList = [
   setAiSummaryAction,
   ...aiActions,
   ...chatActions,
-  getWeeklyEmailAction,
-  setWeeklyEmailAction,
-  sendTestWeeklyEmailAction,
+  ...weeklyEmailActions,
   ...notificationActions,
   listCategoriesAction,
   createCategoryAction,
@@ -257,6 +252,7 @@ export const actionList = [
   getPaydayPlaybookAction,
   getPaycheckHistoryAction,
   getSpendingLimitAction,
+  getHorizonAction,
   getMoneyPlanAction,
   getPayAction,
   confirmPayAction,

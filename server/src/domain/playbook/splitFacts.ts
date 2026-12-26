@@ -75,15 +75,24 @@ export function emergencyNeeds(
   }
 }
 
-/** Open goals other than the emergency fund, most pressing first. */
-export function splitGoals(goals: Goal[]): SplitFacts['goals'] {
+/** The goals still being saved for, in the order given, the emergency fund left out. */
+export function openGoals(goals: Goal[]): Goal[] {
   const fund = findFund(goals)
   return goals
     .filter((goal) => goal !== fund && goal.remainingCents > 0)
     .filter((goal) => goal.status === 'in_progress' || goal.status === 'past_due')
-    .sort(byUrgency)
-    .map((goal) => ({ goalId: goal.id, name: goal.name, remainingCents: goal.remainingCents }))
 }
+
+/** A goal as a plan fills it. */
+export const toFill = ({ id, name, remainingCents }: Goal): SplitFacts['goals'][number] => ({
+  goalId: id,
+  name,
+  remainingCents,
+})
+
+/** Open goals other than the emergency fund, most pressing first. */
+export const splitGoals = (goals: Goal[]): SplitFacts['goals'] =>
+  openGoals(goals).sort(byUrgency).map(toFill)
 
 /**
  * Usual spending in one pay period beyond the tracked bills: the typical
