@@ -8,7 +8,6 @@ import { Link, useParams } from 'react-router-dom'
 import type { Account } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { Shell } from '../../components/Shell'
-import { Icon } from '../../components/ui'
 import { balanceReference } from '../../lib/accountDetail'
 import { accountDetail, isOwed, isShared } from '../../lib/accounts'
 import { useApp } from '../../lib/app'
@@ -20,6 +19,7 @@ import { paths } from '../../routes'
 import { Months } from '../activity/Months'
 import { amountOf, wayOf } from '../activity/months'
 import { Money } from '../../components/design/Money'
+import { Back } from '../Back'
 import { Cards } from '../Cards'
 import '../horizon.css'
 import { Problem } from '../Page'
@@ -43,7 +43,7 @@ export function AccountPage() {
   return (
     <Shell>
       <div className="hz">
-        <BackHome />
+        <Back to={paths.home()} label="Home" />
         {data && (
           <header className="hz-headline">
             <h1>Account not found</h1>
@@ -58,14 +58,6 @@ export function AccountPage() {
   )
 }
 
-const BackHome = () => (
-  <p className="hz-back">
-    <Link to={paths.home()} className="hz-link">
-      <Icon name="back" size={16} /> Home
-    </Link>
-  </p>
-)
-
 function OneAccount({ account }: { account: Account }) {
   const { settings } = useApp()
   const data = useAccountData(account)
@@ -76,7 +68,7 @@ function OneAccount({ account }: { account: Account }) {
   return (
     <>
       <div className="hz">
-        <BackHome />
+        <Back to={paths.home()} label="Home" />
         {isShared(account) ? (
           <div className="hz-view">
             <div className="hz-lead">
