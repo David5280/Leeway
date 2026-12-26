@@ -9,47 +9,46 @@ import { plural } from '../../../../server/src/lib/words'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import { monthYear, shortDate } from '../../lib/format'
-import { monthPicked, type Range } from '../../pages/transactions/filters'
+import { shortDate } from '../../lib/format'
 import { amountOf, wayOf, type Totals } from './months'
 
 const MONTHS_A_YEAR = 12
 
-/** The days looked at. */
-export interface Days {
-  range: Range
-  /** The first of them; undefined for all of them. */
-  start: string | undefined
-}
-
 export function ActivityHeadline({
   totals,
   about,
-  days,
+  couldGo,
+  when,
 }: {
   totals: Totals
   /** What the filters narrow to, as the end of a sentence; empty for everything. */
   about: string
-  days: Days
+  /** Whether it is money that could go elsewhere, so what it could grow to is worth saying. */
+  couldGo: boolean
+  /** The days looked at, as the end of a sentence: "since Nov 1". */
+  when: string
 }) {
   const way = wayOf(totals)
   const average = totals.averageMonth ? amountOf(totals.averageMonth, way) : 0
-  if (!about) return <Everything totals={totals} days={days} />
+  if (!about) return <Everything totals={totals} when={when} />
   if (average <= 0) {
     const cents = amountOf(totals.total, way)
     return (
       <Answer
         title={
           totals.total.count === 0 ? (
-            <>Nothing found {about}</>
+            <>
+              Nothing {about} {when}
+            </>
           ) : (
             <>
-              <Money cents={Math.abs(cents)} /> {cents < 0 ? 'back' : WAYS[way].past} {about}
+              <Money cents={Math.abs(cents)} /> {cents < 0 ? 'back' : WAYS[way].past} {about} {when}
             </>
           )
         }
       >
-        <InTheseDays totals={totals} days={days} />
+        {totals.total.count > 0 && <>In {plural(totals.total.count, 'transaction')}. </>}
+        {totals.total.count > 1 && <Biggest totals={totals} />}
       </Answer>
     )
   }
@@ -70,8 +69,8 @@ export function ActivityHeadline({
       <strong>
         <Money cents={average * MONTHS_A_YEAR} /> a year
       </strong>
-      . {way === 'spent' && <Instead monthlyCents={average} />}
-      <InTheseDays totals={totals} days={days} />
+      . {way === 'spent' && couldGo && <Instead monthlyCents={average} />}
+      <InTheseDays totals={totals} when={when} />
     </Answer>
   )
 }
@@ -89,7 +88,7 @@ const Answer = ({ title, children }: { title: ReactNode; children: ReactNode }) 
 )
 
 /** With nothing narrowed: what went out in the days picked, against an average month. */
-function Everything({ totals, days }: { totals: Totals; days: Days }) {
+function Everything({ totals, when }: { totals: Totals; when: string }) {
   const { total, averageMonth } = totals
   return (
     <Answer
@@ -99,7 +98,7 @@ function Everything({ totals, days }: { totals: Totals; days: Days }) {
           <span className="hz-tone-owe">
             <Money cents={total.spentCents} />
           </span>{' '}
-          <When days={days} />
+          {when}
         </>
       }
     >
@@ -117,29 +116,16 @@ function Everything({ totals, days }: { totals: Totals; days: Days }) {
   )
 }
 
-/** The days looked at, as the end of a sentence. */
-function When({ days: { range, start } }: { days: Days }) {
-  const { locale } = useApp().settings
-  const month = monthPicked(range)
-  if (month) return <>in {monthYear(month, locale)}</>
-  if (range === '30') return <>in the last 30 days</>
-  return start ? <>since {shortDate(start, locale)}</> : <>in all</>
-}
-
 /** What a search comes to in the days picked, beside its average month. */
-function InTheseDays({ totals, days }: { totals: Totals; days: Days }) {
+function InTheseDays({ totals, when }: { totals: Totals; when: string }) {
   const { total } = totals
   if (total.count === 0) {
-    return (
-      <>
-        None <When days={days} />.
-      </>
-    )
+    return <>None {when}.</>
   }
   const way = wayOf(totals)
   return (
     <>
-      <Money cents={amountOf(total, way)} /> {WAYS[way].past} <When days={days} />, in{' '}
+      <Money cents={amountOf(total, way)} /> {WAYS[way].past} {when}, in{' '}
       {plural(total.count, 'transaction')}. {total.count > 1 && <Biggest totals={totals} />}
     </>
   )

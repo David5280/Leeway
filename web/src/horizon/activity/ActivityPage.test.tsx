@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SpendingLately } from '../../../../server/src/domain/spendingDays'
 import {
   account,
   budgetFor,
@@ -12,6 +13,7 @@ import {
 } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
 import { planServer } from '../../test/planning'
+import { totalsOf } from '../../test/transactionTotals'
 import { ActivityPage } from './ActivityPage'
 import type { Totals } from './months'
 
@@ -25,27 +27,20 @@ afterEach(() => {
 })
 
 const dining = category('Dining')
-const coffee = transaction({ id: 't1', date: '2026-11-08', name: 'Bean House', amountCents: 650 })
+const groceries = category('Groceries')
+const all = [dining, groceries]
 
-/** Twelve months of the same $40, $55 in October and $20 so far in November. */
-function totalsOf(fields: Partial<Totals> = {}): Totals {
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    start: new Date(Date.UTC(2025, 11 + i, 1)).toISOString().slice(0, 10),
-    current: i === 11,
-    spentCents: 4_000,
-    incomeCents: 0,
-    count: 6,
-  }))
-  months[10]!.spentCents = 5_500
-  months[11]!.spentCents = 2_000
-  return {
-    total: { spentCents: 2_000, incomeCents: 0, count: 3 },
-    biggest: { id: 't1', displayName: 'Bean House', date: '2026-11-08', amountCents: 650 },
-    months,
-    averageMonth: { spentCents: 4_100, incomeCents: 0 },
-    ...fields,
-  }
+/** Dining is for fun, and groceries are essential. */
+const LATELY: SpendingLately = {
+  today: '2026-11-17',
+  by: null,
+  categories: [
+    { categoryId: dining.id, name: 'Dining', job: 'fun', usualCents: null },
+    { categoryId: groceries.id, name: 'Groceries', job: 'everyday', usualCents: null },
+  ],
+  stretches: [],
 }
+const coffee = transaction({ id: 't1', date: '2026-11-08', name: 'Bean House', amountCents: 650 })
 
 async function openActivity({
   totals = totalsOf(),
@@ -54,8 +49,9 @@ async function openActivity({
 }: { totals?: Totals; route?: string; handlers?: Handlers } = {}) {
   const server = planServer({
     get_horizon: () => exampleHorizon(),
-    get_budget: () => budgetFor([dining], []),
-    list_categories: () => [dining],
+    get_spending_lately: () => LATELY,
+    get_budget: () => budgetFor(all, []),
+    list_categories: () => all,
     list_accounts: () => [account({ id: 'acct', name: 'Blue Card' })],
     list_rules: () => [],
     list_tags: () => [],
@@ -119,10 +115,20 @@ describe('a search', () => {
 
   it('says nothing of retirement before there is a birth year', async () => {
     await openActivity({
-      route: `/spending/activity?category=${dining.id}`,
+      route: '/spending/activity?merchant=t1&merchantName=Bean%20House',
       handlers: { get_horizon: () => exampleHorizon({ later: null }) },
     })
+    expect(heading()).toHaveTextContent('You spend about $41 a month at Bean House')
+    expect(why()).not.toHaveTextContent('Invested')
+  })
+
+  it('suggests investing instead only for what is a choice, never an essential', async () => {
+    const { user } = await openActivity({ route: `/spending/activity?category=${dining.id}` })
     expect(heading()).toHaveTextContent('You spend about $41 a month on Dining')
+    await waitFor(() => expect(why()).toHaveTextContent('Invested instead'))
+    await user.click(screen.getByRole('button', { name: 'Category: Dining' }))
+    await user.click(await screen.findByRole('button', { name: /Groceries/ }))
+    await waitFor(() => expect(heading()).toHaveTextContent('on Groceries'))
     expect(why()).not.toHaveTextContent('Invested')
   })
 
@@ -152,7 +158,7 @@ describe('a search', () => {
   it('gives what it has with no average to speak of', async () => {
     const route = '/spending/activity?tag=trip'
     await openActivity({ route, totals: totalsOf({ averageMonth: null }) })
-    expect(heading()).toHaveTextContent('$20 spent tagged trip')
+    expect(heading()).toHaveTextContent('$20 spent tagged trip since Nov 1')
   })
 
   it('says when money only came back', async () => {
@@ -161,7 +167,7 @@ describe('a search', () => {
     const back = { spentCents: -3_000, incomeCents: 0, count: 1 }
     const months = totalsOf().months.map((month) => ({ ...month, ...none }))
     await openActivity({ route, totals: totalsOf({ total: back, months, averageMonth: none }) })
-    expect(heading()).toHaveTextContent('$30 back tagged trip')
+    expect(heading()).toHaveTextContent('$30 back tagged trip since Nov 1')
   })
 
   it('says when nothing is found', async () => {
@@ -171,8 +177,7 @@ describe('a search', () => {
       route: '/spending/activity?tag=yacht',
       totals: totalsOf({ total: { ...none, count: 0 }, biggest: null, months, averageMonth: none }),
     })
-    expect(heading()).toHaveTextContent('Nothing found tagged yacht')
-    expect(why()).toHaveTextContent('None since Nov 1.')
+    expect(heading()).toHaveTextContent('Nothing tagged yacht since Nov 1')
   })
 })
 
@@ -224,8 +229,9 @@ describe('the rest of the page', () => {
 
   it('says why when it could not add them up, and still lists them', async () => {
     planServer({
-      get_budget: () => budgetFor([dining], []),
-      list_categories: () => [dining],
+      get_spending_lately: () => LATELY,
+      get_budget: () => budgetFor(all, []),
+      list_categories: () => all,
       list_rules: () => [],
       list_tags: () => [],
       get_trends: () => [],

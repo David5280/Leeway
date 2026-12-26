@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { category } from '../../test/fake'
 import { UNCATEGORIZED } from '../../pages/transactions/useActivityFilters'
-import { aboutWords, againstAverage, amountOf, wayOf, type MonthTotal, type Totals } from './months'
+import {
+  aboutWords,
+  againstAverage,
+  amountOf,
+  isChoice,
+  wayOf,
+  whenWords,
+  type MonthTotal,
+  type Totals,
+} from './months'
 
 const month = (fields: Partial<MonthTotal> = {}): MonthTotal => ({
   start: '2026-10-01',
@@ -45,6 +54,32 @@ describe('againstAverage', () => {
   it('says nothing of the running month, or with no average yet', () => {
     expect(againstAverage(month({ current: true }), average, 'spent')).toBeNull()
     expect(againstAverage(month(), null, 'spent')).toBeNull()
+  })
+})
+
+describe('whenWords', () => {
+  it('ends a sentence with the days a range covers', () => {
+    expect(whenWords('period', '2026-11-01', 'en-US')).toBe('since Nov 1')
+    expect(whenWords('30', '2026-10-18', 'en-US')).toBe('in the last 30 days')
+    expect(whenWords('2026-10', '2026-10-01', 'en-US')).toBe('in Oct 2026')
+    expect(whenWords('all', undefined, 'en-US')).toBe('in all')
+  })
+})
+
+describe('isChoice', () => {
+  const nothing = { search: '', categoryId: null, merchant: null, tag: null, accountId: null }
+  const jobOf = (id: string) => (id === 'fun' ? 'fun' : 'everyday')
+
+  it('is a text, a shop or a category for fun', () => {
+    expect(isChoice({ ...nothing, search: 'coffee' }, jobOf)).toBe(true)
+    expect(isChoice({ ...nothing, merchant: { id: 't1', name: null } }, jobOf)).toBe(true)
+    expect(isChoice({ ...nothing, categoryId: 'fun' }, jobOf)).toBe(true)
+  })
+
+  it('is never an essential, everything on an account, or everything', () => {
+    expect(isChoice({ ...nothing, categoryId: 'rent', search: 'rent' }, jobOf)).toBe(false)
+    expect(isChoice({ ...nothing, accountId: 'a' }, jobOf)).toBe(false)
+    expect(isChoice(nothing, jobOf)).toBe(false)
   })
 })
 

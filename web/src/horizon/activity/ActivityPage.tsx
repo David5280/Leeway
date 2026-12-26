@@ -4,12 +4,11 @@
 // most went and the rules that file it all are beside the list.
 
 import { keepPreviousData } from '@tanstack/react-query'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { useAction } from '../../api/hooks'
 import { Shell } from '../../components/Shell'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
-import { useMediaQuery } from '../../lib/useMediaQuery'
 import { useSpendingPeriod } from '../../pages/spending/period'
 import { useSpendingSections } from '../../pages/spending/sections'
 import { OverTimeBars, OverTimePicks } from '../../pages/spending/trends/OverTime'
@@ -23,12 +22,12 @@ import {
   type ActivityFilters,
 } from '../../pages/transactions/useActivityFilters'
 import '../horizon.css'
-import { Problem, WIDE } from '../Page'
+import { Problem } from '../Page'
 import './activity.css'
 import { ActivityHeadline } from './ActivityHeadline'
-import { MonthBars } from './MonthBars'
-import { MonthReadout } from './MonthReadout'
-import { aboutWords, wayOf, type Totals } from './months'
+import { Months } from './Months'
+import { aboutWords, isChoice, whenWords } from './months'
+import { useJobOf } from './useJobOf'
 
 export function ActivityPage() {
   const { settings } = useApp()
@@ -48,14 +47,13 @@ export function ActivityPage() {
     enabled: filters.ready,
     placeholderData: keepPreviousData,
   })
-  const about = aboutWords(
-    // The search as it was asked, once typing settles.
-    { ...filters, search: asked.search ?? '' },
-    {
-      categories: all,
-      accountName: accounts.data?.find((one) => one.id === filters.accountId)?.name,
-    },
-  )
+  const jobOf = useJobOf()
+  // The search as it was asked, once typing settles.
+  const narrowed = { ...filters, search: asked.search ?? '' }
+  const about = aboutWords(narrowed, {
+    categories: all,
+    accountName: accounts.data?.find((one) => one.id === filters.accountId)?.name,
+  })
   return (
     <Shell sections={useSpendingSections()}>
       <div className="hz">
@@ -69,7 +67,8 @@ export function ActivityPage() {
               <ActivityHeadline
                 totals={totals.data}
                 about={about}
-                days={{ range: filters.range, start: asked.start }}
+                couldGo={isChoice(narrowed, jobOf)}
+                when={whenWords(filters.range, asked.start, settings.locale)}
               />
             )}
             {totals.error && !totals.data && (
@@ -77,7 +76,11 @@ export function ActivityPage() {
             )}
             <FilterBar filters={filters} categories={all} />
           </div>
-          {totals.data && <Months totals={totals.data} filters={filters} />}
+          {totals.data && (
+            <Months totals={totals.data} opensOn={monthPicked(filters.range)}>
+              {(month) => <ListOnly month={month} filters={filters} />}
+            </Months>
+          )}
         </div>
       </div>
       <div className="act-page">
@@ -101,39 +104,17 @@ export function ActivityPage() {
   )
 }
 
-/** The last twelve months of the search, the one looked at, and the press that lists only that one. */
-function Months({ totals, filters }: { totals: Totals; filters: ActivityFilters }) {
+/** The press that lists only the month looked at, or goes back once it is. */
+function ListOnly({ month, filters }: { month: string; filters: ActivityFilters }) {
   const { locale } = useApp().settings
-  const wide = useMediaQuery(WIDE)
-  const { months, averageMonth } = totals
-  const last = months.length - 1
-  const [looked, setLooked] = useState<number | null>(null)
-  const listed = months.findIndex((month) => month.start === monthPicked(filters.range))
-  // The month the list is narrowed to, until the owner looks at another.
-  const picked = looked ?? (listed >= 0 ? listed : last)
-  const month = months[picked]!
-  const way = wayOf(totals)
+  const listed = month === monthPicked(filters.range)
   return (
-    <>
-      <MonthReadout month={month} average={averageMonth} way={way} />
-      <section className="hz-wide" aria-labelledby="months">
-        <h2 id="months">Month by month</h2>
-        {averageMonth && <p className="hz-hint">The dashed line is an average month.</p>}
-        <MonthBars totals={totals} way={way} picked={picked} wide={wide} onPick={setLooked} />
-        {picked === listed ? (
-          <button type="button" className="hz-chip" onClick={() => filters.setRange('period')}>
-            Back to this period
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="hz-chip"
-            onClick={() => filters.setRange(monthOf(month.start))}
-          >
-            List only {monthYear(month.start, locale)}
-          </button>
-        )}
-      </section>
-    </>
+    <button
+      type="button"
+      className="hz-chip"
+      onClick={() => filters.setRange(listed ? 'period' : monthOf(month))}
+    >
+      {listed ? 'Back to this period' : `List only ${monthYear(month, locale)}`}
+    </button>
   )
 }

@@ -10,6 +10,7 @@ import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
 import { ActivityPage } from './horizon/activity/ActivityPage'
 import { BillsPage } from './horizon/bills/BillsPage'
+import { CategoryPage } from './horizon/category/CategoryPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
@@ -20,7 +21,7 @@ import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
 import { BillsPage as CurrentBills } from './pages/Bills'
-import { CategoryPage } from './pages/Category'
+import { CategoryPage as CurrentCategory } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
 import { Connect, ConnectProblem } from './pages/Connect'
@@ -100,7 +101,10 @@ function Screens() {
         element={<TabPage current={<Transactions />} rebuilt={<ActivityPage />} />}
       />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
-      <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
+      <Route
+        path={SCREEN_ROUTES.category}
+        element={<TabPage current={<CurrentCategory />} rebuilt={<CategoryPage />} />}
+      />
       <Route
         path={SCREEN_ROUTES.bills}
         element={<TabPage current={<CurrentBills />} rebuilt={<BillsPage />} />}
