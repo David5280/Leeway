@@ -72,9 +72,15 @@ const sumOf = (split: PaycheckSplit, kinds: Set<string>) =>
     .filter((line) => kinds.has(line.kind))
     .reduce((sum, line) => sum + line.amountCents, 0)
 
-/** What the plan outlook pays from: the free lines, less any debt it leaves to its own schedule. */
-const outlookFree = (split: PaycheckSplit, debts: SplitDebt[]) => {
-  const outlook = new Set(debts.filter(inOutlook).map((debt) => debt.accountId))
+/**
+ * What the plan outlook pays from: the free lines, less any debt it leaves to
+ * its own schedule. Money that clears a statement still free of interest
+ * counts, as it is free again in the months after. Pure.
+ */
+export const outlookFree = (split: Pick<PaycheckSplit, 'lines'>, debts: SplitDebt[]): number => {
+  const outlook = new Set(
+    debts.filter((debt) => inOutlook(debt) || debt.startsCharging).map((debt) => debt.accountId),
+  )
   return split.lines
     .filter((line) => FREE_KINDS.has(line.kind))
     .filter((line) => line.kind !== 'debt' || (line.accountId && outlook.has(line.accountId)))

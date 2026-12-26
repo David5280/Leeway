@@ -4,6 +4,7 @@
 
 import type { BankApr } from '../../bank/provider.js'
 import type { IsoDate } from '../../lib/dates.js'
+import { OWN_INTEREST_COLUMN } from './interestCharges.js'
 
 export interface BankRate {
   type: BankApr['type']
@@ -30,7 +31,7 @@ export interface BankDetails {
   aprPercent: number | null
   /** Every APR a card lists, such as a 0% promotional rate on part of the balance. */
   rates: BankRate[]
-  /** Interest charged on the latest statement. */
+  /** Interest charged on the latest statement: the bank's word, else the card's own transactions. */
   interestChargedCents: number | null
   /** When a student loan is expected to be paid off, or a mortgage matures. */
   payoffDate: IsoDate | null
@@ -50,7 +51,7 @@ export const BANK_DETAILS_COLUMN = `
     'lastStatementBalanceCents', l.last_statement_balance_cents,
     'lastStatementDate', l.last_statement_date, 'lastPaymentCents', l.last_payment_cents,
     'lastPaymentDate', l.last_payment_date, 'isOverdue', l.is_overdue, 'aprBps', l.apr_bps,
-    'aprs', l.aprs, 'interestChargedCents', l.interest_charged_cents,
+    'aprs', l.aprs, 'interestChargedCents', coalesce(l.interest_charged_cents, ${OWN_INTEREST_COLUMN}),
     'payoffDate', l.payoff_date, 'pastDueCents', l.past_due_cents
   ) END`
 
