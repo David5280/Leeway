@@ -250,6 +250,19 @@ describe('the years ahead', () => {
     expect(ahead()).toHaveTextContent('Your free money, once your list is done')
   })
 
+  it('says when work could be a choice, and how much sooner putting in more makes it', async () => {
+    await openWealth()
+    const age = () => Number(/choice at about (\d+)/.exec(ahead().textContent)?.[1])
+    move(/^Put in/, 100_000)
+    const withLess = age()
+    move(/^Put in/, 150_000)
+    expect(age()).toBeLessThan(withLess)
+    expect(within(ahead()).getByRole('link', { name: 'See what moves it' })).toHaveAttribute(
+      'href',
+      '/wealth/retirement',
+    )
+  })
+
   it('asks for what pay puts in, where it matters', async () => {
     await openWealth()
     expect(ahead()).toHaveTextContent('You spend about $5,000 a month now.')
@@ -267,7 +280,7 @@ describe('the years ahead', () => {
     expect(ahead()).toHaveTextContent('$2,000 of it from your pension')
     expect(ahead()).toHaveTextContent('You want $4,500.')
     expect(ahead()).toHaveTextContent('Social Security isn’t counted.')
-    expect(within(ahead()).queryByRole('link')).toBeNull()
+    expect(within(ahead()).queryByRole('link', { name: /paystub/ })).toBeNull()
   })
 
   it('leaves the comparison out while spending is not known', async () => {

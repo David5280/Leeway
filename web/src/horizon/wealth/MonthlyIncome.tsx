@@ -3,6 +3,7 @@
 // money taken from a paycheck, so while that is unknown it asks for it here,
 // where it matters, and never calls the rest a shortfall.
 
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
@@ -19,12 +20,15 @@ export function MonthlyIncome({
   tried,
   plannedAge,
   onExtra,
+  children,
 }: {
   future: Future
   tried: Tried
   /** The age kept in the owner's plan, which another can replace. */
   plannedAge: number
   onExtra: (cents: number) => void
+  /** What else the amount tried changes, right under what it pays. */
+  children: ReactNode
 }) {
   const { money } = useApp()
   const { savings, pension } = future.income
@@ -61,6 +65,7 @@ export function MonthlyIncome({
         {future.target && <Against target={future.target} />}
       </p>
       {future.target && <Gauge future={future} />}
+      {children}
       <NotCounted future={future} />
       {tried.atAge !== plannedAge && <KeepAge age={tried.atAge} />}
     </div>

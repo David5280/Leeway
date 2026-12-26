@@ -409,6 +409,20 @@ describe('with less to go on', () => {
     expect(screen.getByText('Done')).toBeInTheDocument()
   })
 
+  it('says when work could be a choice, under the years it rests on', async () => {
+    const { later } = exampleHorizon()
+    const ages = { low: 77, mid: 68, high: 63 }
+    const couldStop = { needMonthlyCents: 420_000, uncounted: null, ages }
+    await openHorizon({ later: { ...later!, couldStop } })
+    expect(
+      screen.getByText(/Work could be a choice at about/).closest('.hz-part-later'),
+    ).toHaveTextContent('Work could be a choice at about 68, not counting Social Security.')
+    expect(screen.getByRole('link', { name: 'See what moves it' })).toHaveAttribute(
+      'href',
+      '/wealth/retirement',
+    )
+  })
+
   it('says so when it could not be worked out', async () => {
     fakeServer(
       { list_alerts: () => [] },
