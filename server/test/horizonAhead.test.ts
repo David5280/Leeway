@@ -3,6 +3,7 @@ import {
   CARDS,
   debtsAfter,
   lookAhead,
+  paidOffBy,
   type AheadFacts,
   type AheadGoal,
 } from '../src/domain/horizon/ahead.js'
@@ -36,7 +37,7 @@ const facts = (changes: Partial<AheadFacts> = {}): AheadFacts => ({
 })
 
 const look = (changes: Partial<AheadFacts>, order: string[], toCardsCents = 0) =>
-  lookAhead(facts(changes), { order, toCardsCents })
+  lookAhead(facts(changes), { order, toCardsCents, toGoalsCents: 0 })
 
 /** What $500 a month leaves beyond the card's first minimum. */
 const EXTRA = 50_000 - startingMinimums(payoffDebts([CARD]))
@@ -61,6 +62,13 @@ describe('debtsAfter', () => {
   it('leaves a balance at 0% alone', () => {
     const promotion: SplitDebt = { ...STORE_CARD, paydownCents: 0, startsCharging: false }
     expect(owed(debtsAfter([promotion], 0, 'rate'))).toEqual([0])
+  })
+})
+
+describe('paidOffBy', () => {
+  it('names the cards a payment clears', () => {
+    expect([...paidOffBy(facts({ debts: [CARD, FREE] }), 85_000)]).toEqual([FREE.accountId])
+    expect(paidOffBy(facts({ debts: [CARD, FREE] }), 0).size).toBe(0)
   })
 })
 
@@ -139,6 +147,16 @@ describe('lookAhead', () => {
       doneIn: { met: 0, [CARDS]: 0 },
       savedByMonth: [0],
     })
+  })
+
+  it('puts what goes to the goals today toward them first to last', () => {
+    const choice = { order: [CARDS, 'trip', 'fund'], toCardsCents: 0 }
+    const ahead = lookAhead(facts({ debts: [] }), { ...choice, toGoalsCents: 130_000 })
+    expect(ahead.doneIn).toMatchObject({ trip: 0, fund: 3 })
+    expect(ahead.savedByMonth).toEqual([130_000, 180_000, 230_000, 250_000])
+    // More than every goal needs is not saved toward them.
+    const plenty = lookAhead(facts({ debts: [] }), { ...choice, toGoalsCents: 900_000 })
+    expect(plenty.savedByMonth).toEqual([250_000])
   })
 
   it('says a goal is never met with no money free, the cards still at their minimums', () => {

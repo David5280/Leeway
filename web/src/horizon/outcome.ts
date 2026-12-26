@@ -1,0 +1,101 @@
+// What the owner's choices lead to, worked out in the browser as they drag,
+// with the very functions the server used for the plan it sent. The Horizon's
+// one source of truth is what get_horizon returned and the choice made since:
+// everything on the page is worked out here from those two. Pure.
+
+import type { Horizon } from '../../../server/src/domain/horizon/read'
+import { lookAhead, paidOffBy, type Ahead } from '../../../server/src/domain/horizon/ahead'
+import { addedLater } from '../../../server/src/domain/horizon/later'
+import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
+import { sparesAfter, tightestPaycheck } from '../../../server/src/domain/horizon/stretches'
+import type { Band } from '../../../server/src/domain/retirement/projection'
+
+export type { Ahead, Horizon, Shared }
+
+/** What the owner has changed; null or 0 leaves that part as the plan has it. */
+export interface Choice {
+  toCardsCents: number | null
+  splurgeCents: number
+  /** Goal ids with the cards among them, first to last. */
+  order: string[] | null
+}
+
+export const AS_PLANNED: Choice = { toCardsCents: null, splurgeCents: 0, order: null }
+
+export interface Outcome {
+  share: Shared
+  /** What the plan sends to the cards today. */
+  planToCardsCents: number
+  /** Whether anything differs from the plan. */
+  changed: boolean
+  /** Owed on the cards and loans before anything is paid today. */
+  owedCents: number
+  /** The months ahead, and as the plan alone has them; null when there is too little to plan from. */
+  ahead: { order: string[]; now: Ahead; planned: Ahead } | null
+  /** The cards and loans today's payment clears, so nothing is due on them later. */
+  paidOff: ReadonlySet<string>
+  /** What each stretch leaves spare, and the place of the paycheck with the least. */
+  spareCents: number[]
+  tightest: number | null
+  /** What the free money adds by retirement; null until there is a birth year. */
+  addedBand: Band | null
+}
+
+/** All that is owed on the debts worked with, whether it charges interest yet or not. */
+function owedOn(horizon: Horizon): number {
+  const debts = horizon.ahead?.facts.debts ?? []
+  return debts.reduce((sum, debt) => sum + Math.max(debt.paydownCents, debt.statementCents), 0)
+}
+
+/** Everything the page shows for a choice. */
+export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
+  const owedCents = owedOn(horizon)
+  const share = shareOut(horizon.now, choice, owedCents || Infinity)
+  const planToCardsCents = shareOut(horizon.now, AS_PLANNED).toCardsCents
+  const { ahead, paychecks, later } = horizon
+  const changed = choice.splurgeCents > 0 || choice.order !== null || choice.toCardsCents !== null
+  const stretches = paychecks?.stretches ?? []
+  if (!ahead) {
+    return {
+      share,
+      planToCardsCents,
+      changed,
+      owedCents,
+      ahead: null,
+      paidOff: new Set(),
+      spareCents: paychecks?.spareCents ?? [],
+      tightest: paychecks?.tightest ?? null,
+      addedBand: null,
+    }
+  }
+  const order = choice.order ?? ahead.choice.order
+  const now = lookAhead(ahead.facts, {
+    order,
+    toCardsCents: share.toCardsCents,
+    toGoalsCents: share.toSavingsCents,
+  })
+  const paidOff = paidOffBy(ahead.facts, share.toCardsCents)
+  const spareCents = sparesAfter(stretches, paidOff)
+  return {
+    share,
+    planToCardsCents,
+    changed,
+    owedCents,
+    ahead: { order, now, planned: ahead.plan },
+    paidOff,
+    spareCents,
+    tightest: tightestPaycheck(stretches, spareCents),
+    addedBand: later && addedLater(later, now),
+  }
+}
+
+/** Whether today's payment to the cards is not the one the plan makes. */
+export const paysDifferently = ({ share, planToCardsCents }: Outcome): boolean =>
+  share.toCardsCents !== planToCardsCents
+
+/** The list with one entry moved to a new place. */
+export function movedTo(order: string[], id: string, place: number): string[] {
+  const rest = order.filter((one) => one !== id)
+  const at = Math.max(0, Math.min(rest.length, place))
+  return [...rest.slice(0, at), id, ...rest.slice(at)]
+}

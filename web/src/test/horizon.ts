@@ -1,0 +1,183 @@
+// An example Horizon for tests: two cards (one still free of interest), three
+// goals and two months of paychecks, worked out by the server's own functions
+// from a few made-up facts, so what a test sees always adds up.
+
+import { CARDS, lookAhead, paidOffBy } from '../../../server/src/domain/horizon/ahead'
+import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/later'
+import type { Move } from '../../../server/src/domain/horizon/moves'
+import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
+import type { Horizon } from '../../../server/src/domain/horizon/read'
+import { shareOut } from '../../../server/src/domain/horizon/share'
+import {
+  sparesAfter,
+  stretchesAhead,
+  tightestPaycheck,
+  type DueItem,
+} from '../../../server/src/domain/horizon/stretches'
+import type { SplitDebt } from '../../../server/src/domain/playbook/split'
+
+const TODAY = '2026-03-10'
+const FREE_CARD = 'free-card'
+const OLD_CARD = 'old-card'
+
+export const move = (fields: Partial<Move>): Move => ({
+  kind: 'pay_debt',
+  name: 'Card',
+  billId: null,
+  accountId: null,
+  goalId: null,
+  amountCents: 0,
+  mustCents: 0,
+  dueDate: null,
+  late: false,
+  reason: '',
+  keepsFree: false,
+  yearlyCents: 0,
+  ...fields,
+})
+
+const debt = (fields: Partial<SplitDebt>): SplitDebt => ({
+  accountId: '',
+  name: '',
+  paydownCents: 0,
+  statementCents: 0,
+  aprBps: null,
+  interestCents: 0,
+  minimumCents: 0,
+  minimumDueCents: 0,
+  dueDate: null,
+  ...fields,
+})
+
+const DEBTS = [
+  debt({
+    accountId: FREE_CARD,
+    name: 'Everyday card',
+    statementCents: 180_000,
+    startsCharging: true,
+    aprBps: 2600,
+    minimumCents: 4_000,
+    dueDate: '2026-04-04',
+  }),
+  debt({
+    accountId: OLD_CARD,
+    name: 'Old card',
+    paydownCents: 620_000,
+    statementCents: 620_000,
+    aprBps: 2800,
+    interestCents: 14_467,
+    minimumCents: 15_000,
+    dueDate: '2026-04-02',
+  }),
+]
+
+export const FREE_MOVE = move({
+  name: 'Everyday card',
+  accountId: FREE_CARD,
+  amountCents: 180_000,
+  dueDate: '2026-04-04',
+  reason: 'It charges no interest yet',
+  keepsFree: true,
+  yearlyCents: 46_800,
+})
+
+export const CARD_MOVE = move({
+  name: 'Old card',
+  accountId: OLD_CARD,
+  amountCents: 20_000,
+  dueDate: '2026-04-02',
+  reason: 'It charges the most interest.',
+  yearlyCents: 5_600,
+})
+
+const GOALS = [
+  { id: 'trip', name: 'Lake trip', remainingCents: 240_000 },
+  { id: 'fund', name: 'Emergency fund', remainingCents: 900_000 },
+  { id: 'roof', name: 'New roof', remainingCents: 1_500_000 },
+].map((goal) => ({ ...goal, setAsideMonthlyCents: 0, sharePercent: 100 }))
+
+const bill = (name: string, date: string, amountCents: number, accountId: string | null = null) =>
+  ({
+    name,
+    date,
+    amountCents,
+    billId: accountId ? null : name,
+    accountId,
+    estimated: false,
+  }) satisfies DueItem
+
+const DUE = [
+  bill('Internet', '2026-03-16', 8_000),
+  bill('Rent', '2026-04-01', 140_000),
+  bill('Old card', '2026-04-02', 15_000, OLD_CARD),
+  bill('Everyday card', '2026-04-04', 4_000, FREE_CARD),
+  bill('Internet', '2026-04-16', 8_000),
+  bill('Old card', '2026-05-02', 15_000, OLD_CARD),
+  bill('Everyday card', '2026-05-04', 4_000, FREE_CARD),
+]
+
+const LATER: LaterFacts = {
+  monthlyCents: 110_000,
+  age: 36,
+  atAge: 65,
+  monthsToGo: 348,
+  returnPercent: 6,
+  inflationPercent: 2.5,
+  alreadyBand: { low: 1, mid: 2, high: 3 },
+}
+
+/** What a test changes in the example: money today, which the rest follows, or any other part as given. */
+export type HorizonChanges = Partial<Omit<Horizon, 'now'>> & { now?: Partial<Horizon['now']> }
+
+/** The example, with anything a test changes in it. */
+export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizon {
+  const moves = {
+    moves: [FREE_MOVE, CARD_MOVE],
+    keptCents: 88_000,
+    funLeftCents: 52_000,
+    unplannedCents: 0,
+    shortCents: 0,
+    cashKnown: true,
+    cashCents: 340_000,
+    ...now,
+  }
+  const facts = {
+    debts: DEBTS,
+    payoffOrder: 'rate' as const,
+    monthlyCents: LATER.monthlyCents,
+    goals: GOALS,
+  }
+  const { toCardsCents, toSavingsCents } = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })
+  const choice = {
+    order: [CARDS, 'trip', 'fund', 'roof'],
+    toCardsCents,
+    toGoalsCents: toSavingsCents,
+  }
+  const plan = lookAhead(facts, choice)
+  const uses = nextDollarUses(DEBTS, LATER)
+  const stretches = stretchesAhead({
+    today: TODAY,
+    paydays: ['2026-03-20', '2026-04-03', '2026-04-17', '2026-05-01'],
+    paycheckCents: 290_000,
+    cashCents: 340_000,
+    due: DUE,
+    everydayLeftCents: 132_000,
+    everydayPerPaycheckCents: 150_000,
+  })
+  const spareCents = sparesAfter(stretches, paidOffBy(facts, toCardsCents))
+  return {
+    today: TODAY,
+    payday: {
+      nextPayday: '2026-03-20',
+      paydaySource: 'pay_period',
+      paydayEstimate: false,
+      daysToSpend: 10,
+    },
+    now: moves,
+    nextDollar: { uses, close: isClose(uses) },
+    paychecks: { stretches, spareCents, tightest: tightestPaycheck(stretches, spareCents) },
+    ahead: { facts, choice, plan },
+    later: { ...LATER, addedBand: addedLater(LATER, plan) },
+    ...changes,
+  }
+}

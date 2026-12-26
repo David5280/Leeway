@@ -1,0 +1,154 @@
+/* The new look, shared by every page rebuilt in it: one dark or light ground,
+   large condensed type, and color only where it means something. A page asks
+   for it with <Shell look="horizon">, and the frame around it (the tabs, Ask
+   Leeway) wears it through the app's own variables, set again here.
+
+   Each color is a job money can have, the same in a drawing, a bar and the
+   words beside them, so one glance ties them:
+     --owe       what is owed, and money going to it
+     --save      money put by, and what it grows into
+     --fun       money to enjoy
+     --everyday  essentials and everyday spending
+     --bills     bills waiting for their day
+     --free      money nothing needs yet
+   Words wear a deeper step of a job's color where the ground is light
+   (--owe-text and the like). On a filled shape they are --on-fill. */
+
+@import '@fontsource/saira-semi-condensed/400.css';
+@import '@fontsource/saira-semi-condensed/500.css';
+@import '@fontsource/saira-semi-condensed/600.css';
+
+/* On the root, so the ground reaches past the page when it is pulled. */
+:root:has(.look-horizon) {
+  --ground: #07110f;
+  --field: #0e1d1a;
+  --edge: #29413b;
+  --bright: #f2f8f6;
+  --quiet: #a3bab4;
+  --on-fill: #06120f;
+  --owe: #ff7a45;
+  --save: #9df5d3;
+  --fun: #ffd35c;
+  --everyday: #5fb8ff;
+  --bills: #8fa39e;
+  --free: #d5e6e0;
+  --owe-text: var(--owe);
+  --save-text: var(--save);
+  --fun-text: var(--fun);
+  /* How solid a layer of a drawing is over the ground. */
+  --layer: 0.66;
+}
+
+:root[data-mode='light']:has(.look-horizon) {
+  --ground: #f3f8f6;
+  --field: #ffffff;
+  --edge: #c5d6d0;
+  --bright: #07140f;
+  --quiet: #48605a;
+  --on-fill: #07140f;
+  --owe: #e2571f;
+  --save: #3fbf93;
+  --fun: #f0b91f;
+  --everyday: #58a6ea;
+  --bills: #9bb0aa;
+  --free: #cfe0da;
+  --owe-text: #b83e0c;
+  --save-text: #0b6b4c;
+  --fun-text: #7a5600;
+  --layer: 0.78;
+}
+
+:root:has(.look-horizon),
+:root:has(.look-horizon) body {
+  background: var(--ground);
+}
+
+/* The app's own variables in this look, for the frame and any part shared
+   with the pages not rebuilt yet. */
+.look-horizon {
+  --font-ui: 'Saira Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-num: var(--font-ui);
+  --bg: var(--ground);
+  --surface: var(--field);
+  --surface-2: var(--field);
+  --ink: var(--bright);
+  --muted: var(--quiet);
+  --line: var(--edge);
+  --accent: var(--save-text);
+  --place: var(--bright);
+  --place-home: var(--bright);
+
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.look-horizon .page {
+  max-width: 1760px;
+}
+
+.look-horizon :is(.row-tab, .brand) {
+  letter-spacing: 0;
+}
+
+/* A computer's row of tabs: words, with a line under the one that is open. */
+.look-horizon.shell-top .row-tabs {
+  flex: 1;
+  gap: 14px;
+}
+
+.look-horizon.shell-top .row-tab {
+  border-radius: 0;
+  font-size: 17px;
+}
+
+.look-horizon.shell-top .row-tab > svg {
+  display: none;
+}
+
+.look-horizon.shell-top .row-tab.active {
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--save);
+}
+
+@media (hover: hover) {
+  .look-horizon.shell-top .row-tab:hover {
+    color: var(--ink);
+  }
+}
+
+/* Each job's color, for anything drawn in it, and for words about it. */
+.hz-owe {
+  --job: var(--owe);
+}
+.hz-save {
+  --job: var(--save);
+}
+.hz-fun {
+  --job: var(--fun);
+}
+.hz-everyday {
+  --job: var(--everyday);
+}
+.hz-bills {
+  --job: var(--bills);
+}
+.hz-free {
+  --job: var(--free);
+}
+.hz-goal {
+  --job: var(--save);
+}
+
+.hz .hz-tone-owe {
+  color: var(--owe-text);
+}
+.hz .hz-tone-save {
+  color: var(--save-text);
+}
+.hz .hz-tone-fun {
+  color: var(--fun-text);
+}

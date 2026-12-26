@@ -5,6 +5,7 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 import { SHORT_QUERY, SIDEBAR_QUERY } from '../components/shell/frame'
+import { WIDE } from '../horizon/picture/Picture'
 import { REDUCE_QUERY } from '../lib/motion'
 
 /** The window's size, as the media queries the shell asks about see it. */
@@ -13,10 +14,11 @@ export interface Size {
   height: number
 }
 
-/** Whether each query the shell asks matches a window of this size. */
+/** Whether each query the shell, or the Horizon's picture in it, asks matches a window of this size. */
 function matches(query: string, { width, height }: Size): boolean {
   if (query === SIDEBAR_QUERY) return width >= 1024
   if (query === SHORT_QUERY) return width > height && height <= 500 && width >= 560
+  if (query === WIDE) return width >= 1080
   // Less motion, as tests elsewhere get, so the loading wheel stands still.
   if (query === REDUCE_QUERY) return true
   throw new Error(`The shell asked an unexpected query: ${query}`)

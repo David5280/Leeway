@@ -37,7 +37,7 @@ const HOME_DEEPER = SCREEN_ROUTES.account.replace(':id', '')
 export function tabFor(pathname: string): Tab | undefined {
   return TABS.find((tab) =>
     tab.to === '/'
-      ? pathname === '/' || pathname.startsWith(HOME_DEEPER)
+      ? pathname === '/' || pathname === paths.horizon() || pathname.startsWith(HOME_DEEPER)
       : pathname === tab.to || pathname.startsWith(`${tab.to}/`),
   )
 }

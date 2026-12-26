@@ -1,0 +1,31 @@
+// The last part of the picture: how the free money could grow each year once
+// the list is done, as a low, middle and high case. Pure.
+
+import { listDoneIn, type LaterFacts } from '../../../../server/src/domain/horizon/later'
+import { savedBand, type Band } from '../../../../server/src/domain/retirement/projection'
+import type { Ahead } from '../outcome'
+
+export interface LaterPoint extends Band {
+  /** Months from today. */
+  month: number
+}
+
+/** Enough points for a smooth curve. */
+const POINTS = 24
+
+/** The fan from the month the list is done to retirement; null when there is no such stretch. */
+export function laterFan(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): LaterPoint[] | null {
+  const from = listDoneIn(ahead)
+  if (from === null || from >= facts.monthsToGo) return null
+  const months = facts.monthsToGo - from
+  return Array.from({ length: POINTS + 1 }, (_, index) => {
+    const along = Math.round((months * index) / POINTS)
+    return { month: from + along, ...savedBand(facts.monthlyCents, along, facts) }
+  })
+}
+
+/** The point a share of the way along the fan, 0 to 1. */
+export function pointAlong(fan: LaterPoint[], along: number): LaterPoint {
+  const at = Math.round(Math.min(1, Math.max(0, along)) * (fan.length - 1))
+  return fan[at]!
+}

@@ -50,6 +50,8 @@ export interface AheadFacts {
 export interface AheadChoice {
   /** Sent to the cards today, any minimum due before payday included. */
   toCardsCents: number
+  /** Put toward the goals today, filling them in order. */
+  toGoalsCents: number
   /** Goal ids and CARDS, first to last. */
   order: string[]
 }
@@ -57,7 +59,7 @@ export interface AheadChoice {
 export interface Ahead {
   /** What is owed on the cards once today's payment is in (index 0), and after each month. */
   owedByMonth: number[]
-  /** Put toward the goals in all, by month, from 0 today. */
+  /** Put toward the goals in all, by month, from what goes to them today. */
   savedByMonth: number[]
   /** The month each entry in the list is done (0 is now); null when that is over 50 years away. */
   doneIn: Record<string, number | null>
@@ -94,6 +96,13 @@ export function debtsAfter(
       startsCharging: false,
     }
   })
+}
+
+/** The cards and loans owing nothing once the payment today is in. */
+export function paidOffBy(facts: AheadFacts, toCardsCents: number): Set<string> {
+  const left = debtsAfter(facts.debts, toCardsCents, facts.payoffOrder)
+  const clear = left.filter((debt) => debt.paydownCents === 0 && debt.statementCents === 0)
+  return new Set(clear.map((debt) => debt.accountId))
 }
 
 /** The goals either side of the cards in the owner's list. */
@@ -162,6 +171,19 @@ function leftoverWhenClear(plan: PayoffRun, budgetIn: (month: number) => number)
   return Math.max(0, budget - plan.owedByMonth[0]! - plan.totalInterestCents)
 }
 
+/** The goals once today's money for them is in, first to last, and how much of it they took. */
+function goalsAfter(goals: AheadGoal[], { order, toGoalsCents }: AheadChoice) {
+  const purse = new Purse(Math.max(0, toGoalsCents))
+  const place = (goal: AheadGoal) => order.indexOf(goal.id)
+  const filled = [...goals]
+    .sort((a, b) => place(a) - place(b))
+    .map((goal) => ({
+      ...goal,
+      remainingCents: goal.remainingCents - purse.take(goal.remainingCents),
+    }))
+  return { goals: filled, savedCents: Math.max(0, toGoalsCents) - purse.left }
+}
+
 /** The owner's list split at the cards; every goal comes after them when they are not in it. */
 function aroundCards(goals: AheadGoal[], order: string[]): Goals {
   const byId = new Map(goals.map((goal) => [goal.id, goal]))
@@ -175,7 +197,8 @@ function aroundCards(goals: AheadGoal[], order: string[]): Goals {
 
 /** The months ahead under a choice; see the top of this file. */
 export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
-  const goals = aroundCards(facts.goals, choice.order)
+  const started = goalsAfter(facts.goals, choice)
+  const goals = aroundCards(started.goals, choice.order)
   const debts = payoffDebts(debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder))
   const minimums = startingMinimums(debts)
   const beyondMinimums = Math.max(0, facts.monthlyCents - minimums)
@@ -195,7 +218,7 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   })
   return {
     owedByMonth: plan.owedByMonth,
-    savedByMonth: saved,
+    savedByMonth: saved.map((cents) => cents + started.savedCents),
     doneIn: { ...Object.fromEntries(metIn), [CARDS]: plan.months },
     interestCents: plan.totalInterestCents,
   }

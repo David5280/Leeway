@@ -24,7 +24,7 @@ import { getBudgetAction, getSpendingLimitAction } from './budget.js'
 import { getCardDirectionAction } from './cardDirection.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
-import { getHorizonAction } from './horizon.js'
+import { horizonActions } from './horizon.js'
 import { getInvestmentsAction } from './investments.js'
 import { canIAffordAction, getCheckinAction, whenCanIAffordAction } from './coach.js'
 import {
@@ -252,7 +252,7 @@ export const actionList = [
   getPaydayPlaybookAction,
   getPaycheckHistoryAction,
   getSpendingLimitAction,
-  getHorizonAction,
+  ...horizonActions,
   getMoneyPlanAction,
   getPayAction,
   confirmPayAction,
