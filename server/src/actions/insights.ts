@@ -1,6 +1,7 @@
 // Read-only insights: trends, budget suggestions, top merchants and spending pace.
 
 import { z } from 'zod'
+import { readAvoidableFees } from '../domain/avoidableFees.js'
 import { budgetSummary } from '../domain/budgetReport.js'
 import { categoryInputSchema } from '../domain/categories.js'
 import {
@@ -18,6 +19,7 @@ import { getSettings } from '../domain/settings.js'
 import { typicalUsualMonth } from '../domain/surplus.js'
 import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
+import { settingsAndToday } from './today.js'
 
 const offset = z.number().int().min(-120).max(12).default(0)
 
@@ -125,10 +127,25 @@ export const getSpendingPaceAction = defineAction({
   },
 })
 
+export const getAvoidableFeesAction = defineAction({
+  name: 'get_avoidable_fees',
+  title: 'Bank fees nobody has to pay',
+  description:
+    "What the owner's banks charged over the last twelve months (since) for things that can be avoided, one of fees for each kind on each account, the dearest first: monthly (a charge for having the account: close it, or meet what the bank asks to waive it), late (a card or loan payment after its due date: autopay for the minimum), overdraft (spending or a payment past the balance), atm (another bank's cash machine) and foreign (a card used abroad). totalCents is less any given back, count how many times it was charged, lastOn the last time, and still whether that was lately, so more is likely; when still is false, say it has stopped. Banks often give back a late or overdraft fee when asked. Interest (get_card_interest) and yearly card fees are not in it. Never shame. Amounts are in cents.",
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { today } = await settingsAndToday(ctx)
+    return readAvoidableFees(ctx.db, today)
+  },
+})
+
 export const insightsActions = [
   getTrendsAction,
   getMonthlyTotalsAction,
   getOutsideMoneyAction,
+  getAvoidableFeesAction,
   getSavingsRatesAction,
   getSpendingPaceAction,
   topMerchantsAction,

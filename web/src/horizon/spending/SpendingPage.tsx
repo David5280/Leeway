@@ -16,6 +16,7 @@ import '../horizon.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
+import { AvoidableFees } from './AvoidableFees'
 import { Budgets } from './Budgets'
 import { Categories } from './Categories'
 import { Climbs } from './Climbs'
@@ -115,6 +116,7 @@ function Spending({
             since={lately.stretches[running]!.start}
           />
           <Unusual today={lately.today} />
+          <AvoidableFees />
           <Tags start={stretch.start} end={stretch.end} />
         </div>
       </div>

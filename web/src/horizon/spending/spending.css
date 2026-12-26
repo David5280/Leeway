@@ -128,6 +128,13 @@
   align-content: start;
 }
 
+/* What a bar is about, across the whole row under it. */
+.hz-bars .hz-bar-about {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 @media (min-width: 1080px) {
   .hz-low-spending {
     grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
