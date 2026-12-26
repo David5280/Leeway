@@ -16,12 +16,12 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import { Cards } from '../Cards'
 import '../horizon.css'
+import { LoansThatEnd } from '../LoansThatEnd'
 import { KeepAge } from '../KeepAge'
 import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import { Crossing, CrossingKey } from './Crossing'
 import { LiveOnLess } from './LiveOnLess'
-import { LoansThatEnd } from './LoansThatEnd'
 import './retirement.css'
 import { Answer, RetirementHeadline } from './RetirementHeadline'
 import {
@@ -132,7 +132,10 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
           </button>
         )}
       </div>
-      <LoansThatEnd />
+      <LoansThatEnd title="Loans that end">
+        Once one is paid off, its payment can go to your savings, and you need that much less to
+        live on.
+      </LoansThatEnd>
       {target && (
         <LiveOnLess
           planned={planned}

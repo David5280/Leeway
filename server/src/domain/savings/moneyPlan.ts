@@ -7,6 +7,7 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
+import { listBills } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import { cashLeft, getCashFlow, type CashFlow } from '../cashFlow.js'
@@ -26,6 +27,8 @@ import {
   type SplitFacts,
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
+import type { FreeMoney } from '../retirement/endings.js'
+import { readEndings } from '../retirement/readEndings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { cardOutlooks, inOutlook, payoffDebts, type CardOutlook } from './planOutlook.js'
 import { CARD_PLANS, planChoice, type CardPlan, type PlanChoice } from './planSettings.js'
@@ -208,7 +211,11 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   // Cash carried in comes once, so the months ahead pay from the paycheck alone.
   const steady = splitPaycheck({ ...facts, ...choice, carriedCents: 0 })
   // What a month leaves for cards, goals and savings once this paycheck's extra cash is gone.
-  const freeMonthlyCents = convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month')
+  const free: FreeMoney = {
+    monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
+    // Their payments are lines of the plan until they end, then free as well.
+    endings: await readEndings(db, await listBills(db, today), today),
+  }
   const splits = Object.fromEntries(
     CARD_PLANS.map((cardPlan) => [
       cardPlan,
@@ -231,7 +238,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   const sent = sentToday({ cardPlan, share }, splits, cushionShortCents)
   const outlooks = cardOutlooks({
     debts,
-    freeMonthlyCents,
+    free,
     cushionShortCents,
     cushionSharePercent: choice.cushionSharePercent,
     payoffOrder: choice.payoffOrder,
@@ -240,7 +247,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   })
   return {
     ...{ plan, facts, choice, shown, current, steady, splits },
-    ...{ flow, moves, share, outlooks, freeMonthlyCents },
+    ...{ flow, moves, share, outlooks, free },
   }
 }
 
@@ -289,6 +296,8 @@ export interface YourPlan extends CardOutlook {
   extraCents: number
   /** What is still owed once it has sent the cards today's money: where a payoff plan starts too. */
   debtsLeft: SplitDebt[]
+  /** The loans that end, each payment then joining what it pays. */
+  endings: FreeMoney['endings']
 }
 
 /** The owner's own card plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
@@ -300,10 +309,10 @@ export async function readYourPlan(
 ): Promise<YourPlan | null> {
   const basis = await readPlanBasis(db, settings, today, now)
   if (!basis) return null
-  const { facts, choice, outlooks, share } = basis
+  const { facts, choice, outlooks, share, free } = basis
   const outlook = outlookOf(outlooks, choice.cardPlan)
   const debtsLeft = debtsAfter(facts.debts, share.toCardsCents, choice.payoffOrder)
   const minimumsCents = startingMinimums(payoffDebts(debtsLeft))
   const extraCents = Math.max(0, outlook.firstMonthCents - minimumsCents)
-  return { ...outlook, extraCents, debtsLeft }
+  return { ...outlook, extraCents, debtsLeft, endings: free.endings }
 }

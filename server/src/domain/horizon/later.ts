@@ -7,17 +7,14 @@
 // return and inflation the owner's retirement assumptions hold. So it is a
 // range, never a promise, and every screen says what it rests on beside it.
 
-import type { Ending } from '../retirement/endings.js'
+import type { FreeMoney } from '../retirement/endings.js'
 import type { RetirementPlan } from '../retirement/plan.js'
 import { couldStop, freedBy, type CouldStop, type FreeLater } from '../retirement/stopping.js'
 import type { Band } from '../retirement/projection.js'
 import type { Ahead } from './ahead.js'
 
-export interface LaterFacts {
-  /** Free each month, invested once the list is done. */
-  monthlyCents: number
-  /** Payments that end, free from then on as well (retirement/endings.ts). */
-  endings: Pick<Ending, 'monthlyCents' | 'inMonths'>[]
+/** The money free each month is invested once the list is done. */
+export interface LaterFacts extends FreeMoney {
   /** The owner's age this year, and the age looked ahead to. */
   age: number
   atAge: number
@@ -30,17 +27,14 @@ export interface LaterFacts {
 
 /** What the far view is worked out from; null until the owner gives a birth year. */
 export function laterFacts(
-  { facts, projection, assumptions }: Pick<RetirementPlan, 'facts' | 'projection' | 'assumptions'>,
-  monthlyCents: number,
+  { projection, assumptions }: Pick<RetirementPlan, 'projection' | 'assumptions'>,
+  { monthlyCents, endings }: FreeMoney,
 ): LaterFacts | null {
   if (!projection) return null
   const { returnPercent, inflationPercent } = assumptions
   return {
     monthlyCents,
-    endings: facts.endings.map(({ monthlyCents: cents, inMonths }) => ({
-      monthlyCents: cents,
-      inMonths,
-    })),
+    endings,
     age: projection.age,
     atAge: projection.atAge,
     monthsToGo: projection.yearsToGo * 12,
@@ -62,7 +56,7 @@ export function listDoneIn({ doneIn }: Pick<Ahead, 'doneIn'>): number | null {
  * None when the list never is.
  */
 export function freeLater(
-  { monthlyCents, endings }: Pick<LaterFacts, 'monthlyCents' | 'endings'>,
+  { monthlyCents, endings }: FreeMoney,
   ahead: Pick<Ahead, 'doneIn'>,
 ): FreeLater[] {
   const done = listDoneIn(ahead)
@@ -79,7 +73,7 @@ export function freeLater(
 /** When work could be a choice, with the free money joining the savings once the list is done. */
 export function couldStopWith(
   { facts }: Pick<RetirementPlan, 'facts'>,
-  later: Pick<LaterFacts, 'monthlyCents' | 'endings'>,
+  later: FreeMoney,
   ahead: Pick<Ahead, 'doneIn'>,
 ): CouldStop | null {
   return couldStop(facts, { extraMonthlyCents: 0, free: freeLater(later, ahead) })

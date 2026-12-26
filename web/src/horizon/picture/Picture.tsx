@@ -25,6 +25,10 @@ import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
 import type { CardsHandle } from './TodayStack'
 import { UntilRetirement } from './UntilRetirement'
+import { WorkAChoice } from '../WorkAChoice'
+
+/** The height the words over and under the years take on a computer. */
+const LATER_WORDS = { range: 150, work: 125 } as const
 
 /** The slider steps along the years in this many places. */
 const LATER_STEPS = 100
@@ -169,8 +173,9 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
   const fan = laterFan(facts, outcome.ahead!.now)
   const along = moment.part === 'later' ? moment.along : null
   const year = (month: number) => payoffMonth(horizon.today, month)!.slice(0, 4)
-  // Drawn under its own large figure, so it needs less height than the parts beside it.
-  const height = wide ? Math.max(170, scale.height - 150) : 190
+  // It ends level with the parts beside it, words included.
+  const words = LATER_WORDS.range + (facts.couldStop ? LATER_WORDS.work : 0)
+  const height = wide ? Math.max(170, scale.height - words) : 190
   return (
     <Part
       name="later"
@@ -217,6 +222,7 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
           </Scrubber>
         </>
       )}
+      {facts.couldStop && <WorkAChoice couldStop={facts.couldStop} age={facts.age} sayUncounted />}
     </Part>
   )
 }

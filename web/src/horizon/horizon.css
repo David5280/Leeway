@@ -470,6 +470,16 @@
   margin-top: 8px;
 }
 
+/* When work could be a choice, under the years it rests on. */
+.hz-work {
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+.hz-work strong {
+  color: var(--ink);
+}
+
 .hz-range strong {
   display: block;
   font-size: 34px;

@@ -149,6 +149,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     payoffOrder: 'rate' as const,
     minimumsOnly: false,
     monthlyCents: LATER.monthlyCents,
+    endings: LATER.endings,
     goals: GOALS,
   }
   const { toCardsCents, toSavingsCents } = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })

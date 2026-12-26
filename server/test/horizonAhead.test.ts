@@ -35,6 +35,7 @@ const facts = (changes: Partial<AheadFacts> = {}): AheadFacts => ({
   payoffOrder: 'rate',
   minimumsOnly: false,
   monthlyCents: 50_000,
+  endings: [],
   goals: [TRIP, FUND],
   ...changes,
 })
@@ -200,6 +201,26 @@ describe('lookAhead', () => {
       expect(paid + 250_000).toBeLessThanOrEqual(months * 50_000)
       expect(paid + 250_000).toBeGreaterThan((months - 1) * 50_000)
     }
+  })
+})
+
+describe('a loan that ends', () => {
+  const car = { name: 'Car loan', monthlyCents: 50_000, inMonths: 2 }
+  const order = [CARDS, 'trip', 'fund']
+
+  it('joins the free money from the month after its last payment', () => {
+    // The trip takes $500 in each of its first two months, then $1,000 a month.
+    const clear = look({ debts: [], endings: [car] }, order)
+    expect(clear.savedByMonth).toEqual([0, 50_000, 100_000, 200_000, 250_000])
+    expect(clear.doneIn).toMatchObject({ trip: 2, fund: 4 })
+  })
+
+  it('leaves the months before it as they were, and clears the cards sooner after', () => {
+    const before = look({}, order)
+    const after = look({ endings: [car] }, order)
+    expect(after.owedByMonth.slice(0, 3)).toEqual(before.owedByMonth.slice(0, 3))
+    expect(after.owedByMonth[3]).toBeLessThan(before.owedByMonth[3]!)
+    expect(after.interestCents).toBeLessThan(before.interestCents)
   })
 })
 

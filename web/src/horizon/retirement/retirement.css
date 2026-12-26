@@ -33,54 +33,6 @@
   font-size: 24px;
 }
 
-.hz-loans {
-  margin-bottom: 34px;
-}
-
-.hz-loans li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-/* What is known, or what is asked, with its press beside it where there is room. */
-.hz-loans :is(li, form) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-
-.hz-loans li > form {
-  flex: 1;
-}
-
-.hz-loans li:has(form) {
-  padding: 14px 0;
-}
-
-.hz-loans :is(p, label) {
-  color: var(--muted);
-}
-
-.hz-loans label {
-  display: flex;
-  flex: 1 1 22em;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-}
-
-.hz-loans input {
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-
 @media (min-width: 1080px) {
   .hz-retire-picture {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

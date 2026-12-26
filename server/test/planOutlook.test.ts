@@ -18,7 +18,7 @@ const LOW_RATE: SplitDebt = { ...CARD, accountId: 'car', name: 'Car loan', aprBp
 
 const FACTS: OutlookFacts = {
   debts: [CARD, STORE_CARD, LOW_RATE],
-  freeMonthlyCents: 60_000,
+  free: { monthlyCents: 60_000, endings: [] },
   cushionShortCents: 100_000,
   cushionSharePercent: 50,
   payoffOrder: 'rate',
@@ -31,13 +31,18 @@ const byPlan = (facts: OutlookFacts) =>
 
 describe('extraWithCushion', () => {
   it('gives the cushion its share each month until it is full, then all to cards', () => {
-    const extra = extraWithCushion(40_000, 50_000, 50)
+    const extra = extraWithCushion(() => 40_000, 50_000, 50)
     expect([1, 2, 3, 4].map(extra)).toEqual([20_000, 20_000, 30_000, 40_000])
   })
 
+  it('takes its share of what is free that month, in whichever order months are asked for', () => {
+    const grows = extraWithCushion((month) => month * 10_000, 25_000, 50)
+    expect([3, 1, 4, 2].map(grows)).toEqual([20_000, 5_000, 40_000, 10_000])
+  })
+
   it('sends everything to cards with no share or no cushion to fill', () => {
-    expect(extraWithCushion(40_000, 50_000, 0)(1)).toBe(40_000)
-    expect(extraWithCushion(40_000, 0, 50)(1)).toBe(40_000)
+    expect(extraWithCushion(() => 40_000, 50_000, 0)(1)).toBe(40_000)
+    expect(extraWithCushion(() => 40_000, 0, 50)(1)).toBe(40_000)
   })
 })
 
@@ -126,11 +131,20 @@ describe('cardOutlooks', () => {
     expect(flipped.statement!.debts[0]!.id).toBe(CARD.accountId)
   })
 
+  it('is done sooner with a loan that ends on the way, its payment joining in', () => {
+    const car = { name: 'Car loan', monthlyCents: 60_000, inMonths: 1 }
+    const { statement, minimums } = byPlan(FACTS)
+    const sooner = byPlan({ ...FACTS, free: { ...FACTS.free, endings: [car] } })
+    expect(sooner.statement!.months!).toBeLessThan(statement!.months!)
+    expect(sooner.statement!.firstMonthCents).toBe(statement!.firstMonthCents)
+    expect(sooner.minimums).toEqual(minimums)
+  })
+
   it('never finishes when minimums alone cannot clear a balance in 50 years, and is clear with no cards', () => {
     const stuck = byPlan({
       ...FACTS,
       debts: [{ ...CARD, paydownCents: 1_000_000_000 }],
-      freeMonthlyCents: 0,
+      free: { monthlyCents: 0, endings: [] },
     })
     expect(stuck.minimums).toMatchObject({ months: null, debtFreeDate: null })
     // A debt with no known rate, or nothing left to pay down, is left out too.

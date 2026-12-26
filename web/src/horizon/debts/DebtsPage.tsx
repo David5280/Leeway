@@ -12,6 +12,7 @@ import { DebtCards } from '../../pages/plan/cards/DebtCards'
 import { PLAN_SECTIONS } from '../../pages/plan/sections'
 import { Cards } from '../Cards'
 import '../horizon.css'
+import { LoansThatEnd } from '../LoansThatEnd'
 import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import './debts.css'
@@ -19,7 +20,7 @@ import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
 import { PayMore } from './PayMore'
-import { gainOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
+import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
 import { WhenGone } from './WhenGone'
 
 export function DebtsPage() {
@@ -68,7 +69,12 @@ function UntilGone({
   const pace = { horizon, planned, now, moreCents, gain: gainOf(planned, now) }
   return (
     <div className="hz-view">
-      <DebtsHeadline today={horizon.today} now={now} rows={rows} />
+      <DebtsHeadline
+        today={horizon.today}
+        now={now}
+        rows={rows}
+        joining={joiningOf(horizon, now)}
+      />
       <DebtsReadout today={horizon.today} now={now} month={looked} />
       <section className="hz-wide" aria-labelledby="falling">
         <h2 id="falling">What you owe, month by month</h2>
@@ -82,9 +88,17 @@ function UntilGone({
         <PayMore {...pace} onMore={setMore} />
       </section>
       <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
+      <BillLoans />
     </div>
   )
 }
+
+/** The loans no account shows here, only a bill. */
+const BillLoans = () => (
+  <LoansThatEnd title="Loans you pay as bills">
+    Once one is paid off, what you paid on it goes to the rest of your list.
+  </LoansThatEnd>
+)
 
 /** Nothing worth paying early, or no plan yet: what is owed, each on its own schedule. */
 function OwnSchedule({ horizon, plans }: { horizon: Horizon; plans: DebtPlans }) {
@@ -94,6 +108,7 @@ function OwnSchedule({ horizon, plans }: { horizon: Horizon; plans: DebtPlans })
     <div className="hz-view">
       <OwedOnly planned={horizon.ahead !== null} rows={rows} />
       <WhenGone rows={rows} span={span} missing={plans.needsDetails} />
+      <BillLoans />
     </div>
   )
 }

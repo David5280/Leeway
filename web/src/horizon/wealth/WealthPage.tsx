@@ -11,6 +11,7 @@ import { BirthYearForm } from '../../components/BirthYearForm'
 import { Shell } from '../../components/Shell'
 import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
+import { couldStop } from '../../../../server/src/domain/retirement/stopping'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
 import { IdleCashCard } from '../../pages/plan/IdleCash'
@@ -32,6 +33,7 @@ import { MadeOf } from './MadeOf'
 import { MonthlyIncome } from './MonthlyIncome'
 import { Waiting } from './Waiting'
 import './wealth.css'
+import { WorkAChoice } from '../WorkAChoice'
 import { WealthHeadline } from './WealthHeadline'
 import { WealthReadout, type Looking } from './WealthReadout'
 
@@ -190,6 +192,12 @@ function WayAhead({
   const now = future.years[0]!.age
   const { retirementAge } = facts.assumptions
   const farthest = Math.min(OLDEST, Math.max(FAR_AGE, retirementAge + PAST_PLAN, now + PAST_PLAN))
+  const { extraMonthlyCents } = tried
+  const planned = useMemo(() => couldStop(facts, { extraMonthlyCents: 0, free }), [facts, free])
+  const stop = useMemo(
+    () => couldStop(facts, { extraMonthlyCents, free }),
+    [facts, extraMonthlyCents, free],
+  )
   // Every year the picture has room for, so working longer is drawn too.
   const { years } = futureOf(facts, { ...tried, atAge: farthest }, free)!
   return (
@@ -208,7 +216,9 @@ function WayAhead({
         age={age}
         onLook={onLook}
       />
-      <MonthlyIncome future={future} tried={tried} plannedAge={retirementAge} onExtra={onExtra} />
+      <MonthlyIncome future={future} tried={tried} plannedAge={retirementAge} onExtra={onExtra}>
+        {stop && <WorkAChoice couldStop={stop} age={now} plannedAge={planned?.ages.mid} />}
+      </MonthlyIncome>
     </>
   )
 }

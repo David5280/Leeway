@@ -33,7 +33,6 @@ import { ACCOUNT_KINDS, KIND_INFO, type AccountKind, type SavingsKind } from '..
 import { listAccounts, type Account } from '../accounts.js'
 import { yourShare } from '../accountSharing.js'
 import { listBills } from '../bills.js'
-import { listCategories } from '../categories.js'
 import { fundViewOf } from '../emergencyGoal.js'
 import { fundStanding } from '../emergencyView.js'
 import { goalReading, type Goal } from '../goalProgress.js'
@@ -41,9 +40,9 @@ import { loadInvestments } from '../investments/read.js'
 import { investmentsTotals, type InvestmentsTotals } from '../investments/summary.js'
 import { listGoals } from '../goals.js'
 import { readPaystubPayroll, type PaystubFigures } from '../paystubs/applied.js'
-import { endingsOf } from '../retirement/endings.js'
 import { pensionMonthlyTotals, type PensionMonthlyTotals } from '../retirement/pensions.js'
 import { pensionsOf } from '../retirement/pensionStore.js'
+import { readEndings } from '../retirement/readEndings.js'
 import { retirementPlan, type RetirementPlan } from '../retirement/plan.js'
 import { essentialsOf } from '../goalFunds.js'
 import { emergencyFund, type EmergencyFund, type EssentialsMeasure } from '../savings/emergency.js'
@@ -225,12 +224,6 @@ function kindTotal(savings: SavingsReport, kind: SavingsKind): number {
   return savings.kinds.find((report) => report.kind === kind)?.totalCents ?? 0
 }
 
-/** The categories whose payments are no spending: money moved, not used up. */
-async function movesMoney(db: Db): Promise<Set<string>> {
-  const categories = await listCategories(db)
-  return new Set(categories.filter(({ kind }) => kind === 'transfer').map(({ id }) => id))
-}
-
 /** The whole financial picture as of today. */
 export async function getFinancialProfile(
   db: Db,
@@ -274,7 +267,7 @@ export async function getFinancialProfile(
     emergencyTargetCents: measures.emergencyFund?.targetCents ?? null,
     foundMonthlyContributionCents: savings.contributions?.monthlyCents?.invested ?? null,
     recentMonthlySpendingCents: monthly.spendingCents,
-    endings: endingsOf(bills, await movesMoney(db), today),
+    endings: await readEndings(db, bills, today),
     pensions,
     payCadence: pay.cadence,
     paystubKnown: paystub.showsPayroll,

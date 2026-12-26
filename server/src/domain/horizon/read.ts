@@ -117,7 +117,7 @@ async function readAheadOf(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  { facts: split, choice: planned, freeMonthlyCents: monthlyCents, share }: PlanBasis,
+  { facts: split, choice: planned, free, share }: PlanBasis,
 ): Promise<NonNullable<Horizon['ahead']>> {
   const { goals, order } = ownersList(
     split.emergency,
@@ -129,7 +129,7 @@ async function readAheadOf(
     debts: split.debts,
     payoffOrder: planned.payoffOrder,
     minimumsOnly: planned.cardPlan === 'minimums',
-    monthlyCents,
+    ...free,
     goals,
   }
   const choice = {
@@ -196,7 +196,7 @@ export async function readHorizon(
   const plan = { lines: basis.shown?.lines ?? [], steady: basis.steady }
   const paychecks = await readPaychecks(db, settings, today, flow, plan, ahead)
   const { retirement } = await getFinancialProfile(db, settings, today)
-  const later = laterFacts(retirement, basis.freeMonthlyCents)
+  const later = laterFacts(retirement, basis.free)
   return {
     ...shared,
     nextDollar: readNextDollar(debts, settings, paychecks.finishes),

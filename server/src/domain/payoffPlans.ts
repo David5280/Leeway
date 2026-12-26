@@ -7,18 +7,25 @@
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import { listDebts, type DebtPlans } from './debts.js'
-import { carriedDebt, payoffMonth, planPayoff, startingMinimums, strategyFor } from './payoff.js'
+import {
+  carriedDebt,
+  payoffMonth,
+  planPayoff,
+  startingMinimums,
+  strategyFor,
+  type Extra,
+} from './payoff.js'
 import type { SplitDebt } from './playbook/split.js'
 import { splitDebts } from './playbook/splitDebts.js'
 import type { PayoffOrder } from './savings/planSettings.js'
 
 /**
- * Avalanche, snowball and minimums-only plans, paying `extraCents` a month
- * over the minimums, with the one the owner's payoff order picks.
+ * Avalanche, snowball and minimums-only plans, paying `extra` a month over
+ * the minimums, the same or by month, with the one the owner's payoff order picks.
  */
 export async function debtPlans(
   db: Db,
-  extraCents: number,
+  extra: Extra,
   today: IsoDate,
   order: PayoffOrder,
   /** What is owed once the money plan's payment today is in; all of it without one. */
@@ -38,11 +45,7 @@ export async function debtPlans(
     .filter((debt) => debt.balanceCents > 0)
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
     // The month by month paths are for the pages that draw one; the debt plans only compare.
-    const {
-      owedByMonth: _all,
-      owedOnEach: _each,
-      ...result
-    } = planPayoff(owing, extraCents, strategy)
+    const { owedByMonth: _all, owedOnEach: _each, ...result } = planPayoff(owing, extra, strategy)
     return { ...result, debtFreeDate: payoffMonth(today, result.months) }
   }
   return {

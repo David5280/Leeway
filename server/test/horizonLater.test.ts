@@ -46,7 +46,7 @@ describe('addedLater', () => {
 })
 
 describe('a payment that ends', () => {
-  const facts = { ...FACTS, endings: [{ monthlyCents: 20_000, inMonths: 100 }] }
+  const facts = { ...FACTS, endings: [{ name: 'Car loan', monthlyCents: 20_000, inMonths: 100 }] }
 
   it('is added from the month it ends', () => {
     const [plan, loan] = [savedBand(50_000, 290, RATES), savedBand(20_000, 200, RATES)]
@@ -56,6 +56,6 @@ describe('a payment that ends', () => {
 
 describe('laterFacts', () => {
   it('waits for a birth year', () => {
-    expect(laterFacts(retirement(), 50_000)).toBeNull()
+    expect(laterFacts(retirement(), { monthlyCents: 50_000, endings: [] })).toBeNull()
   })
 })

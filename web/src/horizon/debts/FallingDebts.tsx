@@ -1,14 +1,15 @@
 // The drawing on Debts: what is owed as layers, one for each debt, falling to
 // nothing month by month. The brightest is the one gone first. A pace other
-// than the plan's draws the plan's own line over it, to compare. Moving along
-// it picks a month.
+// than the plan's draws the plan's own line over it, to compare. Where a loan
+// paid as a bill ends, the fall turns steeper, and says why. Moving along it
+// picks a month.
 
 import type { Horizon } from '../outcome'
 import { Money } from '../../components/design/Money'
 import { useDoneDate } from '../picture/GoalsAhead'
 import { areaPath, LINE_GAP, linePath, place, shortened, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { layersOf, owedAfter, type DebtLayer, type DebtsAhead } from './payoff'
+import { joiningOf, layersOf, owedAfter, type DebtLayer, type DebtsAhead } from './payoff'
 import { shadeOf } from './shade'
 
 const HEIGHT = { wide: 360, narrow: 260 }
@@ -21,7 +22,7 @@ const NAME_HEIGHT = 24
 const NAME_SHARE = 0.5
 
 export function FallingDebts({
-  horizon: { today },
+  horizon,
   planned,
   now,
   moreCents,
@@ -30,7 +31,7 @@ export function FallingDebts({
   wide,
   onMonth,
 }: {
-  horizon: Pick<Horizon, 'today'>
+  horizon: Horizon
   planned: DebtsAhead
   now: DebtsAhead
   moreCents: number
@@ -40,12 +41,14 @@ export function FallingDebts({
   wide: boolean
   onMonth: (month: number) => void
 }) {
+  const { today } = horizon
   const doneDate = useDoneDate(today)
   const height = wide ? HEIGHT.wide : HEIGHT.narrow
   const baseline = height - BELOW
   const most = Math.max(1, owedAfter(now, 0), ...plannedPath(planned, span), ...path(now, span))
   const y = (cents: number) => baseline - (cents / most) * (baseline - ABOVE)
   const layers = layersOf(now, span)
+  const joining = joiningOf(horizon, now).filter(({ inMonths }) => inMonths < span)
   return (
     <Scrubber
       label="The month to look at"
@@ -76,6 +79,15 @@ export function FallingDebts({
             )}
             {layers.map((layer) => (
               <LayerName key={layer.id} layer={layer} y={y} width={width} />
+            ))}
+            {joining.map(({ name, monthlyCents, inMonths }, index) => (
+              <Joins
+                key={name}
+                monthlyCents={monthlyCents}
+                named={index === 0 || x(inMonths) - x(joining[index - 1]!.inMonths) >= JOINS_WIDTH}
+                at={[x(inMonths), y(owedAfter(now, inMonths))]}
+                width={width}
+              />
             ))}
             {month > 0 && (
               <line
@@ -148,6 +160,36 @@ function LayerName({
     <text x={10} y={(y(bottom) + y(top)) / 2 + 5} className="hz-clear hz-strong">
       {shortened(name, width * NAME_SHARE)}
     </text>
+  )
+}
+
+/** The room "+$1,000 a month" takes. */
+const JOINS_WIDTH = 116
+
+/** Where a loan ends and its payment joins in: the turn in the fall, with what it adds. */
+function Joins({
+  monthlyCents,
+  named,
+  at: [x, y],
+  width,
+}: {
+  monthlyCents: number
+  /** Whether there is room to say it, beside the one before. */
+  named: boolean
+  at: [x: number, y: number]
+  width: number
+}) {
+  // The text sits over the falling edge, so it goes on the lower side unless it would run out.
+  const fits = x + JOINS_WIDTH <= width
+  return (
+    <g>
+      <circle cx={x} cy={y} r={4} className="hz-due" />
+      {named && (
+        <text x={fits ? x + 8 : x - 8} y={y - 10} textAnchor={fits ? 'start' : 'end'}>
+          +<Money as="tspan" cents={monthlyCents} /> a month
+        </text>
+      )}
+    </g>
   )
 }
 

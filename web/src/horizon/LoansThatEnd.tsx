@@ -1,31 +1,37 @@
-// The loans and plans that end: when each does, and what comes back a month.
-// One Leeway only knows as a bill that goes on forever is asked about right
-// here, where the answer moves the age work becomes a choice.
+// The loans and plans paid as bills that end: when each does, and what comes
+// back a month. One Leeway only knows as a bill that goes on forever is asked
+// about right here, where the answer moves the dates on the page: Debts, for
+// when the cards are clear, and Retirement, for when work is a choice.
 
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { readsLikeLoan } from '../../../../server/src/domain/retirement/endings'
-import { plural } from '../../../../server/src/lib/words'
-import type { Bill } from '../../api/client'
-import { useAction, useActionMutation } from '../../api/hooks'
-import { Money } from '../../components/design/Money'
-import { ErrorNote } from '../../components/ui'
-import { useApp } from '../../lib/app'
-import { monthYear } from '../../lib/format'
-import { paths } from '../../routes'
+import { readsLikeLoan } from '../../../server/src/domain/retirement/endings'
+import { plural } from '../../../server/src/lib/words'
+import type { Bill } from '../api/client'
+import { useAction, useActionMutation } from '../api/hooks'
+import { Money } from '../components/design/Money'
+import { ErrorNote } from '../components/ui'
+import { useApp } from '../lib/app'
+import { monthYear } from '../lib/format'
+import { paths } from '../routes'
+import './loans.css'
 
-export function LoansThatEnd() {
+export function LoansThatEnd({
+  title: words,
+  children,
+}: {
+  title: string
+  /** What an ending changes on this page, in a sentence. */
+  children: ReactNode
+}) {
   const title = useId()
   const { data } = useAction('list_bills')
   const loans = (data?.bills ?? []).filter((bill) => bill.lastDueOn !== null || readsLikeLoan(bill))
   if (loans.length === 0) return null
   return (
     <section className="hz-wide hz-loans" aria-labelledby={title}>
-      <h2 id={title}>Loans that end</h2>
-      <p className="hz-hint">
-        Once one is paid off, its payment can go to your savings, and you need that much less to
-        live on.
-      </p>
+      <h2 id={title}>{words}</h2>
+      <p className="hz-hint">{children}</p>
       <ul>
         {loans.map((loan) => (
           <li key={loan.id}>
@@ -73,8 +79,8 @@ function WhenDone({ loan }: { loan: Bill }) {
     <form onSubmit={submit}>
       <label>
         <span>
-          When is the last payment on <strong>{loan.name}</strong>? Until you say, its{' '}
-          <Money cents={loan.monthlyCents} /> a month counts as going on for life.
+          When is the last payment on <strong>{loan.name}</strong>? Until you say, Leeway plans on
+          you paying its <Money cents={loan.monthlyCents} /> a month for good.
         </span>
         <input
           type="date"

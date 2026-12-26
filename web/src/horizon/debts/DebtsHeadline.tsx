@@ -8,7 +8,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { useDoneDate } from '../picture/GoalsAhead'
-import { owedAfter, type DebtRow, type DebtsAhead } from './payoff'
+import { owedAfter, type joiningOf, type DebtRow, type DebtsAhead } from './payoff'
 
 /** Paying a debt early is worth it from this rate up, in percent. */
 const COSTLY = LOW_RATE_BPS / 100
@@ -17,10 +17,13 @@ export function DebtsHeadline({
   today,
   now,
   rows,
+  joining,
 }: {
   today: string
   now: DebtsAhead
   rows: DebtRow[]
+  /** Loans that end on the way, their payments then going here. */
+  joining: ReturnType<typeof joiningOf>
 }) {
   const doneDate = useDoneDate(today)
   const scheduled = rows.filter((row) => row.place === null)
@@ -60,7 +63,14 @@ export function DebtsHeadline({
       <strong>
         <Money cents={now.totalInterestCents} />
       </strong>{' '}
-      on the way. <Scheduled rows={scheduled} />
+      on the way.{' '}
+      {joining.map(({ name, monthlyCents, inMonths }) => (
+        <span key={name}>
+          Once {name} ends in {doneDate(inMonths)}, its <Money cents={monthlyCents} /> joins
+          in.{' '}
+        </span>
+      ))}
+      <Scheduled rows={scheduled} />
     </Answer>
   )
 }
