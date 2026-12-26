@@ -4,7 +4,7 @@
 // holidays are the US bank holidays the app itself knows (pay/holidays.ts).
 
 import { addDays, clampedDate, type IsoDate } from '../../src/lib/dates.js'
-import { businessDayOnOrAfter, businessDayOnOrBefore } from '../../src/domain/pay/businessDays.js'
+import { businessDayOnOrAfter, businessDayOnOrBefore } from '../../src/lib/businessDays.js'
 import type { SemimonthSchedule } from '../../src/domain/pay/semimonthly.js'
 
 /** The date, or the business day before it when banks are closed. */

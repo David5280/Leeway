@@ -14,7 +14,7 @@
 
 import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
 import type { Cadence, PeriodConfig } from '../../lib/periods.js'
-import { businessDayOnOrBefore, businessDaysApart } from '../pay/businessDays.js'
+import { businessDayOnOrBefore, businessDaysApart } from '../../lib/businessDays.js'
 import type { PayCadence } from '../pay/cadence.js'
 import type { Employer } from '../pay/current.js'
 import type { OwnSchedule } from '../pay/ownSchedule.js'

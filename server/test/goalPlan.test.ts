@@ -36,9 +36,10 @@ describe('periodsUntil', () => {
   it('counts budget periods from this one to the target, both included', () => {
     expect(periodsUntil(TODAY, '2027-04-30', monthly)).toBe(6)
     expect(periodsUntil(TODAY, '2026-11-30', monthly)).toBe(1)
-    // Paid every other Friday: Nov 13, Nov 27 and Dec 11 start the three paychecks to Dec 24.
-    expect(periodsUntil(TODAY, '2026-12-24', biweekly)).toBe(3)
-    expect(periodsUntil(TODAY, '2026-12-25', biweekly)).toBe(4)
+    // Paid every other Friday: Nov 13, Nov 27 and Dec 11 start the three paychecks to Dec 23.
+    expect(periodsUntil(TODAY, '2026-12-23', biweekly)).toBe(3)
+    // Christmas Day's paycheck lands the day before.
+    expect(periodsUntil(TODAY, '2026-12-24', biweekly)).toBe(4)
     // Weeks start on Monday: Sunday the 22nd is still this week.
     expect(periodsUntil(TODAY, '2026-11-22', weekly)).toBe(1)
     expect(periodsUntil(TODAY, '2026-11-23', weekly)).toBe(2)
@@ -96,7 +97,7 @@ describe('planOf', () => {
 
   it('works per paycheck when that is the budget period', () => {
     const plan = planOf(
-      { ...trip, targetDate: '2026-12-24', remainingCents: 30000 },
+      { ...trip, targetDate: '2026-12-23', remainingCents: 30000 },
       noProgress,
       TODAY,
       biweekly,

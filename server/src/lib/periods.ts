@@ -10,6 +10,7 @@ import {
   toDayNumber,
   type IsoDate,
 } from './dates.js'
+import { businessDayOnOrBefore } from './businessDays.js'
 
 /**
  * How the budget is sliced into periods. People budget by the calendar month
@@ -67,6 +68,31 @@ function semimonthlyFrom(date: IsoDate, days: [number, number]): Period {
   return period(clampedDate(year, month - 1, second), firstThisMonth)
 }
 
+/** The pay period a schedule means for `date`, from one payday up to the next, on the days it names. */
+function scheduledPay(date: IsoDate, config: PeriodConfig & { kind: 'paycheck' }): Period {
+  switch (config.frequency) {
+    case 'weekly':
+      return steppedFrom(date, config.anchorDate, 7)
+    case 'biweekly':
+      return steppedFrom(date, config.anchorDate, 14)
+    case 'monthly':
+      return monthlyFrom(date, dateParts(config.anchorDate).day)
+    case 'semimonthly':
+      return semimonthlyFrom(date, config.semimonthlyDays)
+  }
+}
+
+/**
+ * The pay period `date` falls in as the paychecks land: a payday on a weekend
+ * or a bank holiday is paid the business day before, and that paycheck's
+ * budget starts with it, the day the paycheck plan does.
+ */
+function paycheckPeriod(date: IsoDate, config: PeriodConfig & { kind: 'paycheck' }): Period {
+  let { start, end } = scheduledPay(date, config)
+  while (businessDayOnOrBefore(end) <= date) ({ start, end } = scheduledPay(end, config))
+  return period(businessDayOnOrBefore(start), businessDayOnOrBefore(end))
+}
+
 /** The period that contains `date`. */
 export function periodContaining(date: IsoDate, config: PeriodConfig): Period {
   switch (config.kind) {
@@ -78,16 +104,7 @@ export function periodContaining(date: IsoDate, config: PeriodConfig): Period {
       return period(start, addDays(start, 7))
     }
     case 'paycheck':
-      switch (config.frequency) {
-        case 'weekly':
-          return steppedFrom(date, config.anchorDate, 7)
-        case 'biweekly':
-          return steppedFrom(date, config.anchorDate, 14)
-        case 'monthly':
-          return monthlyFrom(date, dateParts(config.anchorDate).day)
-        case 'semimonthly':
-          return semimonthlyFrom(date, config.semimonthlyDays)
-      }
+      return paycheckPeriod(date, config)
   }
 }
 

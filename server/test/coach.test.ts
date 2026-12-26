@@ -462,11 +462,11 @@ describe('can_i_afford', () => {
 
   it('keeps what goals hold back out of the cash it weighs', async () => {
     await paidBiweekly(150000)
-    // $500 by Christmas Eve is three paychecks: $166.67 held back from this one.
+    // $500 by Dec 23, the day before a fourth payday, is three paychecks: $166.67 from this one.
     await call('create_goal', {
       name: 'Bike',
       targetCents: 50000,
-      targetDate: '2026-12-24',
+      targetDate: '2026-12-23',
       setAside: true,
     })
     const result = await call('can_i_afford', { amountCents: 140000 })

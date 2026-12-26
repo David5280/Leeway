@@ -63,10 +63,11 @@ describe('budget periods', () => {
       anchorDate: '2026-01-01',
       semimonthlyDays: [15, 31],
     }
+    // Nov 15 is a Sunday, so that paycheck lands on Friday the 13th.
     expect(periodContaining('2026-11-17', config)).toEqual({
-      start: '2026-11-15',
+      start: '2026-11-13',
       end: '2026-11-30',
-      days: 15,
+      days: 17,
     })
     expect(periodContaining('2026-11-30', config)).toMatchObject({
       start: '2026-11-30',
@@ -138,14 +139,44 @@ describe('budget periods', () => {
       anchorDate: '2026-01-31',
       semimonthlyDays: [1, 15],
     }
+    // Oct 31 and Feb 28 are Saturdays, so those paychecks land the day before.
     expect(periodContaining('2026-11-17', config)).toEqual({
-      start: '2026-10-31',
+      start: '2026-10-30',
       end: '2026-11-30',
-      days: 30,
+      days: 31,
     })
     expect(periodContaining('2026-02-28', config)).toMatchObject({
-      start: '2026-02-28',
+      start: '2026-02-27',
       end: '2026-03-31',
+    })
+  })
+
+  describe('a payday on a bank holiday', () => {
+    // Every other Friday, with one on Christmas Day, paid on Thursday the 24th.
+    const biweekly: PeriodConfig = {
+      kind: 'paycheck',
+      frequency: 'biweekly',
+      anchorDate: '2026-11-13',
+      semimonthlyDays: [1, 15],
+    }
+
+    it('starts its budget on the day the paycheck lands', () => {
+      const before = { start: '2026-12-11', end: '2026-12-24', days: 13 }
+      const holiday = { start: '2026-12-24', end: '2027-01-08', days: 15 }
+      expect(periodContaining('2026-12-23', biweekly)).toEqual(before)
+      expect(periodContaining('2026-12-24', biweekly)).toEqual(holiday)
+      expect(periodContaining('2026-12-25', biweekly)).toEqual(holiday)
+      expect(periodContaining('2027-01-07', biweekly)).toEqual(holiday)
+    })
+
+    it('leaves no day out or in two periods, stepping either way', () => {
+      let period = periodContaining('2026-01-05', biweekly)
+      for (let step = 0; step < 40; step += 1) {
+        const next = shiftPeriod(period, 1, biweekly)
+        expect(next.start).toBe(period.end)
+        expect(shiftPeriod(next, -1, biweekly)).toEqual(period)
+        period = next
+      }
     })
   })
 
