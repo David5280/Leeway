@@ -1,10 +1,12 @@
 // The bills and subscriptions themselves: the list, what each costs a year,
-// what each card still owes, and charges that repeat but are not tracked yet.
+// what each card still owes, the ones that have finished, and charges that
+// repeat but are not tracked yet.
 // Every one opens its form right here, and "?bill=<id>" opens straight onto
 // that one (paths.bills), which is how links from elsewhere get here. Both
 // Bills pages, the current one and the rebuilt one, are drawn around these.
 
 import type { ReactNode } from 'react'
+import type { Bill } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { ShareDetailsPrompt } from '../../components/bank/ShareDetailsPrompt'
 import { LoadingOrError } from '../../components/ui'
@@ -15,6 +17,7 @@ import { BillEditor, useBillEditing } from './BillEditor'
 import { billFields } from './BillForm'
 import { BillList } from './Bills'
 import { CardPayments } from './CardPayments'
+import { EndedBills } from './EndedBills'
 import { FoundCharges } from './FoundCharges'
 
 /** Only the usual month is read, so the fewest months the action gives. */
@@ -35,6 +38,7 @@ export function BillCards({
   const categories = useAction('list_categories')
   const totals = useAction('get_monthly_totals', { months: MONTHS_READ })
   const { editing, open, close } = useBillEditing(bills.data?.bills, today)
+  const edit = (bill: Bill) => open({ bill, initial: billFields(bill, today) })
   if (!bills.data || !categories.data) {
     return <LoadingOrError error={bills.error ?? categories.error} />
   }
@@ -52,7 +56,7 @@ export function BillCards({
       {lead}
       <BillList
         totals={bills.data}
-        onOpen={(bill) => open({ bill, initial: billFields(bill, today) })}
+        onOpen={edit}
         onAdd={() => open({ initial: billFields({}, today) })}
       />
       <SubscriptionsPart
@@ -63,6 +67,7 @@ export function BillCards({
       />
       <CardPayments payments={bills.data.cardPayments} today={today} />
       {ahead}
+      <EndedBills bills={bills.data.ended} onOpen={edit} />
       <ShareDetailsPrompt detail="liabilities" />
       <FoundCharges />
     </>

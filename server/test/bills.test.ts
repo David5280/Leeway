@@ -124,6 +124,48 @@ describe('bills', () => {
   })
 })
 
+describe('a bill that ends', () => {
+  const loan = { ...netflix, name: 'Car loan', kind: 'bill', matchPattern: 'acme motors' }
+  const listed = () => call('list_bills')
+
+  it('is listed with the payments left until the last one, then apart and in no total', async () => {
+    const { accountId } = await insertBankAccount(ctx.db)
+    const { id } = await call('create_bill', { ...loan, lastDueOn: '2026-12-20' })
+    // Nothing is seen for October yet, so it is still owed.
+    expect(await listed()).toMatchObject({ bills: [{ id, paymentsLeft: 3 }], ended: [] })
+
+    await call('update_bill', { id, lastDueOn: '2026-10-20' })
+    await chargeMonthly(accountId, 'ACME MOTORS PMT', ['2026-10'])
+    expect(await listed()).toMatchObject({
+      bills: [],
+      ended: [{ id, lastDueOn: '2026-10-20', paymentsLeft: 0 }],
+      monthlyCents: 0,
+    })
+  })
+
+  it('goes on again once its last payment is taken off', async () => {
+    const { id } = await call('create_bill', { ...loan, autopay: true, lastDueOn: '2026-10-20' })
+    expect((await listed()).bills).toEqual([])
+    await call('update_bill', { id, lastDueOn: null })
+    expect((await listed()).bills).toMatchObject([{ id, paymentsLeft: null }])
+  })
+
+  it('is not suggested again as a charge to track', async () => {
+    const { accountId } = await insertBankAccount(ctx.db)
+    await chargeMonthly(accountId, 'ACME MOTORS PMT', ['2026-07', '2026-08', '2026-09', '2026-10'])
+    await call('create_bill', { ...loan, lastDueOn: '2026-10-20' })
+    expect(await call('find_recurring')).toEqual([])
+  })
+
+  it('refuses a last payment before the first one, when added or changed', async () => {
+    const early = { lastDueOn: '2026-01-19' }
+    const words = "The last payment can't be before the next one due."
+    expect(await callError('create_bill', { ...loan, ...early })).toMatchObject({ message: words })
+    const { id } = await call('create_bill', loan)
+    expect(await callError('update_bill', { id, ...early })).toMatchObject({ message: words })
+  })
+})
+
 describe('bills an assistant adds', () => {
   /** Monthly gym dues whose bank text ends in the letters of an account's mask. */
   async function gymDues() {

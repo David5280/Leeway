@@ -23,6 +23,7 @@ const rent: MatchedBill = {
   amountCents: 150_000,
   cadence: 'month',
   anchorDate: '2026-12-01',
+  lastDueOn: null,
   amountVaries: false,
 }
 

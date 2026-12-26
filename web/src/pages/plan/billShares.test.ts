@@ -19,6 +19,7 @@ const totals = (bills: Bills['bills'], subscriptionsMonthlyCents = 0): Bills => 
   bills,
   monthlyCents: bills.reduce((sum, one) => sum + one.monthlyCents, 0),
   subscriptionsMonthlyCents,
+  ended: [],
   cardPayments: [],
 })
 

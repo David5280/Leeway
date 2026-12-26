@@ -12,7 +12,7 @@
 
 import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import { occurrences } from '../../lib/schedule.js'
+import { dueBetween } from '../../lib/schedule.js'
 import { covers, type Bill } from '../bills.js'
 import type { SetAside } from '../budget.js'
 
@@ -80,7 +80,7 @@ const carriesIn = (bill: Bill, dueDate: IsoDate, start: IsoDate) =>
  * Every due date of every bill from `start` up to, not including, the next
  * payday, soonest first. A bill due on payday belongs to the paycheck that
  * lands that day. Dates before the bill's first due date (its anchor) never
- * count. A date on or after the bill's next unpaid one (scheduleOf) is still
+ * count, nor any after its last payment. A date on or after the bill's next unpaid one (scheduleOf) is still
  * owed, and overdue once passed. An earlier date reads paid only when a payment
  * was seen for it: a bill without a match pattern is never seen paid, so its
  * passed dates read as plain due dates, as on the Bills page. A due date paid
@@ -95,7 +95,7 @@ export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, toda
   const before = addDays(start, -daysBetween(start, payday))
   return bills
     .flatMap((bill) =>
-      occurrences(bill.anchorDate, bill.cadence, before, addDays(payday, -1))
+      dueBetween(bill, before, addDays(payday, -1))
         .filter((dueDate) => dueDate >= bill.anchorDate)
         .filter((dueDate) => dueDate >= start || carriesIn(bill, dueDate, start))
         .map((dueDate): PlanLine => {

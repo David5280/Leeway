@@ -7,7 +7,7 @@ import type { Db } from '../../db/pool.js'
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import { cadenceOf } from '../../lib/periods.js'
 import type { SetAside } from '../budget.js'
-import { listBills } from '../bills.js'
+import { listEveryBill } from '../bills.js'
 import { readBillsFromCash } from '../cardBills.js'
 import { budgetCategories, setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
@@ -92,7 +92,7 @@ async function readCloseOut(
   const pay = await readCurrentPay(db, settings, today)
   const kept = await readKeptSplit(db, pay, period.start, null)
   if (kept) {
-    const bills = await listBills(db, today)
+    const bills = await listEveryBill(db, today)
     const { spent } = await planSpentByWindow(db, settings, kept, bills, [period])
     const names = new Map((await listCategories(db)).map(({ id, name }) => [id, name]))
     return closeOutPlan(spendingMoneyOf(kept), spent[0]!, names, period)
@@ -118,7 +118,7 @@ async function readPlanFacts(
   held: SetAside[],
 ): Promise<PlanFacts> {
   // A bill charged to a card is in the card's minimum, so it is not a line of its own.
-  const bills = await readBillsFromCash(db, await listBills(db, today))
+  const bills = await readBillsFromCash(db, await listEveryBill(db, today))
   return {
     paycheckCents: flow.expectedPayCents,
     periodStart: period?.end ?? today,

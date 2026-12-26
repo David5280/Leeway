@@ -27,6 +27,7 @@ export const NO_BILLS = {
   bills: [],
   monthlyCents: 0,
   subscriptionsMonthlyCents: 0,
+  ended: [],
   cardPayments: [],
 }
 

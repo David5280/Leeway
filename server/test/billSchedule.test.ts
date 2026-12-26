@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueBefore, scheduleOf, type BillInput } from '../src/domain/bills.js'
+import { dueBefore, hasEnded, scheduleOf, type BillInput } from '../src/domain/bills.js'
 
 const TODAY = '2026-11-17'
 
@@ -17,6 +17,7 @@ function bill(
     matchPattern: 'landlord',
     categoryId: null,
     autopay: false,
+    lastDueOn: null,
     reads: 'bank_text' as const,
     accountId: null,
     trackedOn: '2026-01-01',
@@ -111,5 +112,34 @@ describe('dueBefore', () => {
     const rent = scheduleOf(bill({ lastPaidDate: '2026-10-30' }), TODAY)
     expect(dueBefore(rent, '2026-12-01')).toEqual([])
     expect(dueBefore(rent, '2026-12-02')).toEqual(['2026-12-01'])
+  })
+})
+
+describe('a bill that ends', () => {
+  const loan = (fields: Parameters<typeof bill>[0] = {}) =>
+    scheduleOf(bill({ name: 'Car loan', lastDueOn: '2027-02-01', ...fields }), TODAY)
+
+  it('counts the payments left, and none for one that goes on', () => {
+    expect(loan({ lastPaidDate: '2026-11-01' }).paymentsLeft).toBe(3)
+    expect(scheduleOf(bill(), TODAY).paymentsLeft).toBeNull()
+  })
+
+  it('counts an overdue payment among the ones left', () => {
+    expect(loan()).toMatchObject({ status: 'overdue', paymentsLeft: 4 })
+  })
+
+  it('takes a last day between two due dates as the one before it', () => {
+    expect(loan({ lastPaidDate: '2026-11-01', lastDueOn: '2027-01-31' }).paymentsLeft).toBe(2)
+  })
+
+  it('is due no more after its last payment', () => {
+    const paid = loan({ lastPaidDate: '2026-11-01' })
+    expect(dueBefore(paid, '2027-06-01')).toEqual(['2026-12-01', '2027-01-01', '2027-02-01'])
+  })
+
+  it('has ended once its last payment is in, and not while that one is owed', () => {
+    const last = { lastDueOn: '2026-11-01' }
+    expect(hasEnded(loan(last))).toBe(false)
+    expect(hasEnded(loan({ ...last, lastPaidDate: '2026-10-30' }))).toBe(true)
   })
 })

@@ -6,6 +6,7 @@ import { CategorySelect } from '../../components/CategorySelect'
 import { ErrorNote, Segmented, Setting, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { EndsField } from './EndsField'
 import { MatchField } from './MatchField'
 import { BILL_CADENCES, type BillCadence } from './text'
 
@@ -32,6 +33,7 @@ export function billFields(bill: Partial<BillFields> = {}, today: string): BillF
     matchPattern: bill.matchPattern ?? null,
     categoryId: bill.categoryId ?? null,
     autopay: bill.autopay ?? false,
+    lastDueOn: bill.lastDueOn ?? null,
   }
 }
 
@@ -60,6 +62,10 @@ export function BillForm({
   const amountCents = parseMoney(amount)
   // A bill is never negative, and Save waits for an amount above zero.
   const amountField = useAmountField(amount, { min: 0 })
+
+  // What is paid already is not left to pay, unless its dates were just changed.
+  const nextDueDate =
+    bill && fields.anchorDate === bill.anchorDate ? bill.nextDueDate : fields.anchorDate
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -130,6 +136,12 @@ export function BillForm({
           onChange={(e) => set({ anchorDate: e.target.value })}
         />
       </Setting>
+      <EndsField
+        fields={fields}
+        amountCents={amountCents}
+        nextDueDate={nextDueDate}
+        onChange={(lastDueOn) => set({ lastDueOn })}
+      />
       <MatchField
         billName={fields.name}
         value={fields.matchPattern ?? ''}

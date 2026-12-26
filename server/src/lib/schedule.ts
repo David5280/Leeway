@@ -1,7 +1,7 @@
 // Dates that repeat on a cadence from one known date, such as a bill due on
 // the 5th of every month. Pure date math, no I/O.
 
-import { addDays, daysBetween, dateParts, type IsoDate } from './dates.js'
+import { addDays, daysBetween, dateParts, minDate, type IsoDate } from './dates.js'
 import { addCadence, type Cadence } from './periods.js'
 
 /** Days in one step of a cadence, where that is fixed. */
@@ -48,6 +48,23 @@ export function occurrences(
     date = step(date, cadence, anchorDay)
   }
   return found
+}
+
+/** Something due on a cadence, on and on or until its last payment. */
+export interface DueSeries {
+  anchorDate: IsoDate
+  cadence: Cadence
+  /** The day the last one is due; null when it goes on. */
+  lastDueOn: IsoDate | null
+}
+
+/** Every due date from `from` to `to`, both inclusive, none after the last. */
+export function dueBetween(
+  { anchorDate, cadence, lastDueOn }: DueSeries,
+  from: IsoDate,
+  to: IsoDate,
+): IsoDate[] {
+  return occurrences(anchorDate, cadence, from, lastDueOn ? minDate(to, lastDueOn) : to)
 }
 
 /** The first date in the series on or after `date`. */

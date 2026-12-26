@@ -11,7 +11,13 @@ import { worthPoint } from '../../test/worth'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const emptyBills = { bills: [], monthlyCents: 0, subscriptionsMonthlyCents: 0, cardPayments: [] }
+const emptyBills = {
+  bills: [],
+  ended: [],
+  monthlyCents: 0,
+  subscriptionsMonthlyCents: 0,
+  cardPayments: [],
+}
 
 /** Everything the bills section needs, so other parts can be looked at on the default section. */
 const quietBills = {

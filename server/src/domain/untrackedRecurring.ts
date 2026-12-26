@@ -12,7 +12,7 @@ import type { Db } from '../db/pool.js'
 import { notFound } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
-import { listBills, type Bill } from './bills.js'
+import { listEveryBill, type Bill } from './bills.js'
 import type { KnownShops } from './knownShops.js'
 import { bankTextKey, textKey } from './merchantKey.js'
 import { neutralLabel } from './modelLabels.js'
@@ -118,7 +118,7 @@ export async function untrackedSeries(
   const [history, dismissed, bills, masks] = await Promise.all([
     readHistory(),
     dismissedKeys(db),
-    listBills(db, today),
+    listEveryBill(db, today),
     accountMasks(db),
   ])
   const shops = shopsIn(history)
