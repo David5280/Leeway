@@ -5,7 +5,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import type { MoneyScale } from './scale'
+import { REACH, textWidth, type MoneyScale } from './scale'
 
 /** One job in the stack; `tone` names its color in horizon.css. */
 export interface StackPart {
@@ -16,6 +16,7 @@ export interface StackPart {
 
 /** A part this tall has room for its name inside. */
 const ROOM_FOR_LABEL = 18
+const LABEL_INSET = 8
 /** The gap left between two parts, so neighbors never blur together. */
 const GAP = 2
 const KEY_STEP = 2_500
@@ -100,21 +101,44 @@ export function TodayStack({
             rx={3}
             className="hz-fill"
           />
-          {bar.height >= ROOM_FOR_LABEL && (
-            <text x={8} y={bar.y + bar.height / 2 + 4} className="hz-on-fill">
-              {bar.label}
-              {width >= 100 && (
-                <>
-                  {' '}
-                  <Money as="tspan" cents={bar.cents} />
-                </>
-              )}
-            </text>
-          )}
+          <BarLabel bar={bar} width={width} handleY={handle && handleHeight(handle, scale)} />
         </g>
       ))}
       {handle && <Handle handle={handle} width={width} scale={scale} />}
     </g>
+  )
+}
+
+/** Where the handle stands: on top of what goes to the cards. */
+const handleHeight = (handle: CardsHandle, scale: MoneyScale): number =>
+  scale.baseline - handle.cents * scale.held
+
+/** A part's name and amount, or the name alone, or neither: what fits in it beside the handle. */
+function BarLabel({
+  bar,
+  width,
+  handleY,
+}: {
+  bar: StackPart & { y: number; height: number }
+  width: number
+  handleY: number | null
+}) {
+  const { money } = useApp()
+  const middle = bar.y + bar.height / 2
+  const besideHandle = handleY !== null && Math.abs(middle - handleY) < REACH + ROOM_FOR_LABEL / 2
+  const room = width - LABEL_INSET - (besideHandle ? REACH : 0)
+  if (bar.height < ROOM_FOR_LABEL || textWidth(bar.label) > room) return null
+  const withAmount = textWidth(`${bar.label} `) + textWidth(money(bar.cents)) <= room
+  return (
+    <text x={LABEL_INSET} y={middle + 4} className="hz-on-fill">
+      {bar.label}
+      {withAmount && (
+        <>
+          {' '}
+          <Money as="tspan" cents={bar.cents} />
+        </>
+      )}
+    </text>
   )
 }
 
@@ -129,7 +153,7 @@ function Handle({
 }) {
   const { money } = useApp()
   const grabbed = useRef<{ y: number; cents: number } | null>(null)
-  const y = scale.baseline - handle.cents * scale.held
+  const y = handleHeight(handle, scale)
 
   const onKeyDown = (event: KeyboardEvent) => {
     const amount = keyAmount(event.key, handle)
@@ -170,7 +194,7 @@ function Handle({
       onPointerCancel={release}
     >
       {/* Wider than it looks, so a thumb finds it. */}
-      <circle cx={width} cy={y} r={24} className="hz-touch" />
+      <circle cx={width} cy={y} r={REACH} className="hz-touch" />
       <circle cx={width} cy={y} r={11} className="hz-knob" />
       <path d={`M${width - 4} ${y - 2.5}l4 -4l4 4M${width - 4} ${y + 2.5}l4 4l4 -4`} />
     </g>

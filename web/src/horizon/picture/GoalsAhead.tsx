@@ -10,15 +10,22 @@ import { CARDS } from '../../../../server/src/domain/horizon/ahead'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { movedTo, type Horizon, type Outcome } from '../outcome'
-import { goalMarks, LANES, monthsShown, orderDroppedAt, type GoalMark } from './goalMarks'
-import { areaPath, linePath, place, textWidth, type MoneyScale } from './scale'
+import {
+  DATE_GAP,
+  goalMarks,
+  monthsShown,
+  NAME_GAP,
+  orderDroppedAt,
+  placedMarks,
+  type GoalMark,
+  type PlacedMark,
+} from './goalMarks'
+import { areaPath, linePath, place, REACH, type MoneyScale } from './scale'
 
-const LANE_HEIGHT = { wide: 32, narrow: 26 }
+/** A marker is as tall as a finger's reach, and so is the lane it stands in. */
+const LANE_HEIGHT = 2 * REACH
 /** The lowest marker's height above the line. */
-const LOWEST = 26
-/** Between a marker and its name, and between the name and its date. */
-const NAME_GAP = 14
-const DATE_GAP = 7
+const LOWEST = REACH + 4
 
 export type OnOrder = (order: string[]) => void
 
@@ -36,7 +43,6 @@ export function GoalsAhead({
   outcome,
   scale,
   width,
-  wide,
   month,
   onOrder,
 }: {
@@ -44,14 +50,17 @@ export function GoalsAhead({
   outcome: Outcome
   scale: MoneyScale
   width: number
-  wide: boolean
   /** The month looked at; null while the owner looks elsewhere. */
   month: number | null
   onOrder: OnOrder
 }) {
+  const doneDate = useDoneDate(horizon.today)
   const marks = goalMarks(horizon, outcome)
   const shown = monthsShown(marks)
   const x = (value: number) => place(value, 0, shown, 0, width)
+  const lanes = Math.floor((scale.baseline - LOWEST - REACH) / LANE_HEIGHT) + 1
+  const placed = placedMarks(marks, { x: (at) => x(at ?? shown), width, lanes }, doneDate)
+  const heightOf = (mark: PlacedMark) => scale.baseline - LOWEST - mark.lane * LANE_HEIGHT
   const { now } = outcome.ahead!
   const within = (values: number[]) =>
     values.slice(0, Math.floor(shown) + 1).map((cents, at) => ({ at, cents }))
@@ -86,23 +95,29 @@ export function GoalsAhead({
         <line
           x1={x(month)}
           x2={x(month)}
-          y1={scale.baseline - LOWEST - LANES * LANE_HEIGHT.narrow}
+          y1={scale.baseline - LOWEST - (lanes - 1) * LANE_HEIGHT}
           y2={scale.height - 6}
           className="hz-cursor"
         />
       )}
-      {marks.map((mark) => (
+      {placed.map((mark) => (
+        <line
+          key={mark.id}
+          x1={mark.x}
+          x2={mark.x}
+          y1={heightOf(mark)}
+          y2={scale.baseline}
+          className={`hz-stem ${toneOf(mark)}`}
+        />
+      ))}
+      {placed.map((mark) => (
         <Marker
           key={mark.id}
           mark={mark}
           marks={marks}
           order={outcome.ahead!.order}
-          today={horizon.today}
-          x={x(mark.month ?? shown)}
-          y={scale.baseline - LOWEST - mark.lane * (wide ? LANE_HEIGHT.wide : LANE_HEIGHT.narrow)}
-          baseline={scale.baseline}
+          y={heightOf(mark)}
           monthsAPixel={shown / width}
-          pastMiddle={x(mark.month ?? shown) > width / 2}
           onOrder={onOrder}
         />
       ))}
@@ -110,33 +125,26 @@ export function GoalsAhead({
   )
 }
 
+/** The color a marker's entry has: what is owed, or what is saved. */
+const toneOf = (mark: GoalMark) => (mark.id === CARDS ? 'hz-owe' : 'hz-goal')
+
 function Marker({
   mark,
   marks,
   order,
-  today,
-  x,
   y,
-  baseline,
   monthsAPixel,
-  pastMiddle,
   onOrder,
 }: {
-  mark: GoalMark
+  mark: PlacedMark
   marks: GoalMark[]
   order: string[]
-  today: string
-  x: number
   y: number
-  baseline: number
   monthsAPixel: number
-  /** Whether it stands in the right half, with more room on its left. */
-  pastMiddle: boolean
   onOrder: OnOrder
 }) {
-  const doneDate = useDoneDate(today)
+  const { x, date, left, from, to } = mark
   const grabbed = useRef<{ x: number; month: number; marks: GoalMark[] } | null>(null)
-  const date = doneDate(mark.month)
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
@@ -161,11 +169,9 @@ function Marker({
   const release = () => {
     grabbed.current = null
   }
-  // Left of its marker, where the line is lower, unless that would cut its name off.
-  const left = pastMiddle || x >= NAME_GAP + textWidth(mark.name) + DATE_GAP + textWidth(date)
   return (
     <g
-      className={mark.id === CARDS ? 'hz-mark hz-owe' : 'hz-mark hz-goal'}
+      className={`hz-mark ${toneOf(mark)}`}
       role="button"
       tabIndex={0}
       aria-label={`${mark.name}, ${date}. Arrow keys move it earlier or later in your list.`}
@@ -175,8 +181,8 @@ function Marker({
       onPointerUp={release}
       onPointerCancel={release}
     >
-      <line x1={x} x2={x} y1={y} y2={baseline} />
-      <circle cx={x} cy={y} r={22} className="hz-touch" />
+      {/* Its whole length can be taken hold of, name and all. */}
+      <rect x={from} y={y - REACH} width={to - from} height={2 * REACH} className="hz-touch" />
       <circle cx={x} cy={y} r={8} />
       <text
         x={left ? x - NAME_GAP : x + NAME_GAP}
@@ -184,7 +190,7 @@ function Marker({
         textAnchor={left ? 'end' : 'start'}
         className="hz-clear"
       >
-        <tspan className="hz-strong">{mark.name}</tspan>
+        <tspan className="hz-strong">{mark.shown}</tspan>
         <tspan className="hz-quiet" dx={DATE_GAP}>
           {date}
         </tspan>

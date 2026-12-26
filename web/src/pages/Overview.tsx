@@ -76,7 +76,7 @@ function Home() {
           {!editing && <PaydayNotice />}
           {!editing && <HomePlan />}
           {!editing && (
-            <Link to={paths.horizon()} className="small">
+            <Link to={paths.horizon()} className="linkbtn small tap">
               Try the new Home
             </Link>
           )}

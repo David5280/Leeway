@@ -4,10 +4,17 @@ import { describe, expect, it } from 'vitest'
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
 import { exampleHorizon } from '../../test/horizon'
 import { AS_PLANNED, outcomeOf } from '../outcome'
-import { entryName, goalMarks, monthsShown, orderDroppedAt, type GoalMark } from './goalMarks'
+import {
+  entryName,
+  goalMarks,
+  monthsShown,
+  orderDroppedAt,
+  placedMarks,
+  type GoalMark,
+} from './goalMarks'
 import { laterFan, pointAlong } from './later'
 import { drawnStretches, heldAt, layerAreas, layersAt, owedOnDay, stretchOn } from './layers'
-import { areaPath, linePath, moneyScale, place } from './scale'
+import { areaPath, linePath, moneyScale, place, shortened } from './scale'
 import { dueMarks, weeksAcross } from './SixWeeks'
 import { keyAmount, snapped, type CardsHandle } from './TodayStack'
 
@@ -148,14 +155,13 @@ describe('the handle', () => {
 describe('goalMarks', () => {
   const marks = goalMarks(horizon, outcome)
 
-  it('puts what is done soonest first, each in a lane of its own', () => {
+  it('puts what is done soonest first', () => {
     expect(marks.map((mark) => mark.name)).toEqual([
       'Debt paid off',
       'Lake trip',
       'Emergency fund',
       'New roof',
     ])
-    expect(marks.map((mark) => mark.lane)).toEqual([0, 1, 2, 3])
     expect(entryName(horizon, 'gone')).toBe('')
   })
 
@@ -167,7 +173,7 @@ describe('goalMarks', () => {
   })
 
   it('shows a year at least, room for what never comes, and ten years at most', () => {
-    const at = (month: number | null): GoalMark => ({ id: 'a', name: '', month, lane: 0 })
+    const at = (month: number | null): GoalMark => ({ id: 'a', name: '', month })
     expect(monthsShown([])).toBe(12)
     expect(monthsShown([at(30)])).toBe(32)
     expect(monthsShown([at(28), at(null)])).toBe(39)
@@ -189,6 +195,46 @@ describe('goalMarks', () => {
       'roof',
       'fund',
     ])
+  })
+})
+
+describe('placedMarks', () => {
+  const at = (id: string, month: number, name = id): GoalMark => ({ id, name, month })
+  /** On 360 pixels of 36 months, ten a month. */
+  const place36 = (marks: GoalMark[], lanes = 4) =>
+    placedMarks(marks, { x: (month) => (month ?? 36) * 10, width: 360, lanes }, () => 'Jun 2027')
+
+  it('stacks markers that would cover each other, and lets the rest share a lane', () => {
+    const lanes = place36([at('Trip', 2), at('Fund', 4), at('Roof', 34)]).map(({ lane }) => lane)
+    expect(lanes).toEqual([0, 1, 0])
+  })
+
+  it('names a marker on the side with more room', () => {
+    const [early, late] = place36([at('Trip', 2), at('Roof', 34)])
+    expect(early).toMatchObject({ x: 20, left: false, from: -2 })
+    expect(late).toMatchObject({ x: 340, left: true, to: 362 })
+  })
+
+  it('cuts a long name to its room, so nothing runs off the drawing', () => {
+    const name = 'Emergency fund for unexpected car repairs'
+    for (const mark of [place36([at('a', 9, name)])[0]!, place36([at('a', 20, name)])[0]!]) {
+      expect(mark.shown).toMatch(/^Emerg.*…$/)
+      expect(mark.from).toBeGreaterThanOrEqual(-22)
+      expect(mark.to).toBeLessThanOrEqual(382)
+    }
+  })
+
+  it('leaves out a marker with no lane free', () => {
+    const crowd = ['a', 'b', 'c'].map((id) => at(id, 5))
+    expect(place36(crowd, 2).map(({ id }) => id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('shortened', () => {
+  it('leaves a name that fits, and always keeps a letter', () => {
+    expect(shortened('Trip', 100)).toBe('Trip')
+    expect(shortened('Lake trip', 45)).toBe('Lake…')
+    expect(shortened('Lake trip', 0)).toBe('L…')
   })
 })
 

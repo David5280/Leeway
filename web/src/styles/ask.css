@@ -35,11 +35,11 @@
 /* Where the button floats, the page keeps a strip clear beside it, the
    button's width and a 16px gutter, so no amount at the end of a row or a
    chart ever passes under it. */
-.shell-ask:is(.shell-short, .shell-sidebar) .page {
+.shell-ask:is(.shell-short, .shell-sidebar, .shell-top) .page {
   padding-right: calc(var(--ask-right) + var(--ask-size) + 16px);
 }
 
-.shell-sidebar.shell-ask .page {
+.shell-ask:is(.shell-sidebar, .shell-top) .page {
   padding-bottom: calc(24px + 72px + 16px + var(--sab));
 }
 

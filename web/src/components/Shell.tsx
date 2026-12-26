@@ -4,7 +4,8 @@
 //   - a phone turned sideways: one slim top row with the logo, the four tabs
 //     and the header's links, so the little height there is goes to the page;
 //   - a computer or a tablet turned sideways: a sidebar on the left with the
-//     logo, the four tabs, and the Inbox and Settings at its foot.
+//     logo, the four tabs, and the Inbox and Settings at its foot. A page in
+//     the new look has the phone's top row there too, for the page's width.
 // With an AI key, Ask Leeway is on every screen too (ask/AskButton.tsx): the
 // last item of a phone's tab bar, or a round logo button in the bottom right
 // corner elsewhere, that opens the conversation in a box in that corner. Keys
@@ -30,7 +31,7 @@ import { AskBox } from './ask/AskBox'
 import { AskButton } from './ask/AskButton'
 import { useAskControls, useAskOffered, type AskControls } from './ask/AskProvider'
 import { useSlashKey } from './ask/keys'
-import { type Frame, useFrame } from './shell/frame'
+import { type Frame, type Look, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
 import type { Sections } from './shell/sections'
 import { SubTabs } from './shell/SubTabs'
@@ -113,13 +114,14 @@ function AskLeeway({ ask, frame }: { ask: AskControls; frame: Frame }) {
  * The shell's classes: its frame; whether Ask Leeway is on it, so the page
  * keeps a strip clear for a button in the corner; whether the owner is typing,
  * so what is fixed to the bottom can make way for a keyboard; and whether a
- * column of sections sits beside the page.
+ * column of sections sits beside the page. Then the look, when it is the new one.
  */
 function shellClass(
   frame: Frame,
   ask: AskControls | null,
   typing: boolean,
   sideSections: boolean,
+  look: Look,
 ): string {
   return [
     'shell',
@@ -127,18 +129,27 @@ function shellClass(
     ...(ask ? ['shell-ask'] : []),
     ...(typing ? ['shell-typing'] : []),
     ...(sideSections ? ['shell-sections'] : []),
+    ...(look === 'horizon' ? ['look-horizon'] : []),
   ].join(' ')
 }
 
 /** A tab's sections as sub-tabs: a column of their own beside the page on a computer, a strip in it elsewhere. */
 function sectionTabs(sections: Sections | undefined, side: boolean, place?: string): ReactNode {
   if (!sections) return null
-  return <SubTabs label={sections.label} sections={sections.list} side={side} place={place} />
+  // Outside the page, the column carries its tab's color itself.
+  return (
+    <SubTabs
+      label={sections.label}
+      sections={sections.list}
+      side={side}
+      place={side ? place : undefined}
+    />
+  )
 }
 
 /** The top of the page: the phone's header, or beside a sidebar only the screen's own buttons. */
 function PageTop({ frame, actions }: { frame: Frame; actions?: ReactNode }) {
-  if (frame !== 'sidebar') return <Header actions={actions} tabs={frame === 'short'} />
+  if (frame !== 'sidebar') return <Header actions={actions} tabs={frame !== 'tabbar'} />
   return actions ? <div className="topbar topbar-actions">{actions}</div> : null
 }
 
@@ -161,20 +172,23 @@ function pageClass(columns: boolean): string {
  * for the top row (Home's Edit layout); beside a sidebar, which holds the
  * logo and links, that row shows only when there are some. `columns` is for a
  * tab's own page whose first child is its heading and whose next is its lead card.
- * `sections` are the pages of its tab, shown as sub-tabs.
+ * `sections` are the pages of its tab, shown as sub-tabs. `look` is the new
+ * look on a page rebuilt in it (horizon/look.css).
  */
 export function Shell({
   children,
   actions,
   columns = false,
   sections,
+  look = 'current',
 }: {
   children: ReactNode
   actions?: ReactNode
   columns?: boolean
   sections?: Sections
+  look?: Look
 }) {
-  const frame = useFrame()
+  const frame = useFrame(look)
   const page = useRef<HTMLDivElement>(null)
   useColumns(page, columns)
   const side = frame === 'sidebar'
@@ -184,8 +198,7 @@ export function Shell({
   const place = tabFor(pathname)?.place
   const ready = usePageReveal(pathname)
   useHoldStart(ready)
-  // Outside the page, the column carries its tab's color itself.
-  const tabs = sectionTabs(sections, side, side ? place : undefined)
+  const tabs = sectionTabs(sections, side, place)
   // Asks the server whether Chat is on, once; Ask Leeway's provider listens for the answer.
   useChatAvailable()
   const controls = useAskControls()
@@ -195,7 +208,7 @@ export function Shell({
   useTabKeys()
   useSlashKey(controls?.available ? controls.open : null)
   return (
-    <div className={shellClass(frame, ask, typing, side && tabs !== null)}>
+    <div className={shellClass(frame, ask, typing, side && tabs !== null, look)}>
       {side && <Sidebar />}
       {side && tabs}
       <div

@@ -45,6 +45,16 @@ const LETTER_WIDTH = 7.5
 /** About how wide a line of the picture's text is, in pixels. */
 export const textWidth = (text: string): number => text.length * LETTER_WIDTH
 
+/** A name cut to the room it has, with an ellipsis where it was cut. */
+export function shortened(name: string, room: number): string {
+  if (textWidth(name) <= room) return name
+  const letters = Math.max(1, Math.floor(room / LETTER_WIDTH) - 1)
+  return `${name.slice(0, letters).trimEnd()}…`
+}
+
+/** Room a finger needs around anything that can be dragged, each way from its middle. */
+export const REACH = 22
+
 const tenth = (value: number) => Math.round(value * 10) / 10
 
 /** An SVG path through points, to one decimal: enough for a sharp edge, and short. */

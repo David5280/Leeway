@@ -1,5 +1,6 @@
 // Which frame the screen gets, from the window's size: the phone's tab bar,
-// one slim top row for a phone turned sideways, or a computer's sidebar.
+// one slim top row for a phone turned sideways, or a computer's sidebar (a
+// row across the top in the new look).
 
 import { useMediaQuery } from '../../lib/useMediaQuery'
 
@@ -15,13 +16,21 @@ export const SHORT_QUERY = '(orientation: landscape) and (max-height: 500px) and
 /** Wide enough for a sidebar beside the page: a computer, or a tablet turned sideways. */
 export const SIDEBAR_QUERY = '(min-width: 1024px)'
 
-export type Frame = 'tabbar' | 'short' | 'sidebar'
+export type Frame = 'tabbar' | 'short' | 'sidebar' | 'top'
 
-/** The frame for this window, kept up to date as it is resized or turned. */
-export function useFrame(): Frame {
+/** The app's look; `horizon` is the new one, on the pages rebuilt in it so far. */
+export type Look = 'current' | 'horizon'
+
+/**
+ * The frame for this window, kept up to date as it is resized or turned. The
+ * new look's pictures run the whole width, so on a computer its tabs sit in a
+ * row across the top instead of a sidebar.
+ */
+export function useFrame(look: Look = 'current'): Frame {
   const short = useMediaQuery(SHORT_QUERY)
   const sidebar = useMediaQuery(SIDEBAR_QUERY)
   // A short window keeps the top row even when wide, since a sidebar's foot would not fit its height.
   if (short) return 'short'
-  return sidebar ? 'sidebar' : 'tabbar'
+  if (!sidebar) return 'tabbar'
+  return look === 'horizon' ? 'top' : 'sidebar'
 }

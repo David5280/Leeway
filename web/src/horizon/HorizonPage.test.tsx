@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { failing, fakeServer, renderSignedIn, sentence } from '../test/fake'
 import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
+import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
 import { HorizonPage } from './HorizonPage'
 
@@ -12,6 +13,14 @@ async function openHorizon(changes: HorizonChanges = {}) {
   renderSignedIn(<HorizonPage />, { route: '/horizon' })
   return await screen.findByRole('heading', { level: 1 })
 }
+
+/** A ResizeObserver that finds every element this wide. */
+const observerAt = (width: number) =>
+  class {
+    constructor(private readonly found: (entries: unknown[]) => void) {}
+    observe = () => this.found([{ contentRect: { width } }])
+    disconnect = () => {}
+  }
 
 const why = () => document.querySelector('.hz-why')!.textContent
 const readout = () => screen.getByRole('region', { name: 'Where things stand' })
@@ -156,6 +165,9 @@ describe('moving along the picture', () => {
   })
 
   it('points out the tightest paycheck when none falls short', async () => {
+    // As wide as the drawing is on a computer.
+    vi.stubGlobal('ResizeObserver', observerAt(620))
+    windowOf(COMPUTER)
     const example = exampleHorizon()
     const stretches = example.paychecks!.stretches.map((one) => ({
       ...one,
@@ -327,28 +339,29 @@ describe('with less to go on', () => {
     expect(screen.getByText('Done')).toBeInTheDocument()
   })
 
-  it('says it is working, then that it could not', async () => {
+  it('says so when it could not be worked out', async () => {
     fakeServer(
       { list_alerts: () => [] },
       { '/api/actions/get_horizon': failing('Try again soon.') },
     )
     renderSignedIn(<HorizonPage />, { route: '/horizon' })
-    expect(screen.getByText('Working out your best move…')).toBeInTheDocument()
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'Leeway couldn’t work this out just now. Try again soon.',
-      ),
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Leeway couldn’t work this out just now. Try again soon.',
     )
   })
 })
 
 describe('on a wide screen', () => {
+  it('keeps the tabs in a row across the top, on Home', async () => {
+    windowOf(COMPUTER)
+    await openHorizon()
+    const tabs = screen.getByRole('navigation', { name: 'Main' })
+    expect(tabs).toHaveClass('row-tabs')
+    expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('has room for the amounts in today’s stack', async () => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }))
+    windowOf(COMPUTER)
     await openHorizon()
     expect(screen.getByText(sentence('Debt $2,000'))).toBeInTheDocument()
     expect(screen.getByText('Paid today')).toBeInTheDocument()

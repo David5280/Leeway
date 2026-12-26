@@ -1,63 +1,6 @@
-/* The Horizon look: one dark ground, large condensed type, and color only
-   where it means something. Every color is a job money can have, the same on
-   the stack, in the picture and in the words, so one glance ties them:
-     --owe       what is owed, and money going to it
-     --save      money put by, and what it grows into
-     --fun       money to enjoy
-     --everyday  essentials and everyday spending
-     --bills     bills waiting for their day
-     --free      money nothing needs yet
-   Text sits on --ground in --ink or --quiet; on a filled shape it is
-   --on-fill. All of it is scoped to .hz, so the rest of the app is untouched. */
-
-.hz {
-  --ground: #07110f;
-  --field: #0e1d1a;
-  --edge: #29413b;
-  --ink: #f2f8f6;
-  --quiet: #a3bab4;
-  --on-fill: #06120f;
-  --owe: #ff7a45;
-  --save: #9df5d3;
-  --fun: #ffd35c;
-  --everyday: #5fb8ff;
-  --bills: #8fa39e;
-  --free: #d5e6e0;
-  --layer: 0.66;
-
-  min-height: 100dvh;
-  padding: calc(18px + var(--sat)) calc(36px + var(--sar)) calc(32px + var(--sab))
-    calc(36px + var(--sal));
-  background: var(--ground);
-  color: var(--ink);
-  font:
-    400 17px/1.42 'Saira Semi Condensed',
-    'Arial Narrow',
-    system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
-:root[data-mode='light'] .hz {
-  --ground: #f3f8f6;
-  --field: #ffffff;
-  --edge: #c5d6d0;
-  --ink: #07140f;
-  --quiet: #48605a;
-  --on-fill: #07140f;
-  --owe: #e2571f;
-  --save: #3fbf93;
-  --fun: #f0b91f;
-  --everyday: #58a6ea;
-  --bills: #9bb0aa;
-  --free: #cfe0da;
-  --layer: 0.78;
-}
-
-.hz main {
-  max-width: 1680px;
-  margin: 0 auto;
-}
+/* The Horizon itself (HorizonPage.tsx): the answer, the picture and what is
+   under it. Its colors and type come from the look every rebuilt page shares
+   (look.css). */
 
 /* :where keeps these as weak as one class, so any class below can set its own. */
 .hz :where(h1, h2, p, dl, dd, ul, ol) {
@@ -91,57 +34,6 @@
   border-radius: 6px;
 }
 
-/* The top bar. */
-
-.hz-top {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  max-width: 1680px;
-  margin: 0 auto 26px;
-}
-
-.hz-brand {
-  font-size: 21px;
-  font-weight: 600;
-}
-
-.hz-top nav {
-  display: flex;
-  gap: 24px;
-  flex: 1;
-}
-
-.hz-top a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--quiet);
-  text-decoration: none;
-}
-
-.hz-top a:hover {
-  color: var(--ink);
-}
-
-.hz-top nav a.active {
-  color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--save);
-}
-
-.hz-tools {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.hz-tools .bell {
-  position: relative;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-
 /* The answer, how things stand at the moment looked at, and the picture. */
 
 .hz-view {
@@ -163,34 +55,6 @@
   margin-top: 14px;
   color: var(--quiet);
   font-size: 20px;
-}
-
-.hz-tone-owe,
-.hz strong.hz-tone-owe {
-  color: var(--owe);
-}
-
-.hz-tone-save,
-.hz strong.hz-tone-save {
-  color: var(--save);
-}
-
-.hz-tone-fun,
-.hz strong.hz-tone-fun {
-  color: var(--fun);
-}
-
-/* On a light ground these hues are too pale for words, so words use a deeper step. */
-:root[data-mode='light'] .hz-tone-owe {
-  color: #b83e0c;
-}
-
-:root[data-mode='light'] .hz-tone-save {
-  color: #0b6b4c;
-}
-
-:root[data-mode='light'] :is(.hz-tone-fun, strong.hz-tone-fun) {
-  color: #7a5600;
 }
 
 .hz-splurge {
@@ -367,29 +231,6 @@
   font-weight: 600;
 }
 
-/* Each job's color, for anything drawn in it. */
-.hz-owe {
-  --job: var(--owe);
-}
-.hz-save {
-  --job: var(--save);
-}
-.hz-fun {
-  --job: var(--fun);
-}
-.hz-everyday {
-  --job: var(--everyday);
-}
-.hz-bills {
-  --job: var(--bills);
-}
-.hz-free {
-  --job: var(--free);
-}
-.hz-goal {
-  --job: var(--save);
-}
-
 .hz-fill {
   fill: var(--job);
 }
@@ -483,18 +324,18 @@
   stroke-width: 4;
 }
 
-.hz-mark line {
+.hz-stem {
   stroke: var(--job);
   stroke-width: 2;
 }
 
-.hz-mark circle:not(.hz-touch) {
+.hz-mark circle {
   fill: var(--job);
   stroke: var(--ground);
   stroke-width: 2;
 }
 
-.hz-mark:focus-visible circle:not(.hz-touch) {
+.hz-mark:focus-visible circle {
   stroke: var(--ink);
   stroke-width: 3;
 }
@@ -606,9 +447,11 @@
   cursor: pointer;
 }
 
-.hz-move:hover {
-  background: var(--field);
-  color: var(--ink);
+@media (hover: hover) {
+  .hz-move:hover {
+    background: var(--field);
+    color: var(--ink);
+  }
 }
 
 .hz-move:disabled {
@@ -616,8 +459,7 @@
 }
 
 .hz-foot {
-  max-width: 1680px;
-  margin: 28px auto 0;
+  margin-top: 28px;
   color: var(--quiet);
   font-size: 16px;
 }
@@ -644,27 +486,6 @@
 
 /* A phone, or a phone on its side: one column, and larger thumbs than words. */
 @media (max-width: 859px) {
-  .hz {
-    padding: calc(10px + var(--sat)) calc(18px + var(--sar)) calc(28px + var(--sab))
-      calc(18px + var(--sal));
-  }
-
-  .hz-top {
-    flex-wrap: wrap;
-    gap: 0 18px;
-    margin-bottom: 14px;
-  }
-
-  .hz-brand {
-    flex: 1;
-  }
-
-  .hz-top nav {
-    order: 3;
-    flex-basis: 100%;
-    justify-content: space-between;
-  }
-
   .hz-view {
     display: block;
   }

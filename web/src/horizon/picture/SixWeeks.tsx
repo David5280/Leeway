@@ -9,7 +9,7 @@ import { shortDate } from '../../lib/format'
 import { addDays } from '../../lib/dates'
 import type { Horizon, Outcome } from '../outcome'
 import { layerAreas, owedOnDay, type DrawnStretch, type LayerKind } from './layers'
-import { areaPath, linePath, place, textWidth, type MoneyScale } from './scale'
+import { areaPath, linePath, place, REACH, textWidth, type MoneyScale } from './scale'
 import { TodayStack, type CardsHandle, type StackPart } from './TodayStack'
 
 const LAYER_TONE: Record<LayerKind, string> = {
@@ -25,7 +25,7 @@ const PAID_LABEL_ROOM = 26
 
 /** The width of today's stack, a day's place to its right, and where the days end. */
 export function weeksAcross(width: number, wide: boolean, lastDay: number) {
-  const stack = wide ? 112 : 66
+  const stack = wide ? 136 : 72
   const from = stack + STACK_GAP
   return {
     stack,
@@ -137,6 +137,10 @@ function StretchLayers({
   ))
 }
 
+/** Between a payday's line and its words, and between two lines of them. */
+const WORDS_GAP = 6
+const LINE_GAP = 19
+
 /** The payday a stretch starts on, its usual paycheck, and about what that leaves spare. */
 function PaydayMark({
   stretch,
@@ -151,23 +155,34 @@ function PaydayMark({
   across: Across
   scale: MoneyScale
 }) {
-  const { settings } = useApp()
+  const { settings, money } = useApp()
   const { baseline } = scale
   const start = across.x(stretch.startDay)
   const top = baseline - stretch.startCents * scale.held
   const short = stretch.spareCents < 0
+  // A payday a day or two away moves its words clear of the handle on today's stack.
+  const wordsAt = Math.max(start, across.stack + REACH) + WORDS_GAP
+  const room = across.x(stretch.endDay) - wordsAt
+  const widthWith = (cents: number, words: string) =>
+    textWidth(money(cents)) + textWidth(` ${words}`)
+  const spareCents = Math.abs(stretch.spareCents)
+  const words = short ? ['short'] : ['spare, tightest', 'spare'].slice(tightest ? 0 : 1)
+  // The most that fits before the next payday; a week between them holds the amount alone.
+  const said = words.find((word) => widthWith(spareCents, word) <= room)
   return (
     <g>
       <line x1={start} x2={start} y1={top - 8} y2={baseline} className="hz-payday" />
-      <text x={start + 6} y={top - 26} className="hz-strong">
+      <text x={wordsAt} y={top - 10 - LINE_GAP} className="hz-strong">
         {shortDate(addDays(today, stretch.startDay), settings.locale)}
       </text>
-      <text x={start + 6} y={top - 10} className="hz-quiet">
-        about <Money as="tspan" cents={stretch.startCents} />
-      </text>
-      <text x={start + 6} y={baseline - 6} className={short ? 'hz-short hz-clear' : 'hz-on-fill'}>
-        <Money as="tspan" cents={Math.abs(stretch.spareCents)} /> {short ? 'short' : 'spare'}
-        {tightest && !short && ', tightest'}
+      {widthWith(stretch.startCents, 'about') <= room && (
+        <text x={wordsAt} y={top - 10} className="hz-quiet">
+          about <Money as="tspan" cents={stretch.startCents} />
+        </text>
+      )}
+      <text x={wordsAt} y={baseline - 6} className={short ? 'hz-short hz-clear' : 'hz-on-fill'}>
+        <Money as="tspan" cents={spareCents} />
+        {said && ` ${said}`}
       </text>
     </g>
   )
@@ -178,7 +193,8 @@ const NAME_GAP = 10
 
 /** Every day something is due, in order, with its name wherever that does not run into the one before. */
 export function dueMarks(stretches: DrawnStretch[], across: Across) {
-  let taken = -Infinity
+  // Clear of the handle on today's stack, which can come down to the line.
+  let taken = across.stack + REACH - NAME_GAP
   return stretches
     .flatMap((stretch) => stretch.due)
     .map((item) => {
