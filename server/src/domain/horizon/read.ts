@@ -136,7 +136,13 @@ export async function readHorizon(
   const flow = await getCashFlow(db, settings, today)
   const debts = basis?.facts.debts ?? (await splitDebts(db, today, flow.nextPayday))
   const lines = basis?.shown?.lines ?? []
-  const moves = movesToday({ today, lines, debts, flow })
+  const moves = movesToday({
+    today,
+    lines,
+    debts,
+    cardPlan: settings.savingsPlan.cardPlan,
+    flow,
+  })
   const uses = nextDollarUses(debts, settings.retirement)
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow
   const shared = {

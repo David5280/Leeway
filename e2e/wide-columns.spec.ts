@@ -3,6 +3,7 @@
 // over another (components/shell/useColumns.ts).
 
 import { expect, test, type Page } from '@playwright/test'
+import { patchSettings } from './patchSettings'
 
 /** How many columns the page's grid has, and whether any two of its cards overlap. */
 async function columnsOf(page: Page) {
@@ -29,6 +30,24 @@ async function columnsOf(page: Page) {
     return { columns, overlap }
   })
 }
+
+test('the new look, with its tabs across the top, has room for one column more', async ({
+  page,
+}) => {
+  await patchSettings(page, (settings) => ({
+    ...settings,
+    appearance: { ...(settings.appearance as object), theme: 'horizon' },
+  }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/spending/bills')
+  await expect.poll(async () => (await columnsOf(page)).columns).toBe(3)
+  expect((await columnsOf(page)).overlap).toBe(false)
+  // The tabs, the sections and the heading each run the whole width, one under the other.
+  const tops = await page
+    .locator('.page-columns > :is(.topbar, .subtabs)')
+    .evaluateAll((rows) => rows.map((row) => getComputedStyle(row).gridColumnEnd))
+  expect(tops).toEqual(['-1', '-1'])
+})
 
 test('a laptop shows two columns of cards, and a big screen three', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })

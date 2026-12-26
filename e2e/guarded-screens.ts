@@ -85,11 +85,13 @@ export const SCREENS: Screen[] = [
   at('home', '/'),
   at('home', '/', {
     name: '/ while editing its layout in place',
+    inNewLook: false,
     on: (phone) => phone.editsInPlace,
     then: open('Edit layout', (page) => page.getByRole('button', { name: 'Done' })),
   }),
   at('home', '/', {
     name: "/ with every widget, and Leeway's summary as the AI model is gone",
+    inNewLook: false,
     // Only Anthropic can retire a model: the summary's answer is stood in for (ai.ts).
     before: ai.pretendSummaryModelGone,
     then: ai.seeSummaryModelGone,
@@ -160,6 +162,7 @@ export const SCREENS: Screen[] = [
   }),
   at('spending', '/spending', {
     name: '/spending past the paycheck plan',
+    inNewLook: false,
     // Only a kept paycheck has a plan, so the answer is stood in for.
     before: fakePastLimit,
     then: seePastLimit,
@@ -183,6 +186,7 @@ export const SCREENS: Screen[] = [
   }),
   at('plan', '/plan', {
     name: '/plan with why each card gets its amount',
+    inNewLook: false,
     // Only a linked bank has statements to pay, so the plan is stood in for.
     before: fakeCardShares,
     then: seeCardShares,
@@ -197,6 +201,7 @@ export const SCREENS: Screen[] = [
   at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
     name: '/plan what this paycheck covers',
+    inNewLook: false,
     then: open(/This paycheck/, (page) => page.getByRole('dialog', { name: 'This paycheck' })),
   }),
   at('bills', '/spending/bills'),

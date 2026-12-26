@@ -1,17 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
+import { paths } from '../routes'
 import { settings } from '../test/fake'
 import { useAppearance } from './app'
 import { PLACE_IDS, PLACES, placeVariable } from './places'
-import {
-  applyAppearance,
-  FONTS,
-  inkOn,
-  NUMBER_MARKS,
-  THEMES,
-  themeVariables,
-  type ThemeId,
-} from './theme'
+import { applyAppearance, FONTS, inkOn, NUMBER_MARKS, themeVariables } from './theme'
+import { THEMES, type ThemeId } from './themes'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -42,13 +37,19 @@ describe('theme', () => {
     expect(vars['--font-ui']).toContain('system-ui')
   })
 
-  it('sets money in each font with tight commas and points ahead of its monospaced digits', () => {
+  it('sets money with tight commas and points ahead of monospaced digits', () => {
     // The face is declared in styles.css under this very name.
     expect(NUMBER_MARKS).toBe("'Leeway Number Marks'")
-    for (const id of Object.keys(FONTS) as (keyof typeof FONTS)[]) {
+    for (const id of ['geist', 'space-grotesk', 'ibm-plex', 'system'] as const) {
       const { vars } = themeVariables({ ...base, font: id }, true)
       expect(vars['--font-num']).toBe(`${NUMBER_MARKS}, ${FONTS[id].mono}`)
     }
+  })
+
+  it('sets money in the words’ own font where that has even digits', () => {
+    const { vars } = themeVariables({ ...base, theme: 'horizon' }, true)
+    expect(vars['--font-num']).toBe(FONTS.saira.ui)
+    expect(vars['--font-num']).toBe(vars['--font-ui'])
   })
 
   it('keeps code on the plain monospaced font, every character the same width', () => {
@@ -113,7 +114,7 @@ function fakeDevice(dark: boolean) {
 describe('following the device', () => {
   it('repaints the page when the device switches between light and dark', () => {
     const device = fakeDevice(false)
-    renderHook(() => useAppearance({ ...base, mode: 'system' }))
+    renderHook(() => useAppearance({ ...base, mode: 'system' }), { wrapper: MemoryRouter })
     expect(document.documentElement.dataset.mode).toBe('light')
     device.switchTo(true)
     expect(document.documentElement.dataset.mode).toBe('dark')
@@ -121,9 +122,27 @@ describe('following the device', () => {
 
   it('stops listening to the device once the page is gone', () => {
     const device = fakeDevice(false)
-    const { unmount } = renderHook(() => useAppearance(base))
+    const { unmount } = renderHook(() => useAppearance(base), { wrapper: MemoryRouter })
     expect(device.listeners.size).toBe(1)
     unmount()
     expect(device.listeners.size).toBe(0)
+  })
+})
+
+describe('following the address', () => {
+  it('draws a rebuilt page in Horizon, and the owner’s theme again after it', () => {
+    const ground = () => document.documentElement.style.getPropertyValue('--bg')
+    const { result } = renderHook(
+      () => {
+        useAppearance(base)
+        return useNavigate()
+      },
+      { wrapper: MemoryRouter },
+    )
+    expect(ground()).toBe(THEMES.night.dark.bg)
+    act(() => void result.current(paths.horizonPlan()))
+    expect(ground()).toBe(THEMES.horizon.dark.bg)
+    act(() => void result.current(paths.plan()))
+    expect(ground()).toBe(THEMES.night.dark.bg)
   })
 })

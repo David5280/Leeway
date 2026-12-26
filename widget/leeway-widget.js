@@ -53,10 +53,10 @@ const LIST_LENGTH = 3
 
 /**
  * The app's colors for each theme, light and dark: the same values as
- * web/src/lib/theme.ts, which a test checks so the two never drift apart.
+ * web/src/lib/themes.ts, which a test checks so the two never drift apart.
  * The widget is painted with the theme's surface, as the app's cards are,
  * which every tone is readable on.
- * @type {Record<'night' | 'harbor' | 'neon', Record<Mode, Tokens>>}
+ * @type {Record<'night' | 'harbor' | 'neon' | 'horizon', Record<Mode, Tokens>>}
  */
 const THEME_COLORS = {
   night: {
@@ -119,10 +119,30 @@ const THEME_COLORS = {
       accent: '#00E5C0',
     },
   },
+  horizon: {
+    light: {
+      surface: '#FFFFFF',
+      ink: '#07140F',
+      muted: '#48605A',
+      good: '#177A50',
+      warn: '#7A5600',
+      over: '#A3281F',
+      accent: '#0B6B4C',
+    },
+    dark: {
+      surface: '#0E1D1A',
+      ink: '#F2F8F6',
+      muted: '#A3BAB4',
+      good: '#7DE8BC',
+      warn: '#FFD35C',
+      over: '#FF7D66',
+      accent: '#9DF5D3',
+    },
+  },
 }
 
 /** Each theme's own look when its mode is "theme", as the app has it. */
-const THEME_MODES = { night: 'dark', harbor: 'light', neon: 'dark' }
+const THEME_MODES = { night: 'dark', harbor: 'light', neon: 'dark', horizon: 'dark' }
 
 // Connecting ----------------------------------------------------------------
 

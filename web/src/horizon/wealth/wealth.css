@@ -7,13 +7,13 @@
 
 /* Money put by already: the same color as what joins it, held back. */
 .hz-had {
-  --job: color-mix(in srgb, var(--save) 42%, var(--ground));
+  --job: color-mix(in srgb, var(--save) 42%, var(--bg));
 }
 
 /* The edge of a range, and the way on past the age looked at. */
 .hz-bound {
   fill: none;
-  stroke: var(--quiet);
+  stroke: var(--muted);
   stroke-width: 1.25;
   stroke-dasharray: 3 4;
 }
@@ -28,7 +28,7 @@
   gap: 8px;
   justify-items: start;
   margin-top: 18px;
-  color: var(--quiet);
+  color: var(--muted);
 }
 
 .hz-income label,
@@ -47,7 +47,7 @@
 .hz-income-gauge {
   margin: 4px 0;
   border-radius: 4px;
-  background: var(--field);
+  background: var(--surface);
 }
 
 /* What strong markets could add, not to be counted on. */
@@ -92,7 +92,7 @@
   gap: 12px;
   /* The line above it is not part of what a finger can press. */
   min-height: 46px;
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--line);
   color: var(--ink);
   text-decoration: none;
 }
@@ -116,7 +116,7 @@
 }
 
 .hz-kept small {
-  color: var(--quiet);
+  color: var(--muted);
   font-size: 15px;
 }
 
@@ -128,7 +128,7 @@
 .hz-kept-line {
   position: relative;
   height: 16px;
-  background: linear-gradient(var(--edge), var(--edge)) center / 1.5px 100% no-repeat;
+  background: linear-gradient(var(--line), var(--line)) center / 1.5px 100% no-repeat;
 }
 
 .hz-kept-line .hz-bar {

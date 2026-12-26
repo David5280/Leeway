@@ -1,6 +1,6 @@
 // Place colors: each tab's own color, which only ever says where you are.
 // Color has two jobs and never both at once. Numbers wear a status (good,
-// warn, over, ink or muted, from lib/theme.ts) and never a place; a place
+// warn, over, ink or muted, from lib/themes.ts) and never a place; a place
 // colors the active tab, a tab page's card labels, its faint card tints and
 // its charts' marks (styles/places.css).
 //
@@ -12,7 +12,7 @@
 // own tint included (lib/places.test.ts checks every theme and mode).
 
 import type { Mode } from './depth'
-import type { ThemeId } from './theme'
+import type { ThemeId } from './themes'
 
 /** Where you are: Home, the three tabs with a color of their own, and goals. */
 export const PLACE_IDS = ['home', 'spend', 'pay', 'goal', 'wealth'] as const
@@ -60,6 +60,7 @@ export const PLACES: Record<ThemeId, Record<Mode, PlaceColors>> = {
   harbor: { light: LIGHT, dark: DARK },
   night: { light: LIGHT, dark: DARK },
   neon: { light: LIGHT, dark: DARK },
+  horizon: { light: LIGHT, dark: DARK },
 }
 
 /** The CSS variable a place's color is set in: "--place-spend". */

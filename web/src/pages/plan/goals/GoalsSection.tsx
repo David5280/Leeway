@@ -75,12 +75,14 @@ function YourGoals({
   all,
   hasFund,
   today,
+  orderAbove,
   onOpen,
 }: {
   goals: Goal[]
   all: Goal[]
   hasFund: boolean
   today: string
+  orderAbove: boolean
   onOpen: (editing: Editing) => void
 }) {
   return (
@@ -107,7 +109,7 @@ function YourGoals({
       </div>
       <div className="goal-grid">
         {/* The fund is funded in the same order, so the order counts it too. */}
-        {competing(all) && <GoalOrderCard today={today} />}
+        {!orderAbove && competing(all) && <GoalOrderCard today={today} />}
         {goals.length === 0 ? (
           <NoGoals hasFund={hasFund} />
         ) : (
@@ -135,10 +137,13 @@ function editorKey({ goal, kind, draft }: Editing): string {
 
 export function GoalsSection({
   editing,
+  orderAbove = false,
   onOpen,
   onClose,
 }: {
   editing: Editing | null
+  /** Whether the page already shows the goals in their order, to move them there. */
+  orderAbove?: boolean
   onOpen: (editing: Editing) => void
   onClose: () => void
 }) {
@@ -185,6 +190,7 @@ export function GoalsSection({
         all={goals.data}
         hasFund={fundGoalId !== null}
         today={cash.data.today}
+        orderAbove={orderAbove}
         onOpen={onOpen}
       />
     </>

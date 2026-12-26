@@ -157,7 +157,8 @@ export const paths = {
   home: () => SCREEN_ROUTES.home,
   horizon: () => SCREEN_ROUTES.horizon,
   horizonSpending: () => SCREEN_ROUTES.horizonSpending,
-  horizonPlan: () => SCREEN_ROUTES.horizonPlan,
+  /** The new Plan, with the queries plan() takes. */
+  horizonPlan: (query?: Query) => withQuery(SCREEN_ROUTES.horizonPlan, query),
   horizonWealth: () => SCREEN_ROUTES.horizonWealth,
   account: (id: string) => `/accounts/${segment(id)}`,
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,

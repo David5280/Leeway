@@ -33,6 +33,23 @@ test('the theme switch changes the look and sticks after a reload', async ({ pag
   await expect(html).toHaveAttribute('data-mode', 'dark')
 })
 
+test('one press makes the new pages the tabs, and Settings changes it back', async ({ page }) => {
+  await page.goto('/horizon/plan')
+  await saveBy(page, () => page.getByRole('button', { name: 'Make this my Leeway' }).click())
+  // The page tried is the tab now, with the tab's own sections, and every tab leads to a new page.
+  await expect(page).toHaveURL(/\/plan$/)
+  await expect(page).not.toHaveURL(/horizon/)
+  await expect(page.getByRole('navigation', { name: 'Plan sections' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Wealth' }).click()
+  await expect(page).toHaveURL(/\/wealth$/)
+  await expect(page.getByRole('region', { name: 'What it is built from' })).toBeVisible()
+
+  await page.goto('/settings/appearance')
+  await saveBy(page, () => page.getByRole('button', { name: /^Night/ }).click())
+  await page.goto('/plan')
+  await expect(page.getByRole('heading', { level: 1, name: 'Your plan' })).toBeVisible()
+})
+
 test('each Settings group has its own address, and the menu switches between them', async ({
   page,
 }) => {

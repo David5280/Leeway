@@ -15,7 +15,7 @@ const NOT_GOALS = new Set([CARDS, CUSHION, FUND])
 
 export const goalsIn = (order: string[]): string[] => order.filter((id) => !NOT_GOALS.has(id))
 
-export function Goals({ horizon }: { horizon: Horizon }) {
+export function Goals({ horizon, onAdd }: { horizon: Horizon; onAdd: () => void }) {
   const [order, setOrder] = useState<string[] | null>(null)
   const outcome = useMemo(() => outcomeOf(horizon, { ...AS_PLANNED, order }), [horizon, order])
   const save = useReorderGoals(horizon.today, () => setOrder(null))
@@ -24,7 +24,7 @@ export function Goals({ horizon }: { horizon: Horizon }) {
   const moved = tried.some((id, index) => id !== kept[index])
   return (
     <div>
-      <GoalList horizon={horizon} outcome={outcome} onOrder={setOrder} />
+      <GoalList horizon={horizon} outcome={outcome} onOrder={setOrder} onAdd={onAdd} />
       {moved && (
         <button
           type="button"

@@ -3,6 +3,7 @@
 // one press makes another the plan, with what that costs or saves said first.
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useUpdateSettings } from '../../api/settings'
 import { Money } from '../../components/design/Money'
 import { ErrorNote } from '../../components/ui'
@@ -21,6 +22,7 @@ import {
   type MoneyPlan,
   type PlanOption,
 } from '../../pages/plan/cards/planText'
+import { paths } from '../../routes'
 import { areaPath, linePath, place } from '../picture/scale'
 
 const HEIGHT = 230
@@ -62,6 +64,9 @@ export function DebtPlans({ plan }: { plan: MoneyPlan }) {
       </div>
       <ErrorNote error={update.error} />
       <p className="hz-hint">{OUTLOOK_NOTE}</p>
+      <Link to={paths.cardPayoff()} className="hz-link">
+        Aim for a month, or see each card and loan
+      </Link>
     </section>
   )
 }

@@ -270,23 +270,47 @@ test('every route the app answers has a screen in the guard', () => {
   expect(missing, 'Add a screen for each to SCREENS').toEqual([])
 })
 
+/** Runs every one of `screens` again on this phone, drawn with these appearance settings. */
+function guardWearing(
+  appearance: Record<string, string>,
+  phone: GuardedPhone,
+  screens: readonly Screen[],
+  worn: (page: Page) => Promise<void>,
+): void {
+  test.use(phone.screen)
+  for (const screen of screens) {
+    test(`${screen.name} lays out cleanly on ${phone.name}`, async ({ page, request, seeded }) => {
+      // The look is changed on its way to the page, so the install keeps its own.
+      await patchSettings(page, (settings) => ({
+        ...settings,
+        appearance: { ...(settings.appearance as object), ...appearance },
+      }))
+      await open(page, screen, phone, await screen.path(seeded, request))
+      await worn(page)
+      expect(await problemsOn(page)).toEqual([])
+    })
+  }
+}
+
 test.describe('in the widest theme, packed tight', () => {
   // Neon's Space Grotesk runs wider than the other themes' fonts, and compact
   // density takes away padding: together, the likeliest look to crowd a row,
   // so every screen and form runs again in it.
   const phone = GUARDED_PHONES[0]!
-  test.use(phone.screen)
+  guardWearing({ theme: 'neon', density: 'compact' }, phone, screensFor(phone), (page) =>
+    expect(page.locator('html')).toHaveCSS('--pad', '16px'),
+  )
+})
 
-  for (const screen of screensFor(phone)) {
-    test(`${screen.name} lays out cleanly on ${phone.name}`, async ({ page, request, seeded }) => {
-      // The look is changed on its way to the page, so the install keeps its own.
-      await patchSettings(page, (settings) => ({
-        ...settings,
-        appearance: { ...(settings.appearance as object), theme: 'neon', density: 'compact' },
-      }))
-      await open(page, screen, phone, await screen.path(seeded, request))
-      await expect(page.locator('html')).toHaveCSS('--pad', '16px')
-      expect(await problemsOn(page)).toEqual([])
-    })
-  }
+test.describe('in the new look', () => {
+  // Horizon puts its own pages at the tabs and sets larger type over all the
+  // others, so they run again on the narrowest screen. The addresses its pages
+  // are tried at wear it above already.
+  const phone = GUARDED_PHONES.find(({ name }) => name === 'the first iPhone SE')!
+  const screens = screensFor(phone).filter(
+    ({ route, inNewLook = true }) => inNewLook && !route.startsWith('horizon'),
+  )
+  guardWearing({ theme: 'horizon' }, phone, screens, (page) =>
+    expect(page.locator('html')).toHaveCSS('--radius', '12px'),
+  )
 })

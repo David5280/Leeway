@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { closestPair } from './colorVision'
 import { contrastRatio, mixRgb, parseHex } from './contrast'
 import { PLACE_IDS, PLACES, placeVariable, placeVariables, TAB_PLACES } from './places'
-import { THEMES, type ThemeId } from './theme'
+import { THEMES, type ThemeId } from './themes'
 
 const SETS = (Object.keys(THEMES) as ThemeId[]).flatMap((theme) =>
   (['light', 'dark'] as const).map((mode) => ({

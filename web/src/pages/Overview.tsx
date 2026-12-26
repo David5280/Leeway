@@ -9,7 +9,7 @@
 // looking back at an earlier period is Spending's job.
 
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
 import { useUpdateSettings } from '../api/settings'
 import { Shell } from '../components/Shell'
@@ -27,18 +27,10 @@ import {
   WIDGET_LIBRARY,
   type Widget,
 } from '../widgets/library'
-import { useSelectedAccount } from './OldAddresses'
 import { HomePlan } from './overview/HomePlan'
 import { PaydayNotice } from './overview/PaydayNotice'
 
 export function Overview() {
-  const selected = useSelectedAccount()
-  if (selected) return <Navigate to={selected} replace />
-  return <Home />
-}
-
-/** Home's cards, once no old link to one account is being sent on. */
-function Home() {
   const { settings } = useApp()
   const [editing, setEditing] = useState(false)
   const budget = useAction('get_budget', { offset: 0 })

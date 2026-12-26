@@ -195,7 +195,7 @@ test.describe('the status bar backdrop', () => {
       await expect(backdrop(page)).toHaveAttribute('aria-hidden', 'true')
     })
 
-    for (const theme of ['night', 'harbor', 'neon']) {
+    for (const theme of ['night', 'harbor', 'neon', 'horizon']) {
       test(`in ${theme}, dark, is the page background, and white status text reads on it`, async ({
         page,
       }) => {

@@ -1,179 +1,9 @@
-// Themes are sets of color tokens. Every theme has a light and a dark set;
-// the rest of the look (accent, font, corners, density) layers on top.
+// Puts a theme (lib/themes.ts) on the page as CSS variables, with the owner's
+// accent, font, corners and density layered on top.
 
-import type { Settings } from '../api/client'
 import { DEPTH, type Mode } from './depth'
 import { placeVariables } from './places'
-
-export type Appearance = Settings['appearance']
-export type ThemeId = Appearance['theme']
-
-type Tokens = Record<
-  | 'bg'
-  | 'surface'
-  | 'surface-2'
-  | 'ink'
-  | 'muted'
-  | 'line'
-  | 'accent'
-  | 'accent-ink'
-  | 'good'
-  | 'warn'
-  | 'warn-fill'
-  | 'warn-soft'
-  | 'over'
-  | 'over-fill'
-  | 'over-soft'
-  | 'track'
-  | 'shadow',
-  string
->
-
-const LIGHT_SHADOW = '0 1px 2px rgba(20,23,26,.04),0 10px 30px rgba(20,23,26,.05)'
-
-export const THEMES: Record<
-  ThemeId,
-  { name: string; description: string; mode: Mode; font: FontId; radius: number } & Record<
-    Mode,
-    Tokens
-  >
-> = {
-  harbor: {
-    name: 'Harbor',
-    description: 'Light and calm',
-    mode: 'light',
-    font: 'geist',
-    radius: 16,
-    light: {
-      bg: '#F3F4EF',
-      surface: '#FFFFFF',
-      'surface-2': '#ECEEE7',
-      ink: '#15171A',
-      muted: '#596068',
-      line: '#DFE2DA',
-      accent: '#1F4FE0',
-      'accent-ink': '#FFFFFF',
-      good: '#1B7A47',
-      warn: '#935400',
-      'warn-fill': '#E89B1A',
-      'warn-soft': '#FCEFD9',
-      over: '#A3281F',
-      'over-fill': '#E0483B',
-      'over-soft': '#FBE4E1',
-      track: '#E9EBE4',
-      shadow: LIGHT_SHADOW,
-    },
-    dark: {
-      bg: '#0E1318',
-      surface: '#151C23',
-      'surface-2': '#1B242D',
-      ink: '#E8EDF2',
-      muted: '#93A0AD',
-      line: '#24303B',
-      accent: '#7FA2FF',
-      'accent-ink': '#0E1318',
-      good: '#5CCF8C',
-      warn: '#F2B24A',
-      'warn-fill': '#F2B24A',
-      'warn-soft': '#2D2413',
-      over: '#F7705E',
-      'over-fill': '#FF6B57',
-      'over-soft': '#341B18',
-      track: '#222C36',
-      shadow: 'none',
-    },
-  },
-  night: {
-    name: 'Night',
-    description: 'Dark and quiet',
-    mode: 'dark',
-    font: 'geist',
-    radius: 16,
-    light: {
-      bg: '#F6F7F9',
-      surface: '#FFFFFF',
-      'surface-2': '#EEF0F3',
-      ink: '#14171B',
-      muted: '#5B636D',
-      line: '#E0E3E8',
-      accent: '#2F54D9',
-      'accent-ink': '#FFFFFF',
-      good: '#1B7A47',
-      warn: '#935400',
-      'warn-fill': '#E89B1A',
-      'warn-soft': '#FCEFD9',
-      over: '#A3281F',
-      'over-fill': '#E0483B',
-      'over-soft': '#FBE4E1',
-      track: '#E8EAEE',
-      shadow: LIGHT_SHADOW,
-    },
-    dark: {
-      bg: '#0D0F12',
-      surface: '#15181D',
-      'surface-2': '#1C2026',
-      ink: '#EDEFF2',
-      muted: '#9AA1AA',
-      line: '#262B32',
-      accent: '#86A8FF',
-      'accent-ink': '#0D0F12',
-      good: '#5CCF8C',
-      warn: '#F2B24A',
-      'warn-fill': '#F2B24A',
-      'warn-soft': '#2D2413',
-      over: '#F7705E',
-      'over-fill': '#FF6B57',
-      'over-soft': '#341B18',
-      track: '#232830',
-      shadow: 'none',
-    },
-  },
-  neon: {
-    name: 'Neon',
-    description: 'Dark, high contrast',
-    mode: 'dark',
-    font: 'space-grotesk',
-    radius: 6,
-    light: {
-      bg: '#F6F6FB',
-      surface: '#FFFFFF',
-      'surface-2': '#EEEEF7',
-      ink: '#0B0B1A',
-      muted: '#5A5F80',
-      line: '#DCDDEE',
-      accent: '#007864',
-      'accent-ink': '#FFFFFF',
-      good: '#007864',
-      warn: '#806200',
-      'warn-fill': '#E6B800',
-      'warn-soft': '#FFF5CC',
-      over: '#A8134E',
-      'over-fill': '#FF4D7A',
-      'over-soft': '#FDE3EC',
-      track: '#E6E6F2',
-      shadow: '0 0 0 1px #DCDDEE',
-    },
-    dark: {
-      bg: '#08080F',
-      surface: '#10101C',
-      'surface-2': '#171729',
-      ink: '#E8F0FF',
-      muted: '#8F96BA',
-      line: '#25274B',
-      accent: '#00E5C0',
-      'accent-ink': '#06060C',
-      good: '#00E5C0',
-      warn: '#FFD23F',
-      'warn-fill': '#FFD23F',
-      'warn-soft': '#2A2410',
-      over: '#FF5C85',
-      'over-fill': '#FF4D7A',
-      'over-soft': '#2E1020',
-      track: '#1D1E36',
-      shadow: '0 0 0 1px #25274B',
-    },
-  },
-}
+import { THEMES, type Appearance, type FontId } from './themes'
 
 export const ACCENTS = {
   blue: { name: 'Blue', light: '#1F4FE0', dark: '#86A8FF' },
@@ -184,8 +14,6 @@ export const ACCENTS = {
   mint: { name: 'Mint', light: '#047857', dark: '#00E5C0' },
 } as const
 
-export type FontId = Exclude<Appearance['font'], 'theme'>
-
 /**
  * Lends money its commas and points from a proportional font, ahead of each
  * monospaced font, which would give them a whole digit's width and turn
@@ -195,8 +23,13 @@ export type FontId = Exclude<Appearance['font'], 'theme'>
  */
 export const NUMBER_MARKS = "'Leeway Number Marks'"
 
-/** Each font choice: one for words, and a monospaced one for numbers and code. */
-export const FONTS: Record<FontId, { name: string; ui: string; mono: string }> = {
+const SAIRA = "'Saira Semi Condensed', 'Arial Narrow', system-ui, sans-serif"
+
+/**
+ * Each font choice: one for words, and a monospaced one for code, which sets
+ * numbers too unless the font has even digits of its own (`numbers`).
+ */
+export const FONTS: Record<FontId, { name: string; ui: string; mono: string; numbers?: string }> = {
   geist: {
     name: 'Geist',
     ui: "'Geist', system-ui, sans-serif",
@@ -211,6 +44,12 @@ export const FONTS: Record<FontId, { name: string; ui: string; mono: string }> =
     name: 'IBM Plex',
     ui: "'IBM Plex Sans', system-ui, sans-serif",
     mono: "'IBM Plex Mono', ui-monospace, monospace",
+  },
+  saira: {
+    name: 'Saira',
+    ui: SAIRA,
+    mono: "'Geist Mono', ui-monospace, monospace",
+    numbers: SAIRA,
   },
   system: {
     name: 'System',
@@ -260,7 +99,7 @@ export function themeVariables(
   const vars: Record<string, string> = {
     '--font-ui': font.ui,
     '--font-mono': font.mono,
-    '--font-num': `${NUMBER_MARKS}, ${font.mono}`,
+    '--font-num': font.numbers ?? `${NUMBER_MARKS}, ${font.mono}`,
     '--radius': `${radius}px`,
     '--radius-sm': `${Math.min(radius, 10)}px`,
     '--pad': compact ? '16px' : '24px',

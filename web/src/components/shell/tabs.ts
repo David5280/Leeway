@@ -2,6 +2,7 @@
 // the sidebar and the number keys share. Everything here is plain data and
 // pure functions, so the shell's pieces and their tests read the same list.
 
+import { isRebuilt } from '../../lib/look'
 import { TAB_PLACES, type PlaceId } from '../../lib/places'
 import { paths, SCREEN_ROUTES } from '../../routes'
 import type { IconName } from '../ui'
@@ -72,8 +73,7 @@ export function tabFor(pathname: string): Tab | undefined {
 
 /** Where a tab leads from a page: on one rebuilt in the new look, to its own rebuilt page. */
 export function tabHref(tab: Tab, pathname: string): string {
-  const inNewLook = TABS.some(({ rebuilt }) => rebuilt === pathname)
-  return inNewLook ? tab.rebuilt : tab.to
+  return isRebuilt(pathname) ? tab.rebuilt : tab.to
 }
 
 /** Where focus means typing, so a key is the person's, never a shortcut. */

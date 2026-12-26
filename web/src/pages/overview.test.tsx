@@ -6,13 +6,10 @@
 // holds is tested beside it in widgets/.
 
 import { screen, waitFor, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SCREEN_ROUTES } from '../routes'
-import { account, alertsFor, forgetWidgets, renderSignedIn, settings } from '../test/fake'
+import { account, alertsFor, forgetWidgets, settings } from '../test/fake'
 import { homeList } from '../test/homeAlerts'
 import { layout, renderHome, serveHome, shownCards } from '../test/overview'
-import { Overview } from './Overview'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -52,18 +49,6 @@ describe('Home', () => {
     for (const name of TAB_CARDS) {
       expect(row).toContainElement(screen.getByRole('region', { name }))
     }
-  })
-
-  it("sends an old link that picked one account to that account's page", async () => {
-    serveHome()
-    renderSignedIn(
-      <Routes>
-        <Route path={SCREEN_ROUTES.home} element={<Overview />} />
-        <Route path={SCREEN_ROUTES.account} element={<p>One account&apos;s page</p>} />
-      </Routes>,
-      { route: '/?select=acct-1' },
-    )
-    expect(await screen.findByText("One account's page")).toBeInTheDocument()
   })
 
   it('opens each tab from its card', async () => {

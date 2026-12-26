@@ -4,7 +4,7 @@
 
 import { CARDS, lookAhead, paidOffBy } from '../../../server/src/domain/horizon/ahead'
 import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/later'
-import type { Move } from '../../../server/src/domain/horizon/moves'
+import type { Move } from '../../../server/src/domain/horizon/move'
 import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { shareOut } from '../../../server/src/domain/horizon/share'
@@ -28,6 +28,7 @@ export const move = (fields: Partial<Move>): Move => ({
   goalId: null,
   amountCents: 0,
   mustCents: 0,
+  extraCents: 0,
   dueDate: null,
   late: false,
   reason: '',

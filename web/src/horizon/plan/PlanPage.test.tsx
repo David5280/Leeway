@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Playbook } from '../../api/client'
 import type { MoneyPlan } from '../../pages/plan/cards/planText'
-import { failing, fakeServer, renderSignedIn } from '../../test/fake'
+import { failing, renderSignedIn, type Handlers } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
 import { moneyPlan, planOption } from '../../test/moneyPlan'
+import { goal, planServer } from '../../test/planning'
 import { PAST_PLAN, playbookOf, SPLIT } from '../../test/playbook'
 import type { Horizon } from '../outcome'
 import { PlanPage } from './PlanPage'
@@ -23,14 +24,16 @@ async function openPlan(
     horizon = exampleHorizon(),
   }: Served = {},
   overrides = {},
+  handlers: Handlers = {},
 ) {
-  const server = fakeServer(
+  const server = planServer(
     {
       get_payday_playbook: () => playbook,
       get_money_plan: () => plan,
       get_horizon: () => horizon,
-      list_alerts: () => [],
+      list_goals: () => [],
       reorder_goals: () => ({ goals: [], monthlyCents: 0 }),
+      ...handlers,
     },
     overrides,
   )
@@ -80,12 +83,12 @@ describe('the answer', () => {
   it('asks for the pay when there is no paycheck to plan', async () => {
     const { heading } = await openPlan({ playbook: playbookOf() })
     expect(heading).toHaveTextContent('Tell Leeway when you get paid')
-    expect(screen.getByRole('link', { name: 'Add your pay' })).toHaveAttribute('href', '/plan')
+    expect(await screen.findByRole('region', { name: 'Your pay' })).toBeVisible()
   })
 
   it('says why when the plan cannot be read', async () => {
-    fakeServer(
-      { list_alerts: () => [] },
+    planServer(
+      { list_goals: () => [] },
       { '/api/actions/get_payday_playbook': failing('No answer.') },
     )
     renderSignedIn(<PlanPage />, { route: '/horizon/plan' })
@@ -208,6 +211,35 @@ describe('the owner’s list', () => {
     await userEvent.click(keep()!)
     expect(await screen.findByText('Not now.')).toBeVisible()
     expect(keep()).toBeNull()
+  })
+})
+
+describe('what the plan is built from', () => {
+  const cards = () => screen.getByRole('region', { name: 'What it is built from' })
+  const newPurchase = () => screen.findByRole('region', { name: 'Save for a purchase' })
+
+  it('holds the afford check, the pay, the paystub, the yearly costs and the goals', async () => {
+    await openPlan()
+    for (const name of ['Can I afford it?', 'Your pay', 'Your paystub', 'Your goals']) {
+      expect(await within(cards()).findByRole('region', { name })).toBeVisible()
+    }
+    expect(await within(cards()).findByRole('button', { name: 'Add a yearly cost' })).toBeVisible()
+  })
+
+  it('opens a new goal from the owner’s list', async () => {
+    await openPlan()
+    await userEvent.click(await screen.findByRole('button', { name: 'Save for something new' }))
+    expect(await newPurchase()).toBeVisible()
+  })
+
+  it('leaves the goals’ order to the list above, not a card of its own', async () => {
+    const goals = [
+      goal({ name: 'Trip', targetCents: 100_000 }),
+      goal({ name: 'Roof', targetCents: 400_000 }),
+    ]
+    await openPlan({}, {}, { list_goals: () => goals })
+    await within(cards()).findByText('Roof')
+    expect(screen.queryByRole('region', { name: 'Which goal comes first?' })).toBeNull()
   })
 })
 

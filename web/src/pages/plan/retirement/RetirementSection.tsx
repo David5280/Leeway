@@ -7,6 +7,7 @@
 
 import { useAction } from '../../../api/hooks'
 import { LoadingOrError } from '../../../components/ui'
+import type { RetirementView } from './fields'
 import { AssumptionsCard } from './AssumptionsCard'
 import { BirthYearCard } from './BirthYearCard'
 import { PaystubCard } from './paystub/PaystubCard'
@@ -24,9 +25,18 @@ export function RetirementSection() {
       {/* The server projects whenever it knows an age, so no projection means
           no usable year: none given, or one saved that is still to come. */}
       {plan.projection === null && <BirthYearCard savedYear={plan.assumptions.birthYear} />}
-      <PensionsCard view={view.data} />
-      <PaystubCard pensions={pensionChoices(view.data)} />
-      <AssumptionsCard assumptions={view.data.plan.assumptions} />
+      <RetirementFacts view={view.data} />
+    </>
+  )
+}
+
+/** What the projection rests on, to add and change: pensions, a paystub and the assumptions. */
+export function RetirementFacts({ view }: { view: RetirementView }) {
+  return (
+    <>
+      <PensionsCard view={view} />
+      <PaystubCard pensions={pensionChoices(view)} />
+      <AssumptionsCard assumptions={view.plan.assumptions} />
     </>
   )
 }

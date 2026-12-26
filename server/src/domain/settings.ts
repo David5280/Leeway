@@ -33,9 +33,9 @@ const periodSchema = z.discriminatedUnion('kind', [
   }),
 ])
 
-export const THEMES = ['night', 'harbor', 'neon'] as const
+export const THEMES = ['night', 'harbor', 'neon', 'horizon'] as const
 export const ACCENTS = ['blue', 'teal', 'violet', 'orange', 'pink', 'mint'] as const
-export const FONTS = ['geist', 'space-grotesk', 'ibm-plex', 'system'] as const
+export const FONTS = ['geist', 'space-grotesk', 'ibm-plex', 'saira', 'system'] as const
 const WIDGET_SIZES = ['half', 'wide', 'full'] as const
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #4f8cff')

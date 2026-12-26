@@ -57,7 +57,7 @@ one the button is not there. See [Ask Leeway](#ask-leeway-optional).
   category, with pay, interest and other income summed up and categories that
   may be deductible flagged (**Settings**, then **Data**). Money from people
   is never counted as pay. It is a summary, not tax advice.
-- **Three themes**, Night, Harbor and Neon, each light or dark. Color on a
+- **Four themes**, Night, Harbor, Neon and Horizon, each light or dark. Color on a
   number means status only: green is good, and red is kept for problems.
 
 ## Screenshots

@@ -1,7 +1,8 @@
 // Wealth in the new look: what the owner is worth and how they got here, and
 // what it could become by the age they stop working. They can drag that age,
 // or try putting in more, and see what it would pay them each month. Nothing
-// is kept until they press for it.
+// is kept until they press for it. Under the picture is what it is built from:
+// investments, a home or car, savings, pensions and the assumptions made.
 
 import { useMemo, useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -10,11 +11,17 @@ import { Shell } from '../../components/Shell'
 import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { paths } from '../../routes'
+import { IdleCashCard } from '../../pages/plan/IdleCash'
+import { OwnedCard } from '../../pages/plan/owned/OwnedCard'
+import { RetirementFacts } from '../../pages/plan/retirement/RetirementSection'
+import { SavingsRateCard } from '../../pages/plan/SavingsRate'
+import { InvestmentMixCard } from '../../pages/wealth/InvestmentMixCard'
+import { Cards } from '../Cards'
+import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import '../horizon.css'
 import { Legend } from '../Legend'
-import '../look.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem } from '../Page'
+import { Foot, Problem, useSectionsHere } from '../Page'
 import { AheadOfYou } from './AheadOfYou'
 import { behindOf, type Behind } from './behind'
 import { BehindYou } from './BehindYou'
@@ -41,8 +48,9 @@ export function WealthPage() {
   const { data: horizon } = useAction('get_horizon')
   const read = worth.data && retirement.data
   const error = worth.error ?? retirement.error
+  const sections = useSectionsHere(WEALTH_SECTIONS)
   return (
-    <Shell look="horizon">
+    <Shell sections={sections}>
       <div className="hz">
         {read && (
           <Wealth
@@ -55,8 +63,17 @@ export function WealthPage() {
         {error && !read && (
           <Problem>Leeway couldn’t read what you’re worth just now. {error.message}</Problem>
         )}
-        <Foot to={paths.wealth()}>The new Wealth, still being built.</Foot>
       </div>
+      {read && (
+        <Cards title="What it is built from">
+          <InvestmentMixCard />
+          <OwnedCard />
+          <SavingsRateCard />
+          <IdleCashCard />
+          <RetirementFacts view={retirement.data} />
+        </Cards>
+      )}
+      <Foot to={paths.wealth()} />
     </Shell>
   )
 }

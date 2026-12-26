@@ -5,7 +5,7 @@ import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { account, failing, fakeServer, renderSignedIn, type Handlers } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
-import { retirementOf } from '../../test/planning'
+import { planServer, retirementOf } from '../../test/planning'
 import { pension } from '../../test/profile'
 import { WealthPage } from './WealthPage'
 
@@ -69,7 +69,7 @@ const ACCOUNTS = [
 ]
 
 async function openWealth(handlers: Handlers = {}, overrides = {}) {
-  const server = fakeServer(
+  const server = planServer(
     {
       get_net_worth: () => worthNow(),
       project_retirement: () => retirement(),
@@ -346,5 +346,15 @@ describe('what each month left', () => {
     await openWealth({ get_monthly_totals: () => totals({ months: [] }) })
     await screen.findByRole('region', { name: 'Cash' })
     expect(screen.queryByRole('region', { name: 'What each month left you' })).toBeNull()
+  })
+})
+
+describe('what the picture is built from', () => {
+  it('holds what is entered by hand, the savings and what retirement rests on', async () => {
+    await openWealth()
+    const cards = within(screen.getByRole('region', { name: 'What it is built from' }))
+    for (const name of ['Entered by you', 'Savings rate', 'Pensions', 'Your assumptions']) {
+      expect(await cards.findByRole('region', { name })).toBeVisible()
+    }
   })
 })

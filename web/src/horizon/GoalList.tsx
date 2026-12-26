@@ -15,10 +15,13 @@ export function GoalList({
   horizon,
   outcome,
   onOrder,
+  onAdd,
 }: {
   horizon: Horizon
   outcome: Outcome
   onOrder: (order: string[]) => void
+  /** Opens a new goal's form where the page holds it; elsewhere a link leads to Plan's. */
+  onAdd?: () => void
 }) {
   const doneDate = useDoneDate(horizon.today)
   const { order, now } = outcome.ahead!
@@ -70,9 +73,15 @@ export function GoalList({
           </>
         )}
       </p>
-      <Link to={paths.plan({ new: 'purchase' })} className="hz-link">
-        Add a goal
-      </Link>
+      {onAdd ? (
+        <button type="button" className="hz-link" onClick={onAdd}>
+          Save for something new
+        </button>
+      ) : (
+        <Link to={paths.horizonPlan({ new: 'purchase' })} className="hz-link">
+          Save for something new
+        </Link>
+      )}
     </section>
   )
 }

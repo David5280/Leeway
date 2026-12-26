@@ -1,6 +1,7 @@
 // Spending in the new look: what can still be spent, and the picture of each
 // paycheck's spending climbing toward its plan. Moving along it changes the
-// day and the paycheck everything under it tells about.
+// day and the paycheck everything under it tells about. Below that are the
+// budgets, to change in place, with the bills and the longer trends.
 
 import { useMemo, useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -9,11 +10,12 @@ import { Shell } from '../../components/Shell'
 import { daysBetween, type IsoDate } from '../../lib/dates'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
+import { useSpendingSections } from '../../pages/spending/sections'
 import '../horizon.css'
-import '../look.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, WIDE } from '../Page'
+import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
+import { Budgets } from './Budgets'
 import { Categories } from './Categories'
 import { Climbs } from './Climbs'
 import { DayReadout } from './DayReadout'
@@ -42,8 +44,9 @@ export function SpendingPage() {
   const budget = useAction('get_budget', { offset: 0 })
   const { data: horizon } = useAction('get_horizon')
   const error = lately.error ?? budget.error
+  const sections = useSectionsHere(useSpendingSections())
   return (
-    <Shell look="horizon">
+    <Shell sections={sections}>
       <div className="hz">
         {lately.data && budget.data && (
           <Spending lately={lately.data} spendable={budget.data.spendable} horizon={horizon} />
@@ -51,8 +54,9 @@ export function SpendingPage() {
         {error && !(lately.data && budget.data) && (
           <Problem>Leeway couldn’t read your spending just now. {error.message}</Problem>
         )}
-        <Foot to={paths.spending()}>The new Spending, still being built.</Foot>
       </div>
+      {lately.data && budget.data && <Budgets />}
+      <Foot to={paths.spending()} />
     </Shell>
   )
 }

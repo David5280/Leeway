@@ -19,37 +19,48 @@ interface HeaderProps {
   onStep: (period: number) => void
 }
 
-export function SpendingHeader({ title = 'Spending', period, budget, onStep }: HeaderProps) {
+/** Where a period stands in words, or how far back it is until it loads. */
+export function usePeriodStanding(period: number, budget: Budget | undefined): string {
   const { settings } = useApp()
   const distance = periodDistance(period, periodWord(settings.period.kind))
-  const standing = budget ? periodLine(budget, distance, settings.locale) : distance
+  return budget ? periodLine(budget, distance, settings.locale) : distance
+}
+
+export function SpendingHeader({ title = 'Spending', period, budget, onStep }: HeaderProps) {
+  const standing = usePeriodStanding(period, budget)
   return (
     <div className="row-between">
       <div>
         <h1>{title}</h1>
-        {/* Until the period loads, how far back it is stands in for its dates. */}
         <span className="muted">{standing}</span>
       </div>
-      <div className="row" role="group" aria-label="Budget period">
-        <button
-          type="button"
-          className="iconbtn"
-          aria-label="Previous period"
-          disabled={period <= OLDEST_PERIOD}
-          onClick={() => onStep(period - 1)}
-        >
-          <Icon name="back" />
-        </button>
-        <button
-          type="button"
-          className="iconbtn"
-          aria-label="Next period"
-          disabled={period >= 0}
-          onClick={() => onStep(period + 1)}
-        >
-          <Icon name="forward" />
-        </button>
-      </div>
+      <PeriodArrows period={period} onStep={onStep} />
+    </div>
+  )
+}
+
+/** The arrows that step to the budget period before and the one after, up to the current one. */
+export function PeriodArrows({ period, onStep }: Pick<HeaderProps, 'period' | 'onStep'>) {
+  return (
+    <div className="row" role="group" aria-label="Budget period">
+      <button
+        type="button"
+        className="iconbtn"
+        aria-label="Previous period"
+        disabled={period <= OLDEST_PERIOD}
+        onClick={() => onStep(period - 1)}
+      >
+        <Icon name="back" />
+      </button>
+      <button
+        type="button"
+        className="iconbtn"
+        aria-label="Next period"
+        disabled={period >= 0}
+        onClick={() => onStep(period + 1)}
+      >
+        <Icon name="forward" />
+      </button>
     </div>
   )
 }

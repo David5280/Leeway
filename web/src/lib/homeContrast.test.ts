@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, mixRgb, parseHex } from './contrast'
-import { ACCENTS, THEMES } from './theme'
+import { ACCENTS } from './theme'
+import { THEMES } from './themes'
 
 /** Every text color Leeway's card may draw (styles/tokens.css). */
 const HERO_TEXT = ['ink', 'muted', 'good', 'warn', 'over', 'accent'] as const
