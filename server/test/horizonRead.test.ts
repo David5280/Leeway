@@ -174,7 +174,7 @@ describe('get_horizon', () => {
     expect(lookAhead(ahead!.facts, ahead!.choice)).toEqual(ahead!.plan)
   })
 
-  it.each(['split', 'statement'] as const)(
+  it.each(['split', 'statement', 'minimums'] as const)(
     'gives the debt-free date and the interest every other screen gives, paying by %s',
     async (cardPlan) => {
       await paidOwner()
@@ -187,7 +187,7 @@ describe('get_horizon', () => {
       const { outlook } = options.find((option) => option.cardPlan === cardPlan)!
       const { yourPlan, chosen, ...plans } = await call('plan_debt_payoff', {})
       // What is sent today is the same money on every screen, so it brings each date as near.
-      expect(ahead!.choice.toCardsCents).toBeGreaterThan(0)
+      if (cardPlan !== 'minimums') expect(ahead!.choice.toCardsCents).toBeGreaterThan(0)
       expect(outlook).toMatchObject({ months, totalInterestCents: ahead!.plan.interestCents })
       expect(yourPlan).toMatchObject({ months, debtFreeDate: payoffMonth(today, months) })
       if (cardPlan === 'statement') expect(plans[chosen].months).toBe(months)

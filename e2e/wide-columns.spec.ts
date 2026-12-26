@@ -42,13 +42,6 @@ test('the new look, with its tabs across the top, has room for one column more',
   await page.goto('/spending/bills')
   await expect.poll(async () => (await columnsOf(page)).columns).toBe(3)
   expect((await columnsOf(page)).overlap).toBe(false)
-  // On a page not rebuilt yet, the tabs, the sections and the heading each run the whole width, one under the other.
-  await page.goto('/plan/cards')
-  await expect(page.locator('.page-columns > .subtabs')).toBeVisible()
-  const tops = await page
-    .locator('.page-columns > :is(.topbar, .subtabs)')
-    .evaluateAll((rows) => rows.map((row) => getComputedStyle(row).gridColumnEnd))
-  expect(tops).toEqual(['-1', '-1'])
 })
 
 test('a laptop shows two columns of cards, and a big screen three', async ({ page }) => {

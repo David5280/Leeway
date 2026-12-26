@@ -12,16 +12,27 @@
 //   - the cards then take the rest until they are clear, by the payoff rule
 //     every screen uses (payoff.ts), a cleared card's minimum rolling on;
 //   - from then on every free dollar fills the goals left, first to last.
+// An owner who chose to pay only minimums pays just those, for as long as the
+// cards stay last in the list.
 // A goal the budget sets money aside for gets that every month as well.
 //
 // It assumes pay, bills and budgets stay as they are and that new card charges
 // are paid off each month, so it is an estimate, and every screen says so.
 
-import { MAX_MONTHS, planPayoff, startingMinimums, type PayoffRun } from '../payoff.js'
+import {
+  MAX_MONTHS,
+  planPayoff,
+  startingMinimums,
+  strategyFor,
+  targetOrder,
+  type Debt,
+  type DebtOutcome,
+  type PayoffRun,
+} from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
 import { Purse } from '../playbook/splitLine.js'
-import { payoffDebts } from '../savings/planOutlook.js'
+import { outcomesOf, owedNow, payoffDebts } from '../savings/planOutlook.js'
 import type { PayoffOrder } from '../savings/planSettings.js'
 
 /** The cards' own entry in the owner's list. */
@@ -41,6 +52,8 @@ export interface AheadGoal {
 export interface AheadFacts {
   debts: SplitDebt[]
   payoffOrder: PayoffOrder
+  /** Whether the owner's plan pays the cards only what they ask for. */
+  minimumsOnly: boolean
   /** Free each month for cards, goals and savings. */
   monthlyCents: number
   goals: AheadGoal[]
@@ -164,8 +177,24 @@ function aroundCards(goals: AheadGoal[], order: string[]): Goals {
   }
 }
 
-/** The months ahead under a choice; see the top of this file. */
-export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
+/** The cards from today until they are clear, beside the goals that share the money with them. */
+interface PayDown {
+  goals: Goals
+  /** Put toward the goals today. */
+  savedCents: number
+  /** What a month has while the cards still owe. */
+  whileOwing: MonthMoney
+  /** What is still owed once today's payment is in. */
+  owing: Debt[]
+  /** The cards' minimums, once today's payment is in. */
+  minimumsCents: number
+  /** Paid to the cards in a month, minimums included. */
+  budgetIn: (month: number) => number
+  run: PayoffRun
+}
+
+/** Pays the cards down under a choice, `moreMonthlyCents` above or below what it leaves them. */
+function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents = 0): PayDown {
   const started = goalsAfter(facts.goals, choice)
   const goals = aroundCards(started.goals, choice.order)
   const debts = payoffDebts(debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder))
@@ -175,10 +204,26 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   // What the goals before the cards take is what the cards go without.
   const whileOwing = { freeCents: beyondMinimums, leftoverCents: 0, cardsOwe: true }
   const { taken } = fillGoals({ ...goals, afterCards: [] }, () => whileOwing)
-  const extraIn = (month: number) => beyondMinimums - (taken[month - 1] ?? 0)
-  const plan = planPayoff(debts, extraIn, facts.payoffOrder === 'rate' ? 'avalanche' : 'snowball')
-  const leftoverCents = leftoverWhenClear(plan, (month) => minimums + extraIn(month))
+  const minimumsOnly = facts.minimumsOnly && goals.afterCards.length === 0
+  const plannedIn = (month: number) => (minimumsOnly ? 0 : beyondMinimums - (taken[month - 1] ?? 0))
+  const extraIn = (month: number) => Math.max(0, plannedIn(month) + moreMonthlyCents)
+  const strategy =
+    minimumsOnly && moreMonthlyCents <= 0 ? 'minimums' : strategyFor(facts.payoffOrder)
+  return {
+    goals,
+    savedCents: started.savedCents,
+    whileOwing,
+    owing: debts,
+    minimumsCents: minimums,
+    budgetIn: (month) => minimums + extraIn(month),
+    run: planPayoff(debts, extraIn, strategy),
+  }
+}
 
+/** The months ahead under a choice; see the top of this file. */
+export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
+  const { goals, savedCents, whileOwing, budgetIn, run: plan } = payDown(facts, choice)
+  const leftoverCents = leftoverWhenClear(plan, budgetIn)
   const clearIn = plan.months ?? Infinity
   const { metIn, saved } = fillGoals(goals, (month) => {
     if (month < clearIn) return whileOwing
@@ -187,8 +232,52 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   })
   return {
     owedByMonth: plan.owedByMonth,
-    savedByMonth: saved.map((cents) => cents + started.savedCents),
+    savedByMonth: saved.map((cents) => cents + savedCents),
     doneIn: { ...Object.fromEntries(metIn), [CARDS]: plan.months },
     interestCents: plan.totalInterestCents,
+  }
+}
+
+/** One debt from now until it is gone. */
+export interface DebtAhead extends DebtOutcome {
+  /** What is owed on it now, before today's payment (index 0), and after each month. */
+  owedByMonth: number[]
+}
+
+/** Every debt worth paying down early, each on its own. */
+export interface DebtsAhead extends Pick<PayoffRun, 'months' | 'totalInterestCents'> {
+  /** Paid in the first month in all, and the least of it the debts ask for. */
+  monthlyCents: number
+  minimumsCents: number
+  /** The one extra goes to first; null once today's payment clears them all. */
+  target: Pick<Debt, 'id' | 'name' | 'aprBps'> | null
+  /** In the order they are paid off. */
+  debts: DebtAhead[]
+}
+
+/**
+ * The same months debt by debt, for a page that draws each one: with nothing
+ * more or less a month, its date and interest are lookAhead's own.
+ */
+export function debtsAhead(
+  facts: AheadFacts,
+  choice: AheadChoice,
+  moreMonthlyCents = 0,
+): DebtsAhead {
+  const { run, owing, minimumsCents } = payDown(facts, choice, moreMonthlyCents)
+  const owed = owedNow(facts.debts, facts.payoffOrder)
+  const nowOn = new Map(owed.map((debt) => [debt.id, debt.balanceCents]))
+  return {
+    months: run.months,
+    totalInterestCents: run.totalInterestCents,
+    // Once today clears every one, there is nothing left to pay next month.
+    monthlyCents: run.debts.length > 0 ? run.monthlyPaymentCents : 0,
+    minimumsCents,
+    target: targetOrder(owing, strategyFor(facts.payoffOrder))[0] ?? null,
+    debts: outcomesOf(owed, run).map((debt) => ({
+      ...debt,
+      // One that today's payment clears owes nothing from then on.
+      owedByMonth: [nowOn.get(debt.id)!, ...(run.owedOnEach.get(debt.id) ?? [0, 0]).slice(1)],
+    })),
   }
 }

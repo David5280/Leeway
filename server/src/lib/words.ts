@@ -39,3 +39,7 @@ export function listed(parts: string[]): string {
   if (parts.length < 2) return parts.join('')
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`
 }
+
+/** A count with its word: "1 month", "3 months". */
+export const plural = (count: number, word: string): string =>
+  `${count} ${word}${count === 1 ? '' : 's'}`

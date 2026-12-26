@@ -35,54 +35,6 @@
   --job: var(--ink);
 }
 
-/* A job, or a way to pay the cards: its name, then its amount and how it stands. */
-.hz .hz-job {
-  display: grid;
-  align-content: center;
-  width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-}
-
-.hz .hz-job[aria-pressed='true'] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-
-.hz-job-name,
-.hz-job-state {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hz-job small {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.hz-job small svg {
-  vertical-align: -2px;
-}
-
-.hz-job em {
-  margin-left: 4px;
-  color: var(--owe-text);
-  font-size: 15px;
-  font-style: normal;
-}
-
 .hz-plans {
   display: grid;
   gap: 4px;

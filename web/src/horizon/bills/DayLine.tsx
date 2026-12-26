@@ -52,7 +52,7 @@ export function DayLine({
   const baseline = height - BELOW
   const y = (cents: number) => baseline - (cents / most) * (baseline - ABOVE)
   return (
-    <section className="hz-days" aria-labelledby="days">
+    <section className="hz-wide" aria-labelledby="days">
       <h2 id="days">What is due, day by day</h2>
       <p className="hz-hint">Under each paycheck is how much of it leaves for bills.</p>
       <div className="hz-hint">

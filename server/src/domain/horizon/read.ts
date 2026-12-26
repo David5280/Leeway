@@ -124,7 +124,13 @@ async function readAheadOf(
     await readSetAsideMonthly(db, settings, today),
     planned,
   )
-  const facts = { debts: split.debts, payoffOrder: planned.payoffOrder, monthlyCents, goals }
+  const facts = {
+    debts: split.debts,
+    payoffOrder: planned.payoffOrder,
+    minimumsOnly: planned.cardPlan === 'minimums',
+    monthlyCents,
+    goals,
+  }
   const choice = {
     order,
     toCardsCents: share.toCardsCents,

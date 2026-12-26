@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   CARDS,
+  debtsAhead,
   lookAhead,
   paidOffBy,
   type AheadFacts,
   type AheadGoal,
+  type DebtAhead,
 } from '../src/domain/horizon/ahead.js'
 import { debtsAfter } from '../src/domain/playbook/debtsAfter.js'
 import { MAX_MONTHS, planPayoff, startingMinimums } from '../src/domain/payoff.js'
@@ -31,6 +33,7 @@ const FUND = goal('fund', 150_000)
 const facts = (changes: Partial<AheadFacts> = {}): AheadFacts => ({
   debts: [CARD],
   payoffOrder: 'rate',
+  minimumsOnly: false,
   monthlyCents: 50_000,
   goals: [TRIP, FUND],
   ...changes,
@@ -197,5 +200,90 @@ describe('lookAhead', () => {
       expect(paid + 250_000).toBeLessThanOrEqual(months * 50_000)
       expect(paid + 250_000).toBeGreaterThan((months - 1) * 50_000)
     }
+  })
+})
+
+describe('minimums only', () => {
+  const owing = { debts: [CARD, STORE_CARD], minimumsOnly: true }
+
+  it('never pays the cards extra while they are last in the list, goals met or not', () => {
+    const minimums = planPayoff(payoffDebts(debtsAfter(owing.debts, 0, 'rate')), 0, 'minimums')
+    const ahead = look(owing, ['trip', 'fund', CARDS])
+    expect(ahead.owedByMonth).toEqual(minimums.owedByMonth)
+    expect(ahead.interestCents).toBe(minimums.totalInterestCents)
+    // The goals get everything beyond them.
+    expect(ahead.doneIn).toMatchObject({ trip: 3, fund: 7 })
+  })
+
+  it('pays them extra once the owner puts them ahead of something', () => {
+    const order = ['trip', CARDS, 'fund']
+    expect(look(owing, order)).toEqual(look({ ...owing, minimumsOnly: false }, order))
+  })
+})
+
+describe('debtsAhead', () => {
+  const debts = [CARD, STORE_CARD]
+  const choice = { order: ['trip', CARDS, 'fund'], toCardsCents: 20_000, toGoalsCents: 0 }
+  const each = (more = 0, changes: Partial<AheadFacts> = {}) =>
+    debtsAhead(facts({ debts, ...changes }), choice, more)
+  const inAll = (list: DebtAhead[], month: number) =>
+    list.reduce((sum, debt) => sum + (debt.owedByMonth[month] ?? 0), 0)
+
+  it('adds up to the very months, interest and balances of lookAhead', () => {
+    const all = lookAhead(facts({ debts }), choice)
+    const { months, totalInterestCents, debts: list } = each()
+    expect({ months, totalInterestCents }).toEqual({
+      months: all.doneIn[CARDS],
+      totalInterestCents: all.interestCents,
+    })
+    expect(all.owedByMonth.slice(1).map((_, at) => inAll(list, at + 1))).toEqual(
+      all.owedByMonth.slice(1),
+    )
+  })
+
+  it('starts each from what it owes before today, in the order they are paid off', () => {
+    const { debts: list } = each()
+    expect(inAll(list, 0)).toBe(debts.reduce((sum, debt) => sum + debt.paydownCents, 0))
+    expect(list.map((debt) => debt.months)).toEqual(
+      [...list.map((debt) => debt.months!)].sort((a, b) => a - b),
+    )
+    for (const { months, owedByMonth } of list) expect(owedByMonth[months!]).toBe(0)
+  })
+
+  it('names the debt extra goes to first, by the owner’s own order', () => {
+    expect(each().target).toMatchObject({ id: STORE_CARD.accountId })
+    const small = { ...CARD, paydownCents: 10_000 }
+    const bySize = { debts: [small, STORE_CARD], payoffOrder: 'balance' as const }
+    expect(debtsAhead(facts(bySize), { ...choice, toCardsCents: 0 }).target!.id).toBe(
+      CARD.accountId,
+    )
+  })
+
+  it('finishes sooner and for less with more a month, and pays no less than the minimums', () => {
+    const [less, planned, more] = [-1_000_000, 0, 10_000].map((cents) => each(cents))
+    expect(more!.monthlyCents).toBe(planned!.monthlyCents + 10_000)
+    expect(more!.months).toBeLessThan(planned!.months!)
+    expect(more!.totalInterestCents).toBeLessThan(planned!.totalInterestCents)
+    expect(less!.monthlyCents).toBe(less!.minimumsCents)
+    expect(less!.months).toBeGreaterThan(planned!.months!)
+  })
+
+  it('pays beyond the minimums when asked to, on a plan that pays only those', () => {
+    const last = { ...choice, order: ['trip', 'fund', CARDS] }
+    const only = (more: number) => debtsAhead(facts({ debts, minimumsOnly: true }), last, more)
+    expect(only(5_000).monthlyCents).toBe(only(0).monthlyCents + 5_000)
+    expect(only(5_000).months).toBeLessThan(only(0).months!)
+  })
+
+  it('lists one that today clears as done, with nothing left to pay', () => {
+    const cleared = debtsAhead(facts({ debts }), { ...choice, toCardsCents: 9_000_000 })
+    expect(cleared).toMatchObject({
+      months: 0,
+      monthlyCents: 0,
+      totalInterestCents: 0,
+      target: null,
+    })
+    expect(cleared.debts.map((debt) => debt.months)).toEqual([0, 0])
+    expect(cleared.debts[0]!.owedByMonth[1]).toBe(0)
   })
 })

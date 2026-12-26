@@ -157,7 +157,16 @@ describe('planPayoff', () => {
       totalInterestCents: 0,
       debts: [],
       owedByMonth: [0],
+      owedOnEach: new Map(),
     })
+  })
+
+  it('follows each debt on its own, which add up to what is owed in all', () => {
+    const { owedOnEach, owedByMonth, debts } = planPayoff([carLoan, loan], 5_000, 'avalanche')
+    const each = [...owedOnEach.values()]
+    expect(each.map((path) => path.length)).toEqual([owedByMonth.length, owedByMonth.length])
+    expect(owedByMonth.map((_, month) => each[0]![month]! + each[1]![month]!)).toEqual(owedByMonth)
+    for (const { id, months } of debts) expect(owedOnEach.get(id)!.indexOf(0)).toBe(months)
   })
 })
 
