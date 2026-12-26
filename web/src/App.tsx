@@ -11,6 +11,7 @@ import { createStartCover, StartCoverContext, useSettleStart } from './component
 import { ActivityPage } from './horizon/activity/ActivityPage'
 import { BillsPage } from './horizon/bills/BillsPage'
 import { AccountPage } from './horizon/account/AccountPage'
+import { ComparePage } from './horizon/account/ComparePage'
 import { CategoryPage } from './horizon/category/CategoryPage'
 import { RetirementPage } from './horizon/retirement/RetirementPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
@@ -102,7 +103,10 @@ function Screens() {
         path={SCREEN_ROUTES.account}
         element={<TabPage current={<AccountDetail />} rebuilt={<AccountPage />} />}
       />
-      <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
+      <Route
+        path={SCREEN_ROUTES.compareAccounts}
+        element={<TabPage current={<CompareAccountsPage />} rebuilt={<ComparePage />} />}
+      />
       <Route
         path={SCREEN_ROUTES.activity}
         element={<TabPage current={<Transactions />} rebuilt={<ActivityPage />} />}
