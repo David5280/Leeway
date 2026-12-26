@@ -1,0 +1,152 @@
+/* What only Wealth has in the new look (WealthPage.tsx). */
+
+/* Before the bank showed it, worked out from the transactions since. */
+.hz-estimate {
+  stroke-dasharray: 5 4;
+}
+
+/* Money put by already: the same color as what joins it, held back. */
+.hz-had {
+  --job: color-mix(in srgb, var(--save) 42%, var(--ground));
+}
+
+/* The edge of a range, and the way on past the age looked at. */
+.hz-bound {
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+}
+
+.hz-onward {
+  stroke: var(--save);
+  stroke-width: 2;
+}
+
+.hz-income {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 18px;
+  color: var(--quiet);
+}
+
+.hz-income label,
+.hz-income-gauge {
+  width: 100%;
+}
+
+.hz-income input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--save-text);
+}
+
+.hz-income-gauge {
+  margin: 4px 0;
+  border-radius: 4px;
+  background: var(--field);
+}
+
+/* What strong markets could add, not to be counted on. */
+.hz-maybe {
+  opacity: 0.3;
+}
+
+/* One column: each month's habit comes after both pictures. */
+.hz-here {
+  display: contents;
+}
+
+.hz-here > .hz-block {
+  order: 1;
+}
+
+.hz-made-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 26px 44px;
+  margin-top: 14px;
+}
+
+.hz .hz-made-group h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.hz-made-group .hz-bar {
+  min-width: 3px;
+}
+
+.hz-made-group a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* The line above it is not part of what a finger can press. */
+  min-height: 46px;
+  border-top: 1px solid var(--edge);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hz-made-group a span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hz-kept {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.hz-kept li {
+  display: grid;
+  grid-template-columns: 7.4em minmax(0, 1fr) 4.6em;
+  gap: 12px;
+  align-items: center;
+}
+
+.hz-kept small {
+  color: var(--quiet);
+  font-size: 15px;
+}
+
+.hz-kept strong {
+  text-align: right;
+}
+
+/* The line between money kept and money short runs down the middle. */
+.hz-kept-line {
+  position: relative;
+  height: 16px;
+  background: linear-gradient(var(--edge), var(--edge)) center / 1.5px 100% no-repeat;
+}
+
+.hz-kept-line .hz-bar {
+  position: absolute;
+}
+
+@media (min-width: 1080px) {
+  .hz-wealth-picture {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .hz-here {
+    display: grid;
+    gap: 34px;
+    align-content: start;
+  }
+
+  .hz-wealth-low {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}

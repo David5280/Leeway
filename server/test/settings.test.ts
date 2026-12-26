@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
+import { DEFAULT_HOME_BLOCKS } from '../src/domain/homeBlocks.js'
 import { getSettings, settingsSchema } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
 import { createTestContext, resetData } from './helpers.js'
@@ -74,5 +75,23 @@ describe("saving Home's cards", () => {
     const cardsShown = widgets(['tab-row', 'pace', 'goals'], ['tab-row'])
     await call('update_settings', { dashboard: { widgets: cardsShown } })
     expect((await getSettings(ctx.db)).dashboard.widgets).toEqual(cardsShown)
+  })
+})
+
+describe('the blocks on Home', () => {
+  it('opens with the usual ones, and keeps the owner’s own in their order', async () => {
+    expect((await getSettings(ctx.db)).homeBlocks).toEqual(DEFAULT_HOME_BLOCKS)
+    await call('update_settings', { homeBlocks: ['summary', 'goals'] })
+    expect((await getSettings(ctx.db)).homeBlocks).toEqual(['summary', 'goals'])
+    // None at all is a choice too.
+    await call('update_settings', { homeBlocks: [] })
+    expect((await getSettings(ctx.db)).homeBlocks).toEqual([])
+  })
+
+  it('refuses one it does not know, or the same one twice', async () => {
+    await expect(call('update_settings', { homeBlocks: ['weather'] })).rejects.toThrow()
+    await expect(call('update_settings', { homeBlocks: ['goals', 'goals'] })).rejects.toThrow(
+      'Each block can only appear once',
+    )
   })
 })

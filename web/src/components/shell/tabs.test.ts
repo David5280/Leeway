@@ -74,8 +74,13 @@ describe('where a tab leads', () => {
     expect(hrefs('/spending')).toEqual(['/', '/spending', '/plan', '/wealth'])
   })
 
-  it('stays in the new look on a page rebuilt in it, where there is one', () => {
-    expect(hrefs('/horizon')).toEqual(['/horizon', '/horizon/spending', '/horizon/plan', '/wealth'])
+  it('stays in the new look on a page rebuilt in it', () => {
+    expect(hrefs('/horizon')).toEqual([
+      '/horizon',
+      '/horizon/spending',
+      '/horizon/plan',
+      '/horizon/wealth',
+    ])
   })
 })
 

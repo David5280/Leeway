@@ -159,6 +159,8 @@ export interface Projection {
 }
 
 export interface RetirementPlan {
+  /** What it was worked out from, so a screen can work out any other age or amount with this same function. */
+  facts: RetirementInput
   /** Null until the owner gives a birth year. */
   projection: Projection | null
   /** The assumptions the projection used. */
@@ -266,6 +268,10 @@ function growthTo(input: RetirementInput, start: StartingSavings, age: number, u
   return growthBand(growth, age)
 }
 
+/** What savings pay each month when a share of them is drawn each year. */
+export const monthlyDraw = (cents: number, withdrawalPercent: number): number =>
+  Math.round((cents * withdrawalPercent) / 100 / 12)
+
 /** Monthly income at a retirement age, from the savings then and the pensions started by then. */
 function incomeOf(
   input: RetirementInput,
@@ -273,9 +279,7 @@ function incomeOf(
   pensions: PensionInPlan[],
 ): RetirementIncome {
   const { withdrawalPercent } = input.assumptions
-  const savings = mapBand(savingsAtRetirement, (cents) =>
-    Math.round((cents * withdrawalPercent) / 100 / 12),
-  )
+  const savings = mapBand(savingsAtRetirement, (cents) => monthlyDraw(cents, withdrawalPercent))
   const pension = pensions
     .filter((one) => one.counted)
     .reduce((sum, one) => addBands(sum, one.benefit!), ZERO)
@@ -386,6 +390,7 @@ export function retirementPlan(input: RetirementInput): RetirementPlan {
     age === null ? retirementAge : projectedAge(age, retirementAge),
   )
   return {
+    facts: input,
     projection: age === null ? null : projectionOf(input, pensions, age),
     assumptions: input.assumptions,
     pensions,

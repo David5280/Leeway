@@ -15,6 +15,8 @@ export const SCREEN_ROUTES = {
   horizonSpending: '/horizon/spending',
   /** The new Plan. */
   horizonPlan: '/horizon/plan',
+  /** Wealth in the new look, beside the current one until it does everything that one does. */
+  horizonWealth: '/horizon/wealth',
   /** One account's own page, opened from Home's accounts. */
   account: '/accounts/:id',
   /** Pick accounts to add up, with their money in and out together. Static, so it wins over :id. */
@@ -156,6 +158,7 @@ export const paths = {
   horizon: () => SCREEN_ROUTES.horizon,
   horizonSpending: () => SCREEN_ROUTES.horizonSpending,
   horizonPlan: () => SCREEN_ROUTES.horizonPlan,
+  horizonWealth: () => SCREEN_ROUTES.horizonWealth,
   account: (id: string) => `/accounts/${segment(id)}`,
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,
   /** Spending, on an earlier budget period when given one (-1 is the last). */

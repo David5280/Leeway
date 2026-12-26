@@ -8,19 +8,18 @@ import { useMemo, useState } from 'react'
 import { useAction } from '../api/hooks'
 import { Shell } from '../components/Shell'
 import { paths } from '../routes'
-import { GoalList } from './GoalList'
+import { Blocks } from './blocks/Blocks'
 import { Headline } from './Headline'
 import './horizon.css'
 import './look.css'
 import { TODAY, type Moment } from './moment'
-import { NextDollar } from './NextDollar'
+import { NeedsYou } from './NeedsYou'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
 import { Foot, Problem } from './Page'
 import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
 import { Readout } from './Readout'
 import { Splurge } from './Splurge'
-import { Unusual } from './Unusual'
 
 export function HorizonPage() {
   const { data, error } = useAction('get_horizon')
@@ -44,7 +43,14 @@ function Horizon({ horizon }: { horizon: Horizon }) {
   const stretches = useMemo(() => drawnStretches(horizon, outcome), [horizon, outcome])
   const change = (part: Partial<Choice>) => setChoice((before) => ({ ...before, ...part }))
   const looking = { horizon, outcome, stretches, moment }
-  if (!horizon.now.cashKnown) return <Headline horizon={horizon} outcome={outcome} />
+  if (!horizon.now.cashKnown) {
+    return (
+      <>
+        <Headline horizon={horizon} outcome={outcome} />
+        <NeedsYou />
+      </>
+    )
+  }
   return (
     <>
       <div className="hz-view">
@@ -58,16 +64,11 @@ function Horizon({ horizon }: { horizon: Horizon }) {
             onReset={() => setChoice(AS_PLANNED)}
           />
         </div>
+        <NeedsYou />
         <Readout {...looking} />
         <Picture {...looking} onMoment={setMoment} onChoice={change} />
       </div>
-      <div className="hz-low">
-        <NextDollar nextDollar={horizon.nextDollar} />
-        {outcome.ahead && (
-          <GoalList horizon={horizon} outcome={outcome} onOrder={(order) => change({ order })} />
-        )}
-        <Unusual today={horizon.today} />
-      </div>
+      <Blocks horizon={horizon} outcome={outcome} onOrder={(order) => change({ order })} />
     </>
   )
 }
