@@ -56,6 +56,27 @@ export function stoppingWith(
   return { years, needMonthlyCents, ages: firstStop(years, needMonthlyCents) }
 }
 
+/** Living on this much less a month, tried for the owner. */
+const TRIES_CENTS = [25_000, 50_000, 100_000]
+
+/** Each amount tried, up to what could be done without, with the ages it leads to. */
+export const triesOf = (
+  facts: RetirementInput,
+  horizon: Horizon | undefined,
+  mostCents: number,
+): { lessCents: number; stopping: Stopping }[] =>
+  TRIES_CENTS.filter((cents) => cents <= mostCents).map((lessCents) => ({
+    lessCents,
+    stopping: stoppingWith(facts, horizon, lessCents)!,
+  }))
+
+/** The most that living on less tries: never more than a share nobody could follow. */
+const MOST_LESS = { cents: 150_000, share: 0.4, step: 2_500 } as const
+
+export const mostLess = (needMonthlyCents: number): number =>
+  Math.floor(Math.min(MOST_LESS.cents, needMonthlyCents * MOST_LESS.share) / MOST_LESS.step) *
+  MOST_LESS.step
+
 /** The whole way for one age: what is saved until then, and what is left each year after. */
 export interface WholeWay {
   stop: StopYear

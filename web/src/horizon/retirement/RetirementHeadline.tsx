@@ -35,9 +35,16 @@ export function RetirementHeadline({
           </>
         }
       >
-        {needMonthlyCents === null
-          ? 'Say what you want to live on under Your assumptions, and Leeway can say when work could be a choice. '
-          : 'That is from what Leeway can see today. '}
+        {needMonthlyCents === null ? (
+          'Say what you want to live on under Your assumptions, and Leeway can say when work could be a choice. '
+        ) : (
+          <>
+            You {fromSpending ? 'live on' : 'want'} <Money cents={needMonthlyCents} />.{' '}
+            {ages.high !== null && (
+              <>With strong markets, savings alone could cover it at {ages.high}. </>
+            )}
+          </>
+        )}
         <NotCounted uncounted={uncounted} would="add to it" />
       </Answer>
     )

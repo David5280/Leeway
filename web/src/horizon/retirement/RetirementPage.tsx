@@ -28,9 +28,19 @@ import { Crossing } from './Crossing'
 import { LiveOnLess } from './LiveOnLess'
 import './retirement.css'
 import { Answer, RetirementHeadline } from './RetirementHeadline'
-import { farthestAge, stoppingWith, wholeWay, type WholeWay as Way } from './stop'
+import {
+  farthestAge,
+  mostLess,
+  stoppingWith,
+  triesOf,
+  wholeWay,
+  type WholeWay as Way,
+} from './stop'
 import { StopReadout } from './StopReadout'
 import { WholeWay } from './WholeWay'
+
+/** Where the pensions, the paystub and the assumptions are on this page. */
+const RESTS_ON = 'rests-on'
 
 export function RetirementPage() {
   const retirement = useAction('project_retirement')
@@ -48,7 +58,7 @@ export function RetirementPage() {
         )}
       </div>
       {retirement.data && (
-        <Cards title="What it rests on">
+        <Cards title="What it rests on" id={RESTS_ON}>
           <RetirementFacts view={retirement.data} />
         </Cards>
       )}
@@ -65,6 +75,8 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
     () => stoppingWith(facts, horizon, lessCents),
     [facts, horizon, lessCents],
   )
+  const mostCents = mostLess(planned?.needMonthlyCents ?? 0)
+  const tries = useMemo(() => triesOf(facts, horizon, mostCents), [facts, horizon, mostCents])
   if (!planned || !stopping) return <AskBirthYear />
 
   const plan = retirementPlan(facts)
@@ -83,6 +95,11 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
             uncounted={uncountedIn(plan)}
             plannedAge={plannedAge}
           />
+          {uncountedIn(plan) && (
+            <a href={`#${RESTS_ON}`} className="hz-link">
+              Add your pension or paystub
+            </a>
+          )}
         </div>
         <StopReadout way={way} needMonthlyCents={stopping.needMonthlyCents} />
         <div className="hz-picture hz-retire-picture">
@@ -124,7 +141,10 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
       {target && (
         <LiveOnLess
           planned={planned}
+          plannedAge={plannedAge}
           tried={stopping}
+          tries={tries}
+          mostCents={mostCents}
           lessCents={lessCents}
           countsTwice={target.source === 'spending'}
           onLess={setLess}

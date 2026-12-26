@@ -99,9 +99,29 @@ describe('the answer', () => {
       foundMonthlyContributionCents: null,
     })
     expect(heading).toHaveTextContent('At 65, you could have about $10 a month')
-    expect(why()).toHaveTextContent('from what Leeway can see today')
+    expect(why()).toHaveTextContent('You live on $4,200.')
+    expect(why()).not.toHaveTextContent('strong markets')
     expect(why()).toHaveTextContent('would add to it.')
     expect(readout()).toHaveTextContent('Stopping at 65')
+  })
+
+  it('says when only strong markets would do it, and asks for what it cannot see', async () => {
+    await openRetirement({
+      retirementCents: 12_000_000,
+      foundMonthlyContributionCents: 20_000,
+      paystubKnown: false,
+    })
+    expect(why()).toHaveTextContent(
+      /With strong markets, savings alone could cover it at \d\d\. Social Security and anything your job/,
+    )
+    const ask = screen.getByRole('link', { name: 'Add your pension or paystub' })
+    const cards = screen.getByRole('region', { name: 'What it rests on' })
+    expect(ask).toHaveAttribute('href', `#${cards.id}`)
+  })
+
+  it('asks for nothing once it can see it all', async () => {
+    await openRetirement()
+    expect(screen.queryByRole('link', { name: 'Add your pension or paystub' })).toBeNull()
   })
 
   it('asks what to live on when nothing says', async () => {
@@ -157,6 +177,25 @@ describe('living on less', () => {
     expect(less).toHaveTextContent('It counts twice')
     expect(why()).toHaveTextContent('$3,700 a month')
     expect(readout()).toHaveTextContent(`Stopping at ${after}`)
+  })
+
+  it('has a few amounts already tried, each with what it leads to', async () => {
+    const { heading } = await openRetirement()
+    const tries = screen.getByRole('list', { name: 'What living on less would do' })
+    const press = within(tries).getByRole('button', { name: /^\$500 less/ })
+    const age = /Work a choice at (\d\d)/.exec(press.textContent!)![1]
+    await userEvent.click(press)
+    expect(press).toHaveAttribute('aria-pressed', 'true')
+    expect(heading).toHaveTextContent(`Work could be a choice at about ${age}`)
+    await userEvent.click(press)
+    expect(press).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('tries what the planned age would pay while no age is in sight', async () => {
+    await openRetirement({ retirementCents: 100_000, foundMonthlyContributionCents: null })
+    expect(screen.getByRole('button', { name: /^\$250 less/ })).toHaveTextContent(
+      /About \$\d+ a month at 65/,
+    )
   })
 
   it('says a small amount still helps', async () => {
