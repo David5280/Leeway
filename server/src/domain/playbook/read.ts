@@ -25,6 +25,7 @@ import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { cardShares, type CardShare } from './cardShares.js'
 import { readCarriedCash } from './carried.js'
 import { readKept, readKeptSplit } from './keptPlans.js'
+import { overtakenByStatement } from './newStatements.js'
 import { readPaySchedule } from './payPeriod.js'
 import { planPaycheck, type PaycheckPlan, type PlanFacts } from './plan.js'
 import { trackSplit, type TrackedSplit } from './progress.js'
@@ -149,8 +150,8 @@ async function carriedFor(
 }
 
 /**
- * The pay period's split: the one kept for it while it stands (keptPlans.ts),
- * or else worked out now, with what the banks show was done toward each line.
+ * The pay period's split: the one kept for it while it stands (keptPlans.ts)
+ * and no new card statement has overtaken it, or else worked out now, with what the banks show was done toward each line.
  */
 async function readSplit(
   db: Db,
@@ -161,7 +162,8 @@ async function readSplit(
   const { plan } = period
   const choice = planChoice(settings.savingsPlan)
   const pay = await readCurrentPay(db, settings, today)
-  const kept = await readKeptSplit(db, pay, plan.periodStart, choice, splitBills(plan.lines))
+  const standing = await readKeptSplit(db, pay, plan.periodStart, choice, splitBills(plan.lines))
+  const kept = standing && !(await overtakenByStatement(db, standing, plan)) ? standing : null
   const carriedCents = kept ? 0 : await carriedFor(db, settings, today, plan.periodStart)
   const facts = kept ? null : await readSplitFacts(db, settings, today, { ...period, carriedCents })
   const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })

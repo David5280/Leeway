@@ -10,7 +10,8 @@ import {
 } from '../src/domain/cardInterest.js'
 import { actionCaller } from './actionCaller.js'
 import { NO_DETAILS } from './bankDetails.js'
-import { INTEREST_CHARGE_CODE, interestPaidOf } from '../src/domain/interestPaid.js'
+import { interestPaidOf } from '../src/domain/interestPaid.js'
+import { INTEREST_CHARGE_CODE } from '../src/domain/liabilities/interestCharges.js'
 import {
   createTestContext,
   insertBankAccount,
