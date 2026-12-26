@@ -305,15 +305,15 @@ describe('cash no plan covers', () => {
   })
 
   it('goes to the fund and the goals still open once no debt needs it, then to savings', () => {
-    // The plan has $300 for the fund, $500 short of what it lacks.
+    // The plan has $400 for the fund, half of what it lacks.
     const emergency = { ...MET_FUND, goalId: 'fund', starterShortCents: 0, shortCents: 80_000 }
     const goals = [{ goalId: 'trip', name: 'Trip', remainingCents: 40_000 }]
     const saving = (cashCents: number) => moves({ emergency, goals }, { cashCents })
-    expect(list(saving(340_000))).toEqual([['Emergency fund', 60_000]])
+    expect(list(saving(340_000))).toEqual([['Emergency fund', 70_000]])
     expect(list(saving(420_000))).toEqual([
       ['Emergency fund', 80_000],
       ['Trip', 40_000],
-      ['Savings or investing', 20_000],
+      ['Savings or investing', 30_000],
     ])
     expect(saving(420_000).moves[1]).toMatchObject({ goalId: 'trip', extraCents: 40_000 })
   })
@@ -323,10 +323,10 @@ describe('cash no plan covers', () => {
     const setAsides = [
       { goalId: 'trip', name: 'Trip', amountCents: 10_000, kind: 'set_aside' as const },
     ]
-    // $100 of the $600 is set aside, and the plan sends $200 of the rest.
+    // $100 of the $600 is set aside, and the plan sends $300 of the rest.
     expect(list(moves({ goals, setAsides }, { cashCents: 350_000 }))).toEqual([
       ['Trip', 50_000],
-      ['Savings or investing', 10_000],
+      ['Savings or investing', 20_000],
     ])
   })
 
