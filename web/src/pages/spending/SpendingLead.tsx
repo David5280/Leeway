@@ -1,22 +1,31 @@
-// What Spending leads with, answering "am I on budget?": what has gone out in
-// your budgets in the period on screen, then the sum that shows it adding up:
-// budgeted, minus spent in them, minus what went where no budget is set, is
-// what is left (or "Over by", in the over status).
-// What is left is the budgets' room, never a figure to spend: Home's Leeway is
-// the one of those, so cash and what goals hold back stay off this card.
+// What Spending leads with, answering "how much have I spent, and is it too
+// much?". For the current period that is the one spending limit: what was
+// spent of the paycheck plan (or of the budgets before a plan is kept), how
+// much is left or how far past it is, and the category most of it went to.
 // Leeway keeps no budget history, so a past period is measured against
-// today's budgets, and the card says so. With no budget yet it says what was
-// spent and, for the period still running, offers the next step.
+// today's budgets, and the card says so. With no plan and no budget yet it
+// says what was spent and, for the period still running, offers the next step.
 
 import type { Budget } from '../../api/client'
+import { useAction } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
 import { KeyFigure } from '../../components/design/KeyFigure'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { SumRow } from '../../components/design/SumRow'
+import { LimitBar } from '../../components/LimitBar'
+import { LoadingOrError } from '../../components/ui'
 import { useApp } from '../../lib/app'
+import { limitDrill } from '../../lib/drills/limit'
 import { budgetsDrill } from '../../lib/drills/spending'
-import { periodLabel, periodWord } from '../../lib/format'
+import { dayLabel, periodLabel, periodWord } from '../../lib/format'
+import {
+  LIMIT_WORDS,
+  limitNote,
+  limitPeriod,
+  standingWords,
+  type SpendingLimit,
+} from '../../lib/spendingLimit'
 import { hasBudgets, leadTitle, usedCaption } from './leadText'
 
 interface LeadProps {
@@ -26,14 +35,52 @@ interface LeadProps {
 }
 
 export function SpendingLead({ budget, onSuggest }: LeadProps) {
-  const { money, settings } = useApp()
-  const word = periodWord(settings.period.kind)
-  const title = leadTitle(budget, word, settings.locale)
-  if (!hasBudgets(budget)) return <NoBudgets budget={budget} title={title} onSuggest={onSuggest} />
+  const current = budget.period.offset === 0
+  const limit = useAction('get_spending_limit', {}, { enabled: current })
+  if (!current && hasBudgets(budget)) return <PastBudgets budget={budget} />
+  if (current && limit.data === undefined) return <LoadingOrError error={limit.error} />
+  if (current && limit.data) return <LimitLead limit={limit.data} />
+  return <NoBudgets budget={budget} onSuggest={onSuggest} />
+}
 
+/** What was spent of the limit, how that stands, and where it went. */
+function LimitLead({ limit }: { limit: SpendingLimit }) {
+  const { money, settings } = useApp()
+  const date = (iso: string) => dayLabel(iso, settings.locale)
+  const title = `Spent this ${limitPeriod(limit.by, periodWord(settings.period.kind))}`
+  const since = `Since ${date(limit.start)}`
+  const note = limitNote(limit, money)
+  return (
+    <Card drill={limitDrill(limit, since)} label={title} className="stack-sm">
+      <SectionHead icon="moneyOut" title={title} />
+      <KeyFigure
+        label={since}
+        cents={limit.spentCents}
+        caption={
+          <>
+            Of {LIMIT_WORDS[limit.by].whose} <Money cents={limit.limitCents} />.{' '}
+            <b className={limit.leftCents < 0 ? 'over' : undefined}>
+              {standingWords(limit, money, date)}
+            </b>
+            .
+          </>
+        }
+      />
+      <LimitBar limit={limit} />
+      {note && <span className="small">{note}</span>}
+    </Card>
+  )
+}
+
+/**
+ * A finished period against today's budgets: budgeted, minus spent in them,
+ * minus what went where no budget is set, is what was left (or "Over by").
+ */
+function PastBudgets({ budget }: { budget: Budget }) {
+  const { money, settings } = useApp()
+  const title = leadTitle(budget, periodWord(settings.period.kind), settings.locale)
   const { budgetedCents, budgetedSpentCents, unbudgetedSpentCents, leftCents } = budget.totals
   const over = leftCents < 0
-  const past = budget.period.offset !== 0
   const label = periodLabel(budget.period.start, budget.period.end, settings.locale)
   return (
     <Card drill={budgetsDrill(budget, label, money)} label={title} className="stack-sm">
@@ -41,14 +88,13 @@ export function SpendingLead({ budget, onSuggest }: LeadProps) {
       <KeyFigure
         label="Spent in your budgets"
         cents={budgetedSpentCents}
-        caption={usedCaption(budget, word)}
+        caption={usedCaption(budget.totals)}
       />
       <span className="playbook-rows">
         <span className="playbook-sum" role="group" aria-label="How your budgets add up">
-          {/* No budget history is kept, so looking back uses today's budgets, said plainly. */}
           <SumRow
-            name={past ? "Today's budgets" : 'Budgeted'}
-            detail={past ? 'Leeway keeps no budget history' : undefined}
+            name="Today's budgets"
+            detail="Leeway keeps no budget history"
             cents={budgetedCents}
           />
           <SumRow name="Spent" cents={budgetedSpentCents} sum="minus" />
@@ -69,8 +115,10 @@ export function SpendingLead({ budget, onSuggest }: LeadProps) {
 }
 
 /** Nothing budgeted: what went out, in words, and for now the way to set budgets. */
-function NoBudgets({ budget, title, onSuggest }: LeadProps & { title: string }) {
+function NoBudgets({ budget, onSuggest }: LeadProps) {
   const { settings } = useApp()
+  const word = periodWord(settings.period.kind)
+  const title = leadTitle(budget, word, settings.locale)
   const current = budget.period.offset === 0
   const spent = (
     <b>
@@ -82,8 +130,7 @@ function NoBudgets({ budget, title, onSuggest }: LeadProps & { title: string }) 
       <SectionHead icon="moneyOut" title={title} />
       {current ? (
         <p>
-          You&apos;ve spent {spent} this {periodWord(settings.period.kind)}, with no budgets to
-          measure it against yet.
+          You&apos;ve spent {spent} this {word}, with no budgets to measure it against yet.
         </p>
       ) : (
         <p>You spent {spent}, with no budgets to measure it against.</p>

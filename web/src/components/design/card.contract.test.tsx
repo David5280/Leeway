@@ -20,6 +20,7 @@ import { Transactions } from '../../pages/Transactions'
 import { Wealth } from '../../pages/Wealth'
 import { paths, SCREEN_ROUTES } from '../../routes'
 import { everyAccount } from '../../test/accounts'
+import { planLimit } from '../../test/limit'
 import {
   accountsViewFor,
   alertsFor,
@@ -110,6 +111,7 @@ function serve() {
       writtenAt: '2026-11-17T18:00:00Z',
       ai: 'off',
     }),
+    get_spending_limit: () => planLimit([20_000, 34_000]),
     get_spending_pace: () => ({
       start: '2026-11-01',
       end: '2026-11-30',

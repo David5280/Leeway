@@ -156,7 +156,7 @@ export function LeewayWidget({ budget }: WidgetProps) {
           />
           <SetByLine lead={lead} />
         </div>
-        {over ? <LeewayOver budget={budget} /> : <LeewaySources spendable={budget.spendable} />}
+        {over ? <LeewayOver /> : <LeewaySources spendable={budget.spendable} />}
       </div>
     </Card>
   )

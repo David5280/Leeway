@@ -6,6 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category, failing, heldToCash, holdRequest, transaction } from '../../test/fake'
+import { planLimit } from '../../test/limit'
 import { groceries, renderSpending, serveSpending } from '../../test/spending'
 import { LATEST } from './LatestTransactions'
 
@@ -32,7 +33,7 @@ function budgetAt(offset: number) {
 const SECTIONS = [
   'Spent this month',
   'Where it went',
-  'Where your budgets land',
+  'Where your spending lands',
   'Spending categories',
   'Bills and subscriptions',
   'Latest transactions',
@@ -41,7 +42,7 @@ const SECTIONS = [
 ]
 
 const region = (name: string) => screen.getByRole('region', { name })
-const lead = () => within(region('Spent this month'))
+const lead = (name = 'Spent this month') => within(region(name))
 
 describe('the Spending tab', () => {
   it('reads top to bottom as the map gives it', async () => {
@@ -78,25 +79,25 @@ describe('the Spending tab', () => {
 })
 
 describe("Spending's lead", () => {
-  it('leads with what was spent, adding up to what is left on screen', async () => {
+  it('leads with what was spent of the limit, what is left and where it went', async () => {
     serveSpending()
     renderSpending()
     await screen.findByRole('region', { name: 'Spent this month' })
-    expect(lead().getByText('Spent in your budgets')).toBeInTheDocument()
-    expect(lead().getByText('40% of your budgets used, 57% of the way through the month.'))
-    const sum = within(lead().getByRole('group', { name: 'How your budgets add up' }))
-    // $600 budgeted, less $240 spent, is $360 left: all three on screen, in order.
-    expect(sum.getAllByText(/^(Budgeted|Spent|Left)$/).map((one) => one.textContent)).toEqual([
-      'Budgeted',
-      'Spent',
-      'Left',
-    ])
-    expect(sum.getByText('$600')).toBeInTheDocument()
-    expect(sum.getByText('−$240')).toBeInTheDocument()
-    expect(sum.getByText('$360')).toBeInTheDocument()
+    const card = region('Spent this month')
+    expect(card).toHaveTextContent('Since Sun, Nov 1$240')
+    expect(card).toHaveTextContent("Of your budgets' $600. $360 left through Mon, Nov 30.")
+    expect(card).toHaveTextContent('All of it went to Groceries.')
   })
 
-  it('counts what went where no budget is set as a step of its own, so the sum adds up', async () => {
+  it('leads with the paycheck and its plan while one is kept', async () => {
+    serveSpending([groceries], { get_spending_limit: () => planLimit([20_000, 25_000]) })
+    renderSpending()
+    const card = await screen.findByRole('region', { name: 'Spent this paycheck' })
+    expect(card).toHaveTextContent('Since Fri, Nov 13$250')
+    expect(card).toHaveTextContent("Of your plan's $600. $350 left through Thu, Nov 26.")
+  })
+
+  it('counts what went where no budget is set, naming what most of it went to', async () => {
     const coffee = category('Coffee')
     serveSpending([groceries, coffee], {
       get_budget: () =>
@@ -110,24 +111,47 @@ describe("Spending's lead", () => {
     })
     renderSpending()
     await screen.findByRole('region', { name: 'Spent this month' })
-    // $600 budgeted, less $240 in it and $45 outside it, is $315 left.
-    expect(lead().getByRole('group', { name: 'How your budgets add up' })).toHaveTextContent(
-      'Budgeted$600Spent−$240Spent with no budget−$45Left$315',
-    )
+    // $240 on groceries and $45 on coffee, off $600, is $315 left.
+    const card = region('Spent this month')
+    expect(card).toHaveTextContent('$285')
+    expect(card).toHaveTextContent('$315 left')
+    expect(card).toHaveTextContent('Groceries $240Everything else $45')
+    expect(card).toHaveTextContent('The most went to Groceries: $240.')
   })
 
-  it('says how far over in words once spending passes the budgets, never a bare minus', async () => {
-    serveSpending([groceries], {
-      get_budget: () => budgetFor([groceries], [{ categoryId: groceries.id, amountCents: 70000 }]),
-    })
+  it('says how far past the limit in words, never a bare minus, with its tick inside the bar', async () => {
+    serveSpending([groceries], { get_spending_limit: () => planLimit([50_000, 75_000]) })
     renderSpending()
-    await screen.findByRole('region', { name: 'Spent this month' })
-    const total = lead().getByText('Over by').closest('.list-row') as HTMLElement
-    expect(within(total).getByText('$100')).toHaveClass('money-problem')
-    expect(total).not.toHaveTextContent('−')
+    const card = await screen.findByRole('region', { name: 'Spent this paycheck' })
+    expect(lead('Spent this paycheck').getByText('$150 past it')).toHaveClass('over')
+    expect(card).not.toHaveTextContent('−')
+    expect(card).toHaveTextContent('Groceries alone is past the whole plan.')
+    // $750 spent is the whole bar, so the $600 plan stands at 80% of it.
+    const tick = card.querySelector<HTMLElement>('.limit-track .tick')!
+    expect(tick.style.left).toBe('80%')
   })
 
-  it('shows no figure to spend: no cash, no goals held back, no "left to spend"', async () => {
+  it('opens the math: the limit, less what was spent, and each category', async () => {
+    serveSpending([groceries], { get_spending_limit: () => planLimit([20_000]) })
+    renderSpending()
+    await screen.findByRole('region', { name: 'Spent this paycheck' })
+    await userEvent
+      .setup()
+      .click(lead('Spent this paycheck').getByRole('button', { name: /Spent this paycheck/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'What you can still spend' })
+    expect(sheet).toHaveTextContent('Your plan leaves to spend')
+    expect(sheet).toHaveTextContent('Left$400')
+    expect(within(sheet).getByText('Groceries')).toBeInTheDocument()
+  })
+
+  it('says why when the limit cannot be read', async () => {
+    serveSpending([groceries], {}, { '/api/actions/get_spending_limit': failing('No answer.') })
+    renderSpending()
+    expect(await screen.findByText(/No answer/)).toBeInTheDocument()
+    expect(screen.queryByText(/no budgets to measure/)).not.toBeInTheDocument()
+  })
+
+  it('shows no second figure to spend: Home alone holds it to the cash and goals', async () => {
     const held = heldToCash(
       budgetFor([groceries], [{ categoryId: groceries.id, amountCents: 24000 }], {
         setAsides: [
@@ -140,7 +164,7 @@ describe("Spending's lead", () => {
     renderSpending()
     await screen.findByRole('region', { name: 'Spent this month' })
     const page = document.querySelector('.page')!
-    expect(page).not.toHaveTextContent(/safe to spend|safely spend|left to spend|set aside/i)
+    expect(page).not.toHaveTextContent(/safe to spend|safely spend|set aside/i)
   })
 
   it('says what went out with nothing budgeted, and offers suggested budgets next', async () => {
@@ -154,14 +178,14 @@ describe("Spending's lead", () => {
     expect(lead().getByText(/with no budgets to measure it against yet/)).toHaveTextContent(
       "You've spent $45 this month, with no budgets to measure it against yet.",
     )
-    expect(lead().queryByRole('group', { name: 'How your budgets add up' })).not.toBeInTheDocument()
+    expect(document.querySelector('.limit-bar')).not.toBeInTheDocument()
     await userEvent.setup().click(lead().getByRole('button', { name: 'Suggest budgets' }))
     // They open right under the button, ahead of the pace chart, so they are in view on a phone.
     const suggestions = await screen.findByRole('region', { name: 'Suggested budgets' })
     expect(region('Spent this month').nextElementSibling).toBe(suggestions)
   })
 
-  it('keeps the sum when rollover carries the budgets to zero or below', async () => {
+  it('draws a limit that rollover carried to zero or below as all past it', async () => {
     const rolling = { ...groceries, rollover: true, rolloverSince: '2026-09-01' }
     serveSpending([rolling], {
       get_budget: () =>
@@ -173,12 +197,9 @@ describe("Spending's lead", () => {
     await screen.findByRole('region', { name: 'Spent this month' })
     // $600 less $700 overspent before is -$100 budgeted: a budget all the same.
     expect(lead().queryByText(/no budgets/)).not.toBeInTheDocument()
-    const sum = within(lead().getByRole('group', { name: 'How your budgets add up' }))
-    expect(sum.getByText('Over by')).toBeInTheDocument()
-    expect(sum.getByText('$340')).toHaveClass('money-problem')
-    // No "0% of your budgets used" beside it: only how far through the month is said.
-    expect(lead().getByText('57% of the way through the month.')).toBeInTheDocument()
-    expect(lead().queryByText(/of your budgets used/)).not.toBeInTheDocument()
+    expect(lead().getByText('$340 past it')).toHaveClass('over')
+    const tick = region('Spent this month').querySelector<HTMLElement>('.limit-track .tick')!
+    expect(tick.style.left).toBe('0%')
   })
 })
 

@@ -5,7 +5,7 @@
 // (TabVisuals.tsx). What you can spend is Leeway's alone, so none of these
 // says money left.
 
-import type { CashFlow, Goal, SpendingPace } from '../api/client'
+import type { CashFlow, Goal } from '../api/client'
 import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
 import { StatusPill } from '../components/design/StatusPill'
@@ -13,6 +13,7 @@ import { WorthChangeLine } from '../components/WorthChange'
 import { useApp } from '../lib/app'
 import { dayLabel, periodWord } from '../lib/format'
 import { shortPlan } from '../lib/goalText'
+import { LIMIT_WORDS, type SpendingLimit } from '../lib/spendingLimit'
 import { worthChange } from '../lib/worth'
 import { paths } from '../routes'
 import { TabCard, TabCardWaiting } from './TabCard'
@@ -63,60 +64,61 @@ function CashStatus({ flow }: { flow: CashFlow }) {
   )
 }
 
-/** Within this many points of the calendar, spending reads as on pace. */
+/** Within this many points of the limit, where spending lands reads as on pace. */
 const ON_PACE_POINTS = 2
 
-/** Spending's card: how much of the flexible budget is used, and whether that is on pace. */
+/** Spending's card: how much of the spending limit is used, and whether that is on pace. */
 export function SpendingPaceCard() {
-  const pace = useAction('get_spending_pace', { offset: 0 })
+  const limit = useAction('get_spending_limit')
   const name = 'Spending pace'
-  if (!pace.data) return <TabCardWaiting name={name} error={pace.error} />
-  // With no category following pace there is nothing to measure yet.
-  if (pace.data.categoryIds.length === 0 || pace.data.budgetCents === 0) {
+  if (limit.data === undefined) return <TabCardWaiting name={name} error={limit.error} />
+  // With neither a plan nor a budget there is nothing to measure yet.
+  if (limit.data === null || limit.data.limitCents <= 0) {
     return (
       <TabCard name={name} to={paths.spending()} figure="Not set up">
-        <span className="muted">Turn on pace for a budget to follow it</span>
+        <span className="muted">Give a category a budget to follow it</span>
       </TabCard>
     )
   }
-  const used = paceUsed(pace.data)
-  const { status, label } = PACE_WORDS[paceState(pace.data)]
+  const used = limitUsed(limit.data)
+  const state = limitState(limit.data)
+  const { status } = PACE_WORDS[state]
+  const label = state === 'over' ? LIMIT_WORDS[limit.data.by].past : PACE_WORDS[state].label
   return (
     <TabCard
       name={name}
       to={paths.spending()}
       figure={`${used}% used`}
-      visual={<PaceBar pace={pace.data} used={used} status={status} />}
+      visual={<PaceBar limit={limit.data} used={used} status={status} />}
     >
       <StatusPill status={status} label={label} />
       <span className="muted">
-        of <Money cents={pace.data.budgetCents} />
+        of <Money cents={limit.data.limitCents} />
       </span>
     </TabCard>
   )
 }
 
-/** The share of the followed budget spent so far, in whole percent. */
-export function paceUsed(pace: SpendingPace): number {
-  const spent = pace.cumulative.at(-1)?.cents ?? 0
-  return Math.round((spent / pace.budgetCents) * 100)
+/** The share of the limit spent so far, in whole percent. */
+export function limitUsed({ spentCents, limitCents }: SpendingLimit): number {
+  return Math.round((spentCents / limitCents) * 100)
 }
 
 type PaceState = 'on' | 'ahead' | 'over'
 
 /** Each state's pill: its color, and the words that say it. */
-const PACE_WORDS: Record<PaceState, { status: 'ok' | 'watch' | 'over'; label: string }> = {
+const PACE_WORDS = {
   on: { status: 'ok', label: 'On pace' },
   ahead: { status: 'watch', label: 'Ahead of pace' },
-  over: { status: 'over', label: 'Over budget' },
-}
+  over: { status: 'over', label: '' },
+} as const satisfies Record<PaceState, { status: 'ok' | 'watch' | 'over'; label: string }>
 
-/** Already past the budget, heading past it by the end of the period, or on pace. */
-export function paceState(pace: SpendingPace): PaceState {
-  if (paceUsed(pace) > 100) return 'over'
-  const past = pace.projectedCents - pace.budgetCents
-  // A projection within a couple of points of the budget is on pace, not ahead.
-  return past > (pace.budgetCents * ON_PACE_POINTS) / 100 ? 'ahead' : 'on'
+/** Already past the limit, heading past it by the end, or on pace. */
+export function limitState({ leftCents, projectedCents, limitCents }: SpendingLimit): PaceState {
+  if (leftCents < 0) return 'over'
+  // Landing within a couple of points of the limit is on pace, not ahead.
+  const past = projectedCents - limitCents
+  return past > (limitCents * ON_PACE_POINTS) / 100 ? 'ahead' : 'on'
 }
 
 /**

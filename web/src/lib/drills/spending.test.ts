@@ -22,8 +22,8 @@ describe('budgetsDrill', () => {
     const drill = budgetsDrill(budget, 'Day 17 of 30', money)
     expect(drill.figure).toEqual({ cents: 44000 })
     expect(drill.subtitle).toBe('Day 17 of 30')
-    expect(mathSentence(drill.math, money)).toBe(
-      'Left $310 = Budgeted $800 minus spent in your budgets $440 minus spent without a budget $50',
+    expect(mathSentence(drill.math!, money)).toBe(
+      "Left $310 = Today's budgets $800 minus spent in your budgets $440 minus spent without a budget $50",
     )
     // Only categories with a budget are listed: Fun is spending, but it has none.
     expect(drill.items?.rows.map((row) => [row.label, row.detail])).toEqual([
@@ -35,7 +35,7 @@ describe('budgetsDrill', () => {
 
   it('says how far over in words, in the problem tone, never with a minus', () => {
     const budget = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
-    const { result } = budgetsDrill(budget, 'October 2026', money).math
+    const { result } = budgetsDrill(budget, 'October 2026', money).math!
     expect(result).toEqual({ label: 'Over by', value: { cents: 10000, tone: 'problem' } })
   })
 
@@ -43,17 +43,12 @@ describe('budgetsDrill', () => {
     const budget = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 20000 }], {
       setAsides: [{ goalId: 'goal-bike', name: 'Road bike', color: '#E0622D', amountCents: 15000 }],
     })
-    const sentence = mathSentence(budgetsDrill(budget, 'Day 17 of 30', money).math, money)
-    expect(sentence).toBe('Left $600 = Budgeted $800 minus spent in your budgets $200')
+    const sentence = mathSentence(budgetsDrill(budget, 'Day 17 of 30', money).math!, money)
+    expect(sentence).toBe("Left $600 = Today's budgets $800 minus spent in your budgets $200")
   })
 
-  it("names a past period's budgets as today's, since no budget history is kept", () => {
-    const now = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 20000 }])
-    const past = { ...now, period: { ...now.period, offset: -1 } }
-    const { math } = budgetsDrill(past, 'October 2026', money)
-    expect(mathSentence(math, money)).toBe(
-      "Left $600 = Today's budgets $800 minus spent in your budgets $200",
-    )
-    expect(math.note).toMatch(/no budget history/)
+  it("says the budgets are today's, since no budget history is kept", () => {
+    const { note } = budgetsDrill(budgetFor(categories, []), 'October 2026', money).math!
+    expect(note).toMatch(/no budget history/)
   })
 })

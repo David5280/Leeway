@@ -18,6 +18,7 @@ import { PAYSTUB_SCREENS } from './paystub-screens'
 import { at, open, type Screen } from './screen'
 import { SEEDED_ACCOUNTS, type Seeded } from './seed'
 import { SETTINGS_GROUPS } from './settings-groups'
+import { fakePastLimit, seePastLimit } from './spendingLimit'
 import { TRANSACTION_SCREENS } from './transaction-screens'
 import { revealWidgetToken } from './widget'
 
@@ -115,6 +116,12 @@ export const SCREENS: Screen[] = [
   at('spending', '/spending', {
     name: '/spending adding a category',
     then: open('New category', (page) => page.getByRole('region', { name: 'New category' })),
+  }),
+  at('spending', '/spending', {
+    name: '/spending past the paycheck plan',
+    // Only a kept paycheck has a plan, so the answer is stood in for.
+    before: fakePastLimit,
+    then: seePastLimit,
   }),
   at('spending', '/spending?period=-1', { name: '/spending on the last period' }),
   at('activity', '/spending/activity?period=-1', {

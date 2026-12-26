@@ -103,6 +103,27 @@ function budgetParts(category: Category, settings: Settings, carries: Map<string
   return { budget: base === null ? null : base + (carried ?? 0), carried }
 }
 
+/**
+ * Where spending lands by the end of the period. `read` counts the recent
+ * days, and the charges still to come, the way `spentCents` was counted. Only
+ * a period in progress has a rate to project from; otherwise the total is final.
+ */
+export function landsAt(
+  { period, daysElapsed, isCurrent, recent }: PeriodPosition,
+  spentCents: number,
+  read: (byCategory: Map<string | null, number>) => number,
+): number {
+  if (!isCurrent) return spentCents
+  return projectSpending({
+    spentCents,
+    daysElapsed,
+    periodDays: period.days,
+    recentCents: recent && read(recent.byCategory),
+    recentDays: recent?.days ?? 0,
+    scheduledCents: recent ? read(recent.scheduled) : 0,
+  })
+}
+
 /** One category's numbers for the period. `carries` holds what rolled over, by category. */
 export function categoryRow(
   category: Category,
@@ -111,24 +132,15 @@ export function categoryRow(
   settings: Settings,
   carries: Map<string, number>,
 ): CategoryBudget {
-  const { period, daysElapsed, isCurrent, recent } = position
+  const { period, daysElapsed } = position
   // Income arrives as negative amounts (money in); show it as a positive number received.
   const asShown = (cents: number) => (category.kind === 'income' ? -cents : cents)
   const spent = asShown(net)
   const { budget, carried } = budgetParts(category, settings, carries)
   const warnAt = category.warnAtPercent ?? settings.defaultWarnAtPercent
-  // Only a period in progress has a rate to project from; otherwise the total is final.
-  const recentNet = recent && asShown(recent.byCategory.get(category.id) ?? 0)
-  const projected = isCurrent
-    ? projectSpending({
-        spentCents: spent,
-        daysElapsed,
-        periodDays: period.days,
-        recentCents: recentNet,
-        recentDays: recent?.days ?? 0,
-        scheduledCents: asShown(recent?.scheduled.get(category.id) ?? 0),
-      })
-    : spent
+  const projected = landsAt(position, spent, (byCategory) =>
+    asShown(byCategory.get(category.id) ?? 0),
+  )
 
   let status: BudgetStatus = 'no_budget'
   let pace: Pace | null = null

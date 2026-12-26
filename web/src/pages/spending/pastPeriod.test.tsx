@@ -88,13 +88,4 @@ describe('the current period on Spending', () => {
     expect(editControls().every((control) => control !== null)).toBe(true)
     expect(screen.getByText('Tap an amount to change it')).toBeInTheDocument()
   })
-
-  it('labels the lead’s budgets as budgeted', async () => {
-    serve()
-    renderSpending()
-    const lead = within(await screen.findByRole('region', { name: 'Spent this month' }))
-    const sum = within(lead.getByRole('group', { name: 'How your budgets add up' }))
-    expect(sum.getByText('Budgeted')).toBeInTheDocument()
-    expect(sum.queryByText("Today's budgets")).not.toBeInTheDocument()
-  })
 })

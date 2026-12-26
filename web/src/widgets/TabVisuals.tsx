@@ -1,15 +1,16 @@
 // The small picture at the foot of each Home tab card, so the row shows how
 // things stand at a glance and not only a figure: how much of the cash in
-// checking the bills before payday take, how far through the budget
+// checking the bills before payday take, how far through the limit
 // spending is against how far through the period it is, how close the top
 // goal is, and which way net worth has gone over the year. The figures are
 // in the card's words already, so the pictures are hidden from screen
 // readers rather than read out twice inside the card's link.
 
-import type { CashFlow, Goal, NetWorth, SpendingPace } from '../api/client'
+import type { CashFlow, Goal, NetWorth } from '../api/client'
 import { Money } from '../components/design/Money'
 import { Sparkline } from '../components/design/Sparkline'
 import { Progress } from '../components/ui'
+import type { SpendingLimit } from '../lib/spendingLimit'
 
 /** The share `part` is of `whole`, in percent; 0 when there is no whole. */
 export function shareOf(part: number, whole: number): number {
@@ -52,36 +53,35 @@ const PACE_COLORS = {
   over: 'var(--over-fill)',
 }
 
-/** How far through the period today is, in percent: the days counted so far over all its days. */
-export function periodElapsed(pace: SpendingPace): number {
-  return shareOf(Math.min(pace.cumulative.length, pace.days), pace.days)
+/** How far through the limit's period today is, in percent. */
+export function periodElapsed({ cumulative, days }: SpendingLimit): number {
+  return shareOf(cumulative.length, days)
 }
 
 /**
- * The budget used, with a tick at how far through the period today is: a
+ * The limit used, with a tick at how far through the period today is: a
  * fill short of the tick is spending slower than the calendar. Its color is
  * the card's own status: amber heading over, red once over.
  */
 export function PaceBar({
-  pace,
+  limit,
   used,
   status,
 }: {
-  pace: SpendingPace
+  limit: SpendingLimit
   used: number
   status: keyof typeof PACE_COLORS
 }) {
-  const day = Math.min(pace.cumulative.length, pace.days)
   return (
     <>
       <Progress
         percent={used}
-        marker={periodElapsed(pace)}
+        marker={periodElapsed(limit)}
         color={PACE_COLORS[status]}
         decorative
       />
       <span className="small muted">
-        Day {day} of {pace.days}
+        Day {limit.cumulative.length} of {limit.days}
       </span>
     </>
   )

@@ -12,6 +12,7 @@ import {
   settings,
   status,
 } from '../test/fake'
+import { budgetLimit } from '../test/limit'
 import { Spending } from './Spending'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -100,14 +101,18 @@ describe('app shell', () => {
 
 describe('spending', () => {
   it('shows the totals on the overview', async () => {
+    const budget = budgetFor(categories, [{ categoryId: dining.id, amountCents: 24000 }])
     fakeServer({
-      get_budget: () => budgetFor(categories, [{ categoryId: dining.id, amountCents: 24000 }]),
+      get_budget: () => budget,
+      get_spending_limit: () => budgetLimit(budget),
       list_categories: () => categories,
     })
     renderSignedIn(<Spending />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument()
     expect(await screen.findByText('November 2026 · Day 17 of 30')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Spent this month' })).toHaveTextContent('$800')
+    expect(await screen.findByRole('region', { name: 'Spent this month' })).toHaveTextContent(
+      '$800',
+    )
   })
 
   it('shows each category with its status under Budgets by category', async () => {

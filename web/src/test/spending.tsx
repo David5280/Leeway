@@ -3,9 +3,10 @@
 // (no bills tracked, unless a test says otherwise).
 
 import { Route, Routes, useLocation } from 'react-router-dom'
-import type { Category } from '../api/client'
+import type { Budget, Category } from '../api/client'
 import { Spending } from '../pages/Spending'
 import { budgetFor, category, fakeServer, renderSignedIn, type Handlers } from './fake'
+import { budgetLimit } from './limit'
 
 /** Budgeted at $600 a month, with $240 of it spent unless a test says otherwise. */
 export const groceries = category('Groceries', { budgetCents: 60000 })
@@ -35,12 +36,14 @@ export function serveSpending(
   extra: Handlers = {},
   routes: Record<string, () => Response> = {},
 ) {
+  const readBudget =
+    extra.get_budget ?? (() => budgetFor(list, [{ categoryId: groceries.id, amountCents: 24000 }]))
   return fakeServer(
     {
-      get_budget: () => budgetFor(list, [{ categoryId: groceries.id, amountCents: 24000 }]),
+      get_budget: readBudget,
+      get_spending_limit: () => budgetLimit(readBudget({ offset: 0 }) as Budget),
       list_categories: () => list,
       get_spending_pace: () => NO_PACE,
-      get_plan_spending: () => null,
       list_transactions: () => ({ transactions: [], total: 0 }),
       list_bills: () => NO_BILLS,
       get_trends: () => [],

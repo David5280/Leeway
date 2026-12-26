@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { budgetReportWithRoom } from '../domain/budgetRoom.js'
 import { getSettings } from '../domain/settings.js'
+import { readSpendingLimit } from '../domain/spendingLimit.js'
 import { defineAction } from './action.js'
 
 export const getBudgetAction = defineAction({
@@ -15,4 +16,15 @@ export const getBudgetAction = defineAction({
   surface: 'all',
   run: async (ctx, { offset }) =>
     budgetReportWithRoom(ctx.db, await getSettings(ctx.db), ctx.now(), offset),
+})
+
+export const getSpendingLimitAction = defineAction({
+  name: 'get_spending_limit',
+  title: 'Get the spending limit',
+  description:
+    "The one limit on everyday spending, and how it is going: quote it for how much is spent, left or over in all, never the budgets' total beside it. by says which it is: plan, the kept paycheck plan's essentials and fun money, from payday (start) to the day before the next (end); or budget before a plan is kept, what the budgets hold less what goals set aside, for the budget period. spentCents counts every category, with a budget or without, and unsorted spending; bills are left out. leftCents is limitCents less spentCents, below zero once past it (say how far over): get_budget's spendable starts from it and holds it to the cash. projectedCents is what will be spent by the end: spent so far, the last 28 days' rate for each day left and the repeating charges still to come. cumulative is what was spent by the end of each day so far, and parts where it went by category, the most first. null with neither a plan nor a budget. Amounts are in cents.",
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => readSpendingLimit(ctx.db, await getSettings(ctx.db), ctx.now()),
 })
