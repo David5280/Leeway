@@ -157,7 +157,9 @@ test.describe('a control a tap cannot reach', () => {
       <button style="display: block; width: 120px; height: 44px">Add</button>
       <button style="display: block; width: 120px; height: 44px; margin-top: ${gap}px; position: relative">History</button>`
     await fixture(page, pair(-10))
-    expect(await missedTaps(page)).toEqual(['<button> "Add" misses a 44px tap (120x44)'])
+    expect(await missedTaps(page)).toEqual([
+      '<button> "Add" misses a 44px tap, under <button> "History" (120x44)',
+    ])
 
     await fixture(page, pair(8))
     expect(await missedTaps(page)).toEqual([])
@@ -173,7 +175,9 @@ test.describe('a control a tap cannot reach', () => {
     </div>`
     // Its 44px hit area reaches 8px above it, past the button 4px above.
     await fixture(page, pair(4), DOT)
-    expect(await missedTaps(page)).toEqual(['<button> "Add" misses a 44px tap (120x44)'])
+    expect(await missedTaps(page)).toEqual([
+      '<button> "Add" misses a 44px tap, under <button.dot.wide-tap> "Blue" (120x44)',
+    ])
 
     await fixture(page, pair(12), DOT)
     expect(await missedTaps(page)).toEqual([])
@@ -264,6 +268,8 @@ test.describe('a box open over the page', () => {
       <section role="dialog" aria-modal="true" aria-label="Sheet"
         style="position: fixed; inset: 0"></section>`,
     )
-    expect(await missedWithoutSize(page)).toEqual(['<button> "Behind" misses a 44px tap'])
+    expect(await missedWithoutSize(page)).toEqual([
+      '<button> "Behind" misses a 44px tap, under <section> "Sheet"',
+    ])
   })
 })
