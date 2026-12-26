@@ -398,7 +398,11 @@
   gap: 2px;
 }
 
-.hz-block a {
+/* What to do next, on a line of its own, tall enough for a finger. */
+.hz-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink);
 }
 
@@ -459,13 +463,13 @@
 }
 
 .hz-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
   margin-top: 28px;
   color: var(--quiet);
   font-size: 16px;
-}
-
-.hz-foot a {
-  color: var(--ink);
 }
 
 /* Three parts side by side, on one line. */

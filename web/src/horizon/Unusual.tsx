@@ -83,13 +83,18 @@ function NextOnes({
   const each = periodWord(settings.period.kind)
   const path = saveForPath({ kind: 'holiday', date: next.start, suggestedCents: extraCents }, today)
   return (
-    <p>
-      Put away{' '}
-      <strong>
-        <Money cents={next.perPeriodCents} /> a {each}
-      </strong>{' '}
-      and the next ones are paid for before they start. <Link to={path}>Save for them</Link>
-    </p>
+    <>
+      <p>
+        Put away{' '}
+        <strong>
+          <Money cents={next.perPeriodCents} /> a {each}
+        </strong>{' '}
+        and the next ones are paid for before they start.
+      </p>
+      <Link to={path} className="hz-link">
+        Save for them
+      </Link>
+    </>
   )
 }
 

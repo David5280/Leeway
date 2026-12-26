@@ -32,7 +32,10 @@ export function HorizonPage() {
           <Problem>Leeway couldn’t work this out just now. {error.message}</Problem>
         )}
         <p className="hz-foot">
-          The new Home, still being built. <Link to={paths.home()}>Open the current one</Link>
+          The new Home, still being built.
+          <Link to={paths.home()} className="hz-link">
+            Open the current one
+          </Link>
         </p>
       </div>
     </Shell>

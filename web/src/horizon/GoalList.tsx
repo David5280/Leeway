@@ -68,9 +68,11 @@ export function GoalList({
           <>
             This way costs <Money cents={now.interestCents} /> of interest from here.
           </>
-        )}{' '}
-        <Link to={paths.plan({ new: 'purchase' })}>Add a goal</Link>
+        )}
       </p>
+      <Link to={paths.plan({ new: 'purchase' })} className="hz-link">
+        Add a goal
+      </Link>
     </section>
   )
 }
