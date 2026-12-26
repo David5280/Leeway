@@ -7,7 +7,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WIDE } from '../Page'
 import { areaPath, linePath, place, REACH, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { About } from './About'
+import { About } from '../About'
 import type { FutureYear } from './future'
 
 const TOP = 34

@@ -314,7 +314,7 @@ describe('where it went', () => {
     await userEvent.click(rowNamed(/Eating out/))
     expect(where()).not.toHaveTextContent('Try spending less')
     expect(
-      within(where()).getByRole('link', { name: 'Eating out: budget and purchases' }),
+      within(where()).getByRole('link', { name: 'Everything about Eating out' }),
     ).toHaveAttribute('href', `/spending/${EATING_OUT}`)
   })
 

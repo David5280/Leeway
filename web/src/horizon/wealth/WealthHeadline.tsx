@@ -5,7 +5,7 @@ import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
-import { About } from './About'
+import { About } from '../About'
 import { yearChange, type Behind, type YearChange } from './behind'
 import type { Future } from './future'
 

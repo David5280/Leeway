@@ -5,7 +5,7 @@
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { Money } from '../../components/design/Money'
 import { Legend } from '../Legend'
-import { About } from './About'
+import { About } from '../About'
 import { startsOf, type Start } from './future'
 
 /** The amount shown until the owner tries one of their own. */

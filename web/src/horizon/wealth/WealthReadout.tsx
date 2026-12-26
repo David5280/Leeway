@@ -4,9 +4,10 @@ import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { longDate } from '../../lib/format'
+import { roughly } from '../roughly'
 import { Figure, Standing } from '../Standing'
 import { pointOn, type Behind } from './behind'
-import { roughly, type Future } from './future'
+import type { Future } from './future'
 
 /** A day on the way here or an age on the way ahead; null for today. */
 export type Looking = { part: 'behind'; day: number } | { part: 'ahead'; age: number } | null
