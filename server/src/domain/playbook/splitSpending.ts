@@ -35,6 +35,15 @@ export const isFees = (category: Pick<Category, 'providerCategories'>): boolean 
   category.providerCategories.length > 0 &&
   category.providerCategories.every((code) => code.startsWith('BANK_FEES'))
 
+/**
+ * Whether spending in a category is essential to the paycheck split; the rest
+ * is fun money. With no essential categories to go by (null), all of it is.
+ */
+export const isEssential = (
+  category: Pick<Category, 'id' | 'providerCategories'>,
+  essentialIds: ReadonlySet<string> | null,
+): boolean => essentialIds === null || essentialIds.has(category.id) || isFees(category)
+
 /** Each category's share of the tracked bills filed under it, per paycheck. */
 function billShares(inputs: SpendingInputs): Map<string, number> {
   const shares = new Map<string, number>()
@@ -64,8 +73,7 @@ export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
   for (const category of flexible) {
     const budget = convertBudget(category.budgetCents!, category.budgetCadence, inputs.payCadence)
     const cents = Math.max(0, budget - (shares.get(category.id) ?? 0))
-    const essential = inputs.essentialIds === null || inputs.essentialIds.has(category.id)
-    if (essential || isFees(category)) {
+    if (isEssential(category, inputs.essentialIds)) {
       spending.essentialsCents += cents
     } else {
       spending.funCents += cents

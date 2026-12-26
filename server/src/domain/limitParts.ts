@@ -10,7 +10,7 @@ export interface LimitPart {
 }
 
 /** What spending not filed under a category yet is called. */
-const UNSORTED = 'Not sorted yet'
+export const UNSORTED = 'Not sorted yet'
 
 /** Each category's part; one that refunds brought to nothing is left out. */
 export function partsOf(

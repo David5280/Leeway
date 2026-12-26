@@ -20,7 +20,7 @@ import {
   trackRecurringAction,
   updateBillAction,
 } from './bills.js'
-import { getBudgetAction, getSpendingLimitAction } from './budget.js'
+import { getBudgetAction, getSpendingLatelyAction, getSpendingLimitAction } from './budget.js'
 import { getCardDirectionAction } from './cardDirection.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
@@ -252,6 +252,7 @@ export const actionList = [
   getPaydayPlaybookAction,
   getPaycheckHistoryAction,
   getSpendingLimitAction,
+  getSpendingLatelyAction,
   ...horizonActions,
   getMoneyPlanAction,
   getPayAction,
