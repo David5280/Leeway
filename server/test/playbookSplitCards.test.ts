@@ -153,8 +153,20 @@ describe('every card shows', () => {
       expect(lines.get('Acme Card')?.amountCents).toBe(7_500)
     })
 
-    it('waits when there is too little to clear it, since paying a part still has it charging', () => {
-      expect(linesOf().get('Store Card')).toMatchObject({
+    it('takes its turn by rate when there is too little to clear it', () => {
+      // $750 beyond the other card's minimum: half to the cushion, half to the higher rate.
+      const lines = linesOf()
+      expect(lines.get('Emergency fund')?.amountCents).toBe(37_500)
+      expect(lines.get('Acme Card')?.amountCents).toBe(5_000)
+      expect(lines.get('Store Card')).toMatchObject({
+        amountCents: 37_500,
+        reason: 'Part of the statement. What stays unpaid starts to charge interest.',
+      })
+    })
+
+    it('waits behind a card that charges a higher rate', () => {
+      const debts = [CARD, { ...free, aprBps: 1_999 }]
+      expect(linesOf({ debts }).get('Store Card')).toMatchObject({
         amountCents: 0,
         reason: 'Nothing is left for it this paycheck.',
       })

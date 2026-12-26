@@ -11,14 +11,15 @@
 //   - minimums: only the minimums, and the rest goes to saving.
 // Whatever the plan but minimums, a statement still free of interest is paid
 // whole first when there is enough: left unpaid, it starts charging at a rate
-// no saving earns back.
+// no saving earns back. When there is too little, it is about to be debt like
+// any other, so it takes its turn in the payoff order.
 // Extra goes to debts in the payoff order: highest rate first (the avalanche,
 // least interest) or smallest balance first (the snowball, quickest wins).
 // Debts below LOW_RATE_BPS are left to their minimums, since saving or
 // investing earns about as much. Every card owed shows, $0 when nothing is due.
 
 import { interestOnBalance } from '../cardInterest.js'
-import type { PayoffOrder, PlanChoice } from '../savings/planSettings.js'
+import type { CardPlan, PayoffOrder, PlanChoice } from '../savings/planSettings.js'
 import { LOW_RATE_BPS, type SplitDebt, type SplitFacts, type SplitLine } from './split.js'
 import { line, type Purse } from './splitLine.js'
 
@@ -83,7 +84,13 @@ export function payCards(
       extraOf(debt).statementCents += purse.take(need(debt) - extraOf(debt).statementCents)
     }
   }
-  const ranked = payoffOrder(facts.debts, facts.payoffOrder)
+  // A statement that could not be paid whole is carried from its due date on.
+  const carried = facts.debts.map((debt) =>
+    debt.startsCharging && extraOf(debt).statementCents < need(debt)
+      ? { ...debt, paydownCents: debt.statementCents }
+      : debt,
+  )
+  const ranked = payoffOrder(carried, facts.payoffOrder)
   const stillOwed = (debt: SplitDebt) =>
     debt.paydownCents - debt.minimumDueCents - extraOf(debt).statementCents
   const debtNeed = ranked.reduce((sum, debt) => sum + Math.max(0, stillOwed(debt)), 0)
@@ -112,10 +119,12 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
 }
 
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
-const statementReason = (debt: SplitDebt, amountCents: number): string =>
-  amountCents >= debt.statementCents
-    ? 'Pays off the statement, so it costs no interest.'
-    : "All that's left goes here. The unpaid part is charged interest."
+function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPlan): string {
+  if (amountCents >= debt.statementCents) return 'Pays off the statement, so it costs no interest.'
+  return cardPlan === 'statement'
+    ? "All that's left goes here. The unpaid part is charged interest."
+    : 'Part of the statement. What stays unpaid starts to charge interest.'
+}
 
 /** Why a card or loan gets nothing, by what it owes and what the plan pays early. */
 function nothingReason(debt: SplitDebt, { cardPlan }: CardChoice): string {
@@ -155,7 +164,7 @@ export function debtReason(
   // The line's own minimum and extra (minimumCents) say the minimum is in it.
   if (amountCents > debt.minimumDueCents) {
     return debt.startsCharging || (choice.cardPlan === 'statement' && debt.statementCents > 0)
-      ? statementReason(debt, amountCents)
+      ? statementReason(debt, amountCents, choice.cardPlan)
       : extraReason(debt, rank, choice.payoffOrder)
   }
   return "The minimum due before payday, so there's no late fee."
