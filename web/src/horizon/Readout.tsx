@@ -1,7 +1,6 @@
 // How things stand at the moment the owner is looking at: a day, a month or a
 // year along the picture, in three figures and one line.
 
-import type { ReactNode } from 'react'
 import { payoffMonth } from '../../../server/src/domain/payoff'
 import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
@@ -12,6 +11,7 @@ import type { Horizon, Outcome } from './outcome'
 import { entryName } from './picture/goalMarks'
 import { laterFan, pointAlong } from './picture/later'
 import type { DrawnStretch } from './picture/layers'
+import { Figure, Standing } from './Standing'
 
 interface Props {
   horizon: Horizon
@@ -26,28 +26,6 @@ export function Readout({ moment, ...props }: Props) {
   return <Day {...props} day={moment.day} />
 }
 
-/** One figure under its name; `tone` colors it by its job. */
-function Figure({ name, cents, tone = '' }: { name: string; cents: number; tone?: string }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd className={tone}>
-        <Money cents={cents} />
-      </dd>
-    </div>
-  )
-}
-
-function Frame({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
-  return (
-    <section className="hz-readout" aria-live="polite" aria-label="Where things stand">
-      <h2>{title}</h2>
-      <dl>{children}</dl>
-      <p>{note}</p>
-    </section>
-  )
-}
-
 function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day: number }) {
   const { settings } = useApp()
   const standing = dayStanding(horizon, outcome, stretches, day)
@@ -55,7 +33,7 @@ function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day
   // Before anything is sent today, the figures are what the bank shows.
   const now = day === 0
   return (
-    <Frame
+    <Standing
       title={now ? `Today, ${date}` : date}
       note={
         now ? (
@@ -72,7 +50,7 @@ function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day
         cents={now ? outcome.share.funCents : standing.funCents}
         tone="hz-tone-fun"
       />
-    </Frame>
+    </Standing>
   )
 }
 
@@ -119,7 +97,7 @@ function Month({
   const standing = monthStanding(horizon, outcome, month)
   const next = standing.nextId && entryName(horizon, standing.nextId)
   return (
-    <Frame
+    <Standing
       title={monthYear(standing.date, settings.locale)}
       note={
         next ? `Working on: ${next}.` : 'Everything on your list is done. It is free to invest.'
@@ -128,7 +106,7 @@ function Month({
       <Figure name="Left to pay off" cents={standing.owedCents} tone="hz-tone-owe" />
       <Figure name="Saved for goals" cents={standing.savedCents} tone="hz-tone-save" />
       <Figure name="Free each month" cents={standing.monthlyCents} />
-    </Frame>
+    </Standing>
   )
 }
 
@@ -144,13 +122,13 @@ function Year({
   const year = payoffMonth(horizon.today, point.month)!.slice(0, 4)
   const age = facts.age + Number(year) - Number(horizon.today.slice(0, 4))
   return (
-    <Frame
+    <Standing
       title={`${year}, age ${age}`}
       note="Only the new money, in today’s dollars. What you have already grows beside it."
     >
       <Figure name="Low" cents={point.low} />
       <Figure name="Middle" cents={point.mid} tone="hz-tone-save" />
       <Figure name="High" cents={point.high} />
-    </Frame>
+    </Standing>
   )
 }

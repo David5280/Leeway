@@ -159,7 +159,8 @@
   gap: 0 18px;
 }
 
-.hz-why a {
+.hz-why a,
+.hz-hint a {
   color: var(--ink);
 }
 

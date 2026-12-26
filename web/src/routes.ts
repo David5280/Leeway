@@ -11,6 +11,8 @@ export const SCREEN_ROUTES = {
   home: '/',
   /** The new Home, open to try beside the current one until it takes its place. */
   horizon: '/horizon',
+  /** The new Spending, beside the current one the same way. */
+  horizonSpending: '/horizon/spending',
   /** One account's own page, opened from Home's accounts. */
   account: '/accounts/:id',
   /** Pick accounts to add up, with their money in and out together. Static, so it wins over :id. */
@@ -150,6 +152,7 @@ const segment = (value: string) => encodeURIComponent(value)
 export const paths = {
   home: () => SCREEN_ROUTES.home,
   horizon: () => SCREEN_ROUTES.horizon,
+  horizonSpending: () => SCREEN_ROUTES.horizonSpending,
   account: (id: string) => `/accounts/${segment(id)}`,
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,
   /** Spending, on an earlier budget period when given one (-1 is the last). */

@@ -1,0 +1,157 @@
+// Spending's one answer: what can still be spent and until when, or how far
+// past the plan it is, then the one thing worth doing about it.
+
+import { Link } from 'react-router-dom'
+import type { Budget } from '../../api/client'
+import { Money } from '../../components/design/Money'
+import { useApp } from '../../lib/app'
+import { dayLabel, periodWord } from '../../lib/format'
+import { paths } from '../../routes'
+import type { Horizon } from '../outcome'
+import { runningHigh, type CategoryRow, type SpendingStretch } from './view'
+
+interface Props {
+  spendable: NonNullable<Budget['spendable']>
+  /** The stretch running now. */
+  running: SpendingStretch
+  /** What it went to, beside usual. */
+  rows: CategoryRow[]
+  /** For what a dollar not spent is worth; undefined until it is read. */
+  horizon: Horizon | undefined
+}
+
+export function SpendingHeadline({
+  spendable,
+  ...rest
+}: Omit<Props, 'spendable'> & { spendable: Budget['spendable'] }) {
+  const { running } = rest
+  if (!spendable || spendable.limitedBy === 'none') return <NothingPlanned running={running} />
+  const props = { ...rest, spendable }
+  if (running.limitCents !== null && running.spentCents > running.limitCents) {
+    return <PastPlan {...props} pastCents={running.spentCents - running.limitCents} />
+  }
+  return <Left {...props} />
+}
+
+function NothingPlanned({ running }: { running: SpendingStretch }) {
+  const { settings } = useApp()
+  return (
+    <header className="hz-headline">
+      <h1>
+        You’ve spent <Money cents={running.spentCents} /> this {periodWord(settings.period.kind)}
+      </h1>
+      <p className="hz-why">
+        <Link to={paths.plan()}>Plan your paycheck</Link> to see how much is yours to spend.
+      </p>
+    </header>
+  )
+}
+
+/** Past the line: how far, what did it, and what waiting is worth. */
+function PastPlan({ spendable, rows, horizon, pastCents }: Props & { pastCents: number }) {
+  const { settings } = useApp()
+  const high = runningHigh(rows)
+  return (
+    <header className="hz-headline">
+      <h1>
+        You’re{' '}
+        <span className="hz-tone-owe">
+          <Money cents={pastCents} /> past
+        </span>{' '}
+        this paycheck’s plan
+      </h1>
+      <p className="hz-why">
+        {high && (
+          <>
+            {high.name} ran <Extra row={high} />.{' '}
+          </>
+        )}
+        What can wait until {dayLabel(spendable.payday, settings.locale)} is worth waiting for.
+        <WaitingIsWorth horizon={horizon} />
+      </p>
+    </header>
+  )
+}
+
+/** Room left: how much, until when, a day, and whether the pace keeps inside it. */
+function Left({ spendable, running, rows }: Props) {
+  const { settings } = useApp()
+  const payday = dayLabel(spendable.payday, settings.locale)
+  const high = runningHigh(rows)
+  if (spendable.leadCents === 0) {
+    return (
+      <header className="hz-headline">
+        <h1>Hold off on spending until {payday}</h1>
+        <p className="hz-why">
+          {spendable.note ?? 'What is in checking is spoken for until then.'}
+        </p>
+      </header>
+    )
+  }
+  return (
+    <header className="hz-headline">
+      <h1>
+        You can spend{' '}
+        <span className="hz-tone-fun">
+          <Money cents={spendable.leadCents} />
+        </span>{' '}
+        before {payday}
+      </h1>
+      <p className="hz-why">
+        That is{' '}
+        <strong>
+          <Money cents={spendable.perDayCents} /> a day
+        </strong>
+        . <Landing running={running} />
+        {high && (
+          <>
+            {' '}
+            {high.name} is running <Extra row={high} />.
+          </>
+        )}
+      </p>
+    </header>
+  )
+}
+
+const Extra = ({ row }: { row: CategoryRow }) => (
+  <>
+    <Money cents={row.extraCents} /> above usual
+  </>
+)
+
+/** Where the last weeks' pace ends the stretch. */
+function Landing({ running: { limitCents, projectedCents } }: { running: SpendingStretch }) {
+  if (limitCents === null || projectedCents === null) return null
+  const over = projectedCents - limitCents
+  return over > 0 ? (
+    <>
+      At your recent pace you’d end{' '}
+      <strong className="hz-tone-owe">
+        <Money cents={over} /> past
+      </strong>{' '}
+      your plan.
+    </>
+  ) : (
+    <>
+      At your recent pace you’d end with <Money cents={-over} /> to spare.
+    </>
+  )
+}
+
+/** The example amount a dollar not spent is worked out on. */
+const EXAMPLE_CENTS = 10_000
+
+/** What $100 not spent saves in a year where it does the most good. */
+function WaitingIsWorth({ horizon }: { horizon: Horizon | undefined }) {
+  const best = horizon?.nextDollar.uses[0]
+  if (!best || best.percent <= 0) return null
+  const earns = best.kind === 'savings' || best.kind === 'invest'
+  return (
+    <>
+      {' '}
+      Each <Money cents={EXAMPLE_CENTS} /> you hold off on {earns ? 'earns' : 'saves'} about{' '}
+      <Money cents={(EXAMPLE_CENTS * best.percent) / 100} /> a year{earns ? '' : ' in interest'}.
+    </>
+  )
+}

@@ -95,6 +95,15 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole('button', { name: 'Back to the plan' })).toBeVisible()
     },
   }),
+  at('horizonSpending', '/horizon/spending'),
+  at('horizonSpending', '/horizon/spending', {
+    name: '/horizon/spending with a category opened',
+    then: async (page) => {
+      const category = page.getByRole('region', { name: /^Where it went/ }).getByRole('button')
+      await category.first().click()
+      await expect(page.getByRole('link', { name: /budget and purchases$/ })).toBeVisible()
+    },
+  }),
   // Each account's own page, a tap deeper from Home, named for its kind.
   ...SEEDED_ACCOUNTS.map((kind, index) => ({
     ...at('account', `the ${kind} account page`),

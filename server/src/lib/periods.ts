@@ -127,6 +127,8 @@ export function shiftPeriod(current: Period, offset: number, config: PeriodConfi
 export type Cadence = 'week' | 'biweek' | 'semimonth' | 'month' | 'quarter' | 'year'
 
 export const DAYS_PER_YEAR = 365.25
+/** An average month's days. */
+export const DAYS_A_MONTH = DAYS_PER_YEAR / 12
 
 /** Days in an average month: the one month length every monthly average uses. */
 export const DAYS_PER_MONTH = DAYS_PER_YEAR / 12

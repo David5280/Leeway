@@ -4,8 +4,7 @@
 // try a splurge) and every figure follows, worked out in the browser with the
 // server's own rules (outcome.ts). Nothing here is saved or sent anywhere.
 
-import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState } from 'react'
 import { useAction } from '../api/hooks'
 import { Shell } from '../components/Shell'
 import { paths } from '../routes'
@@ -16,6 +15,7 @@ import './look.css'
 import { TODAY, type Moment } from './moment'
 import { NextDollar } from './NextDollar'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
+import { Foot, Problem } from './Page'
 import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
 import { Readout } from './Readout'
@@ -31,22 +31,11 @@ export function HorizonPage() {
         {error && !data && (
           <Problem>Leeway couldn’t work this out just now. {error.message}</Problem>
         )}
-        <p className="hz-foot">
-          The new Home, still being built.
-          <Link to={paths.home()} className="hz-link">
-            Open the current one
-          </Link>
-        </p>
+        <Foot to={paths.home()}>The new Home, still being built.</Foot>
       </div>
     </Shell>
   )
 }
-
-const Problem = ({ children }: { children: ReactNode }) => (
-  <p className="hz-say" role="alert">
-    {children}
-  </p>
-)
 
 function Horizon({ horizon }: { horizon: Horizon }) {
   const [choice, setChoice] = useState<Choice>(AS_PLANNED)

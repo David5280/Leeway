@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { payoffMonth } from '../../../../server/src/domain/payoff'
 import { RETURN_SPREAD } from '../../../../server/src/domain/retirement/projection'
 import { addDays } from '../../lib/dates'
+import { WIDE } from '../Page'
 import { useApp } from '../../lib/app'
 import { dayLabel, monthYear } from '../../lib/format'
 import { useMediaQuery } from '../../lib/useMediaQuery'
@@ -24,9 +25,6 @@ import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
 import type { CardsHandle } from './TodayStack'
 import { UntilRetirement } from './UntilRetirement'
-
-/** Wide enough for the three parts side by side. */
-export const WIDE = '(min-width: 1080px)'
 
 /** The slider steps along the years in this many places. */
 const LATER_STEPS = 100

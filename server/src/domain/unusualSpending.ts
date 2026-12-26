@@ -5,7 +5,7 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, dateParts, daysBetween, minDate, type IsoDate } from '../lib/dates.js'
-import { cadenceOf, convertCadence, type Cadence } from '../lib/periods.js'
+import { cadenceOf, convertCadence, DAYS_A_MONTH, type Cadence } from '../lib/periods.js'
 import type { CategoryTotal } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange, type DateRange } from './categoryTotals.js'
@@ -60,7 +60,6 @@ const LEAST_USUAL_DAYS = 28
 /** Categories named, and one-offs listed, at most. */
 const MOST_LISTED = 4
 const ONE_OFF_SHOWN_DAYS = 60
-const MONTHS_A_DAY = 12 / 365.25
 
 /** The holidays under way, or the last ones while they are still news; null otherwise. */
 export function holidaysToReview(today: IsoDate): Season | null {
@@ -98,7 +97,7 @@ export function compareHolidays(input: {
   const extraCents = sum('extraCents')
   if (extraCents < ONE_OFF_LEAST_CENTS) return null
   const next = holidaysOf(dateParts(season.start).year + 1).start
-  const months = daysBetween(today, next) * MONTHS_A_DAY
+  const months = daysBetween(today, next) / DAYS_A_MONTH
   return {
     start: season.start,
     through: addDays(end, -1),

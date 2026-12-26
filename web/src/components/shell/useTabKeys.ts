@@ -2,20 +2,21 @@
 // for which presses count live in tabs.ts (tabKey).
 
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { tabKey } from './tabs'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { tabHref, tabKey } from './tabs'
 
 /** Listens for the tab keys while the shell is on screen. */
 export function useTabKeys() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const tab = tabKey(event)
       if (!tab) return
       event.preventDefault()
-      navigate(tab.to)
+      navigate(tabHref(tab, pathname))
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [navigate])
+  }, [navigate, pathname])
 }
