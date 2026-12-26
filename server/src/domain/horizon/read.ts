@@ -16,7 +16,7 @@ import { listGoals } from '../goals.js'
 import { paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { TrackedLine } from '../playbook/progress.js'
-import type { PaycheckSplit } from '../playbook/split.js'
+import type { PaycheckSplit, SplitDebt } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
 import { openGoals, toFill } from '../playbook/splitFacts.js'
 import { getFinancialProfile } from '../profile/profile.js'
@@ -25,6 +25,7 @@ import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, laterFacts, type LaterFacts } from './later.js'
+import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
@@ -46,6 +47,8 @@ export interface PaychecksAhead {
   spareCents: number[]
   /** The place of the paycheck with the least to spare; null with none in sight. */
   tightest: number | null
+  /** Statements free of interest that one of them can still finish in time (laterFinish.ts). */
+  finishes: LaterFinish[]
 }
 
 export interface Horizon {
@@ -84,7 +87,7 @@ async function readPaychecks(
   today: IsoDate,
   flow: CashFlow,
   plan: { lines: TrackedLine[]; steady: PaycheckSplit },
-  paidOffIds: ReadonlySet<string>,
+  { facts, choice }: NonNullable<Horizon['ahead']>,
 ): Promise<PaychecksAhead> {
   const pay = await readCurrentPay(db, settings, today)
   const paydays = paydaysAhead(pay, settings, today, paydaysNeededTo(today))
@@ -99,8 +102,13 @@ async function readPaychecks(
     everydayLeftCents: everydayOf(plan.lines) + flow.cardChargesCents,
     everydayPerPaycheckCents: everydayOf(plan.steady.lines),
   })
-  const spareCents = sparesAfter(stretches, paidOffIds)
-  return { stretches, spareCents, tightest: tightestPaycheck(stretches, spareCents) }
+  const spareCents = sparesAfter(stretches, paidOffBy(facts, choice.toCardsCents))
+  return {
+    stretches,
+    spareCents,
+    tightest: tightestPaycheck(stretches, spareCents),
+    finishes: laterFinishes(facts, choice.toCardsCents, stretches, spareCents),
+  }
 }
 
 /** The months ahead under the moves the plan makes today. */
@@ -124,6 +132,20 @@ async function readAheadOf(
   return { facts, choice, plan: lookAhead(facts, choice) }
 }
 
+/** The next dollar's uses, less the statements a later paycheck finishes in time: those cost nothing. */
+function readNextDollar(
+  debts: SplitDebt[],
+  { retirement, employerAddsPercent }: Settings,
+  finishes: LaterFinish[],
+): Horizon['nextDollar'] {
+  const waiting = new Set(finishes.map((one) => one.accountId))
+  const uses = nextDollarUses(
+    debts.filter((debt) => !waiting.has(debt.accountId)),
+    { returnPercent: retirement.returnPercent, employerAddsPercent },
+  )
+  return { uses, close: isClose(uses) }
+}
+
 /** The Horizon as of today. */
 export async function readHorizon(
   db: Db,
@@ -143,27 +165,26 @@ export async function readHorizon(
     cardPlan: settings.savingsPlan.cardPlan,
     flow,
   })
-  const uses = nextDollarUses(debts, {
-    returnPercent: settings.retirement.returnPercent,
-    employerAddsPercent: settings.employerAddsPercent,
-  })
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow
   const shared = {
     today,
     payday: { nextPayday, paydaySource, paydayEstimate, daysToSpend },
     now: { ...moves, cashKnown, cashCents },
-    nextDollar: { uses, close: isClose(uses) },
   }
-  if (!basis) return { ...shared, paychecks: null, ahead: null, later: null }
+  if (!basis) {
+    const nextDollar = readNextDollar(debts, settings, [])
+    return { ...shared, nextDollar, paychecks: null, ahead: null, later: null }
+  }
 
   const ahead = await readAheadOf(db, settings, today, basis, moves)
   const plan = { lines, steady: basis.steady }
-  const paidOff = paidOffBy(ahead.facts, ahead.choice.toCardsCents)
+  const paychecks = await readPaychecks(db, settings, today, flow, plan, ahead)
   const { retirement } = await getFinancialProfile(db, settings, today)
   const later = laterFacts(retirement, basis.freeMonthlyCents)
   return {
     ...shared,
-    paychecks: await readPaychecks(db, settings, today, flow, plan, paidOff),
+    nextDollar: readNextDollar(debts, settings, paychecks.finishes),
+    paychecks,
     ahead,
     later: later && { ...later, addedBand: addedLater(later, ahead.plan) },
   }

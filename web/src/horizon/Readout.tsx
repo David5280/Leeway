@@ -37,7 +37,7 @@ function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day
       title={now ? `Today, ${date}` : date}
       note={
         now ? (
-          <TodayNote horizon={horizon} stretches={stretches} />
+          <TodayNote horizon={horizon} outcome={outcome} stretches={stretches} />
         ) : (
           <DayNote standing={standing} />
         )
@@ -55,9 +55,20 @@ function Day({ horizon, outcome, stretches, day }: Omit<Props, 'moment'> & { day
 }
 
 /** What to know today about the paychecks ahead. */
-function TodayNote({ horizon, stretches }: Pick<Props, 'horizon' | 'stretches'>) {
+function TodayNote({ horizon, outcome, stretches }: Omit<Props, 'moment'>) {
   const { settings } = useApp()
   const short = firstShort(stretches)
+  // The headline already says so of the card it pays.
+  const paid = horizon.now.moves[0]?.accountId
+  const finish = outcome.finishes.find((one) => one.accountId !== paid)
+  if (!short && finish) {
+    return (
+      <>
+        {finish.name} can wait for your {shortDate(finish.payday, settings.locale)} paycheck. Paid
+        by {shortDate(finish.dueDate, settings.locale)}, it costs no interest.
+      </>
+    )
+  }
   if (!short) return 'Move along the picture to see any day or year.'
   return (
     <>

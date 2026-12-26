@@ -46,7 +46,7 @@ export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outc
         </span>
       </h1>
       <p className="hz-why">
-        <Why move={best} horizon={horizon} />
+        <Why move={best} horizon={horizon} outcome={outcome} />
         {best.extraCents > 0 && (
           <>
             {' '}
@@ -61,7 +61,15 @@ export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outc
 }
 
 /** Why the best move wins, with the day it has to be done by and what it is worth. */
-function Why({ move, horizon }: { move: Move; horizon: Horizon }): ReactNode {
+function Why({
+  move,
+  horizon,
+  outcome,
+}: {
+  move: Move
+  horizon: Horizon
+  outcome: Outcome
+}): ReactNode {
   const { settings } = useApp()
   const debt = horizon.ahead?.facts.debts.find((one) => one.accountId === move.accountId)
   if (move.keepsFree && move.dueDate && debt?.aprBps) {
@@ -69,6 +77,16 @@ function Why({ move, horizon }: { move: Move; horizon: Horizon }): ReactNode {
       <>
         It costs you no interest yet. Pay it by {shortDate(move.dueDate, settings.locale)} and it
         stays that way. After that it charges {rateWords(debt.aprBps)}.
+      </>
+    )
+  }
+  const finish = outcome.finishes.find((one) => one.accountId === move.accountId)
+  if (finish) {
+    return (
+      <>
+        It covers part of the statement, and your {shortDate(finish.payday, settings.locale)}{' '}
+        paycheck can finish it. Paid by {shortDate(finish.dueDate, settings.locale)}, it costs no
+        interest.
       </>
     )
   }

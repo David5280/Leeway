@@ -21,6 +21,13 @@ async function openHorizon(changes: HorizonChanges = {}) {
   return await screen.findByRole('heading', { level: 1 })
 }
 
+/** Paychecks with more to spare, so the one before the free card's due date can clear it. */
+function roomyPaychecks(): Horizon['paychecks'] {
+  const { paychecks } = exampleHorizon()
+  const stretches = paychecks!.stretches.map((one) => ({ ...one, everydayCents: 100_000 }))
+  return { ...paychecks!, stretches }
+}
+
 /** A ResizeObserver that finds every element this wide. */
 const observerAt = (width: number) =>
   class {
@@ -49,6 +56,15 @@ describe('the best move', () => {
       'Pay Old card: $200.00',
     )
     expect(why()).toContain('It charges the most interest. That is worth about $56 a year.')
+  })
+
+  it('says when a later paycheck can finish a statement in time', async () => {
+    const part = { ...FREE_MOVE, amountCents: 60_000, keepsFree: false, mustCents: 0 }
+    await openHorizon({ now: { moves: [part] }, paychecks: roomyPaychecks() })
+    expect(why()).toContain(
+      'It covers part of the statement, and your Apr 3 paycheck can finish it. Paid by Apr 4, ' +
+        'it costs no interest.',
+    )
   })
 
   it('says how much of it is money that had no job', async () => {
@@ -180,16 +196,18 @@ describe('moving along the picture', () => {
     // As wide as the drawing is on a computer.
     vi.stubGlobal('ResizeObserver', observerAt(620))
     windowOf(COMPUTER)
-    const example = exampleHorizon()
-    const stretches = example.paychecks!.stretches.map((one) => ({
-      ...one,
-      everydayCents: 100_000,
-    }))
-    await openHorizon({ paychecks: { ...example.paychecks!, stretches } })
+    await openHorizon({ paychecks: roomyPaychecks() })
     expect(readout()).toHaveTextContent('Move along the picture to see any day or year.')
     slide('Day to look at', 12)
     expect(readout()).toHaveTextContent('Your tightest paycheck.')
     expect(screen.getByText(sentence(/spare, tightest$/))).toBeInTheDocument()
+  })
+
+  it('says a statement can wait when a later paycheck covers it in time', async () => {
+    await openHorizon({ now: { moves: [CARD_MOVE] }, paychecks: roomyPaychecks() })
+    expect(readout()).toHaveTextContent(
+      'Everyday card can wait for your Apr 3 paycheck. Paid by Apr 4, it costs no interest.',
+    )
   })
 
   it('goes on through the goals and the years', async () => {
