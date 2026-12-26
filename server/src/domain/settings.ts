@@ -5,6 +5,7 @@ import type { Db } from '../db/pool.js'
 import { isValidTimeZone } from '../lib/dates.js'
 import { isValidLocale } from '../lib/locale.js'
 import { isoDateSchema } from '../lib/schemas.js'
+import { DEFAULT_HOME_BLOCKS, homeBlocksSchema } from './homeBlocks.js'
 import { tabRowBesideTabCard, WIDGETS, withoutRemovedWidgets } from './homeCards.js'
 import { aiSettingsSchema } from './ai/settings.js'
 import { paySettingsSchema } from './pay/ownPay.js'
@@ -125,6 +126,8 @@ export const settingsSchema = z.object({
   includePending: z.boolean().default(true),
   appearance: appearanceSchema.default(appearanceSchema.parse({})),
   dashboard: z.object({ widgets: widgetsSchema }).default({ widgets: DEFAULT_WIDGETS }),
+  /** The blocks under the new Home's picture that show, first to last (homeBlocks.ts). */
+  homeBlocks: homeBlocksSchema.default(DEFAULT_HOME_BLOCKS),
   /**
    * The accounts picked on the Accounts dashboard, kept here rather than in
    * the browser so a laptop and a phone show the same pick. Empty means all.
@@ -160,7 +163,7 @@ export type { CardPlan, PayoffOrder } from './savings/planSettings.js'
 
 /**
  * What a caller may change: any subset. appearance, savingsPlan and retirement
- * merge; period, widgets and yourNames replace.
+ * merge; period, widgets, homeBlocks and yourNames replace.
  */
 export const settingsPatchSchema = z
   .object({
@@ -174,6 +177,7 @@ export const settingsPatchSchema = z
     // No defaults here: a partial patch must not reset the fields it leaves out.
     appearance: z.object(appearanceFields).partial(),
     dashboard: z.object({ widgets: widgetsSchema }),
+    homeBlocks: homeBlocksSchema,
     accountSelection: accountSelectionSchema,
     savingsPlan: z.object(savingsPlanFields).partial(),
     retirement: retirementPatchSchema,

@@ -410,6 +410,59 @@
   border-top: 1.5px solid var(--edge);
 }
 
+/* A block with nothing to show today leaves no gap. */
+.hz-slot:empty {
+  display: none;
+}
+
+.hz-slot {
+  min-width: 0;
+}
+
+.hz-dragged {
+  opacity: 0.5;
+}
+
+.hz-slot-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-left: 14px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--quiet);
+  cursor: grab;
+}
+
+.hz-slot-bar span {
+  flex: 1;
+}
+
+.hz-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.hz .hz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.hz .hz-chip[aria-pressed='true'] {
+  background: var(--field);
+}
+
 .hz-bars,
 .hz-goals {
   display: grid;

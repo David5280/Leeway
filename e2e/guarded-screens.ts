@@ -102,6 +102,13 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole('button', { name: 'Back to the plan' })).toBeVisible()
     },
   }),
+  at('horizon', '/horizon', {
+    name: '/horizon arranging the blocks under the picture',
+    then: async (page) => {
+      await page.getByRole('button', { name: 'Arrange these' }).click()
+      await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
+    },
+  }),
   at('horizonSpending', '/horizon/spending'),
   at('horizonSpending', '/horizon/spending', {
     name: '/horizon/spending with a category opened',
