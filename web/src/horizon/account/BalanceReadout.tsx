@@ -6,7 +6,7 @@ import { useApp } from '../../lib/app'
 import { addDays } from '../../lib/dates'
 import { longDate } from '../../lib/format'
 import { Figure, Standing } from '../Standing'
-import { pointOn } from '../wealth/behind'
+import { pointOn } from '../picture/days'
 import type { Balances } from './balances'
 
 export function BalanceReadout({

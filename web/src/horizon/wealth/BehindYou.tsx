@@ -7,9 +7,10 @@ import { useApp } from '../../lib/app'
 import { longDate, monthYear } from '../../lib/format'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WIDE } from '../Page'
+import { firstKnown, pointOn } from '../picture/days'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { behindScale, pointOn, type Behind } from './behind'
+import { behindScale, type Behind } from './behind'
 
 /** Room above the upper line for its words, between the two lines, and for the dates. */
 const TOP = 30
@@ -59,7 +60,7 @@ function Lines({
   height: number
 }) {
   const { settings } = useApp()
-  const { points, days, estimatedBefore } = behind
+  const { points, days } = behind
   const { worth, owed, perCent } = behindScale(points, height - TOP - BETWEEN - DATES)
   const x = (one: number) => place(one, 0, days.at(-1)!, 0, width)
   const worthY = (cents: number) => TOP + (worth.most - cents) * perCent
@@ -74,12 +75,7 @@ function Lines({
     owedY(point.liabilitiesCents),
   ])
   // Where what the bank showed takes over from the estimate.
-  const known = estimatedBefore
-    ? Math.max(
-        0,
-        points.findIndex((point) => point.date >= estimatedBefore),
-      )
-    : 0
+  const known = firstKnown(behind)
   const looked = day === null ? null : pointOn(behind, day)
   return (
     <>
@@ -102,10 +98,10 @@ function Lines({
         Owed, at most <Money as="tspan" className="hz-strong" cents={owed.most} />
       </text>
       <line x1={0} x2={width} y1={base} y2={base} className="hz-baseline" />
-      <text x={0} y={height - 6} className="hz-quiet">
+      <text x={0} y={height - 6}>
         {monthYear(points[0]!.date, settings.locale)}
       </text>
-      <text x={width} y={height - 6} textAnchor="end" className="hz-quiet">
+      <text x={width} y={height - 6} textAnchor="end">
         Today
       </text>
       {looked !== null && (

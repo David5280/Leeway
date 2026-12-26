@@ -24,7 +24,7 @@ export function AgeNames({ names, width, y }: { names: AgeName[]; width: number;
     }
   }
   return placed.map(({ text, at, strong }) => (
-    <text key={text} x={at} y={y} textAnchor="middle" className={strong ? 'hz-strong' : 'hz-quiet'}>
+    <text key={text} x={at} y={y} textAnchor="middle" className={strong ? 'hz-strong' : undefined}>
       {text}
     </text>
   ))

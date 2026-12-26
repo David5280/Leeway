@@ -6,7 +6,8 @@ import { useApp } from '../../lib/app'
 import { longDate } from '../../lib/format'
 import { roughly } from '../roughly'
 import { Figure, Standing } from '../Standing'
-import { pointOn, type Behind } from './behind'
+import { pointOn } from '../picture/days'
+import type { Behind } from './behind'
 import type { Future } from './future'
 
 /** A day on the way here or an age on the way ahead; null for today. */

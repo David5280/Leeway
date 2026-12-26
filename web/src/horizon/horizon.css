@@ -371,6 +371,31 @@
   stroke-dasharray: 4 4;
 }
 
+/* Before the bank showed it, worked out from the transactions since. */
+.hz-estimate {
+  stroke-dasharray: 5 4;
+}
+
+/* Money put by already: the same color as what joins it, held back. */
+.hz-had {
+  --job: color-mix(in srgb, var(--save) 42%, var(--bg));
+}
+
+/* The edge of a range: slow markets under it, strong ones over. */
+.hz-bound {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+}
+
+/* A level drawn across a picture: an average, what is lived on, or a limit. */
+.hz-average-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
 .hz-baseline,
 .hz-payday {
   stroke: var(--ink);

@@ -41,10 +41,10 @@ export function UntilRetirement({
       />
       <path className="hz-saved-edge" d={linePath(middle)} />
       <line x1={0} x2={width} y1={base} y2={base} className="hz-baseline" />
-      <text x={0} y={base + 22} className="hz-quiet">
+      <text x={0} y={base + 22}>
         {startLabel}
       </text>
-      <text x={width} y={base + 22} textAnchor="end" className="hz-quiet">
+      <text x={width} y={base + 22} textAnchor="end">
         {endLabel}
       </text>
       {cursor !== null && <line x1={cursor} x2={cursor} y1={top} y2={base} className="hz-cursor" />}

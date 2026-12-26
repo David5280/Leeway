@@ -175,7 +175,7 @@ function PaydayMark({
         {shortDate(addDays(today, stretch.startDay), settings.locale)}
       </text>
       {widthWith(stretch.startCents, 'about') <= room && (
-        <text x={wordsAt} y={top - 10} className="hz-quiet">
+        <text x={wordsAt} y={top - 10}>
           about <Money as="tspan" cents={stretch.startCents} />
         </text>
       )}
@@ -223,7 +223,7 @@ function DueMarks({
     <g key={key}>
       <circle cx={x} cy={baseline} r={4.5} className="hz-due" />
       {name && (
-        <text x={x} y={baseline + 21} textAnchor={atEdge ? 'end' : 'middle'} className="hz-quiet">
+        <text x={x} y={baseline + 21} textAnchor={atEdge ? 'end' : 'middle'}>
           {name}
         </text>
       )}
@@ -267,7 +267,7 @@ function Owed({
         />
       )}
       {paid >= PAID_LABEL_ROOM && (
-        <text x={8} y={scale.baseline + paid / 2 + 6} className="hz-quiet">
+        <text x={8} y={scale.baseline + paid / 2 + 6}>
           {wide ? 'Paid today' : 'Paid'}
         </text>
       )}

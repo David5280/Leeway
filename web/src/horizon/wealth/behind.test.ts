@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NetWorth } from '../../../../server/src/domain/netWorth'
-import { behindOf, behindScale, pointOn, yearChange } from './behind'
+import { pointOn } from '../picture/days'
+import { behindOf, behindScale, yearChange } from './behind'
 
 const point = (date: string, assetsCents: number, liabilitiesCents: number) => ({
   date,

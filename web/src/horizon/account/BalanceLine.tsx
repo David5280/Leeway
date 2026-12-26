@@ -8,9 +8,9 @@ import { useApp } from '../../lib/app'
 import { longDate, monthYear } from '../../lib/format'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WIDE } from '../Page'
+import { firstKnown, pointOn } from '../picture/days'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { pointOn } from '../wealth/behind'
 import type { Balances } from './balances'
 
 const HEIGHT = { wide: 300, narrow: 230 }
@@ -86,7 +86,7 @@ function Steps({
   height: number
 }) {
   const { locale } = useApp().settings
-  const { points, days, estimatedBefore } = balances
+  const { points, days } = balances
   const cents = points.map((point) => point.balanceCents)
   // From nothing up, or from the lowest it went when that is below nothing.
   const least = Math.min(0, ...cents)
@@ -96,12 +96,7 @@ function Steps({
   const y = (one: number) => place(one, least, most, base, TOP)
   const line = points.map((point, i): [number, number] => [x(days[i]!), y(point.balanceCents)])
   // Where what the bank showed takes over from the estimate.
-  const known = estimatedBefore
-    ? Math.max(
-        0,
-        points.findIndex((point) => point.date >= estimatedBefore),
-      )
-    : 0
+  const known = firstKnown(balances)
   const looked = day === null ? null : { x: x(day), y: line[pointOn(balances, day)]![1] }
   return (
     <>
@@ -123,10 +118,10 @@ function Steps({
       {level && (
         <LevelLine level={level} from={x(level.fromDay)} y={y(level.cents)} width={width} />
       )}
-      <text x={0} y={height - 6} className="hz-quiet">
+      <text x={0} y={height - 6}>
         {monthYear(points[0]!.date, locale)}
       </text>
-      <text x={width} y={height - 6} textAnchor="end" className="hz-quiet">
+      <text x={width} y={height - 6} textAnchor="end">
         Today
       </text>
       {looked && (

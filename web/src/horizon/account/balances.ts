@@ -3,7 +3,7 @@
 
 import type { AccountHistory, BalanceOn } from '../../../../server/src/domain/accountHistory'
 import { daysBetween, type IsoDate } from '../../lib/dates'
-import { pointOn } from '../wealth/behind'
+import { pointOn } from '../picture/days'
 
 export interface Balances {
   /** Each day the balance changed, oldest first, ending with today's own. */

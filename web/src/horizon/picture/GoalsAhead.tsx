@@ -191,9 +191,7 @@ function Marker({
         className="hz-clear"
       >
         <tspan className="hz-strong">{mark.shown}</tspan>
-        <tspan className="hz-quiet" dx={DATE_GAP}>
-          {date}
-        </tspan>
+        <tspan dx={DATE_GAP}>{date}</tspan>
       </text>
     </g>
   )

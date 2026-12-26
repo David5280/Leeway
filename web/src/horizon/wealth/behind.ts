@@ -3,6 +3,7 @@
 
 import type { NetWorth, NetWorthPoint } from '../../../../server/src/domain/netWorth'
 import { daysBetween, type IsoDate } from '../../lib/dates'
+import { pointOn } from '../picture/days'
 
 export interface Behind {
   /** One point per day a balance changed, oldest first, ending with today's own figures. */
@@ -22,12 +23,6 @@ export function behindOf(worth: NetWorth, today: IsoDate): Behind | null {
   const points = [...before, { date: today, netWorthCents, assetsCents, liabilitiesCents }]
   const first = points[0]!.date
   return { points, days: points.map((point) => daysBetween(first, point.date)), estimatedBefore }
-}
-
-/** The place of the point that stands for a day: the last one on it or before it. */
-export function pointOn({ days }: Pick<Behind, 'days'>, day: number): number {
-  const after = days.findIndex((one) => one > day)
-  return after === -1 ? days.length - 1 : Math.max(0, after - 1)
 }
 
 /** What a year has changed, or the whole time known when that is shorter. */

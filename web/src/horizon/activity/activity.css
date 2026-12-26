@@ -27,12 +27,6 @@
   opacity: 1;
 }
 
-.hz-average-line {
-  stroke: var(--ink);
-  stroke-width: 1.5;
-  stroke-dasharray: 6 5;
-}
-
 /* The list under it all starts a new part of the page. */
 .hz + .act-page {
   margin-top: 10px;

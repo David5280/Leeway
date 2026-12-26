@@ -63,7 +63,7 @@ export function StretchClimb({
         className="hz-payday"
       />
       {textWidth(dates) + WORDS_GAP <= end - start && (
-        <text x={start} y={scale.baseline + 20} className="hz-quiet">
+        <text x={start} y={scale.baseline + 20}>
           {dates}
         </text>
       )}
@@ -188,7 +188,7 @@ function Heading({
         </text>
       )}
       {apart && heading && (
-        <text x={end[0] - 2} y={headingY} textAnchor="end" className="hz-quiet hz-clear">
+        <text x={end[0] - 2} y={headingY} textAnchor="end" className="hz-clear">
           about <Money as="tspan" cents={projectedCents} />
         </text>
       )}

@@ -73,7 +73,7 @@ function Repeat({
         aria-controls={details}
         onClick={onOpen}
       >
-        <span className="hz-category-name">{bill.name}</span>
+        <span>{bill.name}</span>
         <strong>
           <Money cents={aYear(bill)} />
         </strong>
