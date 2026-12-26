@@ -14,7 +14,7 @@
 // (Friday the 13th for Sunday the 15th).
 
 import { clampedDate, dateParts, type IsoDate } from '../../lib/dates.js'
-import { businessDayOnOrBefore } from './businessDays.js'
+import { businessDayOnOrBefore } from '../../lib/businessDays.js'
 import type { PayCadence } from './cadence.js'
 import { COMMON_SCHEDULES, MONTH_END, type SemimonthSchedule } from './semimonthly.js'
 

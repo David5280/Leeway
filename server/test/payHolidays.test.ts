@@ -1,4 +1,4 @@
-// US bank holidays (domain/pay/holidays.ts) and the business days they make
+// US bank holidays (lib/holidays.ts) and the business days they make
 // (businessDays.ts): a projected payday never lands on a day banks are
 // closed, moved the way the payroll moves paydays. Every date is made up;
 // the holidays are real.
@@ -9,8 +9,8 @@ import {
   businessDayOnOrAfter,
   businessDayOnOrBefore,
   businessDaysApart,
-} from '../src/domain/pay/businessDays.js'
-import { bankHolidaysAfter, bankHolidaysOf, isBankHoliday } from '../src/domain/pay/holidays.js'
+} from '../src/lib/businessDays.js'
+import { bankHolidaysAfter, bankHolidaysOf, isBankHoliday } from '../src/lib/holidays.js'
 import { toDayNumber } from '../src/lib/dates.js'
 import { biweeklyPaid, semimonthlyPaid } from './fixtures/paydays.js'
 

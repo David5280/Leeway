@@ -20,7 +20,7 @@
 
 import { toDayNumber, type IsoDate } from '../../lib/dates.js'
 import type { PayPattern } from './cadence.js'
-import { openDaysApart } from './businessDays.js'
+import { openDaysApart } from '../../lib/businessDays.js'
 import {
   bestSchedule,
   COMMON_SCHEDULES,
