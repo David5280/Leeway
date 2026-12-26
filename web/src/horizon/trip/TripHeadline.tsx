@@ -8,15 +8,11 @@ import type { TripDetail } from '../../api/client'
 import { Money } from '../../components/design/Money'
 import { daysBetween } from '../../lib/dates'
 import { tripName } from '../../lib/trips'
+import { Answer } from '../PageAnswer'
 
 export function TripHeadline({ trip, today }: { trip: TripDetail; today: string }) {
   const { title, why } = ANSWERS[trip.status](trip, today)
-  return (
-    <header className="hz-headline">
-      <h1>{title}</h1>
-      <p className="hz-why">{why}</p>
-    </header>
-  )
+  return <Answer title={title}>{why}</Answer>
 }
 
 interface Answer {

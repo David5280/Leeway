@@ -27,6 +27,7 @@ import { AccountHeadline } from './AccountHeadline'
 import { BalanceLine, type Level } from './BalanceLine'
 import { BalanceReadout } from './BalanceReadout'
 import { balancesOf, LATELY_DAYS, leastLately, type Balances } from './balances'
+import { Answer } from '../PageAnswer'
 
 export function AccountPage() {
   const { id = '' } = useParams()
@@ -44,10 +45,9 @@ export function AccountPage() {
       <div className="hz">
         <Back to={paths.home()} label="Home" />
         {data && (
-          <header className="hz-headline">
-            <h1>Account not found</h1>
-            <p className="hz-why">It may have been deleted, or its bank disconnected.</p>
-          </header>
+          <Answer title="Account not found">
+            It may have been deleted, or its bank disconnected.
+          </Answer>
         )}
         {error && !data && (
           <Problem>Leeway couldn’t read your accounts just now. {error.message}</Problem>
@@ -89,10 +89,7 @@ function OneAccount({ account }: { account: Account }) {
             )}
           </div>
         ) : (
-          <header className="hz-headline">
-            <h1>{account.name} is no longer shared</h1>
-            <p className="hz-why">{accountDetail(account)}</p>
-          </header>
+          <Answer title={<>{account.name} is no longer shared</>}>{accountDetail(account)}</Answer>
         )}
         <SpentFromHere account={account} />
       </div>

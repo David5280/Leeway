@@ -32,6 +32,7 @@ import { Problem } from '../Page'
 import { Trim } from '../spending/Trim'
 import '../spending/spending.css'
 import './category.css'
+import { Answer } from '../PageAnswer'
 
 export function CategoryPage() {
   return (
@@ -48,10 +49,7 @@ function OneCategory(shown: CategoryShown) {
         <Back to={paths.spending(period.offset)} label="All categories" />
         {/* Moves between the owner's own accounts are no cost to work out. */}
         {category.kind === 'transfer' ? (
-          <header className="hz-headline">
-            <h1>{category.name}</h1>
-            <p className="hz-why">Transfers never count toward spending or income.</p>
-          </header>
+          <Answer title={category.name}>Transfers never count toward spending or income.</Answer>
         ) : (
           <WhatItCosts {...shown} />
         )}

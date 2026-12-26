@@ -9,25 +9,15 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { listDebts } from '../debts.js'
-import { findFund } from '../emergencyPlan.js'
-import { goalReading, type Goal } from '../goalProgress.js'
+import { goalReading } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
 import { getIdleCash } from '../idleCashSource.js'
 import { getFinancialProfile, type FinancialProfile } from '../profile/profile.js'
 import type { SavingsPlan } from '../savings/planSettings.js'
 import { countingWords } from '../savings/rate.js'
 import type { Settings } from '../settings.js'
-import { emergencyNeeds } from './splitFacts.js'
-import type { CostliestDebt, OpenGoal, RetirementGap, SuggestionFacts } from './suggestions.js'
-
-/** Goals still being saved toward, the emergency fund left out: it has a suggestion of its own. */
-export function openGoals(goals: Goal[]): OpenGoal[] {
-  const fund = findFund(goals)
-  return goals
-    .filter((goal) => goal !== fund && goal.remainingCents > 0)
-    .filter((goal) => goal.status === 'in_progress' || goal.status === 'past_due')
-    .map(({ name, remainingCents, targetDate }) => ({ name, remainingCents, targetDate }))
-}
+import { emergencyNeeds, openGoals } from './splitFacts.js'
+import type { CostliestDebt, RetirementGap, SuggestionFacts } from './suggestions.js'
 
 /** The debt with the highest known rate; one whose rate is unknown cannot be compared. */
 export function costliestDebt(debts: CostliestDebt[]): CostliestDebt | null {

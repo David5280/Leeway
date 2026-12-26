@@ -17,13 +17,14 @@ import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import { Cards } from '../Cards'
 import '../horizon.css'
 import { LoansThatEnd } from '../LoansThatEnd'
+import { Answer } from '../PageAnswer'
 import { KeepAge } from '../KeepAge'
 import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import { Crossing, CrossingKey } from './Crossing'
 import { LiveOnLess } from './LiveOnLess'
 import './retirement.css'
-import { Answer, RetirementHeadline } from './RetirementHeadline'
+import { RetirementHeadline } from './RetirementHeadline'
 import {
   farthestAge,
   mostLess,

@@ -11,6 +11,7 @@ import { LIMIT_WORDS } from '../../lib/spendingLimit'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
 import { runningHigh, type CategoryRow, type SpendingStretch } from './view'
+import { Answer } from '../PageAnswer'
 
 interface Props {
   spendable: NonNullable<Budget['spendable']>
@@ -40,14 +41,15 @@ export function SpendingHeadline({
 function NothingPlanned({ running }: { running: SpendingStretch }) {
   const { settings } = useApp()
   return (
-    <header className="hz-headline">
-      <h1>
-        You’ve spent <Money cents={running.spentCents} /> this {periodWord(settings.period.kind)}
-      </h1>
-      <p className="hz-why">
-        <Link to={paths.plan()}>Plan your paycheck</Link> to see how much is yours to spend.
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          You’ve spent <Money cents={running.spentCents} /> this {periodWord(settings.period.kind)}
+        </>
+      }
+    >
+      <Link to={paths.plan()}>Plan your paycheck</Link> to see how much is yours to spend.
+    </Answer>
   )
 }
 
@@ -56,26 +58,27 @@ function PastPlan({ spendable, by, rows, horizon, pastCents }: Props & { pastCen
   const { settings } = useApp()
   const high = runningHigh(rows)
   return (
-    <header className="hz-headline">
-      <h1>
-        You’re{' '}
-        <span className="hz-tone-owe">
-          <Money cents={pastCents} /> past
-        </span>{' '}
-        {by === 'plan'
-          ? 'this paycheck’s plan'
-          : `this ${periodWord(settings.period.kind)}’s budgets`}
-      </h1>
-      <p className="hz-why">
-        {high && (
-          <>
-            {high.name} ran <Extra row={high} />.{' '}
-          </>
-        )}
-        What can wait until {dayLabel(spendable.payday, settings.locale)} is worth waiting for.
-        <WaitingIsWorth horizon={horizon} />
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          You’re{' '}
+          <span className="hz-tone-owe">
+            <Money cents={pastCents} /> past
+          </span>{' '}
+          {by === 'plan'
+            ? 'this paycheck’s plan'
+            : `this ${periodWord(settings.period.kind)}’s budgets`}
+        </>
+      }
+    >
+      {high && (
+        <>
+          {high.name} ran <Extra row={high} />.{' '}
+        </>
+      )}
+      What can wait until {dayLabel(spendable.payday, settings.locale)} is worth waiting for.
+      <WaitingIsWorth horizon={horizon} />
+    </Answer>
   )
 }
 
@@ -86,37 +89,35 @@ function Left({ spendable, running, by, rows }: Props) {
   const high = runningHigh(rows)
   if (spendable.leadCents === 0) {
     return (
-      <header className="hz-headline">
-        <h1>Hold off on spending until {payday}</h1>
-        <p className="hz-why">
-          {spendable.note ?? 'What is in checking is spoken for until then.'}
-        </p>
-      </header>
+      <Answer title={<>Hold off on spending until {payday}</>}>
+        {spendable.note ?? 'What is in checking is spoken for until then.'}
+      </Answer>
     )
   }
   return (
-    <header className="hz-headline">
-      <h1>
-        You can spend{' '}
-        <span className="hz-tone-fun">
-          <Money cents={spendable.leadCents} />
-        </span>{' '}
-        before {payday}
-      </h1>
-      <p className="hz-why">
-        That is{' '}
-        <strong>
-          <Money cents={spendable.perDayCents} /> a day
-        </strong>
-        . <Landing running={running} by={by} />
-        {high && (
-          <>
-            {' '}
-            {high.name} is running <Extra row={high} />.
-          </>
-        )}
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          You can spend{' '}
+          <span className="hz-tone-fun">
+            <Money cents={spendable.leadCents} />
+          </span>{' '}
+          before {payday}
+        </>
+      }
+    >
+      That is{' '}
+      <strong>
+        <Money cents={spendable.perDayCents} /> a day
+      </strong>
+      . <Landing running={running} by={by} />
+      {high && (
+        <>
+          {' '}
+          {high.name} is running <Extra row={high} />.
+        </>
+      )}
+    </Answer>
   )
 }
 

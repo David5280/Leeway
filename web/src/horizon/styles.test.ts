@@ -1,7 +1,8 @@
 // Every class the rebuilt pages wear has a style, and one that page can count
 // on: from the shared stylesheets, or from one a file in its own folder
 // imports. A class styled only by another page's sheet would look right or
-// wrong by which page was opened first.
+// wrong by which page was opened first. And every page says its answer and
+// sizes its words the same way.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -41,5 +42,19 @@ describe.each([...folders])('the classes in %s', (_, sources) => {
       (name) => !sheets.some((sheet) => styled.get(sheet)?.has(name)),
     )
     expect(missing).toEqual([])
+  })
+})
+
+describe('every page alike', () => {
+  it('sizes its words from the one scale (look.css), never by a size of its own', () => {
+    const own = files.filter((file) => file.endsWith('.css') && !SHARED.includes(basename(file)))
+    const sized = own.filter((file) => /font-size:(?! var\(--text-)/.test(read(file)))
+    expect(sized).toEqual([])
+  })
+
+  it('gives its answer through PageAnswer', () => {
+    const pages = files.filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+    const headed = pages.filter((file) => /<h1\b|hz-headline/.test(read(file)))
+    expect(headed.map((file) => basename(file))).toEqual(['PageAnswer.tsx'])
   })
 })

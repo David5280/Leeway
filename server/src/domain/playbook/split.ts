@@ -169,7 +169,7 @@ export interface SplitFacts extends PlanChoice {
     /** Whether any account holds the fund yet (emergencyView.ts fundHome). */
     homed: boolean
   }
-  /** Open goals other than the emergency fund, most pressing first. */
+  /** Open goals other than the emergency fund, in the owner's order. */
   goals: { goalId: string; name: string; remainingCents: number }[]
   /**
    * What this paycheck holds for the cards beyond the minimums due, before

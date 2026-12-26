@@ -54,7 +54,12 @@
   max-width: 38em;
   margin-top: 14px;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--text-lg);
+}
+
+/* A loan that just had its last payment. */
+.hz-finished {
+  margin-top: 14px;
 }
 
 .hz-splurge {
@@ -86,7 +91,7 @@
 .hz-price {
   flex-basis: 100%;
   max-width: 38em;
-  font-size: 19px;
+  font-size: var(--text-lg);
 }
 
 .hz-button {
@@ -115,7 +120,7 @@
 }
 
 .hz-readout h2 {
-  font-size: 28px;
+  font-size: var(--text-title);
   line-height: 1.15;
 }
 
@@ -131,6 +136,7 @@
   color: var(--muted);
 }
 
+/* Just small enough for three amounts side by side on the narrowest computer. */
 .hz-readout dd {
   font-size: 27px;
   font-weight: 600;
@@ -183,7 +189,7 @@
 }
 
 .hz-lead > h2 {
-  font-size: 28px;
+  font-size: var(--text-title);
   line-height: 1.15;
 }
 
@@ -243,12 +249,12 @@
 .hz-wide h2,
 .hz-part h2,
 .hz-block h2 {
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .hz-hint {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 .hz-part-weeks .hz-hint {
@@ -265,7 +271,7 @@
 
 .hz-block .hz-legend {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 .hz-legend {
@@ -287,7 +293,7 @@
 .hz-say {
   max-width: 34em;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .hz-scrub svg {
@@ -489,7 +495,7 @@
 
 .hz-range span {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 /* Under the picture: why the move wins, and the owner's list. */
@@ -654,7 +660,7 @@
 .hz-job small {
   margin-left: 4px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .hz-job small svg {
@@ -664,7 +670,7 @@
 .hz-job em {
   margin-left: 4px;
   color: var(--owe-text);
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-style: normal;
 }
 
@@ -692,7 +698,7 @@ button.hz-link {
   gap: 12px;
   margin: 0 0 8px;
   font-family: inherit;
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 500;
 }
 
@@ -729,7 +735,7 @@ button.hz-link {
 
 .hz-one-offs small {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .hz-goals li {
@@ -747,7 +753,7 @@ button.hz-link {
 .hz-goal-name small {
   display: block;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .hz-move {
@@ -789,7 +795,7 @@ button.hz-link {
 }
 
 .hz-cards-head h2 {
-  font-size: 28px;
+  font-size: var(--text-title);
   line-height: 1.15;
 }
 
@@ -800,7 +806,7 @@ button.hz-link {
   gap: 0 8px;
   margin-top: 28px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 /* Three parts side by side, on one line. */
@@ -858,11 +864,11 @@ button.hz-link {
 
   .hz-readout p {
     min-height: 2.84em;
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 
   .hz-readout h2 {
-    font-size: 20px;
+    font-size: var(--text-lg);
   }
 
   .hz-readout dl {

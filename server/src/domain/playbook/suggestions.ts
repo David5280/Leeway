@@ -68,7 +68,7 @@ export interface SuggestionFacts {
   starterShortCents: number | null
   /** How the owner's money plan pays cards beyond their minimums. */
   cardPlan: CardPlan
-  /** Open goals, most pressing first (see byUrgency). */
+  /** Open goals, in the owner's order. */
   goals: OpenGoal[]
   debt: CostliestDebt | null
   /** What a pay period would need to put away to reach the savings rate target. */
@@ -82,14 +82,6 @@ export const MAX_GOALS = 2
 
 /** A rate in basis points as words: 2499 is "24.99%". */
 const rateWords = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, '')}%`
-
-/** A past-due goal first, then the nearest target date, then one with no date. */
-export function byUrgency(a: OpenGoal, b: OpenGoal): number {
-  if (a.targetDate === b.targetDate) return a.name.localeCompare(b.name)
-  if (a.targetDate === null) return 1
-  if (b.targetDate === null) return -1
-  return a.targetDate.localeCompare(b.targetDate)
-}
 
 /** One need: what it is, and how much of the leftover it could take. */
 interface Need extends Omit<Suggestion, 'amountCents'> {
@@ -130,7 +122,7 @@ function orderedNeeds(facts: SuggestionFacts): Need[] {
       ),
     )
   }
-  for (const goal of [...facts.goals].sort(byUrgency).slice(0, MAX_GOALS)) {
+  for (const goal of facts.goals.slice(0, MAX_GOALS)) {
     list.push({
       kind: 'goal',
       label: goal.name,

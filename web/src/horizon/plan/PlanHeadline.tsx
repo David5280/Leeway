@@ -6,14 +6,14 @@ import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { linePrecision, shortWords, type TrackedSplit } from '../../pages/plan/payday/splitText'
 import { paycheckStanding, toGo } from './paycheck'
+import { Answer } from '../PageAnswer'
 
 /** Without a pay schedule or enough spending to go by, there is no paycheck to plan. */
 export function NoPlan() {
   return (
-    <header className="hz-headline">
-      <h1>Tell Leeway when you get paid</h1>
-      <p className="hz-why">Add your pay below, and every dollar of it gets a job here.</p>
-    </header>
+    <Answer title="Tell Leeway when you get paid">
+      Add your pay below, and every dollar of it gets a job here.
+    </Answer>
   )
 }
 
@@ -22,9 +22,9 @@ export function PlanHeadline({ split }: { split: TrackedSplit }) {
   const { done, of, toGoCents, nextDue } = paycheckStanding(split)
   const payday = shortDate(split.nextPayday, settings.locale)
   return (
-    <header className="hz-headline">
-      <h1>
-        {toGoCents > 0 ? (
+    <Answer
+      title={
+        toGoCents > 0 ? (
           <>
             <span className="hz-tone-owe">
               <Money cents={toGoCents} />
@@ -33,26 +33,25 @@ export function PlanHeadline({ split }: { split: TrackedSplit }) {
           </>
         ) : (
           'Every dollar of this paycheck is where it should be'
-        )}
-      </h1>
-      <p className="hz-why">
-        {split.shortCents > 0 && <>{shortWords(split.shortCents, money)} </>}
-        {of > 0 && (
-          <>
-            {done} of {of} steps are done.{' '}
-          </>
-        )}
-        {nextDue && (
-          <>
-            Next due is {nextDue.label},{' '}
-            <strong>
-              <Money cents={toGo(nextDue)} precision={linePrecision(nextDue)} />
-            </strong>{' '}
-            by {shortDate(nextDue.dueDate!, settings.locale)}.
-          </>
-        )}
-        {toGoCents === 0 && <>What is left to spend is yours until {payday}.</>}
-      </p>
-    </header>
+        )
+      }
+    >
+      {split.shortCents > 0 && <>{shortWords(split.shortCents, money)} </>}
+      {of > 0 && (
+        <>
+          {done} of {of} steps are done.{' '}
+        </>
+      )}
+      {nextDue && (
+        <>
+          Next due is {nextDue.label},{' '}
+          <strong>
+            <Money cents={toGo(nextDue)} precision={linePrecision(nextDue)} />
+          </strong>{' '}
+          by {shortDate(nextDue.dueDate!, settings.locale)}.
+        </>
+      )}
+      {toGoCents === 0 && <>What is left to spend is yours until {payday}.</>}
+    </Answer>
   )
 }

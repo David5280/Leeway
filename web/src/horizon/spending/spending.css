@@ -7,7 +7,7 @@
 }
 
 .hz-climbs h2 {
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .hz-climbs-key {
@@ -73,7 +73,7 @@
 
 .hz-category > small {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .hz-category .hz-gauge {

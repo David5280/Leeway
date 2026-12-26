@@ -2,12 +2,12 @@
 // on, and what Leeway cannot see that would bring it closer. An age it cannot
 // reach is never called a failure: it says what the savings could pay.
 
-import type { ReactNode } from 'react'
 import type { CaseAges, Uncounted } from '../../../../server/src/domain/retirement/stopping'
 import { listed } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { About } from '../About'
 import { paidOffBy, paysAt, type Stopping } from './stop'
+import { Answer } from '../PageAnswer'
 
 export function RetirementHeadline({
   stopping,
@@ -72,14 +72,6 @@ export function RetirementHeadline({
     </Answer>
   )
 }
-
-/** The answer in the page's largest words, with one plain sentence or two under it. */
-export const Answer = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <header className="hz-headline">
-    <h1>{title}</h1>
-    <p className="hz-why">{children}</p>
-  </header>
-)
 
 type PaidOff = ReturnType<typeof paidOffBy>
 

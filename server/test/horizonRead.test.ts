@@ -205,6 +205,7 @@ describe('get_horizon', () => {
       anchorDate: '2026-11-20',
     })
     const before = (await call('get_horizon')).ahead!.plan.doneIn[CARDS]!
+    expect((await call('get_horizon')).finished).toEqual([])
     await call('update_bill', { id: loan.id, lastDueOn: '2026-12-20' })
     const { ahead } = await call('get_horizon')
     const months = ahead!.plan.doneIn[CARDS]!
@@ -215,6 +216,29 @@ describe('get_horizon', () => {
     const { yourPlan, chosen, ...plans } = await call('plan_debt_payoff', {})
     expect(yourPlan!.months).toBe(months)
     expect(plans[chosen].months).toBe(months)
+  })
+
+  it('fills goals in the owner’s order, in the paycheck plan and the months ahead alike', async () => {
+    await paidOwner()
+    // The emergency fund comes before any goal, so it is full.
+    const fund = await call('create_goal', { name: 'Emergency fund', targetCents: 2_000_000 })
+    await call('add_to_goal', { id: fund.id, amountCents: 2_000_000 })
+    const someday = await call('create_goal', { name: 'Someday', targetCents: 5_000 })
+    const dated = { name: 'Soon', targetCents: 5_000, targetDate: '2026-12-20' }
+    const soon = await call('create_goal', dated)
+    const ordered = async () => {
+      const { ahead, now } = await call('get_horizon')
+      const saves = now.moves.flatMap((move) => (move.goalId ? [move.goalId] : []))
+      return { list: ahead!.choice.order.filter((id) => id !== CARDS), saves }
+    }
+    const ids = [someday.id, soon.id]
+    const before = await ordered()
+    expect(before.list.filter((id) => ids.includes(id))).toEqual(ids)
+    expect(before.saves.filter((id) => ids.includes(id))).toEqual(ids)
+    await call('reorder_goals', { ids: [soon.id] })
+    const after = await ordered()
+    expect(after.list.filter((id) => ids.includes(id))).toEqual([soon.id, someday.id])
+    expect(after.saves.filter((id) => ids.includes(id))).toEqual([soon.id, someday.id])
   })
 
   it('looks as far as retirement once it knows a birth year', async () => {

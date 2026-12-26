@@ -12,6 +12,7 @@ import { ComparePicker } from '../../pages/accounts/ComparePicker'
 import { paths } from '../../routes'
 import { Back } from '../Back'
 import '../horizon.css'
+import { Answer } from '../PageAnswer'
 
 export function ComparePage() {
   return (
@@ -33,30 +34,27 @@ function Together() {
   const counted = picked.length > 0 ? shared.filter(({ id }) => picked.includes(id)) : shared
   // Loading, or with nothing to compare, which the part under it explains.
   if (shared.length < 2) {
-    return (
-      <header className="hz-headline">
-        <h1>Compare accounts</h1>
-      </header>
-    )
+    return <Answer title="Compare accounts" />
   }
+  const names = counted.map(({ name }) => name)
   const { ownedCents, owedCents, netCents } = combine(counted)
   return (
-    <header className="hz-headline">
-      <h1>
-        {subjectOf(
-          counted.map(({ name }) => name),
-          picked.length > 0,
-        )}{' '}
-        <span className={netCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
-          <Money cents={netCents} />
-        </span>
-      </h1>
+    <Answer
+      title={
+        <>
+          {subjectOf(names, picked.length > 0)}{' '}
+          <span className={netCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
+            <Money cents={netCents} />
+          </span>
+        </>
+      }
+    >
       {ownedCents > 0 && owedCents > 0 && (
-        <p className="hz-why">
+        <>
           They hold <Money cents={ownedCents} /> and owe <Money cents={owedCents} />.
-        </p>
+        </>
       )}
-    </header>
+    </Answer>
   )
 }
 

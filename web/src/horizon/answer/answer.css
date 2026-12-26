@@ -8,7 +8,7 @@
 }
 
 .hz-answer h2 {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .hz-answer .hz-readout {
@@ -36,14 +36,14 @@
 }
 
 .hz-answer .hz-readout dt {
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .hz-answer .hz-readout dd {
-  font-size: 19px;
+  font-size: var(--text-lg);
 }
 
 .hz-answer .hz-readout p {
   min-height: 2.84em;
-  font-size: 15px;
+  font-size: var(--text-sm);
 }

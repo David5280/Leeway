@@ -20,6 +20,7 @@ import { Problem } from '../Page'
 import type { AlertKind } from './comingBack'
 import './inbox.css'
 import { KindLines } from './KindLines'
+import { Answer } from '../PageAnswer'
 
 export function InboxPage() {
   const { data: inbox, error: unreadable } = useAction('list_notifications')
@@ -57,18 +58,17 @@ export function InboxPage() {
 
 function InboxHeadline({ count, unread }: { count: number; unread: number | undefined }) {
   return (
-    <header className="hz-headline">
-      <h1>
-        {count === 0
+    <Answer
+      title={
+        count === 0
           ? 'Nothing needs you now'
-          : `${plural(count, 'thing')} ${count === 1 ? 'needs' : 'need'} you now`}
-      </h1>
-      <p className="hz-why">
-        {count > 0 && 'The most pressing comes first. '}
-        {unread ? `${plural(unread, 'alert')} below ${unread === 1 ? 'is' : 'are'} new.` : null}
-        {unread === 0 && 'You have seen every alert below.'}
-      </p>
-    </header>
+          : `${plural(count, 'thing')} ${count === 1 ? 'needs' : 'need'} you now`
+      }
+    >
+      {count > 0 && 'The most pressing comes first. '}
+      {unread ? `${plural(unread, 'alert')} below ${unread === 1 ? 'is' : 'are'} new.` : null}
+      {unread === 0 && 'You have seen every alert below.'}
+    </Answer>
   )
 }
 

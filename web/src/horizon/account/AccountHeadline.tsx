@@ -11,6 +11,7 @@ import { useApp } from '../../lib/app'
 import { daysBetween } from '../../lib/dates'
 import { monthYear, shortDate } from '../../lib/format'
 import { changeSince, LATELY_DAYS, leastLately, type Balances } from './balances'
+import { Answer } from '../PageAnswer'
 
 /** Checking that never went under this has money sitting still; less is only a small cushion. */
 const SITTING_CENTS = 50_000
@@ -25,16 +26,17 @@ export function AccountHeadline({
   balances: Balances | null
 }) {
   return (
-    <header className="hz-headline">
-      <h1>
-        <Title account={account} />
-      </h1>
-      <p className="hz-why">
-        {balances && <Changed balances={balances} owed={isOwed(account)} />}{' '}
-        {account.type === 'credit' && <Costs account={account} />}
-        {account.kind === 'checking' && balances && <Lately balances={balances} />}
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          <Title account={account} />
+        </>
+      }
+    >
+      {balances && <Changed balances={balances} owed={isOwed(account)} />}{' '}
+      {account.type === 'credit' && <Costs account={account} />}
+      {account.kind === 'checking' && balances && <Lately balances={balances} />}
+    </Answer>
   )
 }
 

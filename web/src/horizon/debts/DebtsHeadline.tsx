@@ -1,7 +1,6 @@
 // Debts' one answer: the month they are gone, at the pace picked, then what
 // that takes a month and in interest. Loans too cheap to rush are said apart.
 
-import type { ReactNode } from 'react'
 import { LOW_RATE_BPS } from '../../../../server/src/domain/playbook/split'
 import { plural } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
@@ -9,6 +8,7 @@ import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { useDoneDate } from '../picture/GoalsAhead'
 import { owedAfter, type joiningOf, type DebtRow, type DebtsAhead } from './payoff'
+import { Answer } from '../PageAnswer'
 
 /** Paying a debt early is worth it from this rate up, in percent. */
 const COSTLY = LOW_RATE_BPS / 100
@@ -74,13 +74,6 @@ export function DebtsHeadline({
     </Answer>
   )
 }
-
-const Answer = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <header className="hz-headline">
-    <h1>{title}</h1>
-    <p className="hz-why">{children}</p>
-  </header>
-)
 
 /** The loans too cheap to rush, each to its last payment. */
 function Scheduled({ rows }: { rows: DebtRow[] }) {

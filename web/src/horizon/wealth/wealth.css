@@ -61,7 +61,7 @@
 
 .hz-kept small {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .hz-kept strong {
