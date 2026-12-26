@@ -685,6 +685,11 @@
   color: var(--ink);
 }
 
+/* What comes under it keeps clear of a thumb on it. */
+.hz-block > .hz-link {
+  margin-bottom: 4px;
+}
+
 button.hz-link {
   padding: 0;
   border: 0;
