@@ -8,6 +8,7 @@ import { useAction } from './api/hooks'
 import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
+import { ActivityPage } from './horizon/activity/ActivityPage'
 import { BillsPage } from './horizon/bills/BillsPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
@@ -94,7 +95,10 @@ function Screens() {
       ))}
       <Route path={SCREEN_ROUTES.account} element={<AccountDetail />} />
       <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
-      <Route path={SCREEN_ROUTES.activity} element={<Transactions />} />
+      <Route
+        path={SCREEN_ROUTES.activity}
+        element={<TabPage current={<Transactions />} rebuilt={<ActivityPage />} />}
+      />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
       <Route

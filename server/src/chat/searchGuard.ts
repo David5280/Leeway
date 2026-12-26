@@ -1,7 +1,7 @@
 // Keeps a model's search from confirming a hidden name by its count. Pure.
 //
-// list_transactions and preview_rule match a text and say how many rows
-// hold it, so even with every labelled row relabelled, searching "prycewood"
+// list_transactions, get_transaction_totals and preview_rule match a text and
+// say how many rows hold it, so even with every labelled row relabelled, searching "prycewood"
 // and getting 3 would show that someone of that name was paid. Such a search
 // is refused with a plain message: one that could find a hidden name, or text
 // only a labelled row's hidden name or line holds, unless it is a shop's.
@@ -10,9 +10,13 @@ import { wordsOf } from '../domain/chat/billLabels.js'
 import { isCommonWord } from '../domain/chat/commonWords.js'
 import type { PaymentPeople } from '../domain/chat/people.js'
 
+/** Adds up charges, and with sameMerchantAs those of one payee. */
+const TOTALS = 'get_transaction_totals'
+
 /** The tools that match a text, and the field of their input that holds it. */
 const SEARCHED: Readonly<Record<string, string>> = {
   list_transactions: 'search',
+  [TOTALS]: 'search',
   preview_rule: 'pattern',
 }
 
@@ -58,14 +62,24 @@ function findsHiddenText(search: string, people: PaymentPeople): boolean {
   )
 }
 
+/** Whether a call adds up the charges of a payee shown by a label, which would tell which of its rows are theirs. */
+const addsUpHidden = (
+  tool: string,
+  { sameMerchantAs }: Record<string, unknown>,
+  people: PaymentPeople,
+) => tool === TOTALS && typeof sameMerchantAs === 'string' && people.rows.has(sameMerchantAs)
+
 /**
  * Why a tool call may not run, as the model should hear it, or null when it
- * may: it searches for text that could confirm a hidden name.
+ * may: it searches for text that could confirm a hidden name, or adds up what
+ * went to one.
  */
 export function refusedSearch(tool: string, input: unknown, people: PaymentPeople): string | null {
   const field = SEARCHED[tool]
   if (!field || input === null || typeof input !== 'object') return null
-  const value = (input as Record<string, unknown>)[field]
+  const fields = input as Record<string, unknown>
+  if (addsUpHidden(tool, fields, people)) return HIDDEN_SEARCH_MESSAGE
+  const value = fields[field]
   const search = typeof value === 'string' ? value.trim().toLowerCase() : ''
   if (!search) return null
   return findsName(search, people) || findsHiddenText(search, people) ? HIDDEN_SEARCH_MESSAGE : null

@@ -26,6 +26,18 @@ describe('a search for text', () => {
       expect([text, search(text)]).toEqual([text, HIDDEN_SEARCH_MESSAGE])
     }
     expect(search('Jane', 'preview_rule')).toBe(HIDDEN_SEARCH_MESSAGE)
+    expect(search('Jane', 'get_transaction_totals')).toBe(HIDDEN_SEARCH_MESSAGE)
+  })
+
+  it('is refused when it adds up what went to a payee shown by a label', () => {
+    const labelled = {
+      ...people,
+      rows: new Map([['row-1', { kind: 'app', label: 'Zelle payment (sent)' } as const]]),
+    }
+    const like = (id: string) =>
+      refusedSearch('get_transaction_totals', { sameMerchantAs: id }, labelled)
+    expect(like('row-1')).toBe(HIDDEN_SEARCH_MESSAGE)
+    expect(like('row-2')).toBeNull()
   })
 
   it('is refused when only what a labelled row hides holds it, its label aside', () => {

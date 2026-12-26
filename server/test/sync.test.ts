@@ -10,7 +10,8 @@ import {
 } from '../src/domain/connections.js'
 import { splitTransaction } from '../src/domain/splits.js'
 import { latestOfEach, syncAll, syncConnection } from '../src/domain/sync.js'
-import { listTransactions, setCategory } from '../src/domain/transactions.js'
+import { setCategory } from '../src/domain/transactionChanges.js'
+import { listTransactions } from '../src/domain/transactions.js'
 import { account, bankTx, FakeBank, newLink, page } from './fakeBank.js'
 import { createTestContext, resetData } from './helpers.js'
 

@@ -17,7 +17,7 @@ import {
   successorOf,
   upgradeStarterSet,
 } from '../src/domain/starterUpgrade.js'
-import { setCategory } from '../src/domain/transactions.js'
+import { setCategory } from '../src/domain/transactionChanges.js'
 import {
   createTestContext,
   insertBankAccount,

@@ -14,7 +14,7 @@ import { Icon } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { byName } from '../../lib/sort'
 import { CategoryPicker } from './CategoryPicker'
-import { RANGES } from './filters'
+import { rangeLabel, RANGES } from './filters'
 import { UNCATEGORIZED, type ActivityFilters } from './useActivityFilters'
 import { nameWithLastFour } from '../../lib/accounts'
 
@@ -28,6 +28,7 @@ export function FilterBar({
   filters: ActivityFilters
   categories: Category[]
 }) {
+  const dates = rangeLabel(filters.range, useApp().settings.locale)
   return (
     <div className="act-filters">
       <SearchField
@@ -38,11 +39,11 @@ export function FilterBar({
       />
       <div className="fchips" role="group" aria-label="Filters">
         <Menu
-          label={`Dates: ${RANGES.find((r) => r.value === filters.range)!.label}`}
+          label={`Dates: ${dates}`}
           buttonClassName="fchip"
           button={
             <>
-              <span>{RANGES.find((r) => r.value === filters.range)!.label}</span>
+              <span>{dates}</span>
               <Icon name="down" size={14} />
             </>
           }

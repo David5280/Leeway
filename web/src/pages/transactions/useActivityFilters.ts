@@ -11,7 +11,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { Input } from '../../api/client'
 import { useDebounced } from '../../lib/useDebounced'
-import { parseRange, rangeParam, rangeStart, type Range } from './filters'
+import { parseRange, rangeDays, rangeParam, type Range } from './filters'
 
 /** How many transactions load at first, and how many more each "Show more" adds. */
 export const PAGE = 100
@@ -89,7 +89,7 @@ export function useActivityFilters({
     accountId: accountId ?? undefined,
     tag: tag ?? undefined,
     sameMerchantAs: merchantId ?? undefined,
-    start: rangeStart(range, periodStart, timeZone),
+    ...rangeDays(range, periodStart, timeZone),
     // Transactions left out of totals are still listed, marked, so they can be put back.
     includeExcluded: true,
     limit,

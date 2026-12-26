@@ -1,0 +1,44 @@
+/* What only Activity has in the new look (ActivityPage.tsx). Its list, filters
+   and sheets are the current page's own (styles/activity.css). */
+
+.hz-lead .act-filters {
+  margin-top: 20px;
+}
+
+/* The last search's figures, until the new one's are in. */
+.hz-waiting :is(.hz-headline, .hz-readout, .hz-wide) {
+  opacity: 0.45;
+}
+
+/* A month's bar; the one looked at is solid, and the running one an outline of what may come. */
+.hz-month {
+  fill: var(--job);
+  opacity: 0.5;
+}
+
+.hz-month.hz-running {
+  stroke: var(--job);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  fill-opacity: 0.5;
+}
+
+.hz-month.hz-picked {
+  opacity: 1;
+}
+
+.hz-average-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+/* The list under it all starts a new part of the page. */
+.hz + .act-page {
+  margin-top: 10px;
+}
+
+.act-head h2 {
+  font-size: 28px;
+  line-height: 1.15;
+}
