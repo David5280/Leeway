@@ -11,6 +11,7 @@ import { shortDate } from '../lib/format'
 import { settingsPath } from '../pages/settings/paths'
 import { Moved } from './Moved'
 import { paysDifferently, type Horizon, type Outcome } from './outcome'
+import { Answer } from './PageAnswer'
 
 type Move = Horizon['now']['moves'][number]
 
@@ -38,25 +39,26 @@ export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outc
   if (paysDifferently(outcome)) return <OwnWay horizon={horizon} outcome={outcome} />
   if (!best) return <NothingToSend horizon={horizon} outcome={outcome} />
   return (
-    <header className="hz-headline">
-      <h1>
-        {moveWords(best)}{' '}
-        <span className={toneOf(best)}>
-          <Money cents={best.amountCents} precision="cents" />
-        </span>
-      </h1>
-      <p className="hz-why">
-        <Why move={best} horizon={horizon} outcome={outcome} />
-        {best.extraCents > 0 && (
-          <>
-            {' '}
-            <Money cents={best.extraCents} /> of it had no job until now.
-          </>
-        )}
-        {rest.length > 0 && <NextMove move={rest[0]!} more={rest.length - 1} />}{' '}
-        <ForFun horizon={horizon} outcome={outcome} />
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          {moveWords(best)}{' '}
+          <span className={toneOf(best)}>
+            <Money cents={best.amountCents} precision="cents" />
+          </span>
+        </>
+      }
+    >
+      <Why move={best} horizon={horizon} outcome={outcome} />
+      {best.extraCents > 0 && (
+        <>
+          {' '}
+          <Money cents={best.extraCents} /> of it had no job until now.
+        </>
+      )}
+      {rest.length > 0 && <NextMove move={rest[0]!} more={rest.length - 1} />}{' '}
+      <ForFun horizon={horizon} outcome={outcome} />
+    </Answer>
   )
 }
 
@@ -137,30 +139,28 @@ function ForFun({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
 /** Once the owner has moved money to or from the cards: what they send now, and what that changes. */
 function OwnWay({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
   return (
-    <header className="hz-headline">
-      <h1>
-        Your way:{' '}
-        <span className="hz-tone-owe">
-          <Money cents={outcome.share.toCardsCents} precision="cents" />
-        </span>{' '}
-        to your debt
-      </h1>
-      <p className="hz-why">
-        <Moved horizon={horizon} outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          Your way:{' '}
+          <span className="hz-tone-owe">
+            <Money cents={outcome.share.toCardsCents} precision="cents" />
+          </span>{' '}
+          to your debt
+        </>
+      }
+    >
+      <Moved horizon={horizon} outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
+    </Answer>
   )
 }
 
 /** Without a checking balance there is no telling what can be sent, so it asks for one. */
 function NoChecking() {
   return (
-    <header className="hz-headline">
-      <h1>Leeway can’t see your checking yet</h1>
-      <p className="hz-why">
-        <Link to={settingsPath('banks')}>Connect it</Link> to get your best move today.
-      </p>
-    </header>
+    <Answer title="Leeway can’t see your checking yet">
+      <Link to={settingsPath('banks')}>Connect it</Link> to get your best move today.
+    </Answer>
   )
 }
 
@@ -168,20 +168,21 @@ function Short({ horizon }: { horizon: Horizon }) {
   const { settings } = useApp()
   const { now, payday } = horizon
   return (
-    <header className="hz-headline">
-      <h1>
-        You’re{' '}
-        <span className="hz-tone-owe">
-          <Money cents={now.shortCents} /> short
-        </span>{' '}
-        before {shortDate(payday.nextPayday, settings.locale)}
-      </h1>
-      <p className="hz-why">
-        Bills, payments due and essentials come to more than checking holds. Hold off on anything
-        else until payday, and ask to move a bill if you can.
-        {now.moves[0] && <NextMove move={now.moves[0]} more={now.moves.length - 1} />}
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          You’re{' '}
+          <span className="hz-tone-owe">
+            <Money cents={now.shortCents} /> short
+          </span>{' '}
+          before {shortDate(payday.nextPayday, settings.locale)}
+        </>
+      }
+    >
+      Bills, payments due and essentials come to more than checking holds. Hold off on anything else
+      until payday, and ask to move a bill if you can.
+      {now.moves[0] && <NextMove move={now.moves[0]} more={now.moves.length - 1} />}
+    </Answer>
   )
 }
 
@@ -190,22 +191,23 @@ function NothingToSend({ horizon, outcome }: { horizon: Horizon; outcome: Outcom
   const { funCents, unplannedCents } = outcome.share
   const cents = funCents + unplannedCents
   return (
-    <header className="hz-headline">
-      <h1>
-        Every bill and payment is covered
-        {cents > 0 && (
-          <>
-            .{' '}
-            <span className="hz-tone-fun">
-              <Money cents={cents} />
-            </span>{' '}
-            is yours
-          </>
-        )}
-      </h1>
-      <p className="hz-why">
-        Nothing needs sending until {shortDate(horizon.payday.nextPayday, settings.locale)}.
-      </p>
-    </header>
+    <Answer
+      title={
+        <>
+          Every bill and payment is covered
+          {cents > 0 && (
+            <>
+              .{' '}
+              <span className="hz-tone-fun">
+                <Money cents={cents} />
+              </span>{' '}
+              is yours
+            </>
+          )}
+        </>
+      }
+    >
+      Nothing needs sending until {shortDate(horizon.payday.nextPayday, settings.locale)}.
+    </Answer>
   )
 }

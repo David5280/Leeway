@@ -34,8 +34,10 @@
   --text-xs: 12.5px;
   --text-sm: 14px;
   --text-md: 16px;
-  --text-lg: 19px;
+  --text-lg: 20px;
   --text-xl: 24px;
+  /* A page's second question, and the title over what a picture says. */
+  --text-title: 28px;
 }
 
 :root[data-mode='light']:has(.look-horizon) {

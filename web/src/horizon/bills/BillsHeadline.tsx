@@ -8,28 +8,32 @@ import { dueWords } from '../../lib/billsDue'
 import { dayLabel, shortDate } from '../../lib/format'
 import { shareText } from '../../lib/money'
 import { BelowZeroWarning } from '../../pages/plan/BelowZeroWarning'
+import { Answer } from '../PageAnswer'
 import { heaviest, type Weeks } from './weeks'
 
 export function BillsHeadline({ flow, weeks }: { flow: CashFlow; weeks: Weeks }) {
   const { settings } = useApp()
   const payday = dayLabel(flow.nextPayday, settings.locale)
   return (
-    <header className="hz-headline">
-      {flow.billsDueCents > 0 ? (
-        <h1>
-          <span className="hz-tone-owe">
-            <Money cents={flow.billsDueCents} />
-          </span>{' '}
-          in {dueWords(flow.billsDue)} before {payday}
-        </h1>
-      ) : (
-        <h1>Nothing is due before {payday}</h1>
-      )}
-      <p className="hz-why">
+    <>
+      <Answer
+        title={
+          flow.billsDueCents > 0 ? (
+            <>
+              <span className="hz-tone-owe">
+                <Money cents={flow.billsDueCents} />
+              </span>{' '}
+              in {dueWords(flow.billsDue)} before {payday}
+            </>
+          ) : (
+            <>Nothing is due before {payday}</>
+          )
+        }
+      >
         <Covered flow={flow} /> <Heaviest weeks={weeks} />
-      </p>
+      </Answer>
       <BelowZeroWarning flow={flow} />
-    </header>
+    </>
   )
 }
 

@@ -6,6 +6,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { About } from '../About'
+import { Answer } from '../PageAnswer'
 import { yearChange, type Behind, type YearChange } from './behind'
 import type { Future } from './future'
 
@@ -23,24 +24,25 @@ export function WealthHeadline({
 }) {
   const change = behind && yearChange(behind)
   return (
-    <div className="hz-headline">
-      <h1>
-        {netWorthCents < 0 ? (
-          <>
-            You owe <Money cents={-netWorthCents} /> more than you own
-          </>
-        ) : (
-          <>
-            You’re worth <Money cents={netWorthCents} />
-          </>
-        )}
-        {change && <Since change={change} />}
-      </h1>
-      <p className="hz-why">
-        {change && <Why change={change} />}
-        {future && <Later future={future} extraCents={extraMonthlyCents} />}
-      </p>
-    </div>
+    <Answer
+      title={
+        <>
+          {netWorthCents < 0 ? (
+            <>
+              You owe <Money cents={-netWorthCents} /> more than you own
+            </>
+          ) : (
+            <>
+              You’re worth <Money cents={netWorthCents} />
+            </>
+          )}
+          {change && <Since change={change} />}
+        </>
+      }
+    >
+      {change && <Why change={change} />}
+      {future && <Later future={future} extraCents={extraMonthlyCents} />}
+    </Answer>
   )
 }
 

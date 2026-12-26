@@ -3,7 +3,6 @@
 // and a year, and what the same money could grow to by retirement instead:
 // said once, as an estimate, and the choice left to the owner.
 
-import type { ReactNode } from 'react'
 import { savedBand } from '../../../../server/src/domain/retirement/projection'
 import { plural } from '../../../../server/src/lib/words'
 import { useAction } from '../../api/hooks'
@@ -11,6 +10,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { amountOf, wayOf, type Totals } from './months'
+import { Answer } from '../PageAnswer'
 
 const MONTHS_A_YEAR = 12
 
@@ -79,13 +79,6 @@ const WAYS = {
   spent: { past: 'spent', tone: 'hz-tone-owe' },
   income: { past: 'came in', tone: 'hz-tone-save' },
 } as const
-
-const Answer = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <header className="hz-headline">
-    <h1>{title}</h1>
-    <p className="hz-why">{children}</p>
-  </header>
-)
 
 /** With nothing narrowed: what went out in the days picked, against an average month. */
 function Everything({ totals, when }: { totals: Totals; when: string }) {

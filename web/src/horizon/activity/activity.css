@@ -33,6 +33,6 @@
 }
 
 .act-head h2 {
-  font-size: 28px;
+  font-size: var(--text-title);
   line-height: 1.15;
 }
