@@ -31,7 +31,9 @@ async function columnsOf(page: Page) {
   })
 }
 
-test('the new look, with its tabs across the top, has room for one column more', async ({ page }) => {
+test('the new look, with its tabs across the top, has room for one column more', async ({
+  page,
+}) => {
   await patchSettings(page, (settings) => ({
     ...settings,
     appearance: { ...(settings.appearance as object), theme: 'horizon' },
