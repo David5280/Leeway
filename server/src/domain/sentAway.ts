@@ -7,16 +7,24 @@
 // Net of what the bank says came back the same way, so money moved there and
 // back never adds up. Left out, as each is counted elsewhere:
 // - a transfer the bank labels as savings or investing (contributions.ts);
-// - a payment to a card, which only files as moved when the card is linked.
+// - a payment to a card, which only files as moved when the card is linked;
+// - a payment of a tracked bill that the usual month counts as a bill.
 
 import type { Db } from '../db/pool.js'
 import { addDays } from '../lib/dates.js'
 import { paysBills } from './accountKinds.js'
 import { listAccounts } from './accounts.js'
+import { MATCHED_IN_SQL, PAYS_BILL } from './billMatchSql.js'
 import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
 import { loadEveryAccountPairs, paysCard } from './everyAccountPairs.js'
 import { savingsTransferDestination } from './savings/contributions.js'
 import { transferHint, type PairCandidate } from './transferPairs.js'
+
+/** The line pays a tracked bill, one not filed as moved itself: those are in no month's bills (profile/income.ts). */
+const PAYS_COUNTED_BILL = `EXISTS (
+  SELECT 1 FROM bills b LEFT JOIN categories bc ON bc.id = b.category_id
+  WHERE bc.kind IS DISTINCT FROM 'transfer' AND ${MATCHED_IN_SQL} AND ${PAYS_BILL}
+)`
 
 type Moved = Omit<PairCandidate, 'accountId'>
 
@@ -34,7 +42,7 @@ export async function readSentAway(db: Db, ranges: DateRange[]): Promise<number>
     `SELECT t.id, t.date, t.name, t.merchant_name AS "merchantName", t.amount_cents AS "amountCents",
        t.provider_category_primary AS "providerCategoryPrimary",
        t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType"
-     ${WHOLE_IN_RANGES_SQL} AND c.kind = 'transfer'`,
+     ${WHOLE_IN_RANGES_SQL} AND c.kind = 'transfer' AND NOT ${PAYS_COUNTED_BILL}`,
     rangeParams(ranges, false, checking),
   )
   const pairs = await loadEveryAccountPairs(db, ranges[0]!.start, addDays(ranges.at(-1)!.end, -1))

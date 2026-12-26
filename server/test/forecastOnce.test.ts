@@ -185,6 +185,14 @@ describe('the months ahead', () => {
       () => moveMonthly(MORE, { back: MORE }),
     ],
     [
+      'a bill whose payments are filed as moved',
+      { plan: MORE, usual: MORE },
+      async () => {
+        await bill('Boat loan', MORE, ids.insurance)
+        await spendMonthly(checking, 'BOAT LOAN', ids.moved, MORE)
+      },
+    ],
+    [
       'money the bank says went to savings',
       { plan: 0, usual: 0 },
       () => spendMonthly(checking, 'To Savings', ids.moved, MORE, 'TRANSFER_OUT_SAVINGS'),
