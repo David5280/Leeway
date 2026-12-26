@@ -5,7 +5,7 @@ import type { RetirementInput } from '../../../../server/src/domain/retirement/p
 import type { RetirementPatch } from '../../../../server/src/domain/retirement/assumptions'
 import { failing, renderSignedIn, type Handlers } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
-import { planServer, retirementOf } from '../../test/planning'
+import { bill, planServer, retirementOf } from '../../test/planning'
 import { pension } from '../../test/profile'
 import { lastWords, RetirementPage } from './RetirementPage'
 
@@ -267,5 +267,100 @@ describe('lastWords', () => {
     expect(lastWords({ low: 70, mid: 76, high: 81 })).toBe(
       'your savings are gone by 76, or by 70 in slow markets.',
     )
+  })
+})
+
+describe('loans that end', () => {
+  /** Paid off in three years, held in the $4,200 lived on. */
+  const CAR = {
+    billId: 'car',
+    name: 'Car loan',
+    monthlyCents: 60_000,
+    lastDueOn: '2029-11-14',
+    inMonths: 36,
+    inSpending: true,
+  }
+  const listBills = (...bills: ReturnType<typeof bill>[]) => ({
+    list_bills: () => ({ bills, ended: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+  })
+  const loans = () => screen.findByRole('region', { name: 'Loans that end' })
+  const needLine = () => covers().querySelector('.hz-average-line')!.getAttribute('d')!
+  /** The heights the line of what is lived on is drawn at. */
+  const heights = () =>
+    new Set([...needLine().matchAll(/[ ,]([\d.]+)(?=[A-Z]|$)/g)].map(([, y]) => y))
+
+  it('say what is lived on once they are paid off', async () => {
+    const { heading } = await openRetirement({ endings: [CAR] })
+    expect(why()).toHaveTextContent(
+      'could pay the $3,600 a month you’d live on by then, with Car loan paid off.',
+    )
+    expect(readout()).toHaveTextContent('You’d live on$3,600')
+    expect(lasts()).toHaveTextContent('Living on $3,600 a month')
+    const before = ageIn(heading.textContent)
+    tryAge(1)
+    expect(readout()).toHaveTextContent('You live on$4,200')
+    expect(before).toBeGreaterThan(43)
+  })
+
+  it('step the line down in the year they end', async () => {
+    await openRetirement({ endings: [CAR] })
+    expect(heights().size).toBe(2)
+  })
+
+  it('leave it level when nothing ends', async () => {
+    await openRetirement()
+    expect(heights().size).toBe(1)
+  })
+
+  it('say what it falls to while no age is in sight', async () => {
+    const little = { retirementCents: 1_000_000, foundMonthlyContributionCents: null }
+    const boat = { ...CAR, billId: 'boat', name: 'Boat loan', monthlyCents: 20_000 }
+    await openRetirement({ ...little, endings: [CAR, boat] })
+    expect(why()).toHaveTextContent(
+      'You live on $4,200. That falls to $3,400 once Car loan and Boat loan are paid off.',
+    )
+  })
+
+  it('are listed with what each gives back and when, one that ends or reads like a loan', async () => {
+    const known = bill({
+      name: 'Car loan',
+      amountCents: 60_000,
+      anchorDate: '2026-12-14',
+      lastDueOn: '2029-11-14',
+    })
+    const rent = bill({ name: 'Rent', amountCents: 150_000, anchorDate: '2026-12-01' })
+    await openRetirement({}, {}, listBills(known, rent))
+    const items = within(await loans()).getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+    expect(items[0]).toHaveTextContent(
+      'Car loan gives back $600 a month after Nov 2029, 36 payments from now.',
+    )
+    expect(within(items[0]!).getByRole('link', { name: 'Change it' })).toHaveAttribute(
+      'href',
+      '/spending/bills?bill=bill-car%20loan'.replace('%20', '+'),
+    )
+  })
+
+  it('are asked about while Leeway takes them as going on for life, and kept', async () => {
+    const boat = bill({ name: 'Boat financing', amountCents: 20_000, anchorDate: '2026-12-14' })
+    const handlers = { ...listBills(boat), update_bill: () => boat }
+    const { server } = await openRetirement({}, {}, handlers)
+    const user = userEvent.setup()
+    const save = within(await loans()).getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    await user.type(
+      within(await loans()).getByLabelText(/last payment on Boat financing/),
+      '2028-03-14',
+    )
+    await user.click(save)
+    await waitFor(() =>
+      expect(server.actions('update_bill')).toEqual([{ id: boat.id, lastDueOn: '2028-03-14' }]),
+    )
+  })
+
+  it('are left out when there are none', async () => {
+    const { server } = await openRetirement({}, {}, listBills())
+    await waitFor(() => expect(server.actions('list_bills')).toHaveLength(1))
+    expect(screen.queryByRole('region', { name: 'Loans that end' })).toBeNull()
   })
 })

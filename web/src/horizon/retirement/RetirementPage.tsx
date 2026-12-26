@@ -21,6 +21,7 @@ import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import { Crossing, CrossingKey } from './Crossing'
 import { LiveOnLess } from './LiveOnLess'
+import { LoansThatEnd } from './LoansThatEnd'
 import './retirement.css'
 import { Answer, RetirementHeadline } from './RetirementHeadline'
 import {
@@ -78,10 +79,10 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
 
   const plan = retirementPlan(facts)
   const { target } = plan.projection!
-  const plannedAge = plannedAgeOf(facts, planned)
+  const plannedAge = plannedAgeOf(planned)
   const answerAge = stopping.ages.mid ?? plannedAge
   const atAge = tried ?? answerAge
-  const way = wholeWay(facts, stopping, atAge)
+  const way = wholeWay(stopping, atAge)
   return (
     <>
       <div className="hz-view">
@@ -111,10 +112,10 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
               onAge={setTried}
             />
           </section>
-          {stopping.needMonthlyCents !== null && (
+          {way.stop.needCents !== null && (
             <section className="hz-part" aria-labelledby="lasts">
               <h2 id="lasts">How long it lasts</h2>
-              <Lasts way={way} needMonthlyCents={stopping.needMonthlyCents} />
+              <Lasts way={way} needMonthlyCents={way.stop.needCents} />
             </section>
           )}
         </div>
@@ -131,6 +132,7 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
           </button>
         )}
       </div>
+      <LoansThatEnd />
       {target && (
         <LiveOnLess
           planned={planned}

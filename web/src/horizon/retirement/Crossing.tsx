@@ -106,11 +106,10 @@ function Pays({
       {needMonthlyCents !== null && (
         <Need
           cents={needMonthlyCents}
-          y={y(needMonthlyCents)}
+          levels={drawn.map((year) => ({ age: year.age, y: y(year.needCents!) }))}
           width={width}
           x={x}
           ages={ages}
-          to={to}
         />
       )}
       {/* The age it is first covered has a dot of its own, on the line lived on. */}
@@ -130,25 +129,44 @@ function Pays({
   )
 }
 
-/** The line lived on, named at its start, with the age each case passes it. */
+/** One level for each age, stepping down in the year a loan ends. */
+function stepsOf(levels: Level[], x: (age: number) => number, width: number): [number, number][] {
+  return levels.flatMap(({ age, y }, index): [number, number][] => {
+    const next = levels[index + 1]
+    return [
+      [x(age), y],
+      [next ? x(next.age) : width, y],
+    ]
+  })
+}
+
+interface Level {
+  age: number
+  y: number
+}
+
+/** What is lived on, named at its start, with the age each case passes it. */
 function Need({
   cents,
-  y,
+  levels,
   width,
   x,
   ages,
-  to,
 }: {
+  /** What is lived on now. */
   cents: number
-  y: number
+  /** Where that is drawn at each age. */
+  levels: Level[]
   width: number
   x: (age: number) => number
   ages: Stopping['ages']
-  to: number
 }) {
   const { money } = useApp()
-  const passed = [ages.high, ages.mid, ages.low].filter((age) => age !== null && age <= to)
-  const dots = [...new Set(passed)].map((age) => ({ age: age!, at: x(age!) }))
+  const { y } = levels[0]!
+  const passed = new Set([ages.high, ages.mid, ages.low])
+  const dots = levels
+    .filter(({ age }) => passed.has(age))
+    .map((level) => ({ ...level, at: x(level.age) }))
   const middle = dots.find(({ age }) => age === ages.mid)
   const half = textWidth('00') / 2
   // The middle age is always named; the others where they stand clear of it.
@@ -157,19 +175,19 @@ function Need({
   const nameEnds = textWidth(`You live on ${money(cents)}`) + half + APART
   return (
     <>
-      <line x1={0} x2={width} y1={y} y2={y} className="hz-average-line" />
+      <path d={linePath(stepsOf(levels, x, width))} className="hz-average-line" />
       {dots.every(({ at }) => at > nameEnds) && (
         <text x={0} y={y - 10} className="hz-clear">
           You live on <Money as="tspan" cents={cents} />
         </text>
       )}
-      {dots.map(({ age, at }) => (
+      {dots.map(({ age, at, y: level }) => (
         <g key={age}>
-          <circle cx={at} cy={y} r={age === ages.mid ? 6 : 4} className="hz-due" />
+          <circle cx={at} cy={level} r={age === ages.mid ? 6 : 4} className="hz-due" />
           {named(at) && (
             <text
               x={Math.min(width - half, Math.max(half, at))}
-              y={y - 12}
+              y={level - 12}
               textAnchor="middle"
               className={`hz-clear hz-strong${age === ages.mid ? ' hz-large' : ''}`}
             >

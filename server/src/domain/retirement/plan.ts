@@ -35,6 +35,7 @@
 import type { IsoDate } from '../../lib/dates.js'
 import type { Cadence } from '../../lib/periods.js'
 import type { RetirementAssumptions } from './assumptions.js'
+import { spendingIn, type Ending } from './endings.js'
 import {
   pensionBenefit,
   pensionPayIn,
@@ -44,7 +45,9 @@ import {
 } from './pensions.js'
 import {
   caseReturns,
+  addBands,
   growthBand,
+  ZERO_BAND,
   mapBand,
   realReturnPercent,
   type Band,
@@ -89,6 +92,8 @@ export interface RetirementInput {
   foundMonthlyContributionCents: number | null
   /** Average monthly spending lately, if Leeway has a whole month of it. */
   recentMonthlySpendingCents: number | null
+  /** Payments that end, whose money is theirs again from then on. */
+  endings: Ending[]
   pensions: Pension[]
   /** The pay cadence Leeway found, for pension contributions per month. */
   payCadence: Cadence | null
@@ -126,7 +131,8 @@ export interface Projection {
   yearsToGo: number
   startingSavings: StartingSavings
   contribution: { monthlyCents: number; source: 'entered' | 'found' | 'none' }
-  target: { monthlyCents: number; source: 'entered' | 'spending' } | null
+  /** What is wanted a month at the age projected, and what that comes to today, before any loan ends. */
+  target: { monthlyCents: number; nowMonthlyCents: number; source: 'entered' | 'spending' } | null
   /** Yearly returns after inflation, in percent to one decimal. */
   realReturns: Band
   /** Savings at the age projected, in cents of today's dollars. */
@@ -186,14 +192,6 @@ function onTrackOf(midPercent: number): OnTrack {
 /** Rounded to one decimal, for a return shown as a percent. */
 const oneDecimal = (value: number) => Math.round(value * 10) / 10
 
-const ZERO: Band = { low: 0, mid: 0, high: 0 }
-
-const addBands = (a: Band, b: Band): Band => ({
-  low: a.low + b.low,
-  mid: a.mid + b.mid,
-  high: a.high + b.high,
-})
-
 /** Savings to draw on now; cash counts only beyond the emergency fund's target. */
 function startingSavingsOf(input: RetirementInput): StartingSavings {
   const cash = Math.max(0, input.cashCents ?? 0)
@@ -217,11 +215,20 @@ function contributionOf(input: RetirementInput): Projection['contribution'] {
   return { monthlyCents: 0, source: 'none' }
 }
 
-function targetOf(input: RetirementInput): Projection['target'] {
+/**
+ * What the owner wants to live on some years from now: the income they
+ * entered, as they entered it, else what they spend now less the loans that
+ * have ended by then.
+ */
+export function targetIn(input: RetirementInput, years: number): Projection['target'] {
   const entered = input.assumptions.targetMonthlyIncomeCents
-  if (entered !== null) return { monthlyCents: entered, source: 'entered' }
+  if (entered !== null) {
+    return { monthlyCents: entered, nowMonthlyCents: entered, source: 'entered' }
+  }
   const spending = input.recentMonthlySpendingCents
-  return spending && spending > 0 ? { monthlyCents: spending, source: 'spending' } : null
+  if (!spending || spending <= 0) return null
+  const monthlyCents = spendingIn(spending, input.endings, years * 12)
+  return { monthlyCents, nowMonthlyCents: spending, source: 'spending' }
 }
 
 /** The owner's age this year; null without a birth year, or with one still to come. */
@@ -278,7 +285,7 @@ export function laterPensionAgeOf(pensions: PensionInPlan[]): number | null {
 export function pensionIncome(pensions: PensionInPlan[], byAge: number): Band {
   return pensions
     .filter(({ benefit, startsAge }) => benefit !== null && startsAge <= byAge)
-    .reduce((sum, { benefit }) => addBands(sum, benefit!), ZERO)
+    .reduce((sum, { benefit }) => addBands(sum, benefit!), ZERO_BAND)
 }
 
 /** Savings each year from now to a retirement age, ending with the balance then. */
@@ -323,12 +330,12 @@ function finalBand(band: BandPoint[]): Band {
  * years. Always older than the owner is now. Offered as one choice the owner
  * can weigh, never as advice to save more.
  */
-function laterAgeOf(input: RetirementInput, age: number, targetCents: number): number | null {
+function laterAgeOf(input: RetirementInput, age: number): number | null {
   const from = projectedAge(age, input.assumptions.retirementAge)
   for (let later = from + 1; later <= from + LATER_YEARS; later++) {
     const savings = finalBand(savingsTo(input, age, later))
     const income = incomeOf(input, savings, pensionsAt(input, age, later), later)
-    if (income.total.mid >= targetCents) return later
+    if (income.total.mid >= (targetIn(input, later - age)?.monthlyCents ?? Infinity)) return later
   }
   return null
 }
@@ -364,7 +371,7 @@ function canJudge(
 function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: number): Projection {
   const { retirementAge, inflationPercent, returnPercent } = input.assumptions
   const atAge = projectedAge(age, retirementAge)
-  const target = targetOf(input)
+  const target = targetIn(input, atAge - age)
   const band = savingsTo(input, age, atAge)
   const savingsAtRetirement = finalBand(band)
   const income = incomeOf(input, savingsAtRetirement, pensions, atAge)
@@ -394,7 +401,7 @@ function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: nu
     coverage,
     onTrack: coverage ? onTrackOf(coverage.mid) : null,
     gapMonthlyCents: judged ? Math.max(0, target.monthlyCents - income.total.mid) : null,
-    laterAge: short ? laterAgeOf(input, age, target.monthlyCents) : null,
+    laterAge: short ? laterAgeOf(input, age) : null,
   }
 }
 

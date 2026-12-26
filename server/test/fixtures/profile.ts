@@ -140,6 +140,7 @@ export function retirement(
     emergencyTargetCents: null,
     foundMonthlyContributionCents: null,
     recentMonthlySpendingCents: null,
+    endings: [],
     pensions: [],
     payCadence: null,
     paystubKnown: false,

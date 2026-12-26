@@ -197,7 +197,9 @@ function WayAhead({
       <Legend
         entries={[
           ['had', 'What you have now, growing'],
-          ...(free ? ([['save', 'Your free money, once your list is done']] as const) : []),
+          ...(free.length > 0
+            ? ([['save', 'Your free money, once your list is done']] as const)
+            : []),
         ]}
       />
       <AheadOfYou

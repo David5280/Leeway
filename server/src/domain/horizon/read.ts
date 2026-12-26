@@ -205,7 +205,7 @@ export async function readHorizon(
     later: later && {
       ...later,
       addedBand: addedLater(later, ahead.plan),
-      couldStop: couldStopWith(retirement, basis.freeMonthlyCents, ahead.plan),
+      couldStop: couldStopWith(retirement, later, ahead.plan),
     },
   }
 }

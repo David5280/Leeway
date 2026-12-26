@@ -15,25 +15,27 @@ describe('freeLater', () => {
   it('is what the plan frees up, from the month its list is done', () => {
     const horizon = exampleHorizon()
     const { doneIn } = horizon.ahead!.plan
-    expect(freeLater(horizon)).toEqual({
-      monthlyCents: horizon.later!.monthlyCents,
-      fromMonth: Math.max(...Object.values(doneIn).map(Number)),
-    })
+    expect(freeLater(horizon)).toEqual([
+      {
+        monthlyCents: horizon.later!.monthlyCents,
+        fromMonth: Math.max(...Object.values(doneIn).map(Number)),
+      },
+    ])
   })
 
-  it('is null without a plan, or with a list that is never done', () => {
+  it('is nothing without a plan, or with a list that is never done', () => {
     const { ahead, ...horizon } = exampleHorizon()
     const never = { ...ahead!, plan: { ...ahead!.plan, doneIn: { cards: null } } }
-    expect(freeLater(undefined)).toBeNull()
-    expect(freeLater({ ...horizon, ahead: null })).toBeNull()
-    expect(freeLater({ ...horizon, ahead, later: null })).toBeNull()
-    expect(freeLater({ ...horizon, ahead: never })).toBeNull()
+    expect(freeLater(undefined)).toEqual([])
+    expect(freeLater({ ...horizon, ahead: null })).toEqual([])
+    expect(freeLater({ ...horizon, ahead, later: null })).toEqual([])
+    expect(freeLater({ ...horizon, ahead: never })).toEqual([])
   })
 })
 
 describe('futureOf', () => {
   it('is the server’s own projection while nothing is tried', () => {
-    const future = futureOf(facts, PLANNED, null)!
+    const future = futureOf(facts, PLANNED, [])!
     expect(future.years.at(-1)).toMatchObject(savingsAtRetirement)
     expect(future.income).toEqual({
       savings: projection!.income.savings,
@@ -44,7 +46,7 @@ describe('futureOf', () => {
   })
 
   it('adds the plan’s free money from the month it is free', () => {
-    const free = { monthlyCents: 100_000, fromMonth: 30 }
+    const free = [{ monthlyCents: 100_000, fromMonth: 30 }]
     const { years } = futureOf(facts, PLANNED, free)!
     // Two years in the list is not done yet.
     expect(years[2]!.mid).toBe(years[2]!.alone)
@@ -54,14 +56,14 @@ describe('futureOf', () => {
   })
 
   it('puts more in on top of what goes in already', () => {
-    const more = futureOf(facts, { ...PLANNED, extraMonthlyCents: 10_000 }, null)!
+    const more = futureOf(facts, { ...PLANNED, extraMonthlyCents: 10_000 }, [])!
     const entered = { ...facts.assumptions, monthlyContributionCents: 30_000 }
-    const same = futureOf({ ...facts, assumptions: entered }, PLANNED, null)!
+    const same = futureOf({ ...facts, assumptions: entered }, PLANNED, [])!
     expect(more.years).toEqual(same.years)
   })
 
   it('stops at the age tried, and pays less for it', () => {
-    const early = futureOf(facts, { ...PLANNED, atAge: atAge - 5 }, null)!
+    const early = futureOf(facts, { ...PLANNED, atAge: atAge - 5 }, [])!
     expect(early.years.at(-1)!.age).toBe(atAge - 5)
     expect(early.income.savings.mid).toBeLessThan(projection!.income.savings.mid)
   })
@@ -69,12 +71,12 @@ describe('futureOf', () => {
   it('still says pay is unknown when an amount is tried', () => {
     const unseen = { ...facts, pensions: [], paystubKnown: false }
     const tried = { ...PLANNED, extraMonthlyCents: 10_000 }
-    expect(futureOf(unseen, tried, null)!.payrollUnknown).toBe(true)
+    expect(futureOf(unseen, tried, [])!.payrollUnknown).toBe(true)
   })
 
   it('is null without a birth year', () => {
     const assumptions = { ...facts.assumptions, birthYear: null }
-    expect(futureOf({ ...facts, assumptions }, PLANNED, null)).toBeNull()
+    expect(futureOf({ ...facts, assumptions }, PLANNED, [])).toBeNull()
   })
 })
 

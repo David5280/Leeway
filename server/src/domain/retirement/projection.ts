@@ -109,3 +109,12 @@ export function drawnDown(
 export function mapBand(band: Band, fn: (value: number) => number): Band {
   return { low: fn(band.low), mid: fn(band.mid), high: fn(band.high) }
 }
+
+export const ZERO_BAND: Band = { low: 0, mid: 0, high: 0 }
+
+/** Two bands added, case by case. */
+export const addBands = (a: Band, b: Band): Band => ({
+  low: a.low + b.low,
+  mid: a.mid + b.mid,
+  high: a.high + b.high,
+})

@@ -6,20 +6,22 @@ import { paysAt, type WholeWay } from './stop'
 
 export function StopReadout({
   way: { stop, pensionLater },
-  needMonthlyCents,
+  needMonthlyCents: nowCents,
 }: {
   way: WholeWay
+  /** What they live on now, before any loan ends. */
   needMonthlyCents: number | null
 }) {
+  const { needCents } = stop
   const pays = paysAt(stop)
-  const covers = needMonthlyCents !== null && pays >= needMonthlyCents
+  const covers = needCents !== null && pays >= needCents
   return (
     <Standing
       title={`Stopping at ${stop.age}`}
       note={
         <>
-          {needMonthlyCents !== null && !covers && (
-            <>It would cover {Math.floor((pays / needMonthlyCents) * 100)}% of what you live on. </>
+          {needCents !== null && !covers && (
+            <>It would cover {Math.floor((pays / needCents) * 100)}% of what you live on. </>
           )}
           {covers && 'It would cover all of what you live on. '}
           {pensionLater && <>Your pension joins at {pensionLater.age}. </>}
@@ -29,7 +31,9 @@ export function StopReadout({
     >
       <Figure name="Saved" cents={roughly(stop.mid)} />
       <Figure name="Pays a month" cents={roughly(pays)} tone="hz-tone-save" />
-      {needMonthlyCents !== null && <Figure name="You live on" cents={needMonthlyCents} />}
+      {needCents !== null && (
+        <Figure name={needCents === nowCents ? 'You live on' : 'You’d live on'} cents={needCents} />
+      )}
     </Standing>
   )
 }

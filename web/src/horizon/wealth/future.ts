@@ -7,6 +7,7 @@ import { freeLater as freeOnce } from '../../../../server/src/domain/horizon/lat
 import {
   projectedAge,
   retirementPlan,
+  targetIn,
   type Projection,
   type RetirementInput,
 } from '../../../../server/src/domain/retirement/plan'
@@ -34,23 +35,23 @@ export interface Future {
   income: StopYear['pays']
   /** A pension that starts only after the age tried. */
   laterPension: ReturnType<typeof pensionStillToCome>
-  /** What the owner spends now, or the income they said they want; null when neither is known. */
+  /** What the owner spends, less any loan ended by then, or the income they said they want; null when neither is known. */
   target: Projection['target']
   /** Nothing says what comes out of pay for retirement, so the true figure may well be higher. */
   payrollUnknown: boolean
 }
 
-/** What the plan frees up later; null when its list is never done or there is no plan. */
-export function freeLater(horizon: Horizon | undefined): FreeLater | null {
-  if (!horizon?.ahead || !horizon.later) return null
-  return freeOnce(horizon.later.monthlyCents, horizon.ahead.plan)
+/** What the plan and the loans that end free up later; nothing while the list is never done or there is no plan. */
+export function freeLater(horizon: Horizon | undefined): FreeLater[] {
+  if (!horizon?.ahead || !horizon.later) return []
+  return freeOnce(horizon.later, horizon.ahead.plan)
 }
 
 /** Where an age and an amount lead; null until there is a birth year. */
 export function futureOf(
   facts: RetirementInput,
   { atAge, extraMonthlyCents }: Tried,
-  free: FreeLater | null,
+  free: FreeLater[],
 ): Future | null {
   const { projection: now } = retirementPlan(facts)
   if (!now) return null
@@ -60,7 +61,7 @@ export function futureOf(
     years,
     income: years.at(-1)!.pays,
     laterPension: pensionStillToCome(facts, until),
-    target: now.target,
+    target: targetIn(facts, until - now.age),
     // As the facts have it: trying an amount says nothing about what pay puts in.
     payrollUnknown: now.payrollUnknown,
   }

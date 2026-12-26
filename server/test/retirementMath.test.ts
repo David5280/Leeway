@@ -281,7 +281,7 @@ describe('retirementPlan', () => {
       { birthYear: 1990, monthlyContributionCents: 0 },
     ).projection!
     expect(entered.contribution).toEqual({ monthlyCents: 0, source: 'entered' })
-    expect(entered.target).toEqual({ monthlyCents: 300_000, source: 'spending' })
+    expect(entered.target).toMatchObject({ monthlyCents: 300_000, source: 'spending' })
     const none = retirement({}, { birthYear: 1990 }).projection!
     expect(none).toMatchObject({
       contribution: { monthlyCents: 0, source: 'none' },
