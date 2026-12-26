@@ -207,7 +207,7 @@ describe('saving for a purchase', () => {
     })
     const goal = await call('create_goal', {
       ...bike,
-      targetDate: '2026-12-24',
+      targetDate: '2026-12-23',
       targetCents: 30000,
     })
     expect(goal).toMatchObject({ periodsLeft: 3, perPeriodCents: 10000 })

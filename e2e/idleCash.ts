@@ -15,7 +15,7 @@
 
 import type { APIRequestContext, Page } from '@playwright/test'
 import { checkIdleCash } from '../server/src/domain/idleCash'
-import { businessDayOnOrBefore } from '../server/src/domain/pay/businessDays'
+import { businessDayOnOrBefore } from '../server/src/lib/businessDays'
 import type { Settings } from '../server/src/domain/settings'
 import { action } from './seed'
 

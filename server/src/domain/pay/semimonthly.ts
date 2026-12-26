@@ -20,7 +20,7 @@ import {
   type IsoDate,
 } from '../../lib/dates.js'
 import { DAY_MS } from '../../lib/time.js'
-import { businessDayOnOrBefore, openDaysApart } from './businessDays.js'
+import { businessDayOnOrBefore, openDaysApart } from '../../lib/businessDays.js'
 
 /** The nominal day that means a month's last day, whatever its length. */
 export const MONTH_END = 31

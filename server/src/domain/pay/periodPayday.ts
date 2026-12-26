@@ -20,7 +20,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { periodContaining } from '../../lib/periods.js'
-import { businessDayOnOrBefore } from './businessDays.js'
+import { businessDayOnOrBefore } from '../../lib/businessDays.js'
 import type { OwnSchedule } from './ownSchedule.js'
 import { paycheckPeriod, type PaycheckPeriod } from './period.js'
 

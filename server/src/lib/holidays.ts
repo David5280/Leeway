@@ -9,7 +9,7 @@
 // from 2022: it became a holiday days before June 19, 2021, too late for
 // the Federal Reserve to close that year.
 
-import { addDays, dayOfWeek, makeDate, toDayNumber, type IsoDate } from '../../lib/dates.js'
+import { addDays, dayOfWeek, makeDate, toDayNumber, type IsoDate } from './dates.js'
 
 const SUNDAY = 0
 const MONDAY = 1
