@@ -1,9 +1,11 @@
 // A job for cash the paycheck plan never saw, such as a refund or a gift since
-// payday: more to the debt that costs most, then to savings. Bills, essentials
-// and fun money are set aside before it, so it never touches them. Pure.
+// payday: more to the debt that costs most, then to the emergency fund and the
+// goals still open, then to savings. Bills, essentials and fun money are set
+// aside before it, so it never touches them. Pure.
 
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
-import { LOW_RATE_BPS, type SplitDebt, type SplitLine } from '../playbook/split.js'
+import { LOW_RATE_BPS, THE_REST, type SplitDebt, type SplitFacts } from '../playbook/split.js'
+import type { TrackedLine } from '../playbook/progress.js'
 import type { Purse } from '../playbook/splitLine.js'
 import type { CardPlan } from '../savings/planSettings.js'
 import { NO_WORTH, resized, type Move } from './move.js'
@@ -16,18 +18,22 @@ export const WORTH_MOVING_CENTS = 2_500
  */
 export const NEXT_PAY_DAYS = 3
 
-/** Why a debt the plan had nothing more for gets extra cash. */
+/** Why something the plan had nothing more for gets extra cash. */
 const NO_OTHER_JOB = 'This money has no other job before payday.'
+
+/** What is still to save up for: the emergency fund, then each open goal, first to last. */
+export type SavingFacts = Pick<SplitFacts, 'emergency' | 'goals'>
 
 interface ExtraFacts {
   today: IsoDate
   nextPayday: IsoDate
   /** The paycheck plan's lines; empty without a plan, when no cash is known to be extra. */
-  lines: SplitLine[]
+  lines: TrackedLine[]
   /** In the order the plan pays them. */
   debts: SplitDebt[]
   /** How the owner chose to pay their cards. */
   cardPlan: CardPlan
+  saving: SavingFacts
 }
 
 /** A move with this much more in it from cash that had no job. */
@@ -50,9 +56,28 @@ function worthPaying({ debts, cardPlan }: ExtraFacts): SplitDebt[] {
   return [...free, ...carried]
 }
 
+/** Each thing still to save up for, with what it lacks beyond what checking already holds for it. */
+function stillToSave({ saving: { emergency, goals }, lines }: ExtraFacts) {
+  const heldFor = (goalId: string | null) =>
+    lines
+      .filter((line) => line.kind === 'set_aside' && line.goalId === goalId)
+      .reduce((sum, line) => sum + Math.max(0, line.amountCents - line.doneCents), 0)
+  const fund = {
+    goalId: emergency.goalId,
+    name: 'Emergency fund',
+    remainingCents: emergency.shortCents,
+  }
+  return [fund, ...goals].map(({ goalId, name, remainingCents }) => ({
+    goalId,
+    name,
+    needCents: remainingCents - (goalId ? heldFor(goalId) : 0),
+  }))
+}
+
 /**
  * The moves with a job for the cash in `purse`: more to each debt worth paying
- * in turn, then to savings. Leaves in the purse what finds no job.
+ * in turn, then to each goal still open, and the rest to savings. Leaves the
+ * purse as it was when there is too little to move or payday is near.
  */
 export function withExtra(moves: Move[], purse: Purse, facts: ExtraFacts): Move[] {
   const { lines, debts, today, nextPayday } = facts
@@ -73,11 +98,14 @@ export function withExtra(moves: Move[], purse: Purse, facts: ExtraFacts): Move[
     const fresh = { ...NO_WORTH, kind: 'pay_debt', name, accountId, dueDate } as const
     give(purse.take(payable - sent), mine, { ...fresh, amountCents: 0, reason: NO_OTHER_JOB })
   }
-  const saving = lines.find((line) => line.kind === 'savings')
-  if (saving) {
-    const { label: name, reason } = saving
+  for (const { goalId, name, needCents } of stillToSave(facts)) {
     const mine = (move: Move) => move.kind === 'save' && move.name === name
-    give(purse.take(purse.left), mine, { ...NO_WORTH, kind: 'save', name, reason, amountCents: 0 })
+    const sent = jobs.find(mine)?.amountCents ?? 0
+    const fresh = { ...NO_WORTH, kind: 'save', name, goalId, amountCents: 0 } as const
+    give(purse.take(needCents - sent), mine, { ...fresh, reason: NO_OTHER_JOB })
   }
+  const { label: name, reason } = THE_REST
+  const mine = (move: Move) => move.kind === 'save' && move.name === name
+  give(purse.take(purse.left), mine, { ...NO_WORTH, kind: 'save', name, reason, amountCents: 0 })
   return jobs
 }

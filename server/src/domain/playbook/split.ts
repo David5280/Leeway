@@ -279,6 +279,12 @@ function funLine(facts: SplitFacts, purse: Purse): SplitLine[] {
   return [line({ kind: 'fun', label: 'Fun money', amountCents, reason })]
 }
 
+/** Where money goes once everything else is covered, and why. */
+export const THE_REST = {
+  label: 'Savings or investing',
+  reason: 'Everything else is covered, so the rest can grow.',
+}
+
 /** The paycheck split, in order; see the top of this file. */
 export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const { bills, essentials } = mustLines(facts)
@@ -316,9 +322,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     ...goalLines(facts, purse, held),
   ]
   if (purse.left > 0) {
-    const reason = 'Everything else is covered, so the rest can grow.'
-    const amountCents = purse.take(purse.left)
-    saving.push(line({ kind: 'savings', label: 'Savings or investing', amountCents, reason }))
+    saving.push(line({ kind: 'savings', amountCents: purse.take(purse.left), ...THE_REST }))
   }
   const debts = debtLines(facts.debts, extras, facts)
   return { ...split, lines: [...bills, ...debts, essentials, ...fun, ...saving], shortCents: 0 }

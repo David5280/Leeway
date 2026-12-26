@@ -10,8 +10,9 @@
 //      the emergency fund, goals, then saving or investing.
 //
 // Then cash the plan never saw, such as a refund or a gift since payday, gets
-// a job too: more to the debt that costs most, then to savings. Fun money is
-// already set aside by then, so an extra dollar never comes out of it.
+// a job too: more to the debt that costs most, then to the emergency fund and
+// goals still open, then to savings. Fun money is already set aside by then, so
+// an extra dollar never comes out of it.
 //
 // What cannot wait (an overdraft, a late bill, a minimum due before payday) is
 // always a move in full. Bills not due yet, essentials and set-asides are kept
@@ -26,7 +27,7 @@ import type { TrackedLine } from '../playbook/progress.js'
 import type { SplitDebt, SplitKind } from '../playbook/split.js'
 import { Purse } from '../playbook/splitLine.js'
 import type { CardPlan } from '../savings/planSettings.js'
-import { withExtra } from './extraCash.js'
+import { withExtra, type SavingFacts } from './extraCash.js'
 import { NO_WORTH, resized, worthOf, type Move } from './move.js'
 
 /** A payment due within this many days goes ahead of a move that only earns more. */
@@ -38,7 +39,7 @@ export interface MovesToday {
   keptCents: number
   /** Fun money left until payday once every move is made. */
   funLeftCents: number
-  /** Cash left with no job once every move is made: nothing it could pay down, too little to move, or payday is near. */
+  /** Cash left with no job once every move is made: too little to move, no plan to go by, or payday is near. */
   unplannedCents: number
   /** How far what cannot wait and what is kept outrun the cash; 0 when they fit or the cash is unknown. */
   shortCents: number
@@ -51,6 +52,7 @@ export interface MoveFacts {
   debts: SplitDebt[]
   /** How the owner chose to pay their cards. */
   cardPlan: CardPlan
+  saving: SavingFacts
   flow: Pick<
     CashFlow,
     'cashKnown' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'cardChargesCents' | 'nextPayday'
@@ -178,6 +180,7 @@ export function movesToday(facts: MoveFacts): MovesToday {
       today,
       lines,
       cardPlan: facts.cardPlan,
+      saving: facts.saving,
       debts: inPlanOrder(facts),
       nextPayday: flow.nextPayday,
     }),
