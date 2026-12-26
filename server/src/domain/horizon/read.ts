@@ -8,6 +8,7 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
+import { listEveryBill } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
 import { listAccounts } from '../accounts.js'
 import { getCashFlow, readBillsAhead, type CashFlow } from '../cashFlow.js'
@@ -27,6 +28,7 @@ import { periodConfig, type Settings } from '../settings.js'
 import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, couldStopWith, laterFacts, type LaterFacts } from './later.js'
 import type { SavingFacts } from './extraCash.js'
+import { finishedLately, type Finished } from './finished.js'
 import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
@@ -58,6 +60,8 @@ export interface Horizon {
   now: MovesToday & Pick<CashFlow, 'cashKnown' | 'cashCents'>
   /** What the next spare dollar earns or saves in a year, best place first, and whether the top two are a toss-up. */
   nextDollar: { uses: DollarUse[]; close: boolean }
+  /** Loans and plans that had their last payment lately, their money free again (finished.ts). */
+  finished: Finished[]
   /** Null, with the two below, without a pay schedule, a usual paycheck or enough to plan from. */
   paychecks: PaychecksAhead | null
   /** The months until the cards and goals are done: the facts, the choice the plan makes, and how it plays out. */
@@ -184,6 +188,7 @@ export async function readHorizon(
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow
   const shared = {
     today,
+    finished: finishedLately(await listEveryBill(db, today), today),
     payday: { nextPayday, paydaySource, paydayEstimate, daysToSpend },
     now: { ...moves, cashKnown, cashCents },
   }

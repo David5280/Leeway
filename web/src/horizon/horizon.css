@@ -57,6 +57,11 @@
   font-size: 20px;
 }
 
+/* A loan that just had its last payment. */
+.hz-finished {
+  margin-top: 14px;
+}
+
 .hz-splurge {
   display: flex;
   flex-wrap: wrap;

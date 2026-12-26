@@ -11,6 +11,7 @@ import { paths } from '../routes'
 import { Blocks } from './blocks/Blocks'
 import { Headline } from './Headline'
 import './horizon.css'
+import { JustFinished } from './JustFinished'
 import { TODAY, type Moment } from './moment'
 import { NeedsYou } from './NeedsYou'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
@@ -55,6 +56,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
       <div className="hz-view">
         <div className="hz-lead">
           <Headline horizon={horizon} outcome={outcome} />
+          <JustFinished horizon={horizon} />
           <Splurge
             horizon={horizon}
             outcome={outcome}

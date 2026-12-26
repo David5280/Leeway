@@ -205,6 +205,7 @@ describe('get_horizon', () => {
       anchorDate: '2026-11-20',
     })
     const before = (await call('get_horizon')).ahead!.plan.doneIn[CARDS]!
+    expect((await call('get_horizon')).finished).toEqual([])
     await call('update_bill', { id: loan.id, lastDueOn: '2026-12-20' })
     const { ahead } = await call('get_horizon')
     const months = ahead!.plan.doneIn[CARDS]!
