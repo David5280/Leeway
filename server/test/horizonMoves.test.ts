@@ -106,6 +106,26 @@ describe('movesToday', () => {
     expect(result.moves[0]).toMatchObject({ keepsFree: true, yearlyCents: 23_992 })
   })
 
+  it('follows the order of the plan, whatever order the debts come in', () => {
+    const cheaper = { ...CARD, accountId: 'card-c', name: 'Plain Card', aprBps: 1_499 }
+    const debts = [cheaper, { ...CARD, paydownCents: 30_000, statementCents: 30_000 }]
+    const due = [PHONE, MINIMUM, { ...MINIMUM, accountId: 'card-c' }]
+    expect(list(moves({ debts }, { billsDue: due }))).toEqual([
+      ['Acme Card', 30_000],
+      ['Plain Card', 10_000],
+    ])
+  })
+
+  it('says so when the cash can no longer clear a free statement whole', () => {
+    const plan = { debts: [FREE], paycheckCents: 400_000 }
+    const [move] = moves(plan, { cashCents: 280_000 }).moves
+    expect(move).toMatchObject({
+      amountCents: 60_000,
+      keepsFree: false,
+      reason: 'Part of the statement. What stays unpaid starts to charge interest.',
+    })
+  })
+
   it('puts a payment due in the next few days ahead of one that saves more', () => {
     const soon = { ...MINIMUM, dueDate: '2026-11-17' }
     const result = moves(

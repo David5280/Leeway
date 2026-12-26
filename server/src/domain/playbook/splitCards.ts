@@ -118,12 +118,16 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
     : `Your next highest rate, ${rate}.`
 }
 
+/** Said of a payment that leaves part of a statement unpaid. */
+export const PART_OF_STATEMENT =
+  'Part of the statement. What stays unpaid starts to charge interest.'
+
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
 function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPlan): string {
   if (amountCents >= debt.statementCents) return 'Pays off the statement, so it costs no interest.'
   return cardPlan === 'statement'
     ? "All that's left goes here. The unpaid part is charged interest."
-    : 'Part of the statement. What stays unpaid starts to charge interest.'
+    : PART_OF_STATEMENT
 }
 
 /** Why a card or loan gets nothing, by what it owes and what the plan pays early. */

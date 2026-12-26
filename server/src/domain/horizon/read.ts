@@ -16,26 +16,18 @@ import { listGoals } from '../goals.js'
 import { paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { TrackedLine } from '../playbook/progress.js'
-import type { PaycheckSplit, SplitFacts } from '../playbook/split.js'
+import type { PaycheckSplit } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
 import { openGoals, toFill } from '../playbook/splitFacts.js'
 import { getFinancialProfile } from '../profile/profile.js'
 import type { Band } from '../retirement/projection.js'
-import { readPlanBasis } from '../savings/moneyPlan.js'
-import type { PlanChoice } from '../savings/planSettings.js'
+import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
-import {
-  CARDS,
-  debtsAfter,
-  lookAhead,
-  type Ahead,
-  type AheadChoice,
-  type AheadFacts,
-  type AheadGoal,
-} from './ahead.js'
+import { debtsAfter, lookAhead, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, laterFacts, type LaterFacts } from './later.js'
-import { movesToday, type MovesToday } from './moves.js'
+import { movesToday, type Move, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
+import { ownersList } from './ownersList.js'
 import {
   dueAhead,
   paydaysNeededTo,
@@ -45,10 +37,6 @@ import {
   stretchesEnd,
   type Stretch,
 } from './stretches.js'
-
-/** The starter cushion's entry in the owner's list, and the rest of the emergency fund's. */
-export const CUSHION = 'cushion'
-export const FUND = 'fund'
 
 /** The paychecks just ahead, each with what it leaves spare. */
 export interface PaychecksAhead {
@@ -71,45 +59,6 @@ export interface Horizon {
   ahead: { facts: AheadFacts; choice: AheadChoice; plan: Ahead } | null
   /** By retirement; null until the owner gives a birth year too. */
   later: (LaterFacts & { addedBand: Band }) | null
-}
-
-/**
- * Everything to save up for, in the owner's order, with the cards among them:
- * the starter cushion shares the free money with the cards, and the rest of
- * the emergency fund and the goals follow once the cards are clear. A plan
- * that pays only minimums has the cards last. Pure.
- */
-export function ownersList(
-  emergency: SplitFacts['emergency'],
-  goals: SplitFacts['goals'],
-  setAsideMonthly: ReadonlyMap<string, number>,
-  choice: Pick<PlanChoice, 'cardPlan' | 'cushionSharePercent'>,
-): Pick<AheadChoice, 'order'> & { goals: AheadGoal[] } {
-  const entry = (id: string, name: string, remainingCents: number, goalId: string | null) => ({
-    id,
-    name,
-    remainingCents,
-    setAsideMonthlyCents: (goalId && setAsideMonthly.get(goalId)) || 0,
-    sharePercent: 100,
-  })
-  const { starterShortCents, shortCents, goalId } = emergency
-  const cushion = {
-    ...entry(CUSHION, 'Starter cushion', starterShortCents, null),
-    sharePercent: choice.cushionSharePercent,
-  }
-  const rest = [
-    entry(FUND, 'Emergency fund', shortCents - starterShortCents, goalId),
-    ...goals.map((goal) => entry(goal.goalId, goal.name, goal.remainingCents, goal.goalId)),
-  ]
-  const open = (list: AheadGoal[]) => list.filter((goal) => goal.remainingCents > 0)
-  const first = open([cushion])
-  const after = open(rest)
-  const ids = (list: AheadGoal[]) => list.map((goal) => goal.id)
-  const order =
-    choice.cardPlan === 'minimums'
-      ? [...ids(first), ...ids(after), CARDS]
-      : [...ids(first), CARDS, ...ids(after)]
-  return { goals: [...first, ...after], order }
 }
 
 /** What the budget sets aside for each goal in a month. */
@@ -153,6 +102,36 @@ async function readPaychecks(
   return { stretches, spareCents, tightest: tightestPaycheck(stretches, spareCents) }
 }
 
+/** The months ahead under the moves the plan makes today. */
+async function readAheadOf(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  basis: PlanBasis,
+  moves: Move[],
+): Promise<NonNullable<Horizon['ahead']>> {
+  const { facts: split, choice: planned, freeMonthlyCents: monthlyCents } = basis
+  const { goals, order } = ownersList(
+    split.emergency,
+    openGoals(await listGoals(db, goalReading(settings, today))).map(toFill),
+    await readSetAsideMonthly(db, settings, today),
+    planned,
+  )
+  const facts = { debts: split.debts, payoffOrder: planned.payoffOrder, monthlyCents, goals }
+  const toCardsCents = moves
+    .filter((move) => move.kind === 'pay_debt')
+    .reduce((sum, move) => sum + move.amountCents, 0)
+  const choice = { order, toCardsCents }
+  return { facts, choice, plan: lookAhead(facts, choice) }
+}
+
+/** The cards and loans owing nothing once the plan's payment today is in. */
+function paidOffBy({ facts, choice }: NonNullable<Horizon['ahead']>): Set<string> {
+  const left = debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder)
+  const clear = left.filter((debt) => debt.paydownCents === 0 && debt.statementCents === 0)
+  return new Set(clear.map((debt) => debt.accountId))
+}
+
 /** The Horizon as of today. */
 export async function readHorizon(
   db: Db,
@@ -176,31 +155,14 @@ export async function readHorizon(
   }
   if (!basis) return { ...shared, paychecks: null, ahead: null, later: null }
 
-  const { facts: split, choice: planned, steady, freeMonthlyCents } = basis
-  const { goals, order } = ownersList(
-    split.emergency,
-    openGoals(await listGoals(db, goalReading(settings, today))).map(toFill),
-    await readSetAsideMonthly(db, settings, today),
-    planned,
-  )
-  const facts: AheadFacts = {
-    debts,
-    payoffOrder: planned.payoffOrder,
-    monthlyCents: freeMonthlyCents,
-    goals,
-  }
-  const toDebts = moves.moves.filter((move) => move.kind === 'pay_debt')
-  const choice = { order, toCardsCents: toDebts.reduce((sum, move) => sum + move.amountCents, 0) }
-  const plan = lookAhead(facts, choice)
-  const cleared = debtsAfter(debts, choice.toCardsCents, planned.payoffOrder)
-    .filter((debt) => debt.paydownCents === 0 && debt.statementCents === 0)
-    .map((debt) => debt.accountId)
-  const profile = await getFinancialProfile(db, settings, today)
-  const later = laterFacts(profile.retirement, freeMonthlyCents)
+  const ahead = await readAheadOf(db, settings, today, basis, moves.moves)
+  const plan = { lines, steady: basis.steady }
+  const { retirement } = await getFinancialProfile(db, settings, today)
+  const later = laterFacts(retirement, basis.freeMonthlyCents)
   return {
     ...shared,
-    paychecks: await readPaychecks(db, settings, today, flow, { lines, steady }, new Set(cleared)),
-    ahead: { facts, choice, plan },
-    later: later && { ...later, addedBand: addedLater(later, plan) },
+    paychecks: await readPaychecks(db, settings, today, flow, plan, paidOffBy(ahead)),
+    ahead,
+    later: later && { ...later, addedBand: addedLater(later, ahead.plan) },
   }
 }

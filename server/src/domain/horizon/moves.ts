@@ -20,6 +20,7 @@ import { yearlyInterest } from '../idleCash.js'
 import { planHolds } from '../playbook/planHold.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { SplitDebt, SplitKind } from '../playbook/split.js'
+import { PART_OF_STATEMENT } from '../playbook/splitCards.js'
 import { Purse } from '../playbook/splitLine.js'
 
 /** A payment due within this many days goes ahead of a move that only earns more. */
@@ -121,9 +122,17 @@ function lateMoves({ flow }: MoveFacts): Move[] {
 const heldFor = (line: TrackedLine, { flow }: MoveFacts): number =>
   planHolds([line], flow.billsDue)[0]?.amountCents ?? 0
 
+/** The debts in the order the plan pays them; one it has no line for, new since, comes last. */
+function inPlanOrder({ debts, lines }: MoveFacts): SplitDebt[] {
+  const planned = lines.map((line) => line.accountId)
+  const place = ({ accountId }: SplitDebt) =>
+    planned.includes(accountId) ? planned.indexOf(accountId) : planned.length
+  return [...debts].sort((a, b) => place(a) - place(b))
+}
+
 /** Each card or loan still to pay: any minimum due before payday, and what the plan adds. */
 function debtMoves(facts: MoveFacts): Move[] {
-  return facts.debts.flatMap((debt): Move[] => {
+  return inPlanOrder(facts).flatMap((debt): Move[] => {
     const { accountId } = debt
     const due = facts.flow.billsDue.find((bill) => bill.accountId === accountId)
     const line = facts.lines.find((one) => one.accountId === accountId)
@@ -179,7 +188,10 @@ function resized(move: Move, amountCents: number, debts: SplitDebt[]): Move {
   if (move.kind === 'save')
     return { ...move, amountCents, yearlyCents: yearlyInterest(amountCents) }
   const debt = debts.find((one) => one.accountId === move.accountId)
-  return { ...move, amountCents, ...(debt && worthOf(debt, amountCents)) }
+  const worth = debt && worthOf(debt, amountCents)
+  // A statement it can no longer clear whole starts to charge after all.
+  const reason = move.keepsFree && !worth?.keepsFree ? PART_OF_STATEMENT : move.reason
+  return { ...move, amountCents, reason, ...worth }
 }
 
 /** What stays in checking until payday, whatever is moved. */

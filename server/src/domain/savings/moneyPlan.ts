@@ -215,6 +215,9 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   return { plan, facts, choice, shown, current, steady, outlooks, freeMonthlyCents }
 }
 
+/** What readPlanBasis gives when there is enough to plan from. */
+export type PlanBasis = NonNullable<Awaited<ReturnType<typeof readPlanBasis>>>
+
 /** The money plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
 export async function readMoneyPlan(
   db: Db,

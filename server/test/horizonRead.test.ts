@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CARDS, lookAhead } from '../src/domain/horizon/ahead.js'
-import { CUSHION, FUND, ownersList } from '../src/domain/horizon/read.js'
+import { CUSHION, FUND, ownersList } from '../src/domain/horizon/ownersList.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import { MET_FUND } from './fixtures/split.js'
