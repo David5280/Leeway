@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { savedBand } from '../../../../server/src/domain/retirement/projection'
 import { exampleHorizon } from '../../test/horizon'
 import { retirementOf } from '../../test/planning'
-import { freeLater, futureOf, roughly, startsOf } from './future'
+import { freeLater, futureOf, startsOf } from './future'
 
 const { facts, projection } = retirementOf(
   { retirementCents: 9_500_000, foundMonthlyContributionCents: 20_000 },
@@ -75,14 +75,6 @@ describe('futureOf', () => {
   it('is null without a birth year', () => {
     const assumptions = { ...facts.assumptions, birthYear: null }
     expect(futureOf({ ...facts, assumptions }, PLANNED, null)).toBeNull()
-  })
-})
-
-describe('roughly', () => {
-  it('claims no more than a projection can know', () => {
-    expect([29_433_667, 1_234_567, 98_112, -98_112, 0].map(roughly)).toEqual([
-      29_400_000, 1_230_000, 98_000, -98_000, 0,
-    ])
   })
 })
 

@@ -19,7 +19,9 @@ import { Climbs } from './Climbs'
 import { DayReadout } from './DayReadout'
 import { PlanKept } from './PlanKept'
 import { Purchases } from './Purchases'
+import { Repeating } from './Repeating'
 import { SpendingHeadline } from './SpendingHeadline'
+import { Tags } from './Tags'
 import './spending.css'
 import {
   categoryRows,
@@ -73,6 +75,7 @@ function Spending({
     : todayIn(lately)
   const running = lately.stretches.length - 1
   const today = isToday(lately, spot)
+  const stretch = lately.stretches[spot.stretch]!
   return (
     <>
       <div className="hz-view">
@@ -96,13 +99,17 @@ function Spending({
         </Climbs>
       </div>
       <div className="hz-low hz-low-spending">
-        <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
+        <div className="hz-beside">
+          <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
+          <Repeating horizon={horizon} />
+        </div>
         <div className="hz-beside">
           <Purchases
             day={today ? null : standingOn(lately, spot).date}
             since={lately.stretches[running]!.start}
           />
           <Unusual today={lately.today} />
+          <Tags start={stretch.start} end={stretch.end} />
         </div>
       </div>
     </>

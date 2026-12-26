@@ -115,7 +115,7 @@ export const SCREENS: Screen[] = [
     then: async (page) => {
       const category = page.getByRole('region', { name: /^Where it went/ }).getByRole('button')
       await category.first().click()
-      await expect(page.getByRole('link', { name: /budget and purchases$/ })).toBeVisible()
+      await expect(page.getByRole('link', { name: /^Everything about/ })).toBeVisible()
     },
   }),
   at('horizonPlan', '/horizon/plan'),

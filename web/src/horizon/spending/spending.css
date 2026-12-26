@@ -89,7 +89,7 @@
   color: var(--quiet);
 }
 
-.hz-trim input {
+.hz-trim input[type='range'] {
   display: block;
   width: 100%;
   height: 44px;
@@ -110,6 +110,26 @@
 }
 
 /* What was bought, and what was out of the ordinary, one under the other. */
+/* A tag has no usual to be compared with, so its line ends at the amount. */
+.hz-tags .hz-category {
+  grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 4.6em;
+}
+
+/* A category's budget, and the press that changes it. */
+.hz-budget-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.hz-budget-here .inline-budget {
+  min-height: 46px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
 .hz-beside {
   display: grid;
   gap: 32px;

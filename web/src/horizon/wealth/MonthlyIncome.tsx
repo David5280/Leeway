@@ -9,7 +9,7 @@ import { Money } from '../../components/design/Money'
 import { ErrorNote } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { paths } from '../../routes'
-import { About } from './About'
+import { About } from '../About'
 import type { Future, Tried } from './future'
 
 const MOST_EXTRA = 150_000

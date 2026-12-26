@@ -1,15 +1,16 @@
 // "What if I spent less here?": a slider from none to all of what a category
 // usually takes in a month, and what the freed money does to the debt, the
-// owner's list and retirement. Only a look: nothing is saved.
+// owner's list and retirement. Only a look, until they press to make it the budget.
 
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { paths } from '../../routes'
-import { Moved } from '../Moved'
-import { AS_PLANNED, outcomeOf, type Horizon, type Outcome } from '../outcome'
-import { aMonth, withFreed } from './trim'
+import type { Horizon } from '../outcome'
+import { BudgetHere } from './BudgetHere'
+import { Freed } from './Freed'
+import { aMonth } from './trim'
 import type { CategoryRow } from './view'
 
 /** The slider moves by this much a month. */
@@ -49,48 +50,21 @@ export function Trim({
             />
           </label>
           <p aria-live="polite">
-            <Freed horizon={horizon} lessCents={lessCents} />
+            {lessCents === 0 ? (
+              'Slide it to see what the money could do instead.'
+            ) : (
+              <Freed horizon={horizon} monthlyCents={lessCents} />
+            )}
           </p>
         </>
       )}
+      <BudgetHere
+        categoryId={row.categoryId!}
+        triedCents={lessCents > 0 ? usualMonthCents - lessCents : null}
+      />
       <Link to={paths.category(row.categoryId!)} className="hz-link">
-        {row.name}: budget and purchases
+        Everything about {row.name}
       </Link>
     </div>
-  )
-}
-
-/** What that much less each month adds up to. */
-function Freed({ horizon, lessCents }: { horizon: Horizon; lessCents: number }) {
-  if (lessCents === 0) return 'Slide it to see what the money could do instead.'
-  const freed = withFreed(horizon, lessCents)
-  const outcome = outcomeOf(freed, AS_PLANNED)
-  return (
-    <>
-      <strong>
-        <Money cents={lessCents} /> less a month
-      </strong>{' '}
-      goes to your list instead.{' '}
-      {outcome.owedCents > 0 && <Moved horizon={freed} outcome={outcome} />}{' '}
-      <AddedLater before={horizon} outcome={outcome} />
-    </>
-  )
-}
-
-/** What the freed money adds by retirement, as a range. */
-function AddedLater({ before, outcome }: { before: Horizon; outcome: Outcome }) {
-  const { later } = before
-  if (!later || !outcome.addedBand) return null
-  const low = outcome.addedBand.low - later.addedBand.low
-  const high = outcome.addedBand.high - later.addedBand.high
-  if (low <= 0) return null
-  return (
-    <>
-      Kept up and invested after that, it could add{' '}
-      <strong className="hz-tone-save">
-        <Money cents={low} /> to <Money cents={high} />
-      </strong>{' '}
-      by age {later.atAge}, in today’s dollars.
-    </>
   )
 }
