@@ -16,6 +16,7 @@ import type { CashFlow } from './cashFlow.js'
 import { NET_WORTH_DAYS } from './checkin.js'
 import { getNetWorth, type NetWorth } from './netWorth.js'
 import type { Settings } from './settings.js'
+import { roomOf } from './spendableNote.js'
 
 /** Bills listed at most: the large widget's short list. */
 export const WIDGET_BILLS = 3
@@ -78,7 +79,11 @@ export interface WidgetSummary {
   /** The app's theme and light or dark choice, so the widget looks like the app. */
   appearance: Pick<Settings['appearance'], 'theme' | 'mode'>
   headline: WidgetHeadline
-  /** What is left in this period's budgets, or null when no budget is set. */
+  /**
+   * What is left of the spending limit (spendingLimit.ts), below zero once
+   * past it; null with neither a paycheck plan nor a budget. Named from when
+   * the budgets alone set it, which scripts already on a phone read.
+   */
   budgetLeftCents: number | null
   netWorth: { cents: number; changeCents: number; sinceDays: number }
   /** The next unpaid bills, soonest (or overdue) first: the first is the next one due. */
@@ -102,7 +107,6 @@ export interface WidgetSources {
 /** Builds the widget's summary from what the app already worked out. Pure. */
 export function widgetSummary(sources: WidgetSources): WidgetSummary {
   const { budget, netWorth, settings } = sources
-  const hasBudgets = budget.totals.budgetedCents > 0
   // The earliest point in the window is what net worth was when it began.
   const startWorth = netWorth.history[0]?.netWorthCents ?? netWorth.netWorthCents
   const counts = countAlerts(sources.alerts)
@@ -113,7 +117,7 @@ export function widgetSummary(sources: WidgetSources): WidgetSummary {
     locale: settings.locale,
     appearance: { theme: settings.appearance.theme, mode: settings.appearance.mode },
     headline: headlineOf(budget, sources.cashFlow),
-    budgetLeftCents: hasBudgets ? budget.totals.leftCents : null,
+    budgetLeftCents: budget.spendable && (roomOf(budget.spendable)?.cents ?? null),
     netWorth: {
       cents: netWorth.netWorthCents,
       changeCents: netWorth.netWorthCents - startWorth,

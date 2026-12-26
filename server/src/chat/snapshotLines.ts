@@ -1,13 +1,15 @@
 // The snapshot's lines read from the money check-in (domain/checkin.ts):
-// what can be spent now, this budget period, bills due by payday, debts,
+// what can be spent now, the spending limit, this budget period, bills due by payday, debts,
 // the money plan, the recent trend and what needs attention. Totals only: no account, bill
 // or person is named, since the check-in's own messages can name them. Pure.
 
 import type { Checkin } from '../domain/checkin.js'
 import type { AttentionItem } from '../domain/coach.js'
+import { LIMIT_SET_BY } from '../domain/limitWords.js'
 import { untilWords } from '../domain/spendableNote.js'
 import { monthYear } from '../domain/profile/insights.js'
 import { CARD_PLAN_NAMES } from '../domain/savings/planNames.js'
+import { daysBetween } from '../lib/dates.js'
 import { shortDate } from '../lib/words.js'
 import { isChatTool } from './tools.js'
 
@@ -34,15 +36,23 @@ export function spendNowLine({ spendable }: Checkin, { money, locale }: LineForm
   return `Can spend now: ${lead}, ${untilWords(spendable, locale)}.${note}`
 }
 
-/** This budget period: what is spent, where budgeted spending is heading, and last period's pace. */
+/** The one spending limit: what set it, what is spent, left or over, and where it is heading. */
+export function limitLine({ limit, today }: Checkin, { money, locale }: LineFormat): string {
+  if (!limit) return 'Spending limit: none yet, no paycheck plan is kept and no budgets are set.'
+  const dates = `${shortDate(limit.start, locale)} to ${shortDate(limit.end, locale)}`
+  const days = plural(daysBetween(today, limit.end) + 1, 'day')
+  const spent = `${money(limit.spentCents)} spent of ${money(limit.limitCents)}`
+  const stands =
+    limit.leftCents < 0 ? `${money(-limit.leftCents)} past it` : `${money(limit.leftCents)} left`
+  return `Spending limit (${LIMIT_SET_BY[limit.by]}, ${dates}, ${days} to go): ${spent}, ${stands}; heading for ${money(limit.projectedCents)}.`
+}
+
+/** This budget period: all that is spent, bills included, and last period's pace. */
 export function periodLine({ budget }: Checkin, { money, locale }: LineFormat): string {
   const dates = `${shortDate(budget.periodStart, locale)} to ${shortDate(budget.periodEnd, locale)}`
-  const lead = `This budget period (${dates}, ${plural(budget.daysLeft, 'day')} left)`
-  const spent = `${money(budget.spentCents)} spent`
+  const spent = `${money(budget.spentCents)} spent, bills included`
   const last = `${money(budget.previousSpentToDateCents)} by this day last period`
-  if (budget.budgetedCents === 0) return `${lead}: no budgets set; ${spent}, ${last}.`
-  const heading = `budgeted spending heading for ${money(budget.projectedBudgetedCents)} of ${money(budget.budgetedCents)}`
-  return `${lead}: ${spent}; ${heading}; ${last}.`
+  return `This budget period (${dates}, ${plural(budget.daysLeft, 'day')} left): ${spent}; ${last}.`
 }
 
 /** Bills due by payday, or that none are tracked, so nothing due is not read as nothing owed. */
@@ -137,6 +147,7 @@ export function attentionLine({ attention }: Checkin): string {
 export function checkinLines(checkin: Checkin, format: LineFormat): string[] {
   return [
     spendNowLine(checkin, format),
+    limitLine(checkin, format),
     periodLine(checkin, format),
     billsDueLine(checkin, format),
     debtsLine(checkin, format),

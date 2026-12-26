@@ -83,19 +83,20 @@ describe('anyOverdrawn', () => {
 })
 
 describe('isTight', () => {
-  const cash = { shortfallCents: 0 }
-  const totals = { budgetedCents: 80_000, leewayCents: 1 }
+  /** $1 left of the budgets, no paycheck plan, and the bills covered. */
+  const room = { shortfallCents: 0, planLeftCents: null, budgetLeftCents: 100 }
 
   it('is tight when the cash flow is short of the bills by payday', () => {
-    expect(isTight(cash, totals)).toBe(false)
-    expect(isTight({ shortfallCents: 1 }, totals)).toBe(true)
+    expect(isTight(room)).toBe(false)
+    expect(isTight({ ...room, shortfallCents: 1 })).toBe(true)
   })
 
-  it('is tight when the budgets are spent to what they allow, or past it', () => {
-    expect(isTight(cash, { ...totals, leewayCents: 0 })).toBe(true)
-    expect(isTight(cash, { ...totals, leewayCents: -1 })).toBe(true)
-    // With no budgets set there is nothing to be spent past.
-    expect(isTight(cash, { budgetedCents: 0, leewayCents: 0 })).toBe(false)
+  it('is tight when the spending limit is reached or passed, the plan setting it before the budgets', () => {
+    expect(isTight({ ...room, budgetLeftCents: 0 })).toBe(true)
+    expect(isTight({ ...room, planLeftCents: -1 })).toBe(true)
+    expect(isTight({ ...room, planLeftCents: 1, budgetLeftCents: -1 })).toBe(false)
+    // With no limit there is nothing to be spent past.
+    expect(isTight({ ...room, budgetLeftCents: null })).toBe(false)
   })
 })
 

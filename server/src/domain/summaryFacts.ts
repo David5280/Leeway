@@ -5,13 +5,14 @@
 // transactions.
 //
 // What can be spent now is one figure, spendNow, the same one the Overview's
-// hero leads with: the lesser of the budget's room and what is safe to spend
-// from checking before payday (spendable.ts). The cash in checking comes
+// hero leads with: the lesser of what is left of the spending limit and what is
+// safe to spend from checking before payday (spendable.ts). The cash in checking comes
 // apart, as detail, so the writer never quotes a second, larger figure.
 
 import type { IsoDate } from '../lib/dates.js'
 import { listed, periodWord, shortDate } from '../lib/words.js'
 import type { Checkin } from './checkin.js'
+import { LIMIT_SET_BY } from './limitWords.js'
 import type { Settings } from './settings.js'
 import type { Spendable } from './spendable.js'
 import { untilWords } from './spendableNote.js'
@@ -20,6 +21,22 @@ import { cashNote, urgentAlert } from './summaryText.js'
 type Money = (cents: number) => string
 
 type FactSettings = Pick<Settings, 'period' | 'locale'>
+
+/** The one limit on everyday spending, how far past it or what is left, and where it is heading. */
+function limitFacts({ limit }: Checkin, money: Money, date: (iso: IsoDate) => string) {
+  if (!limit) return null
+  const past = limit.leftCents < 0
+  return {
+    setBy: LIMIT_SET_BY[limit.by],
+    from: date(limit.start),
+    through: date(limit.end),
+    limit: money(limit.limitCents),
+    spent: money(limit.spentCents),
+    left: past ? null : money(limit.leftCents),
+    pastBy: past ? money(-limit.leftCents) : null,
+    spentByTheEndAtThisPace: money(limit.projectedCents),
+  }
+}
 
 /** The one figure for what can be spent now, or null with neither a budget nor a checking balance. */
 function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
@@ -99,12 +116,10 @@ export function summaryFacts(checkin: Checkin, settings: FactSettings, money: Mo
       daysLeftCountingToday: budget.daysToSpend,
       budgeted: money(budget.budgetedCents),
       spent: money(budget.spentCents),
-      left: money(budget.leftCents),
       setAsideForGoals: money(budget.setAsideCents),
-      budgetRoomAfterGoals: money(budget.leewayCents),
-      budgetedSpendingByPeriodEndAtThisPace: money(budget.projectedBudgetedCents),
       spentByThisPointLastPeriod: money(budget.previousSpentToDateCents),
     },
+    spendingLimit: limitFacts(checkin, money, date),
     spendNow: spendNow(checkin, money, settings),
     cashInChecking: cashInChecking(checkin, money, date),
     // Pay is paychecks from the employers paying now only; money from people,

@@ -74,14 +74,16 @@ function PerDay({ lead }: { lead: LeewayLead }) {
 
 /**
  * Past the budget, what overspent it: everything spent but bills against
- * everything budgeted, and the part spent where no budget is set, which a budget
- * category's own bar never shows.
+ * everything budgeted less what goals set aside, as the figure over it counts,
+ * and the part spent where no budget is set, which a budget category's own bar
+ * never shows.
  */
 function OverCaption({ totals }: { totals: WidgetProps['budget']['totals'] }) {
   return (
     <>
       Spent <Money cents={totals.budgetedSpentCents + totals.unbudgetedSpentCents} /> of{' '}
-      <Money cents={totals.budgetedCents} /> budgeted
+      <Money cents={totals.budgetedCents - totals.setAsideCents} /> budgeted
+      {totals.setAsideCents > 0 && ' after goals'}
       {totals.unbudgetedSpentCents > 0 && (
         <>
           , <Money cents={totals.unbudgetedSpentCents} /> of it where no budget is set

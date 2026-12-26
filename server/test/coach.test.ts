@@ -263,9 +263,14 @@ describe('get_checkin', () => {
     expect(checkin.budget).toMatchObject({
       budgetedCents: 50000,
       spentCents: 12000,
-      leftCents: 38000,
       daysLeft: 13,
       previousSpentToDateCents: 0,
+    })
+    expect(checkin.limit).toMatchObject({
+      by: 'budget',
+      limitCents: 50000,
+      spentCents: 12000,
+      leftCents: 38000,
     })
     expect(checkin.cashFlow).toMatchObject({
       cashCents: 500000,
@@ -318,7 +323,7 @@ describe('can_i_afford', () => {
       perDayBeforeCents: 15000,
       perDayAfterCents: 14000,
       categoryLeftCents: null,
-      budgetLeftCents: null,
+      limitLeftCents: null,
     })
   })
 
@@ -374,6 +379,37 @@ describe('can_i_afford', () => {
     )
   })
 
+  it("weighs the paycheck plan's spending money while one is kept, not the budgets", async () => {
+    await paidBiweekly(900000)
+    const fun = await call('create_category', { name: 'Fun', budgetCents: 500000 })
+    await keepSplit(
+      ctx.db,
+      { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
+      {
+        version: SPLIT_VERSION,
+        ...CHOICE,
+        paycheckCents: 200000,
+        carriedCents: 0,
+        lines: [line({ kind: 'fun', label: 'Fun money', amountCents: 20000, reason: '' })],
+        shortCents: 0,
+        funCategoryIds: [fun.id],
+      },
+    )
+    // $200 to spend over the 10 days to payday, whatever room the budgets have.
+    const fits = await call('can_i_afford', { amountCents: 5000, categoryId: fun.id })
+    expect(fits).toMatchObject({
+      verdict: 'yes',
+      limitLeftCents: 15000,
+      perDayBeforeCents: 2000,
+      perDayAfterCents: 1500,
+    })
+    const past = await call('can_i_afford', { amountCents: 25000, categoryId: fun.id })
+    expect(past).toMatchObject({ verdict: 'tight', limitLeftCents: -5000 })
+    expect(past.reasons[0]).toBe(
+      'It would take you $50 past what your paycheck plan leaves to spend until payday.',
+    )
+  })
+
   it('says when the payday it weighs against is only a guess', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 100000 })
     // One paycheck so far: how often pay comes is a guess.
@@ -401,7 +437,7 @@ describe('can_i_afford', () => {
     expect(over).toMatchObject({
       verdict: 'tight',
       categoryLeftCents: -1000,
-      budgetLeftCents: 49000,
+      limitLeftCents: 49000,
     })
     expect(over.reasons).toEqual(['Dining would go $10 over budget this period.'])
 
@@ -414,9 +450,9 @@ describe('can_i_afford', () => {
       'What you can spend a day would drop from $1.42 to $0.',
     ])
 
-    // Without a category, only the cash and the overall room are weighed, unchanged by it.
+    // Without a category it is spending all the same, so it counts against the limit.
     const loose = await call('can_i_afford', { amountCents: 5000 })
-    expect(loose).toMatchObject({ categoryLeftCents: null, budgetLeftCents: 2000 })
+    expect(loose).toMatchObject({ categoryLeftCents: null, limitLeftCents: -3000 })
   })
 
   it('needs a positive whole number of cents', async () => {
@@ -458,7 +494,7 @@ describe('can_i_afford', () => {
     await call('create_goal', { ...goal, name: 'Bike' })
     // $100 held this month, of the $500 Fun budget.
     const one = await call('can_i_afford', { amountCents: 45000, categoryId: fun.id })
-    expect(one).toMatchObject({ verdict: 'tight', categoryLeftCents: 5000, budgetLeftCents: -5000 })
+    expect(one).toMatchObject({ verdict: 'tight', categoryLeftCents: 5000, limitLeftCents: -5000 })
     expect(one.reasons).toEqual([
       'It fits the budgets only by using the $100 set aside for Bike.',
       'What you can spend a day would drop from $28.57 to $0.',

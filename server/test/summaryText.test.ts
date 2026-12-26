@@ -10,9 +10,13 @@ const monthly = { period: { kind: 'monthly' as const, startDay: 1 }, locale: 'en
 
 const summarize = (c: Checkin): SummaryText => plainSummary(c, monthly, money)
 
+/** A paycheck plan leaving $1,000 to spend from Nov 13 to Nov 30. */
+const PLAN = { by: 'plan', start: '2026-11-13', end: '2026-11-30', limitCents: 100000 } as const
+
 /** A check-in whose paycheck plan sets what can be spent: $650 left, checking covering it. */
 function planLeads(): Checkin {
   return checkin({
+    limit: { ...PLAN, spentCents: 35000, leftCents: 65000, projectedCents: 90000 },
     cashFlow: { cashKnown: true, cashCents: 200000, safeCents: 200000, perDayCents: 14285 },
     spendable: {
       safeCents: 200000,
@@ -36,8 +40,14 @@ function planLeads(): Checkin {
 
 describe('the headline', () => {
   it('says how much is left and how much a day when on track', () => {
-    expect(summarize(checkin()).headline).toBe(
-      "You're on track: $1,200 left, about $85.71 a day for 15 days.",
+    expect(summarize(checkin()).headline).toBe("You're on track: $1,200 left for 15 days.")
+  })
+
+  it('says how much that is a day once what can be spent is known', () => {
+    const led = { limitedBy: 'budget', perDayCents: 8571, daysToSpend: 14, shortfallCents: 0 }
+    const budgetLeads = checkin({ spendable: { ...planLeads().spendable, ...led } as never })
+    expect(summarize(budgetLeads).headline).toBe(
+      "You're on track: $1,200 left, about $85.71 a day for 14 days.",
     )
   })
 
@@ -48,22 +58,24 @@ describe('the headline', () => {
   })
 
   it('leaves out the daily amount when there is none', () => {
-    const headline = summarize(
-      checkin({ budget: { safePerDayCents: null, daysLeft: 0, daysToSpend: 1 } }),
-    ).headline
+    const headline = summarize(checkin({ budget: { daysLeft: 0, daysToSpend: 1 } })).headline
     expect(headline).toBe("You're on track: $1,200 left for 1 day.")
   })
 
   it('takes out what is set aside for goals', () => {
-    const held = checkin({ budget: { setAsideCents: 20000, leewayCents: 100000 } })
+    const held = checkin({
+      budget: { setAsideCents: 20000 },
+      limit: { limitCents: 180000, leftCents: 100000 },
+    })
     expect(summarize(held).headline).toBe(
-      "You're on track: $1,000 left after $200 set aside for goals, about $85.71 a day for 15 days.",
+      "You're on track: $1,000 left after $200 set aside for goals for 15 days.",
     )
   })
 
   it('says when spending has dipped into what is set aside for goals', () => {
     const dipped = checkin({
-      budget: { leftCents: 5000, setAsideCents: 20000, leewayCents: -15000 },
+      budget: { setAsideCents: 20000 },
+      limit: { leftCents: -15000 },
     })
     expect(summarize(dipped).headline).toBe(
       'Spending has dipped $150 into what you set aside for goals.',
@@ -71,26 +83,34 @@ describe('the headline', () => {
   })
 
   it('warns when the pace would end the period over budget', () => {
-    expect(summarize(checkin({ budget: { projectedBudgetedCents: 230000 } })).headline).toBe(
+    expect(summarize(checkin({ limit: { projectedCents: 230000 } })).headline).toBe(
       "At this pace you'd finish the month $300 over budget.",
     )
   })
 
-  it('ignores spending outside the budgets when judging the pace', () => {
-    // A fee or an unbudgeted purchase pushes all spending up, not the budgets.
-    const fees = checkin({ budget: { projectedCents: 230000, projectedBudgetedCents: 190000 } })
-    expect(summarize(fees).headline).toMatch(/^You're on track/)
+  it('measures the pace and what is over against the paycheck plan while one is kept', () => {
+    const heading = checkin({ limit: { ...PLAN, leftCents: 100, projectedCents: 130000 } })
+    expect(summarize(heading).headline).toBe(
+      "At this pace you'd finish the paycheck $300 past your paycheck plan.",
+    )
+    // Goals are lines of the plan itself, so they never soften going past it.
+    const past = checkin({
+      budget: { setAsideCents: 20000 },
+      limit: { ...PLAN, leftCents: -15000, projectedCents: 130000 },
+    })
+    expect(summarize(past).headline).toBe("You're $150 past your paycheck plan with 14 days to go.")
   })
 
   it('says how far over when the budget is already spent', () => {
     const over = checkin({
-      budget: { leftCents: -4500, projectedBudgetedCents: 250000, daysLeft: 3, daysToSpend: 4 },
+      today: '2026-11-27',
+      limit: { leftCents: -4500, projectedCents: 250000 },
     })
     expect(summarize(over).headline).toBe("You're $45 over budget with 4 days to go.")
   })
 
   it('asks for budgets when there are none', () => {
-    const unbudgeted = checkin({ budget: { budgetedCents: 0, leftCents: 0, spentCents: 4200 } })
+    const unbudgeted = checkin({ limit: null, budget: { budgetedCents: 0, spentCents: 4200 } })
     expect(summarize(unbudgeted).headline).toBe(
       "You've spent $42 this month. Set budgets to see what's left.",
     )
@@ -98,7 +118,7 @@ describe('the headline', () => {
 
   it('names the paycheck or the week as the period', () => {
     const weekly = { period: { kind: 'weekly' as const, weekStartsOn: 1 }, locale: 'en-US' }
-    const busy = checkin({ budget: { projectedBudgetedCents: 230000 } })
+    const busy = checkin({ limit: { projectedCents: 230000 } })
     expect(plainSummary(busy, weekly, money).headline).toContain('finish the week')
   })
 })
@@ -241,9 +261,7 @@ describe('an overdrawn account or a card over its limit', () => {
     const summary = summarize(checkin({ alerts: [accountAlert()] }))
     expect(summary.headline).toBe('Your Chase checking account is overdrawn by $42.10.')
     // The budget still gets its say, as the first point, without "You're on track".
-    expect(summary.points).toEqual([
-      'Your budgets are on track: $1,200 left, about $85.71 a day for 15 days.',
-    ])
+    expect(summary.points).toEqual(['Your spending is on track: $1,200 left for 15 days.'])
   })
 
   it('leads with a card over its limit the same way', () => {
@@ -254,7 +272,7 @@ describe('an overdrawn account or a card over its limit', () => {
     const lowAlert = accountAlert({ kind: 'low_balance', severity: 'warning' })
     const over = checkin({
       alerts: [accountAlert(), overLimit, lowAlert],
-      budget: { projectedBudgetedCents: 230000 },
+      limit: { projectedCents: 230000 },
     })
     expect(summarize(over).points).toEqual([
       '2 more account alerts are in Heads up on the dashboard.',
@@ -373,7 +391,17 @@ describe('summaryFacts', () => {
     )
     expect(facts).toMatchObject({
       today: 'Nov 17',
-      period: { kind: 'month', ends: 'Nov 30', left: '$1,200', budgetRoomAfterGoals: '$1,200' },
+      period: { kind: 'month', ends: 'Nov 30', budgeted: '$2,000', spent: '$800' },
+      spendingLimit: {
+        setBy: 'the budgets, after goals',
+        from: 'Nov 1',
+        through: 'Nov 30',
+        limit: '$2,000',
+        spent: '$800',
+        left: '$1,200',
+        pastBy: null,
+        spentByTheEndAtThisPace: '$1,600',
+      },
       // The one figure for what can be spent, with the line that says why it is less than the budget.
       spendNow: {
         amount: '$178',
@@ -441,7 +469,7 @@ describe('summaryFacts', () => {
   it('gives an AI the budget as the figure to quote while the budget leads, the cash as detail', () => {
     const facts = summaryFacts(
       checkin({
-        budget: { leewayCents: 50000, safePerDayCents: 3571 },
+        limit: { leftCents: 50000 },
         cashFlow: { cashKnown: true, cashCents: 200000, safeCents: 200000, perDayCents: 14285 },
         spendable: {
           safeCents: 200000,
@@ -471,6 +499,16 @@ describe('summaryFacts', () => {
       note: null,
     })
     expect(facts.cashInChecking?.safeToSpendBeforePayday).toBe('$2,000')
+  })
+
+  it('gives an AI one amount past the limit, or none with no limit', () => {
+    const past = checkin({ limit: { ...PLAN, leftCents: -15000 } })
+    expect(summaryFacts(past, monthly, money).spendingLimit).toMatchObject({
+      setBy: "this paycheck's plan",
+      left: null,
+      pastBy: '$150',
+    })
+    expect(summaryFacts(checkin({ limit: null }), monthly, money).spendingLimit).toBeNull()
   })
 
   it("gives an AI the paycheck plan's spending money as the figure to quote while it leads", () => {

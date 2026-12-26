@@ -49,7 +49,6 @@ describe('weeklyEmailContent', () => {
       figuresTitle: 'This month',
       figures: [
         { text: 'Left to spend', detail: '$1,200' },
-        { text: 'Per day', detail: '$85.71' },
         { text: 'Period ends', detail: 'Nov 30' },
       ],
       appUrl: 'https://leeway.example.com',
@@ -64,15 +63,15 @@ describe('weeklyEmailContent', () => {
 
   it('says how far over the period is, and what was spent when nothing is budgeted', () => {
     const over = content({
-      checkin: checkin({ budget: { leewayCents: -4550, safePerDayCents: null } }),
+      checkin: checkin({ limit: { leftCents: -4550 } }),
     })
-    expect(over.subject).toBe('Your week in Leeway: $45.50 over this month')
+    expect(over.subject).toBe('Your week in Leeway: $45.50 over budget')
     expect(over.figures).toEqual([
-      { text: 'Left to spend', detail: '-$45.50' },
+      { text: 'Over budget', detail: '$45.50' },
       { text: 'Period ends', detail: 'Nov 30' },
     ])
     const unbudgeted = content({
-      checkin: checkin({ budget: { budgetedCents: 0, spentCents: 9900 } }),
+      checkin: checkin({ limit: null, budget: { budgetedCents: 0, spentCents: 9900 } }),
     })
     expect(unbudgeted.subject).toBe('Your week in Leeway: $99 spent')
     expect(unbudgeted.figures[0]).toEqual({ text: 'Spent so far', detail: '$99' })
@@ -92,6 +91,32 @@ describe('weeklyEmailContent', () => {
     const email = content({ checkin: checkin({ spendable: unknown as never }) })
     expect(email.subject).toBe('Your week in Leeway: $1,200 left this month')
     expect(JSON.stringify(email.figures)).not.toMatch(/safe to spend/i)
+  })
+
+  it('gives the figures for this paycheck while its plan sets the limit', () => {
+    const plan = { by: 'plan', start: '2026-11-13', end: '2026-11-26' } as const
+    const leads = { limitedBy: 'plan', perDayCents: 2_000, cashKnown: true } as const
+    const left = content({
+      checkin: checkin({ limit: { ...plan, leftCents: 20_000 }, spendable: leads as never }),
+    })
+    expect(left.subject).toBe('Your week in Leeway: $200 left this paycheck')
+    expect(left).toMatchObject({
+      figuresTitle: 'This paycheck',
+      figures: [
+        { text: 'Left to spend', detail: '$200' },
+        { text: 'Per day', detail: '$20' },
+        { text: 'Period ends', detail: 'Nov 26' },
+      ],
+    })
+    // Past it there is no money a day to give.
+    const past = content({
+      checkin: checkin({ limit: { ...plan, leftCents: -4_550 }, spendable: leads as never }),
+    })
+    expect(past.subject).toBe('Your week in Leeway: $45.50 past your paycheck plan')
+    expect(past.figures).toEqual([
+      { text: 'Past your paycheck plan', detail: '$45.50' },
+      { text: 'Period ends', detail: 'Nov 26' },
+    ])
   })
 
   it('names the period the owner budgets by', () => {
@@ -333,7 +358,7 @@ describe('weeklyEmailHtml', () => {
     expect(page).toContain('@media (prefers-color-scheme: dark)')
     expect(page).toContain('You&#39;re on track.')
     expect(page).toContain('<li style="margin:0 0 6px;">Payday is Dec 1.</li>')
-    expect(page).toContain('$85.71')
+    expect(page).toContain('$1,200')
     expect(page).toContain('Nothing needs you right now.')
   })
 
@@ -386,7 +411,6 @@ describe('weeklyEmailText', () => {
 
 This month
 - Left to spend: $1,200
-- Per day: $85.71
 - Period ends: Nov 30
 
 Heads up

@@ -364,18 +364,18 @@ function headlineOf(summary) {
 }
 
 /**
- * The figures beside or under the headline: budget left, net worth, next bill.
+ * The figures beside or under the headline: left to spend, net worth, next bill.
  * @param {Summary} summary
  * @returns {{ label: string, value: string, tone: Tone }[]}
  */
 function figuresOf(summary) {
   const left = summary.budgetLeftCents
   /** @type {{ value: string, tone: Tone }} */
-  let budget = { value: 'No budgets', tone: 'muted' }
-  if (left !== null && left < 0) budget = { value: `${money(-left, summary)} over`, tone: 'over' }
-  else if (left !== null) budget = { value: money(left, summary), tone: 'ink' }
+  let limit = { value: 'No budgets', tone: 'muted' }
+  if (left !== null && left < 0) limit = { value: `${money(-left, summary)} over`, tone: 'over' }
+  else if (left !== null) limit = { value: money(left, summary), tone: 'ink' }
   return [
-    { label: 'Budget left', ...budget },
+    { label: 'Left to spend', ...limit },
     { label: 'Net worth', value: money(summary.netWorth.cents, summary), tone: 'ink' },
     { label: 'Next bill', ...nextBillOf(summary) },
   ]

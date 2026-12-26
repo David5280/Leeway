@@ -129,7 +129,7 @@ export function spendable(
 ): Spendable {
   const budgetLeftCents = budget.totals.budgetedCents > 0 ? budget.totals.leewayCents : null
   const planLeftCents = cashFlow.planSpendingLeftCents
-  const room = roomOf({ planLeftCents, budgetLeftCents })
+  const room = spendingRoom({ planLeftCents, budgetLeftCents }, budget, cashFlow)
   const limitedBy = leaderOf(room, cashFlow)
   const shown = {
     safeCents: cashFlow.safeCents,
@@ -162,32 +162,47 @@ export function spendable(
   }
 }
 
-type SpendingRoom = ReturnType<typeof roomOf>
+/** What is left of the spending limit (spendingLimit.ts), and the days it has to last. */
+interface SpendingRoom extends Room {
+  /** Whether it is the paycheck plan's, rather than the budgets'. */
+  plan: boolean
+}
+
+/**
+ * The spending limit's room, counting today: the plan's money lasts until
+ * payday, the budget's to its period's end. Null with neither.
+ */
+export function spendingRoom(
+  facts: Parameters<typeof roomOf>[0],
+  budget: Pick<BudgetSummary, 'period'>,
+  cashFlow: Pick<CashFlow, 'daysToSpend'>,
+): SpendingRoom | null {
+  const room = roomOf(facts)
+  return room && { ...room, days: room.plan ? cashFlow.daysToSpend : budget.period.daysToSpend }
+}
 
 /**
  * Which figure leads: the cash when it is less than the room, or the room
  * itself. No checking balance to go by (none linked yet): the room alone
  * says what is left, and with no room either, nothing is known.
  */
-function leaderOf(room: SpendingRoom, cashFlow: CashFlow): Spendable['limitedBy'] {
+function leaderOf(room: SpendingRoom | null, cashFlow: CashFlow): Spendable['limitedBy'] {
   if (cashFlow.cashKnown && (room === null || cashFlow.safeCents < room.cents)) return 'cash'
   if (room === null) return 'none'
   return room.plan ? 'plan' : 'budget'
 }
 
 /**
- * A day's room counting today, and the days it covers: the plan's money
- * lasts until payday, the budget's to its period's end. With neither, the
- * days are the budget period's, as nothing is spread over them.
+ * A day's room counting today, and the days it covers. With neither a room
+ * nor cash, the days are the budget period's, as nothing is spread over them.
  */
 function perDayOf(
-  room: SpendingRoom,
+  room: SpendingRoom | null,
   budget: BudgetSummary,
   cashFlow: CashFlow,
 ): Pick<Spendable, 'perDayCents' | 'daysToSpend'> {
-  const roomDays = room?.plan ? cashFlow.daysToSpend : budget.period.daysToSpend
   const tighter = tighterRoom(
-    room === null ? null : { cents: room.cents, days: roomDays },
+    room,
     cashFlow.cashKnown ? { cents: cashFlow.safeCents, days: cashFlow.daysToSpend } : null,
   )
   return {

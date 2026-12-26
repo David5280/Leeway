@@ -46,10 +46,12 @@ describe('a household with a few months of history', () => {
   it('opens with what can be spent now and the rest of the check-in, in real figures', () => {
     expect(built.complete).toBe(true)
     expect(logged).toEqual([])
-    expect(built.text.split('\n').slice(0, 8)).toEqual([
+    expect(built.text.split('\n').slice(0, 9)).toEqual([
       'As of 2026-11-17. Amounts in USD.',
       'Can spend now: $570, $41 a day, before payday on Nov 20.',
-      'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent; budgeted spending heading for $2,455 of $2,900; $2,330 by this day last period.',
+      // Money back that is not sorted yet nets out of the period, but never adds room to the limit.
+      'Spending limit (the budgets, after goals, Nov 1 to Nov 30, 14 days to go): $2,330 spent of $2,900, $570 left; heading for $2,455.',
+      'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent, bills included; $2,330 by this day last period.',
       'Bills due by payday: $60.',
       // The household's own money plan clears the card: the date every screen gives.
       "Debts: $1,850 owed on cards and loans, $45 a month in minimums; cards paid off around December 2026 on the owner's plan, Split with savings ($35 interest).",
@@ -110,7 +112,8 @@ describe('a fresh install', () => {
     expect(text.split('\n')).toEqual([
       'As of 2026-11-17. Amounts in USD.',
       'Can spend now: not known (no budget and no checking balance yet), which is not $0.',
-      'This budget period (Nov 1 to Nov 30, 13 days left): no budgets set; $0 spent, $0 by this day last period.',
+      'Spending limit: none yet, no paycheck plan is kept and no budgets are set.',
+      'This budget period (Nov 1 to Nov 30, 13 days left): $0 spent, bills included; $0 by this day last period.',
       'Bills due by payday: not known, no bills are tracked.',
       'Debts: no card or loan has a balance.',
       'Net worth: $0, unchanged over 30 days.',
