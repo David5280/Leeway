@@ -8,6 +8,7 @@ import { useAction } from './api/hooks'
 import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
+import { BillsPage } from './horizon/bills/BillsPage'
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
@@ -16,7 +17,7 @@ import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
-import { BillsPage } from './pages/Bills'
+import { BillsPage as CurrentBills } from './pages/Bills'
 import { CategoryPage } from './pages/Category'
 import { ChatPage } from './pages/Chat'
 import { CompareAccountsPage } from './pages/CompareAccounts'
@@ -95,7 +96,10 @@ function Screens() {
       <Route path={SCREEN_ROUTES.activity} element={<Transactions />} />
       <Route path={SCREEN_ROUTES.importTransactions} element={<ImportTransactions />} />
       <Route path={SCREEN_ROUTES.category} element={<CategoryPage />} />
-      <Route path={SCREEN_ROUTES.bills} element={<BillsPage />} />
+      <Route
+        path={SCREEN_ROUTES.bills}
+        element={<TabPage current={<CurrentBills />} rebuilt={<BillsPage />} />}
+      />
       <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />

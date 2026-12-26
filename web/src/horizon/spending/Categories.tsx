@@ -10,7 +10,7 @@ import { periodLabel } from '../../lib/format'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
 import { Trim } from './Trim'
-import { categoryRows, lengthOf, type CategoryRow, type SpendingLately } from './view'
+import { categoryRows, lengthOf, moneyBack, type CategoryRow, type SpendingLately } from './view'
 
 const TONE = { everyday: 'hz-everyday', fun: 'hz-fun', unsorted: 'hz-bills' } as const
 /** Listed before the rest are asked for. */
@@ -31,6 +31,7 @@ export function Categories({
   const [open, setOpen] = useState<string | null>(null)
   const rows = categoryRows(lately, at)
   const stretch = lately.stretches[at]!
+  const backCents = moneyBack(lately, at)
   const longest = Math.max(1, ...rows.flatMap((row) => [row.cents, row.usualCents ?? 0]))
   const knowsUsual = rows.some((row) => row.usualCents !== null)
   const more = rows.length - FIRST
@@ -71,6 +72,11 @@ export function Categories({
         <button type="button" className="hz-more" onClick={() => setAll(true)}>
           Show {more} more
         </button>
+      )}
+      {backCents > 0 && (
+        <p className="hz-hint">
+          You also got <Money cents={backCents} /> back for things bought before.
+        </p>
       )}
     </section>
   )

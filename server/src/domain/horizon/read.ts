@@ -25,6 +25,7 @@ import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
 import { addedLater, laterFacts, type LaterFacts } from './later.js'
+import type { SavingFacts } from './extraCash.js'
 import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
@@ -146,6 +147,12 @@ function readNextDollar(
   return { uses, close: isClose(uses) }
 }
 
+/** Without a plan no cash is known to be extra, so there is nothing to share out. */
+const NOTHING_TO_SAVE: SavingFacts = {
+  emergency: { goalId: null, starterShortCents: 0, shortCents: 0, homed: false },
+  goals: [],
+}
+
 /** The Horizon as of today. */
 export async function readHorizon(
   db: Db,
@@ -163,6 +170,7 @@ export async function readHorizon(
     lines,
     debts,
     cardPlan: settings.savingsPlan.cardPlan,
+    saving: basis?.facts ?? NOTHING_TO_SAVE,
     flow,
   })
   const { nextPayday, paydaySource, paydayEstimate, daysToSpend, cashKnown, cashCents } = flow

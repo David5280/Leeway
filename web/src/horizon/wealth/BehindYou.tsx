@@ -4,7 +4,7 @@
 
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import { monthYear, shortDate } from '../../lib/format'
+import { longDate, monthYear } from '../../lib/format'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WIDE } from '../Page'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
@@ -35,7 +35,7 @@ export function BehindYou({
   return (
     <Scrubber
       label="Net worth, day by day"
-      valueText={shortDate(at.date, settings.locale)}
+      valueText={longDate(at.date, settings.locale)}
       value={day ?? last}
       most={last}
       height={height}

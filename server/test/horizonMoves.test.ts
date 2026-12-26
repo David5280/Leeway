@@ -54,6 +54,7 @@ function moves(
     lines,
     debts: facts.debts,
     cardPlan,
+    saving: facts,
     flow: {
       nextPayday: '2026-11-27',
       cashKnown: true,
@@ -210,6 +211,7 @@ describe('movesToday', () => {
       lines: [],
       debts: [CARD],
       cardPlan: 'split',
+      saving: PLAN,
       flow: {
         nextPayday: '2026-11-27',
         cashKnown: true,
@@ -275,6 +277,7 @@ describe('cash no plan covers', () => {
       lines,
       debts: [again],
       cardPlan: 'split',
+      saving: PLAN,
       flow: {
         nextPayday: '2026-11-27',
         cashKnown: true,
@@ -299,6 +302,32 @@ describe('cash no plan covers', () => {
     ])
     const minimums = moves({ debts: [CARD] }, EXTRA, {}, { cardPlan: 'minimums' })
     expect(minimums.moves[0]).toMatchObject({ name: 'Acme Card', extraCents: 0 })
+  })
+
+  it('goes to the fund and the goals still open once no debt needs it, then to savings', () => {
+    // The plan has $400 for the fund, half of what it lacks.
+    const emergency = { ...MET_FUND, goalId: 'fund', starterShortCents: 0, shortCents: 80_000 }
+    const goals = [{ goalId: 'trip', name: 'Trip', remainingCents: 40_000 }]
+    const saving = (cashCents: number) => moves({ emergency, goals }, { cashCents })
+    expect(list(saving(340_000))).toEqual([['Emergency fund', 70_000]])
+    expect(list(saving(420_000))).toEqual([
+      ['Emergency fund', 80_000],
+      ['Trip', 40_000],
+      ['Savings or investing', 30_000],
+    ])
+    expect(saving(420_000).moves[1]).toMatchObject({ goalId: 'trip', extraCents: 40_000 })
+  })
+
+  it('leaves out what checking already holds back for a goal', () => {
+    const goals = [{ goalId: 'trip', name: 'Trip', remainingCents: 60_000 }]
+    const setAsides = [
+      { goalId: 'trip', name: 'Trip', amountCents: 10_000, kind: 'set_aside' as const },
+    ]
+    // $100 of the $600 is set aside, and the plan sends $300 of the rest.
+    expect(list(moves({ goals, setAsides }, { cashCents: 350_000 }))).toEqual([
+      ['Trip', 50_000],
+      ['Savings or investing', 20_000],
+    ])
   })
 
   it('stays put when it is small, or when payday is so near it may be the next paycheck', () => {

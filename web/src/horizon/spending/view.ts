@@ -142,6 +142,12 @@ export function categoryRows(lately: SpendingLately, at: number): CategoryRow[] 
     .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
 }
 
+/** Money back beyond what a stretch spent in a category, for what was bought before it: how far its rows add up past its total. */
+export function moneyBack(lately: SpendingLately, at: number): number {
+  const spent = [...spentIn(lately.stretches[at]!.days).values()]
+  return spent.reduce((sum, cents) => sum + Math.max(0, -cents), 0)
+}
+
 /** How the finished stretches did against what they were held to, the holidays aside: no plan is made for those. */
 export interface PlanRecord {
   /** Those that had a plan, and those that went past it. */

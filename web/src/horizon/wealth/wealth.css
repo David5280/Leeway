@@ -71,37 +71,6 @@
   margin-top: 14px;
 }
 
-.hz .hz-made-group h3 {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 8px;
-  font-family: inherit;
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.hz-made-group .hz-bar {
-  min-width: 3px;
-}
-
-.hz-made-group a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  /* The line above it is not part of what a finger can press. */
-  min-height: 46px;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.hz-made-group a span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .hz-kept {
   display: grid;
   gap: 10px;
