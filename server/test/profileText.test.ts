@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Category } from '../src/domain/categories.js'
 import { DIGEST_GOALS, nearestGoals, profileDigest } from '../src/domain/profile/digest.js'
-import {
-  SPENDING_LEAST_DAYS,
-  SPENDING_MAX_DAYS,
-  SPENDING_MIN_DAYS,
-  spendingWindow,
-} from '../src/domain/profile/income.js'
 import { payYearOf } from '../src/domain/pay/payYear.js'
 import { everyDays } from './fixtures/pay.js'
-import { addDays } from '../src/lib/dates.js'
 import { averageEssentials, wholeMonthsBefore } from '../src/domain/monthlyEssentials.js'
 import { emergencyFund } from '../src/domain/savings/emergency.js'
 import { RATE_GUARD_FOR_AI, savingsRate } from '../src/domain/savings/rate.js'
@@ -106,38 +99,6 @@ describe('savingsRate', () => {
     expect(savingsRate(0, [source])).toBeNull()
     expect(savingsRate(500_000, [])).toBeNull()
     expect(savingsRate(500_000, [{ ...source, monthlyCents: 0 }])).toBeNull()
-  })
-})
-
-describe('typical spending window', () => {
-  it('runs from the current job, kept between eight weeks and three months', () => {
-    // Eight weeks and about three months, pinned as days: a changed constant fails here.
-    expect([SPENDING_MIN_DAYS, SPENDING_MAX_DAYS]).toEqual([56, 91])
-    // A job that started a week ago still looks back eight weeks.
-    expect(spendingWindow(TODAY, '2026-11-12', '2025-01-01')).toEqual({
-      start: addDays(TODAY, -56),
-      days: 56,
-    })
-    // So does one that started 40 days ago.
-    expect(spendingWindow(TODAY, addDays(TODAY, -40), '2025-01-01')!.days).toBe(56)
-    // One that started 70 days ago looks back to its first paycheck.
-    expect(spendingWindow(TODAY, addDays(TODAY, -70), '2025-01-01')).toEqual({
-      start: addDays(TODAY, -70),
-      days: 70,
-    })
-    // No job, or an old one, looks back three months.
-    expect(spendingWindow(TODAY, null, '2025-01-01')).toEqual({
-      start: addDays(TODAY, -SPENDING_MAX_DAYS),
-      days: SPENDING_MAX_DAYS,
-    })
-    expect(spendingWindow(TODAY, '2025-03-01', '2025-01-01')!.days).toBe(SPENDING_MAX_DAYS)
-  })
-
-  it('starts no earlier than the history, and needs four weeks of it', () => {
-    expect(spendingWindow(TODAY, null, '2026-10-01')).toEqual({ start: '2026-10-01', days: 49 })
-    expect(spendingWindow(TODAY, null, addDays(TODAY, -SPENDING_LEAST_DAYS))!.days).toBe(28)
-    expect(spendingWindow(TODAY, null, addDays(TODAY, -27))).toBeNull()
-    expect(spendingWindow(TODAY, null, null)).toBeNull()
   })
 })
 
