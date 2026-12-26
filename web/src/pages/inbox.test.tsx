@@ -17,7 +17,8 @@ import {
 } from '../test/fake'
 import { homeAlertHandlers } from '../test/homeAlerts'
 import { inboxHandlers, inboxItem } from '../test/notifications'
-import { Inbox, type InboxItem } from './Inbox'
+import { Inbox } from './Inbox'
+import type { InboxItem } from './inbox/InboxList'
 import { AlertsWidget } from '../widgets/Alerts'
 
 afterEach(() => vi.unstubAllGlobals())
