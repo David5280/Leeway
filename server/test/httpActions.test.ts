@@ -369,9 +369,10 @@ describe('serving the web app', () => {
     expect((await site.inject({ url: '/api/status' })).headers['cache-control']).toBe('no-store')
   })
 
-  it('keeps unknown API paths and non-GET requests as JSON 404s', async () => {
+  it('keeps unknown API paths, files of an earlier build and non-GET requests as JSON 404s', async () => {
     for (const request of [
       { method: 'GET' as const, url: '/api/nope' },
+      { method: 'GET' as const, url: '/assets/index-old.js' },
       { method: 'POST' as const, url: '/budget' },
     ]) {
       const response = await site.inject(request)

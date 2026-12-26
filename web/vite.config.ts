@@ -9,7 +9,18 @@ export default defineConfig({
     // In development the web app runs on Vite and talks to the API server.
     proxy: { '/api': server, '/mcp': server },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+    // Fonts stay files of their own, so a visit loads only the ones it shows.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    rolldownOptions: {
+      output: {
+        // Libraries seldom change, so a new build leaves their part cached.
+        codeSplitting: { groups: [{ name: 'libraries', test: /node_modules/ }] },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
