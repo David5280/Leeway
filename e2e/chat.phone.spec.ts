@@ -92,7 +92,8 @@ for (const [name, viewport] of PHONES) {
       // Every card in first, so none landing late moves the page under the test.
       await page.waitForLoadState('networkidle')
       await expect(page.locator('.spinner')).toHaveCount(0)
-      const askButton = page.getByRole('button', { name: 'Ask Leeway' })
+      // Exact, as the open box has a Close Ask Leeway of its own.
+      const askButton = page.getByRole('button', { name: 'Ask Leeway', exact: true })
       const button = (await askButton.boundingBox())!
       expect(button.height).toBeGreaterThanOrEqual(44)
       expect(button.x + button.width).toBeLessThanOrEqual(viewport.width)

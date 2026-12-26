@@ -119,7 +119,7 @@ export function RuleBuilder({
         <RulePreview preview={preview.data} names={names} categoryId={draft.categoryId} />
       )}
       <ErrorNote error={create.error} />
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
+      <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="btn ghost" onClick={onClose}>
           Cancel
         </button>
