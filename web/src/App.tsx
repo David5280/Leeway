@@ -15,6 +15,7 @@ import { CategoryPage } from './horizon/category/CategoryPage'
 import { RetirementPage } from './horizon/retirement/RetirementPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
+import { InboxPage } from './horizon/inbox/InboxPage'
 import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
 import { TripPage } from './horizon/trip/TripPage'
@@ -127,7 +128,10 @@ function Screens() {
         path={SCREEN_ROUTES.retirement}
         element={<TabPage current={<CurrentRetirement />} rebuilt={<RetirementPage />} />}
       />
-      <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />
+      <Route
+        path={SCREEN_ROUTES.inbox}
+        element={<TabPage current={<Inbox />} rebuilt={<InboxPage />} />}
+      />
       <Route path={SCREEN_ROUTES.chat} element={<ChatPage />} />
       <Route path={SCREEN_ROUTES.settings} element={<SettingsPage />} />
       {OLD_NAMES.map((name) => (

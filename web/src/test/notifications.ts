@@ -9,7 +9,7 @@ import {
   NOTIFICATION_KINDS,
   notificationSettingsPatchSchema,
 } from '../../../server/src/domain/notifications/settings'
-import type { InboxItem } from '../pages/Inbox'
+import type { InboxItem } from '../pages/inbox/InboxList'
 import type { NotificationsView } from '../pages/settings/notifications/notificationText'
 import type { Handlers } from './fake'
 
