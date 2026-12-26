@@ -44,6 +44,11 @@ describe('the best move', () => {
     expect(why()).toContain('It charges the most interest. That is worth about $56 a year.')
   })
 
+  it('says how much of it is money that had no job', async () => {
+    await openHorizon({ now: { moves: [{ ...CARD_MOVE, extraCents: 12_000 }] } })
+    expect(why()).toContain('$120 of it had no job until now.')
+  })
+
   it.each([
     [
       move({ kind: 'cover_overdraft', amountCents: 4_500 }),

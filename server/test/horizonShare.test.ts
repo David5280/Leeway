@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Move } from '../src/domain/horizon/moves.js'
+import type { Move } from '../src/domain/horizon/move.js'
 import { shareOut } from '../src/domain/horizon/share.js'
 
 const move = (kind: Move['kind'], amountCents: number, mustCents = 0) =>

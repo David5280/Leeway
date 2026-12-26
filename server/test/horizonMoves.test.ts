@@ -44,15 +44,18 @@ function moves(
   plan: Partial<SplitFacts> = {},
   flow: Partial<MoveFacts['flow']> = {},
   done: Partial<ProgressFacts> = {},
+  { today = TODAY, cardPlan = 'split' }: Partial<Pick<MoveFacts, 'today' | 'cardPlan'>> = {},
 ) {
   const facts = { ...PLAN, ...plan }
   const period = { periodStart: '2026-11-13', nextPayday: '2026-11-27' }
   const { lines } = trackSplit(splitPaycheck(facts), period, { ...NOTHING_DONE, ...done })
   return movesToday({
-    today: TODAY,
+    today,
     lines,
     debts: facts.debts,
+    cardPlan,
     flow: {
+      nextPayday: '2026-11-27',
       cashKnown: true,
       cashCents: 310_000,
       overdraftCents: 0,
@@ -80,6 +83,7 @@ describe('movesToday', () => {
           goalId: null,
           amountCents: 40_000,
           mustCents: 5_000,
+          extraCents: 0,
           dueDate: '2026-11-20',
           late: false,
           reason: 'Your highest rate, 24.99%, so extra saves the most here.',
@@ -194,12 +198,6 @@ describe('movesToday', () => {
     expect(result.keptCents).toBe(20_000 + 200_000 + 15_000 + 12_000)
   })
 
-  it('says when cash has come in that no plan covers', () => {
-    const result = moves({}, { cashCents: 340_000 })
-    expect(list(result)).toEqual([['Savings or investing', 40_000]])
-    expect(result.unplannedCents).toBe(30_000)
-  })
-
   it('goes by the plan alone while no balance is known', () => {
     const result = moves({ debts: [CARD] }, { cashKnown: false, cashCents: 0, billsDue: [MINIMUM] })
     expect(list(result)).toEqual([['Acme Card', 40_000]])
@@ -211,7 +209,9 @@ describe('movesToday', () => {
       today: TODAY,
       lines: [],
       debts: [CARD],
+      cardPlan: 'split',
       flow: {
+        nextPayday: '2026-11-27',
         cashKnown: true,
         cashCents: 50_000,
         overdraftCents: 0,
@@ -230,5 +230,81 @@ describe('movesToday', () => {
     const due = [MINIMUM, { ...MINIMUM, accountId: 'card-c' }]
     const result = moves({ debts: [promotion, unknown] }, { billsDue: due })
     expect(result.moves.slice(0, 2).map((move) => move.yearlyCents)).toEqual([0, 0])
+  })
+})
+
+describe('cash no plan covers', () => {
+  /** $300 more in checking than the plan knows of. */
+  const EXTRA = { cashCents: 340_000 }
+
+  it('goes to the card that costs most, and says how much of the move it is', () => {
+    const [first] = moves({ debts: [CARD] }, EXTRA).moves
+    expect(first).toMatchObject({
+      name: 'Acme Card',
+      amountCents: 70_000,
+      extraCents: 30_000,
+      yearlyCents: 17_493,
+    })
+  })
+
+  it('clears a statement still free of interest first, which then leads', () => {
+    // The plan sends $400 to the statement: $400 short of clearing it.
+    const result = moves({ debts: [CARD, FREE] }, { cashCents: 390_000 })
+    expect(result.moves[0]).toMatchObject({
+      name: 'Store Card',
+      amountCents: 80_000,
+      keepsFree: true,
+      reason: 'Pays off the statement, so it costs no interest.',
+    })
+    expect(list(result)[1]).toEqual(['Acme Card', 40_000])
+    expect(result.unplannedCents).toBe(0)
+  })
+
+  it('pays a card the plan was done with, up to what it carries, then savings', () => {
+    const small = { ...CARD, paydownCents: 10_000, statementCents: 10_000, minimumCents: 0 }
+    const paid = { paidByAccount: new Map([['card-a', 10_000]]), savedCents: 30_000 }
+    // Charged again since: $80 more to pay down than the plan sent.
+    const again = { ...small, paydownCents: 8_000 }
+    const { lines } = trackSplit(
+      splitPaycheck({ ...PLAN, debts: [small] }),
+      { periodStart: '2026-11-13', nextPayday: '2026-11-27' },
+      { ...NOTHING_DONE, ...paid },
+    )
+    const result = movesToday({
+      today: TODAY,
+      lines,
+      debts: [again],
+      cardPlan: 'split',
+      flow: {
+        nextPayday: '2026-11-27',
+        cashKnown: true,
+        cashCents: 300_000,
+        overdraftCents: 0,
+        billsDue: [PHONE],
+        cardChargesCents: 0,
+      },
+    })
+    expect(list(result)).toEqual([
+      ['Acme Card', 8_000],
+      ['Savings or investing', 22_000],
+    ])
+    expect(result.moves[0]!.reason).toBe('This money has no other job before payday.')
+  })
+
+  it('goes to savings with no card worth paying early, or when only minimums are the plan', () => {
+    const cheapLoan = { ...CARD, aprBps: 399 }
+    expect(list(moves({ debts: [cheapLoan] }, EXTRA))).toEqual([
+      ['Acme Card', 5_000],
+      ['Savings or investing', 65_000],
+    ])
+    const minimums = moves({ debts: [CARD] }, EXTRA, {}, { cardPlan: 'minimums' })
+    expect(minimums.moves[0]).toMatchObject({ name: 'Acme Card', extraCents: 0 })
+  })
+
+  it('stays put when it is small, or when payday is so near it may be the next paycheck', () => {
+    expect(moves({ debts: [CARD] }, { cashCents: 312_000 }).unplannedCents).toBe(2_000)
+    const near = moves({ debts: [CARD] }, EXTRA, {}, { today: '2026-11-24' })
+    expect(near.unplannedCents).toBe(30_000)
+    expect(near.moves[0]).toMatchObject({ amountCents: 40_000, extraCents: 0 })
   })
 })

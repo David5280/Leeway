@@ -47,6 +47,12 @@ export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outc
       </h1>
       <p className="hz-why">
         <Why move={best} horizon={horizon} />
+        {best.extraCents > 0 && (
+          <>
+            {' '}
+            <Money cents={best.extraCents} /> of it had no job until now.
+          </>
+        )}
         {rest.length > 0 && <NextMove move={rest[0]!} more={rest.length - 1} />}{' '}
         <ForFun horizon={horizon} outcome={outcome} />
       </p>

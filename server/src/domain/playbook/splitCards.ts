@@ -122,9 +122,12 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
 export const PART_OF_STATEMENT =
   'Part of the statement. What stays unpaid starts to charge interest.'
 
+/** Said of a payment that clears one. */
+export const CLEARS_STATEMENT = 'Pays off the statement, so it costs no interest.'
+
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
 function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPlan): string {
-  if (amountCents >= debt.statementCents) return 'Pays off the statement, so it costs no interest.'
+  if (amountCents >= debt.statementCents) return CLEARS_STATEMENT
   return cardPlan === 'statement'
     ? "All that's left goes here. The unpaid part is charged interest."
     : PART_OF_STATEMENT

@@ -9,6 +9,10 @@
 //   4. the rest in the plan's own order (playbook/split.ts): the costliest debt,
 //      the emergency fund, goals, then saving or investing.
 //
+// Then cash the plan never saw, such as a refund or a gift since payday, gets
+// a job too: more to the debt that costs most, then to savings. Fun money is
+// already set aside by then, so an extra dollar never comes out of it.
+//
 // What cannot wait (an overdraft, a late bill, a minimum due before payday) is
 // always a move in full. Bills not due yet, essentials and set-asides are kept
 // back next, so a move never takes the money for them. The rest of each move
@@ -20,38 +24,13 @@ import { yearlyInterest } from '../idleCash.js'
 import { planHolds } from '../playbook/planHold.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { SplitDebt, SplitKind } from '../playbook/split.js'
-import { PART_OF_STATEMENT } from '../playbook/splitCards.js'
 import { Purse } from '../playbook/splitLine.js'
+import type { CardPlan } from '../savings/planSettings.js'
+import { withExtra } from './extraCash.js'
+import { NO_WORTH, resized, worthOf, type Move } from './move.js'
 
 /** A payment due within this many days goes ahead of a move that only earns more. */
 export const URGENT_DAYS = 3
-
-export type MoveKind = 'cover_overdraft' | 'pay_bill' | 'pay_debt' | 'save'
-
-export interface Move {
-  kind: MoveKind
-  /** What the money goes to, as the app names it. */
-  name: string
-  /** The late bill it pays; null for any other move. */
-  billId: string | null
-  accountId: string | null
-  goalId: string | null
-  amountCents: number
-  /** The part of it that cannot wait past payday. */
-  mustCents: number
-  dueDate: IsoDate | null
-  late: boolean
-  /** Why, in one short line. Never a date or an amount: the app formats those. */
-  reason: string
-  /** Whether it clears a statement that has cost no interest, and so keeps it that way. */
-  keepsFree: boolean
-  /**
-   * About what it is worth over a year: the interest a debt would charge on
-   * it, or what savings would earn on it (idleCash.ts). 0 for a bill, which
-   * is only kept on time.
-   */
-  yearlyCents: number
-}
 
 export interface MovesToday {
   moves: Move[]
@@ -59,7 +38,7 @@ export interface MovesToday {
   keptCents: number
   /** Fun money left until payday once every move is made. */
   funLeftCents: number
-  /** Cash the plan gives no job, such as money that came in since payday. */
+  /** Cash left with no job once every move is made: nothing it could pay down, too little to move, or payday is near. */
   unplannedCents: number
   /** How far what cannot wait and what is kept outrun the cash; 0 when they fit or the cash is unknown. */
   shortCents: number
@@ -70,31 +49,12 @@ export interface MoveFacts {
   /** The paycheck plan's lines and how far each has got; empty without a plan. */
   lines: TrackedLine[]
   debts: SplitDebt[]
+  /** How the owner chose to pay their cards. */
+  cardPlan: CardPlan
   flow: Pick<
     CashFlow,
-    'cashKnown' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'cardChargesCents'
+    'cashKnown' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'cardChargesCents' | 'nextPayday'
   >
-}
-
-/** The fields a move that only keeps things on time leaves empty. */
-const NO_WORTH = {
-  billId: null,
-  accountId: null,
-  goalId: null,
-  mustCents: 0,
-  dueDate: null,
-  late: false,
-  keepsFree: false,
-  yearlyCents: 0,
-}
-
-/** What paying this much toward a debt is worth, at the rate it charges or is about to. */
-function worthOf(debt: SplitDebt, amountCents: number): Pick<Move, 'keepsFree' | 'yearlyCents'> {
-  const charges = debt.startsCharging === true || debt.paydownCents > 0
-  return {
-    keepsFree: debt.startsCharging === true && amountCents >= debt.statementCents,
-    yearlyCents: charges ? Math.round((amountCents * (debt.aprBps ?? 0)) / 10_000) : 0,
-  }
 }
 
 /** The overdraft, and every bill already late. */
@@ -146,6 +106,7 @@ function debtMoves(facts: MoveFacts): Move[] {
       goalId: null,
       amountCents,
       mustCents: due?.amountCents ?? 0,
+      extraCents: 0,
       dueDate: due?.dueDate ?? debt.dueDate,
       late: due?.overdue ?? false,
       reason: line?.reason ?? "The minimum due before payday, so there's no late fee.",
@@ -182,18 +143,6 @@ const leftOf = (lines: TrackedLine[], ...kinds: SplitKind[]): number =>
     .filter((line) => kinds.includes(line.kind))
     .reduce((sum, line) => sum + Math.max(0, line.amountCents - line.doneCents), 0)
 
-/** A move at a smaller amount, with what that is worth. */
-function resized(move: Move, amountCents: number, debts: SplitDebt[]): Move {
-  if (amountCents === move.amountCents) return move
-  if (move.kind === 'save')
-    return { ...move, amountCents, yearlyCents: yearlyInterest(amountCents) }
-  const debt = debts.find((one) => one.accountId === move.accountId)
-  const worth = debt && worthOf(debt, amountCents)
-  // A statement it can no longer clear whole starts to charge after all.
-  const reason = move.keepsFree && !worth?.keepsFree ? PART_OF_STATEMENT : move.reason
-  return { ...move, amountCents, reason, ...worth }
-}
-
 /** What stays in checking until payday, whatever is moved. */
 function keptInChecking({ flow, lines }: MoveFacts): number {
   const billsCents = flow.billsDue
@@ -205,9 +154,9 @@ function keptInChecking({ flow, lines }: MoveFacts): number {
 /** Today's moves, best first; see the top of this file. */
 export function movesToday(facts: MoveFacts): MovesToday {
   const { flow, lines, debts, today } = facts
-  const wanted = [...lateMoves(facts), ...debtMoves(facts), ...savingMoves(facts)]
-    // Sorting keeps the order of moves that rank the same.
-    .sort((a, b) => rank(a, today) - rank(b, today))
+  // Sorting keeps the order of moves that rank the same.
+  const bestFirst = (moves: Move[]) => moves.sort((a, b) => rank(a, today) - rank(b, today))
+  const wanted = bestFirst([...lateMoves(facts), ...debtMoves(facts), ...savingMoves(facts)])
   const keptCents = keptInChecking(facts)
   const funCents = leftOf(lines, 'fun')
   if (!flow.cashKnown) {
@@ -223,8 +172,18 @@ export function movesToday(facts: MoveFacts): MovesToday {
     })
     .filter((move) => move.amountCents > 0)
   const funLeftCents = purse.take(funCents)
+  // An extra dollar can clear a statement whole, which moves it up the order.
+  const withJobs = bestFirst(
+    withExtra(moves, purse, {
+      today,
+      lines,
+      cardPlan: facts.cardPlan,
+      debts: inPlanOrder(facts),
+      nextPayday: flow.nextPayday,
+    }),
+  )
   return {
-    moves,
+    moves: withJobs,
     keptCents,
     funLeftCents,
     unplannedCents: purse.left,
