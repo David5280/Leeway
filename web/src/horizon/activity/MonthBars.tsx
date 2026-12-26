@@ -55,7 +55,7 @@ export function MonthBars({
         const room = width / months.length
         const every = labelEvery(
           months.map((month) => shortMonth(month.start, locale)),
-          room,
+          months.map((_, index) => index * room),
         )
         return (
           <>

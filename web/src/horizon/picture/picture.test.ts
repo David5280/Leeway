@@ -31,11 +31,17 @@ const outcome = outcomeOf(horizon, AS_PLANNED)
 const stretches = drawnStretches(horizon, outcome)
 
 describe('labelEvery', () => {
+  it('goes by the narrowest place when they are uneven', () => {
+    expect(labelEvery(['Oct', 'Nov', 'Dec'], [0, 15, 75])).toBe(2)
+    expect(labelEvery(['Oct', 'Nov', 'Dec'], [0, 60, 75])).toBe(2)
+  })
+
   it('names every place while there is room, and fewer as they narrow', () => {
     const names = ['Oct', 'Nov', 'Dec']
-    expect(labelEvery(names, 30)).toBe(1)
-    expect(labelEvery(names, 24)).toBe(2)
-    expect(labelEvery(names, 12)).toBe(3)
+    const apart = (room: number) => labelEvery(names, [0, room, 2 * room])
+    expect(apart(30)).toBe(1)
+    expect(apart(24)).toBe(2)
+    expect(apart(12)).toBe(3)
   })
 })
 

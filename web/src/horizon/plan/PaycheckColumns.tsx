@@ -38,7 +38,7 @@ export function PaycheckColumns({
   const names = starts.map((index) => shortMonth(paychecks[index]!.payday, locale))
   // Wide enough, each says what it leaves; narrower, moving along it does.
   const amountsFit = paychecks.every((one) => textWidth(money(one.freeCents)) <= room)
-  const every = labelEvery(names, width / starts.length)
+  const every = labelEvery(names, starts.map(left))
   return (
     <>
       {paychecks.map((one, index) => (
