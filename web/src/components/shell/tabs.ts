@@ -32,7 +32,13 @@ export const TABS: readonly Tab[] = [
     icon: 'budgets',
     place: TAB_PLACES.spending,
   },
-  { to: paths.plan(), label: 'Plan', icon: 'wallet', place: TAB_PLACES.plan },
+  {
+    to: paths.plan(),
+    rebuilt: paths.horizonPlan(),
+    label: 'Plan',
+    icon: 'wallet',
+    place: TAB_PLACES.plan,
+  },
   { to: paths.wealth(), label: 'Wealth', icon: 'growth', place: TAB_PLACES.wealth },
 ]
 

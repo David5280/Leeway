@@ -34,11 +34,16 @@ export interface FlowLayout {
   height: number
 }
 
-/**
- * The stack's height, the least a node may be (room for its name and
- * amount, even when its share is a sliver) and the gap between nodes.
- */
-export const FLOW = { stackHeight: 200, minNode: 34, gap: 6 } as const
+export interface FlowSize {
+  /** The stack's height. */
+  stackHeight: number
+  /** The least a node may be: room for its name and amount, even when its share is a sliver. */
+  minNode: number
+  /** Between nodes. */
+  gap: number
+}
+
+export const FLOW: FlowSize = { stackHeight: 200, minNode: 34, gap: 6 }
 
 /**
  * Lays the sources down the left and the lines down the right, in the order
@@ -47,10 +52,14 @@ export const FLOW = { stackHeight: 200, minNode: 34, gap: 6 } as const
  * Sources and lines are both scaled to the larger of their two totals, so a
  * split whose musts outrun the money still fits.
  */
-export function flowLayout(sources: readonly FlowItem[], lines: readonly FlowItem[]): FlowLayout {
+export function flowLayout(
+  sources: readonly FlowItem[],
+  lines: readonly FlowItem[],
+  size: FlowSize = FLOW,
+): FlowLayout {
   const sum = (items: readonly FlowItem[]) => items.reduce((total, item) => total + item.cents, 0)
   const total = Math.max(sum(sources), sum(lines), 1)
-  const scale = FLOW.stackHeight / total
+  const scale = size.stackHeight / total
   let stackY = 0
   const placedSources = sources.map((source) => {
     const placed = { key: source.key, y: stackY, h: source.cents * scale }
@@ -61,17 +70,17 @@ export function flowLayout(sources: readonly FlowItem[], lines: readonly FlowIte
   let nodeY = 0
   const placedLines = lines.map((line) => {
     const h = line.cents * scale
-    const nodeH = Math.max(h, FLOW.minNode)
+    const nodeH = Math.max(h, size.minNode)
     const placed = { key: line.key, h, y0: leftY, y1: nodeY + (nodeH - h) / 2, nodeY, nodeH }
     leftY += h
-    nodeY += nodeH + FLOW.gap
+    nodeY += nodeH + size.gap
     return placed
   })
-  const nodesBottom = Math.max(0, nodeY - FLOW.gap)
+  const nodesBottom = Math.max(0, nodeY - size.gap)
   return {
     sources: placedSources,
     lines: placedLines,
-    height: Math.max(FLOW.stackHeight, nodesBottom),
+    height: Math.max(size.stackHeight, nodesBottom),
   }
 }
 

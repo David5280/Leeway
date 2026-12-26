@@ -1,0 +1,80 @@
+// Plan in the new look: where every dollar of this paycheck goes, how far
+// each has got, and where that leads: when the cards are paid off, and each
+// goal. What the owner chooses here is kept, always by a press of its own.
+
+import { useState } from 'react'
+import { useAction } from '../../api/hooks'
+import type { Playbook } from '../../api/client'
+import { usePaydayPlaybook } from '../../api/playbook'
+import { Shell } from '../../components/Shell'
+import type { MoneyPlan } from '../../pages/plan/cards/planText'
+import { hasCloseOut } from '../../pages/plan/payday/playbookText'
+import { paths } from '../../routes'
+import '../horizon.css'
+import '../look.css'
+import type { Horizon } from '../outcome'
+import { Foot, Problem } from '../Page'
+import { DebtPlans } from './DebtPlans'
+import { Goals } from './Goals'
+import { LastPaycheck } from './LastPaycheck'
+import { flowLines, PaycheckFlow } from './PaycheckFlow'
+import { PaycheckReadout } from './PaycheckReadout'
+import './plan.css'
+import { NoPlan, PlanHeadline } from './PlanHeadline'
+
+export function PlanPage() {
+  const { data: playbook, error } = usePaydayPlaybook()
+  const { data: moneyPlan } = useAction('get_money_plan')
+  const { data: horizon } = useAction('get_horizon')
+  return (
+    <Shell look="horizon">
+      <div className="hz">
+        {playbook && <Plan playbook={playbook} moneyPlan={moneyPlan} horizon={horizon} />}
+        {error && !playbook && (
+          <Problem>Leeway couldn’t read your plan just now. {error.message}</Problem>
+        )}
+        <Foot to={paths.plan()}>The new Plan, still being built.</Foot>
+      </div>
+    </Shell>
+  )
+}
+
+function Plan({
+  playbook,
+  moneyPlan,
+  horizon,
+}: {
+  playbook: Playbook
+  /** Undefined until read, null with too little to compare the card plans from. */
+  moneyPlan: MoneyPlan | null | undefined
+  horizon: Horizon | undefined
+}) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const { split, closeOut } = playbook
+  if (!split) return <NoPlan />
+  const line = picked === null ? null : (flowLines(split)[picked] ?? null)
+  // Cards that owe nothing need no plan.
+  const owes = moneyPlan?.options.some((option) => option.outlook.months !== 0)
+  return (
+    <>
+      <div className="hz-view">
+        <div className="hz-lead">
+          <PlanHeadline split={split} />
+        </div>
+        <PaycheckReadout split={split} line={line} />
+        <div className="hz-picture hz-plan-picture">
+          <section className="hz-part" aria-labelledby="flow">
+            <h2 id="flow">Every dollar’s job</h2>
+            <p className="hz-hint">Solid is done. Press one to see why it gets that much.</p>
+            <PaycheckFlow split={split} picked={picked} onPick={setPicked} />
+          </section>
+          {moneyPlan && owes && <DebtPlans plan={moneyPlan} />}
+        </div>
+      </div>
+      <div className="hz-low">
+        {horizon?.ahead && <Goals horizon={horizon} />}
+        {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}
+      </div>
+    </>
+  )
+}

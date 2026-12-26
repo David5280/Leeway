@@ -9,6 +9,7 @@ import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
 import { HorizonPage } from './horizon/HorizonPage'
+import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
 import { AppProvider, useAppearance } from './lib/app'
 import { useBuildCheck } from './lib/update/useBuildCheck'
@@ -50,6 +51,7 @@ function Screens() {
       <Route path={SCREEN_ROUTES.home} element={<Overview />} />
       <Route path={SCREEN_ROUTES.horizon} element={<HorizonPage />} />
       <Route path={SCREEN_ROUTES.horizonSpending} element={<SpendingPage />} />
+      <Route path={SCREEN_ROUTES.horizonPlan} element={<PlanPage />} />
       <Route path={SCREEN_ROUTES.account} element={<AccountDetail />} />
       <Route path={SCREEN_ROUTES.compareAccounts} element={<CompareAccountsPage />} />
       <Route path={SCREEN_ROUTES.spending} element={<Spending />} />

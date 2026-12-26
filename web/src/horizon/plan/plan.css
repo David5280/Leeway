@@ -1,0 +1,109 @@
+/* What only Plan has in the new look (PlanPage.tsx). */
+
+.hz-flow {
+  position: relative;
+  margin-top: 14px;
+}
+
+.hz-flow li {
+  position: absolute;
+  right: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hz-source-in {
+  fill: var(--save);
+}
+
+.hz-source-carried {
+  fill: var(--free);
+}
+
+.hz-source-short {
+  fill: var(--owe);
+}
+
+/* A job's share of the paycheck; what is done of it is solid over this. */
+.hz-band {
+  fill: var(--job);
+  opacity: 0.3;
+}
+
+/* A line beside the owner's own. */
+.hz-other {
+  --job: var(--ink);
+}
+
+/* A job, or a way to pay the cards: its name, then its amount and how it stands. */
+.hz .hz-job {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hz .hz-job[aria-pressed='true'] {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.hz-job-name,
+.hz-job-state {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hz-job small {
+  margin-left: 4px;
+  color: var(--quiet);
+  font-size: 15px;
+}
+
+.hz-job small svg {
+  vertical-align: -2px;
+}
+
+.hz-job em {
+  margin-left: 4px;
+  color: var(--owe-text);
+  font-size: 15px;
+  font-style: normal;
+}
+
+.hz-plans {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.hz-switch {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 4px 0 14px;
+}
+
+.hz-ended {
+  margin: 8px 0 10px;
+  font-size: 27px;
+}
+
+@media (min-width: 1080px) {
+  .hz-plan-picture {
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+    column-gap: 56px;
+  }
+}

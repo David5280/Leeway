@@ -36,6 +36,7 @@ describe('which tab a page lights', () => {
     ['/accounts/compare', 'Home'],
     ['/horizon', 'Home'],
     ['/horizon/spending', 'Spending'],
+    ['/horizon/plan', 'Plan'],
     ['/spending', 'Spending'],
     ['/spending/activity', 'Spending'],
     ['/spending/activity/import', 'Spending'],
@@ -74,7 +75,7 @@ describe('where a tab leads', () => {
   })
 
   it('stays in the new look on a page rebuilt in it, where there is one', () => {
-    expect(hrefs('/horizon')).toEqual(['/horizon', '/horizon/spending', '/plan', '/wealth'])
+    expect(hrefs('/horizon')).toEqual(['/horizon', '/horizon/spending', '/horizon/plan', '/wealth'])
   })
 })
 

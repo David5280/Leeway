@@ -19,10 +19,6 @@
   opacity: 0.88;
 }
 
-.hz-dimmed {
-  opacity: 0.7;
-}
-
 .hz-season {
   fill: var(--field);
 }
@@ -80,21 +76,9 @@
   font-size: 15px;
 }
 
-.hz-gauge {
-  position: relative;
+.hz-category .hz-gauge {
   grid-column: 2;
   grid-row: 1;
-}
-
-.hz-usual {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--ground);
 }
 
 .hz-trim {
@@ -149,7 +133,7 @@
     grid-column: 2;
   }
 
-  .hz-gauge {
+  .hz-category .hz-gauge {
     grid-row: 2;
     grid-column: 1 / -1;
   }
