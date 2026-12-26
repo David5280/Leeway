@@ -11,6 +11,7 @@
 
 import type { Db } from '../db/pool.js'
 import { daysBetween, type IsoDate } from '../lib/dates.js'
+import { DAYS_PER_MONTH } from '../lib/periods.js'
 import { isCounted } from './accountSharing.js'
 import { listAccounts } from './accounts.js'
 import { isPaymentSql } from './cardCharges.js'
@@ -25,9 +26,6 @@ import { CARD_PAYMENT_CODE } from './transfers.js'
 
 /** How many pay periods are compared, the one still running included. */
 export const DIRECTION_PERIODS = 4
-
-/** The average month, for a share of a month's interest. */
-const DAYS_A_MONTH = 365 / 12
 
 /** One pay period's card charges and payments; the one still running counts so far. */
 export interface CardPeriod extends Window {
@@ -123,7 +121,7 @@ export function cardRoom(
   if (paysCents <= 0) return null
   // Interest already charged is in the charges; only the days left can add more.
   const daysLeft = daysBetween(payday > today ? payday : today, until)
-  const interestCents = Math.round((monthlyInterestCents * daysLeft) / DAYS_A_MONTH)
+  const interestCents = Math.round((monthlyInterestCents * daysLeft) / DAYS_PER_MONTH)
   const roomCents = paysCents - chargedCents - interestCents
   return { next: ahead !== null, payday, until, paysCents, chargedCents, interestCents, roomCents }
 }

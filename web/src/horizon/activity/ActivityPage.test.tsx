@@ -15,7 +15,7 @@ import { exampleHorizon } from '../../test/horizon'
 import { planServer } from '../../test/planning'
 import { totalsOf } from '../../test/transactionTotals'
 import { ActivityPage } from './ActivityPage'
-import type { Totals } from './months'
+import type { Totals } from './monthTotals'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })

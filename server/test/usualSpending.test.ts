@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { recentDays, recentOf } from '../src/domain/projection.js'
-import { usualDaysOf } from '../src/domain/profile/income.js'
 import type { PastTransaction } from '../src/domain/recurringSeries.js'
 import {
   daysIn,
@@ -141,27 +140,5 @@ describe('recentOf without what is not usual', () => {
   it('never turns spending into income when a split charge is taken out whole', () => {
     const recent = recentOf([[total(30_000, 3)], []], [], [buy('2026-11-02', 90_000)], ranges)
     expect(recent.totals).toEqual([total(0, 2)])
-  })
-})
-
-describe('usualDaysOf', () => {
-  it('leaves the season out of a typical month', () => {
-    expect(usualDaysOf({ start: '2026-10-01', days: 100 }, '2027-01-09')).toEqual({
-      start: '2026-10-01',
-      days: 64,
-      ranges: [
-        { start: '2026-10-01', end: '2026-11-20' },
-        { start: '2026-12-26', end: '2027-01-09' },
-      ],
-    })
-  })
-
-  it('goes by every day when too few are left, and by none without a window', () => {
-    const window = { start: '2026-11-10', days: 50 }
-    expect(usualDaysOf(window, '2026-12-30')).toEqual({
-      ...window,
-      ranges: [{ start: '2026-11-10', end: '2026-12-30' }],
-    })
-    expect(usualDaysOf(null, '2026-12-30')).toBeNull()
   })
 })

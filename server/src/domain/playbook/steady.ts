@@ -9,13 +9,12 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import type { Bill } from '../bills.js'
 import { debtFreeReserve } from '../savings/debtFreeBy.js'
+import type { SteadyBills } from './steadyBills.js'
 import { splitPaycheck, type PaycheckSplit, type SplitDebt, type SplitFacts } from './split.js'
 
 export interface SteadyInputs {
-  /** Every tracked bill paid from cash (cardBills.ts), due this pay period or not. */
-  bills: Pick<Bill, 'monthlyCents'>[]
+  bills: { [Paid in keyof SteadyBills]: Pick<SteadyBills[Paid][number], 'monthlyCents'>[] }
   payCadence: Cadence
   today: IsoDate
 }
@@ -23,18 +22,22 @@ export interface SteadyInputs {
 /** One paycheck alone, with its even share of a month's bills and card minimums. */
 export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): PaycheckSplit {
   const share = (monthlyCents: number) => convertCadence(monthlyCents, 'month', inputs.payCadence)
-  const monthlyCents = inputs.bills.reduce((sum, bill) => sum + bill.monthlyCents, 0)
+  const shareOf = (bills: { monthlyCents: number }[]) =>
+    share(bills.reduce((sum, bill) => sum + bill.monthlyCents, 0))
+  const { fromCash, onCards } = inputs.bills
   const debts = facts.debts.map((debt): SplitDebt => ({
     ...debt,
     minimumDueCents: share(debt.minimumCents),
   }))
+  const essentialsCents = facts.spending.essentialsCents + shareOf(onCards)
   return splitPaycheck({
     ...facts,
     debts,
+    spending: { ...facts.spending, essentialsCents },
     // Cash carried in comes once, and with bills spread evenly no paycheck falls short for another.
     carriedCents: 0,
     keepAhead: null,
-    bills: [{ name: 'Bills', amountCents: share(monthlyCents), dueDate: null }],
+    bills: [{ name: 'Bills', amountCents: shareOf(fromCash), dueDate: null }],
     debtFreeReserveCents: debtFreeReserve({ ...facts, ...inputs, debts }),
   })
 }

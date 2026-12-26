@@ -18,7 +18,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { percentText } from '../../lib/money'
 import { CADENCE_WORDS } from '../plan/retirement/paystub/review'
-import type { ConfirmedDetail } from './fullReview'
+import type { ConfirmedDetail } from './reviewText'
 
 /** Which column a share was read from, in words. */
 const BASIS_WORDS: Record<Column, string> = {

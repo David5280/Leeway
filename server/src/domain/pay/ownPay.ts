@@ -119,7 +119,8 @@ export function isConfirmed(employer: Employer, pay: PaySettings): boolean {
 }
 
 /** A month of pay from one paycheck on a cadence. */
-const monthlyOf = (cents: number, cadence: Cadence) => Math.round((cents * PER_YEAR[cadence]) / 12)
+export const monthlyOf = (cents: number, cadence: Cadence) =>
+  Math.round((cents * PER_YEAR[cadence]) / 12)
 
 /** A month of the owner's own pay: their paycheck times paychecks a year, over twelve. */
 export const ownMonthlyCents = (override: PayOverride) =>

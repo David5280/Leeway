@@ -6,7 +6,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WIDE } from '../Page'
 import { MonthBars } from './MonthBars'
 import { MonthReadout } from './MonthReadout'
-import { wayOf, type Totals } from './months'
+import { wayOf, type Totals } from './monthTotals'
 import './activity.css'
 
 export function Months({

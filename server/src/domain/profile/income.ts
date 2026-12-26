@@ -10,17 +10,18 @@
 // bank, so they read as about $1,200 of pay a month, and spending was
 // averaged over months shaped by the old job and the gap. Now pay is
 // paychecks only (pay/current.ts), from the current employer's first
-// paycheck on, and spending is measured over the same recent stretch.
+// paycheck on, and spending is measured over the same recent stretch, the
+// weeks of holiday shopping skipped (usualDays.ts).
 
 import type { Db } from '../../db/pool.js'
-import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
+import type { IsoDate } from '../../lib/dates.js'
 import { perMonth, type Cadence } from '../../lib/periods.js'
 import { accountMasks } from '../accounts.js'
-import { listCategories } from '../categories.js'
-import type { DateRange } from '../categoryTotals.js'
+import { listBills } from '../bills.js'
+import { listCategories, movesMoney, type Category } from '../categories.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
-import { billPaymentsByRange } from '../paidToBills.js'
+import { billPaymentsByRange, matchedBills } from '../paidToBills.js'
 import type { CurrentPay, Employer } from '../pay/current.js'
 import { namesBusiness } from '../pay/deposits.js'
 import { ownMonthlyCents } from '../pay/ownPay.js'
@@ -30,19 +31,7 @@ import { payYearOf, type PayYear } from '../pay/payYear.js'
 import { nextOwnPayday } from '../pay/periodPayday.js'
 import type { Settings } from '../settings.js'
 import { merchantDisplayName } from '../transactionName.js'
-import { daysIn, outsideSeasons } from '../usualSpending.js'
-
-/** The longest stretch typical spending looks back over: about three months. */
-export const SPENDING_MAX_DAYS = 91
-
-/**
- * The shortest: eight weeks back, even when the job started a week ago, so
- * a month or two of spending is always behind the figure.
- */
-export const SPENDING_MIN_DAYS = 56
-
-/** Less bank history than this is too little to call any month typical. */
-export const SPENDING_LEAST_DAYS = 28
+import { usualDaysOf, type UsualDays } from './usualDays.js'
 
 /** One employer paying now. */
 export interface PayingEmployer {
@@ -118,7 +107,10 @@ export interface MonthlyAverages {
    * paydays that fit two cadences): the month is the cautious projection.
    */
   incomeEstimated: boolean
-  /** Spending a month, transfers and card payments left out; null with too little history. */
+  /**
+   * Spending a month, transfers and card payments left out: everyday
+   * spending and the bills as they are now. Null with too little history.
+   */
   spendingCents: number | null
   /**
    * Spending in the essential categories: the owner's pick, or the ones found
@@ -127,9 +119,9 @@ export interface MonthlyAverages {
    */
   essentialSpendingCents: number | null
   /**
-   * Everyday spending: spending a month less what went to tracked bills,
-   * counted only for payments that fit a bill (paidToBills.ts), so it never
-   * reads low. The one reading of usual spending beyond the bills.
+   * Everyday spending: what a month's spending comes to less what went to
+   * tracked bills, counted only for payments that fit a bill (paidToBills.ts),
+   * so it never reads low. The one reading of usual spending beyond the bills.
    */
   everydaySpendingCents: number | null
   /** The first day spending was measured from, or null with too little history. */
@@ -149,52 +141,33 @@ export interface TypicalMonth {
   currentPay: CurrentPay
 }
 
-/**
- * The stretch typical spending is measured over, up to yesterday: from the
- * current employer's first paycheck, kept between SPENDING_MIN_DAYS and
- * SPENDING_MAX_DAYS, and never before the bank history starts. Null when that
- * leaves less than SPENDING_LEAST_DAYS.
- */
-export function spendingWindow(
-  today: IsoDate,
-  employerSince: IsoDate | null,
-  firstDataDay: IsoDate | null,
-): { start: IsoDate; days: number } | null {
-  if (firstDataDay === null) return null
-  const wanted = employerSince === null ? SPENDING_MAX_DAYS : daysBetween(employerSince, today)
-  const days = Math.min(SPENDING_MAX_DAYS, Math.max(SPENDING_MIN_DAYS, wanted))
-  const start = maxDate(addDays(today, -days), firstDataDay)
-  const held = daysBetween(start, today)
-  return held < SPENDING_LEAST_DAYS ? null : { start, days: held }
-}
-
 const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
-/** The days typical spending is measured over. */
-interface UsualDays {
-  start: IsoDate
-  days: number
-  ranges: DateRange[]
+/**
+ * A month of the bills taken out of everyday spending, as they are now. One
+ * whose payments Leeway cannot find is in everyday spending already, and one
+ * filed as money moved is no spending.
+ */
+async function billsAMonth(db: Db, categories: Category[], today: IsoDate): Promise<number> {
+  const moved = movesMoney(categories)
+  const found = new Set((await matchedBills(db)).map((bill) => bill.id))
+  const bills = (await listBills(db, today))
+    .filter((bill) => found.has(bill.id))
+    .filter(({ categoryId }) => categoryId === null || !moved.has(categoryId))
+  return sum(bills.map((bill) => bill.monthlyCents))
 }
 
 /**
- * The window's days outside a season of higher spending (usualSpending.ts),
- * so a December of gifts is no typical month. All of them when that leaves
- * less than SPENDING_LEAST_DAYS to go by.
+ * Spending a month: what the window's days show beyond the bills, and the
+ * bills as they are now, so a new loan counts from the day it is tracked and
+ * a price change at once. With it, its essential share over those days.
  */
-export function usualDaysOf(
-  window: { start: IsoDate; days: number } | null,
+async function monthlySpending(
+  db: Db,
+  settings: Settings,
   today: IsoDate,
-): UsualDays | null {
-  if (window === null) return null
-  const whole = { start: window.start, end: today }
-  const usual = outsideSeasons(whole)
-  const ranges = daysIn(usual) >= SPENDING_LEAST_DAYS ? usual : [whole]
-  return { start: ranges[0]!.start, days: daysIn(ranges), ranges }
-}
-
-/** Spending a month over the window, its essential share, and what is left beyond the bills. */
-async function monthlySpending(db: Db, settings: Settings, window: UsualDays | null) {
+  window: UsualDays | null,
+) {
   if (window === null) {
     return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
   }
@@ -207,12 +180,13 @@ async function monthlySpending(db: Db, settings: Settings, window: UsualDays | n
   const { essentialCategoryIds } = settings.savingsPlan
   const essential = sum(stretches.map((s) => essentialCentsOf(categories, s, essentialCategoryIds)))
   const spentCents = sum(stretches.map((stretch) => stretch.spentCents))
-  const monthly = (cents: number) => perMonth(cents, window.days)
+  // A refund can net a bill's category below what was paid, so never below zero.
+  const everydayCents = Math.max(0, spentCents - sum(paidToBills))
+  const everydaySpendingCents = perMonth(everydayCents, window.days)
   return {
-    spendingCents: monthly(spentCents),
-    essentialSpendingCents: monthly(essential),
-    // A refund can net a bill's category below what was paid, so never below zero.
-    everydaySpendingCents: monthly(Math.max(0, spentCents - sum(paidToBills))),
+    spendingCents: everydaySpendingCents + (await billsAMonth(db, categories, today)),
+    essentialSpendingCents: perMonth(essential, window.days),
+    everydaySpendingCents,
   }
 }
 
@@ -298,8 +272,8 @@ export async function typicalMonth(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const currentPay = await readCurrentPay(db, settings, today)
   const since = payingSince(currentPay)
-  const window = usualDaysOf(spendingWindow(today, since, await firstTransactionDay(db)), today)
-  const spending = await monthlySpending(db, settings, window)
+  const window = usualDaysOf(today, since, await firstTransactionDay(db))
+  const spending = await monthlySpending(db, settings, today, window)
   return {
     pay: await payScheduleOf(db, currentPay, settings, today),
     monthly: {

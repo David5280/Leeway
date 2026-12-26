@@ -66,8 +66,8 @@ describe('cardRoom', () => {
   })
 
   it('takes off a share of the month of interest for the days left only', () => {
-    // 10 of the average month's 30.42 days, at $36.50 a month.
-    expect(room({ debts: [debt('acme', 60_000)] }, undefined, 3_650)).toMatchObject({
+    // 10 of the average month's 30.44 days, at $36.53 a month.
+    expect(room({ debts: [debt('acme', 60_000)] }, undefined, 3_653)).toMatchObject({
       interestCents: 1_200,
       roomCents: 58_800,
     })

@@ -259,6 +259,25 @@ describe('get_monthly_totals', () => {
     })
   })
 
+  it('counts a new bill from the day it is tracked, and no bill it cannot tell apart', async () => {
+    const checking = await insertBiweeklyPay(ctx.db)
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, { date, name: 'Grocer', amountCents: 90_000 })
+    }
+    const spent = async () => (await call('get_monthly_totals', { months: 6 })).usual!.spentCents
+    const before = await spent()
+    const loan = { amountCents: 70_000, cadence: 'month', anchorDate: '2026-12-05' }
+    await call('create_bill', { ...loan, name: 'New loan', matchPattern: 'new loan' })
+    expect(await spent()).toBe(before + 70_000)
+    // With nothing to know its payments by, they are in everyday spending already.
+    await call('create_bill', { ...loan, name: 'Unknown' })
+    // Filed as money moved, it is no spending.
+    const moved = await call('create_category', { name: 'Moved', kind: 'transfer' })
+    const saving = { name: 'Savings plan', matchPattern: 'savings plan', categoryId: moved.id }
+    await call('create_bill', { ...loan, ...saving })
+    expect(await spent()).toBe(before + 70_000)
+  })
+
   it('keeps the running month even when the history starts partway through it', () => {
     const month = (start: string, current: boolean) => ({
       start,

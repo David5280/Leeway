@@ -30,6 +30,10 @@ export interface PayYear {
   paycheckCents: number
 }
 
+/** The months that bring more paychecks than most, in order. */
+export const fullerMonths = ({ months, usual }: PayYear): PayMonth[] =>
+  months.filter((month) => month.paydays.length > usual)
+
 /** How many paychecks most months bring, for the cadences whose count varies. */
 const USUAL: Partial<Record<Cadence, number>> = { week: 4, biweek: 2 }
 

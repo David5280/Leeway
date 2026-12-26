@@ -4,7 +4,7 @@
 // transactions and everything that can be changed about it.
 
 import { Link } from 'react-router-dom'
-import { DAYS_A_MONTH } from '../../../../server/src/lib/periods'
+import { DAYS_PER_MONTH } from '../../../../server/src/lib/periods'
 import { useAction } from '../../api/hooks'
 import { Shell } from '../../components/Shell'
 import { useApp } from '../../lib/app'
@@ -121,7 +121,7 @@ function WhatItCosts({ category, row, period, past, dates }: CategoryShown) {
           <Trim
             categoryId={category.id}
             usual={averageCents}
-            days={DAYS_A_MONTH}
+            days={DAYS_PER_MONTH}
             horizon={horizon.data}
           />
         </section>

@@ -5,7 +5,7 @@ import { plural } from '../../../../server/src/lib/words'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
 import { Figure, Standing } from '../Standing'
-import { againstAverage, amountOf, type MonthTotal, type Totals, type Way } from './months'
+import { againstAverage, amountOf, type MonthTotal, type Totals, type Way } from './monthTotals'
 
 export function MonthReadout({
   month,

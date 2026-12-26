@@ -17,7 +17,7 @@ import { AccountMoney, NoLongerShared, useAccountData } from '../../pages/accoun
 import { monthOf } from '../../pages/transactions/filters'
 import { paths } from '../../routes'
 import { Months } from '../activity/Months'
-import { amountOf, wayOf } from '../activity/months'
+import { amountOf, wayOf } from '../activity/monthTotals'
 import { Money } from '../../components/design/Money'
 import { Back } from '../Back'
 import { Cards } from '../Cards'

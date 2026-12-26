@@ -6,6 +6,7 @@
 
 import type { Cadence } from '../../lib/periods.js'
 import { shortDate } from '../../lib/words.js'
+import { fullerMonths } from '../pay/payYear.js'
 import type { FinancialProfile } from './profile.js'
 
 type Money = (cents: number) => string
@@ -106,7 +107,7 @@ export function fullerMonthsLine({ pay, locale }: FinancialProfile, money: Money
   const { year } = pay
   if (!year) return null
   // 26 or 52 paydays in twelve months always leave some months with more.
-  const fuller = year.months.filter((month) => month.paydays.length > year.usual)
+  const fuller = fullerMonths(year)
   const names = fuller.map((month) => monthWords(month.month, locale)).join(', ')
   return `Paychecks a month: most months bring ${year.usual}, but ${names} each bring ${year.usual + 1}, about ${money(year.paycheckCents)} beyond what monthly bills need, worth planning for cards, saving or a yearly cost.`
 }

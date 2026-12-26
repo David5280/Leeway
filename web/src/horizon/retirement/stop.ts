@@ -23,7 +23,7 @@ import {
 } from '../../../../server/src/domain/retirement/stopping'
 import type { BandPoint } from '../../../../server/src/domain/retirement/projection'
 import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
-import { withFreed } from '../spending/trim'
+import { withFreed } from '../spending/freedMonth'
 
 /** Every age the owner could stop at, for what they live on. */
 export interface Stopping {

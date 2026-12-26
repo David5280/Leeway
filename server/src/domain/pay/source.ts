@@ -20,7 +20,8 @@ import type { Settings } from '../settings.js'
 import { currentPay, type CurrentPay } from './current.js'
 import type { Deposit } from './deposits.js'
 import type { GivenCadence } from './given.js'
-import { readAsConfirmed, withOwnersPay } from './ownPay.js'
+import { payInUse } from './inUse.js'
+import { readAsConfirmed } from './ownPay.js'
 import { withPaystubPay } from './paystubPay.js'
 
 /** How far back pay is read: long enough to see a job end and a long gap before the next. */
@@ -76,7 +77,8 @@ export async function readFoundPay(
 
 /**
  * The owner's pay now, read fresh: a confirmed paystub's take-home laid over
- * its job (paystubPay.ts), then the owner's own word over that (ownPay.ts).
+ * its job (paystubPay.ts), then the owner's own word over that, on their
+ * budget's schedule (inUse.ts).
  */
 export async function readCurrentPay(
   db: Db,
@@ -86,5 +88,5 @@ export async function readCurrentPay(
   const found = await readFoundPay(db, settings, today)
   const detail = await readLatestDetail(db, today)
   const paystub = detail ? paystubPayOf(detail) : null
-  return withOwnersPay(withPaystubPay(found, paystub), settings.pay, today)
+  return payInUse(withPaystubPay(found, paystub), settings, today)
 }

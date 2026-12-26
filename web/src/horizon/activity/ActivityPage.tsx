@@ -26,7 +26,7 @@ import { Problem } from '../Page'
 import './activity.css'
 import { ActivityHeadline } from './ActivityHeadline'
 import { Months } from './Months'
-import { aboutWords, isChoice, whenWords } from './months'
+import { aboutWords, isChoice, whenWords } from './monthTotals'
 import { useJobOf } from './useJobOf'
 
 export function ActivityPage() {

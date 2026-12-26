@@ -25,10 +25,10 @@
 //   a new election after the paystub moves them, and the bank then knows better.
 
 import { addDays, daysBetween } from '../../lib/dates.js'
-import { PER_YEAR } from '../../lib/periods.js'
 import type { PaystubPay } from '../paystubs/applied.js'
 import type { CurrentPay, Employer } from './current.js'
 import { namesPayer, PAYSTUB_RUN_SLACK_DAYS } from './given.js'
+import { monthlyOf } from './ownPay.js'
 import { payerKeyOf, type Paycheck } from './paychecks.js'
 
 /** How far two paychecks may sit apart and still be the same pay: 5%. */
@@ -85,11 +85,10 @@ export function withPaystubPay(pay: CurrentPay, paystub: PaystubPay | null): Cur
   const index = paystubJob(pay, paystub)
   const job = pay.employers[index]
   if (!job || job.cadence !== paystub.cadence || payMovedSince(pay, job, paystub)) return pay
-  const monthlyCents = Math.round((paystub.netCents * PER_YEAR[paystub.cadence]) / 12)
   const paid: Employer = {
     ...job,
     paycheckCents: paystub.netCents,
-    monthlyCents,
+    monthlyCents: monthlyOf(paystub.netCents, paystub.cadence),
     fromPaystub: true,
   }
   // Kept in its place, so the main job, and the payday it sets, stay the same.

@@ -321,7 +321,8 @@ describe('get_idle_cash', () => {
     // The same everyday spending the profile and the paycheck split read: $4,550 over 91 days.
     const { monthly } = await getFinancialProfile(ctx.db, await getSettings(ctx.db), '2026-11-17')
     expect(monthly.everydaySpendingCents).toBe(perMonth(455_000, 91))
-    expect(monthly.spendingCents).toBe(perMonth(455_000 + 3 * 200_000, 91))
+    // Beside it, a month of rent as it is now.
+    expect(monthly.spendingCents).toBe(perMonth(455_000, 91) + 200_000)
   })
 
   /** A bill matched by `matchPattern`, and its payments filed under an expense category. */

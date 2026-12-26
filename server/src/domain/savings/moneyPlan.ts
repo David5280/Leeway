@@ -8,7 +8,6 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
 import { listBills } from '../bills.js'
-import { readBillsFromCash } from '../cardBills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import { cashLeft, getCashFlow, type CashFlow } from '../cashFlow.js'
@@ -29,6 +28,7 @@ import {
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
 import { steadyPaycheck } from '../playbook/steady.js'
+import { readSteadyBills } from '../playbook/steadyBills.js'
 import type { FreeMoney } from '../retirement/endings.js'
 import { readEndings } from '../retirement/readEndings.js'
 import { periodConfig, type Settings } from '../settings.js'
@@ -210,9 +210,8 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   if (!facts) return null
   const choice = planChoice(settings.savingsPlan)
   const current = shown ?? splitPaycheck({ ...facts, ...choice })
-  const bills = await listBills(db, today)
   const steady = steadyPaycheck(facts, {
-    bills: await readBillsFromCash(db, bills),
+    bills: await readSteadyBills(db, today),
     payCadence: period.cadence,
     today,
   })
@@ -220,7 +219,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   const free: FreeMoney = {
     monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     // Their payments are lines of the plan until they end, then free as well.
-    endings: await readEndings(db, bills, today),
+    endings: await readEndings(db, await listBills(db, today), today),
   }
   const splits = Object.fromEntries(
     CARD_PLANS.map((cardPlan) => [

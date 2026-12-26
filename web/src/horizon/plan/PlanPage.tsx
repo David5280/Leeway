@@ -28,6 +28,7 @@ import { Goals } from './Goals'
 import { LastPaycheck } from './LastPaycheck'
 import { flowLines, PaycheckFlow } from './PaycheckFlow'
 import { PaycheckReadout } from './PaycheckReadout'
+import { PaycheckYear } from './PaycheckYear'
 import './plan.css'
 import { NoPlan, PlanHeadline } from './PlanHeadline'
 
@@ -106,6 +107,7 @@ function Plan({
           {moneyPlan && owes && <DebtPlans plan={moneyPlan} />}
         </div>
       </div>
+      <PaycheckYear />
       <div className="hz-low">
         {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}
         {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}

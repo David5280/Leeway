@@ -5,7 +5,7 @@ import { Money } from '../../components/design/Money'
 import { About } from '../About'
 import { Moved } from '../Moved'
 import { AS_PLANNED, outcomeOf, type Horizon, type Outcome } from '../outcome'
-import { withFreed } from './trim'
+import { withFreed } from './freedMonth'
 
 export function Freed({ horizon, monthlyCents }: { horizon: Horizon; monthlyCents: number }) {
   const freed = withFreed(horizon, monthlyCents)

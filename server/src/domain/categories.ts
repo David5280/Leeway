@@ -38,6 +38,10 @@ export function hasBudget(category: Pick<Category, 'kind' | 'budgetCents'>): boo
   return category.kind === 'expense' && category.budgetCents !== null
 }
 
+/** The categories for money moved between the owner's own accounts, which is no spending. */
+export const movesMoney = (categories: Pick<Category, 'id' | 'kind'>[]): Set<string> =>
+  new Set(categories.filter(({ kind }) => kind === 'transfer').map(({ id }) => id))
+
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(1).max(60),
   color: z

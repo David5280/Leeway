@@ -51,9 +51,19 @@ export const LINE_GAP = 19
 /** The least space between two names on one line. */
 const BETWEEN_NAMES = 6
 
-/** How many places apart names under a drawing stand, so none runs into the next. */
-export const labelEvery = (names: string[], room: number): number =>
-  Math.ceil((Math.max(...names.map(textWidth)) + BETWEEN_NAMES) / room)
+/**
+ * How many places apart names under a drawing stand, so none runs into the
+ * next. `starts` holds where each place begins, as the places may be uneven.
+ */
+export function labelEvery(names: string[], starts: number[]): number {
+  const longest = Math.max(...names.map(textWidth)) + BETWEEN_NAMES
+  const fits = (every: number) =>
+    starts.every(
+      (start, nth) => nth % every !== 0 || (starts[nth + every] ?? Infinity) - start >= longest,
+    )
+  // The first name alone always fits.
+  return starts.findIndex((_, nth) => fits(nth + 1)) + 1
+}
 
 /** A name cut to the room it has, with an ellipsis where it was cut. */
 export function shortened(name: string, room: number): string {

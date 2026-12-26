@@ -62,15 +62,19 @@ export interface StretchFacts {
 }
 
 /** The last day to read paydays to, so stretchesEnd finds one. */
-export const paydaysNeededTo = (today: IsoDate): IsoDate =>
-  addDays(today, LEAST_DAYS_AHEAD + LONGEST_PAY_GAP_DAYS)
+export const paydaysNeededTo = (today: IsoDate, leastDays = LEAST_DAYS_AHEAD): IsoDate =>
+  addDays(today, leastDays + LONGEST_PAY_GAP_DAYS)
 
 /**
  * The day the stretches stop, itself left out: a payday, so the last paycheck
  * is seen whole and its spare money is not guessed from part of it.
  */
-export function stretchesEnd(today: IsoDate, paydays: IsoDate[]): IsoDate {
-  const least = addDays(today, LEAST_DAYS_AHEAD)
+export function stretchesEnd(
+  today: IsoDate,
+  paydays: IsoDate[],
+  leastDays = LEAST_DAYS_AHEAD,
+): IsoDate {
+  const least = addDays(today, leastDays)
   return paydays.find((day) => day >= least) ?? addDays(today, DAYS_AHEAD_WITHOUT_PAY)
 }
 
@@ -99,9 +103,11 @@ export function dueAhead(bills: BillDue[], end: IsoDate): DueItem[] {
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
 }
 
-/** The stretches from today, each up to the day before the next payday. */
-export function stretchesAhead(facts: StretchFacts): Stretch[] {
-  const end = stretchesEnd(facts.today, facts.paydays)
+/** The stretches from today until `end` (stretchesEnd), each up to the day before the next payday. */
+export function stretchesAhead(
+  facts: StretchFacts,
+  end = stretchesEnd(facts.today, facts.paydays),
+): Stretch[] {
   const starts = [facts.today, ...facts.paydays.filter((day) => day > facts.today && day < end)]
   return starts.map((from, index) => {
     const until = starts[index + 1] ?? end

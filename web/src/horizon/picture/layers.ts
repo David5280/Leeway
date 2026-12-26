@@ -4,7 +4,7 @@
 // draws these, and the day under the pointer reads them. Pure.
 
 import { addDays, daysBetween, type IsoDate } from '../../../../server/src/lib/dates'
-import { DAYS_A_MONTH } from '../../../../server/src/lib/periods'
+import { DAYS_PER_MONTH } from '../../../../server/src/lib/periods'
 import type { Horizon, Outcome } from '../outcome'
 
 /** What a layer's money is for; `spare` is what the stretch does not need. */
@@ -129,7 +129,7 @@ export function stretchOn(stretches: DrawnStretch[], day: number): DrawnStretch 
 
 /** What is still owed `day` days from today, on a straight line between the months worked out. */
 export function owedOnDay(owedByMonth: number[], day: number): number {
-  const month = day / DAYS_A_MONTH
+  const month = day / DAYS_PER_MONTH
   const from = owedByMonth[Math.min(Math.floor(month), owedByMonth.length - 1)] ?? 0
   const to = owedByMonth[Math.min(Math.floor(month) + 1, owedByMonth.length - 1)] ?? 0
   return from + (to - from) * (month % 1)

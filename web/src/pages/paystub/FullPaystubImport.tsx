@@ -10,7 +10,7 @@ import { useActionMutation } from '../../api/hooks'
 import { ChooseFile } from '../plan/retirement/paystub/ChooseFile'
 import { fileProblem } from '../plan/retirement/paystub/review'
 import { FullReview } from './FullReview'
-import type { ConfirmedDetail } from './fullReview'
+import type { ConfirmedDetail } from './reviewText'
 
 export type DetailSaved = Output<'save_paystub_detail'>
 

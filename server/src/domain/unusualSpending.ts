@@ -5,7 +5,7 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, dateParts, daysBetween, minDate, type IsoDate } from '../lib/dates.js'
-import { cadenceOf, convertCadence, DAYS_A_MONTH, type Cadence } from '../lib/periods.js'
+import { cadenceOf, convertCadence, DAYS_PER_MONTH, type Cadence } from '../lib/periods.js'
 import type { CategoryTotal } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange, type DateRange } from './categoryTotals.js'
@@ -97,7 +97,7 @@ export function compareHolidays(input: {
   const extraCents = sum('extraCents')
   if (extraCents < ONE_OFF_LEAST_CENTS) return null
   const next = holidaysOf(dateParts(season.start).year + 1).start
-  const months = daysBetween(today, next) / DAYS_A_MONTH
+  const months = daysBetween(today, next) / DAYS_PER_MONTH
   return {
     start: season.start,
     through: addDays(end, -1),

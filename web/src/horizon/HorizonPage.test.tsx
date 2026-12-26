@@ -19,6 +19,7 @@ import {
   shortPaycheckHorizon,
   type HorizonChanges,
 } from '../test/horizon'
+import { observerAt } from '../test/observer'
 import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
 import { HorizonPage } from './HorizonPage'
@@ -35,14 +36,6 @@ function roomyPaychecks(): Horizon['paychecks'] {
   const stretches = paychecks!.stretches.map((one) => ({ ...one, everydayCents: 100_000 }))
   return { ...paychecks!, stretches }
 }
-
-/** A ResizeObserver that finds every element this wide. */
-const observerAt = (width: number) =>
-  class {
-    constructor(private readonly found: (entries: unknown[]) => void) {}
-    observe = () => this.found([{ contentRect: { width } }])
-    disconnect = () => {}
-  }
 
 const why = () => document.querySelector('.hz-why')!.textContent
 const readout = () => screen.getByRole('region', { name: 'Where things stand' })

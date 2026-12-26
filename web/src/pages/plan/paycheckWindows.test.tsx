@@ -1,6 +1,6 @@
 // Which paycheck pays what: the weeks ahead cut at each payday, each bill
 // falling to the paycheck before it, from checking or on a card. The grouping
-// (paycheckBills.ts) is tested alone, then the card on Bills and ahead.
+// (paycheckWindows.ts) is tested alone, then the card on Bills and ahead.
 
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -8,7 +8,7 @@ import type { ForecastItem } from '../../api/client'
 import { forecastOf } from '../../test/calendar'
 import { paydayWindows } from '../../lib/paydayWindows'
 import { planServer, renderPlanning } from '../../test/planning'
-import { dueItems, paycheckWindows } from './paycheckBills'
+import { dueItems, paycheckWindows } from './paycheckWindows'
 import { dotRadius } from './PaycheckBills'
 
 const PAYDAYS: ForecastItem[] = [

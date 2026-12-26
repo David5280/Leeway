@@ -10,7 +10,7 @@ import type {
   ReviewValue,
 } from '../../../../server/src/domain/paystubs/lines'
 import { CONFIDENCE_WORDS } from '../plan/retirement/paystub/review'
-import type { LineText } from './fullReview'
+import type { LineText } from './reviewText'
 
 /** A badge only for a figure worth a second look; one read clearly needs no word. */
 function Check({ confidence }: { confidence: Confidence }) {

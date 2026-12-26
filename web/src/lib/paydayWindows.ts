@@ -1,6 +1,6 @@
 // The weeks ahead (get_forecast) cut at each payday, the one place that is
 // done: Home's Paycheck by paycheck (widgets/paychecks.ts) and Bills and
-// ahead's Which paycheck pays what (pages/plan/paycheckBills.ts) both group
+// ahead's Which paycheck pays what (pages/plan/paycheckWindows.ts) both group
 // what is due by these windows, so the two never split it differently. Pure.
 
 import type { Forecast, ForecastItem } from '../api/client'

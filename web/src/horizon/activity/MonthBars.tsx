@@ -7,7 +7,7 @@ import { useApp } from '../../lib/app'
 import { monthYear, shortMonth } from '../../lib/format'
 import { labelEvery, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { amountOf, type Totals, type Way } from './months'
+import { amountOf, type Totals, type Way } from './monthTotals'
 
 const HEIGHT = { wide: 260, narrow: 200 }
 /** Room over the tallest bar for its amount, and under the line for the months. */
@@ -55,7 +55,7 @@ export function MonthBars({
         const room = width / months.length
         const every = labelEvery(
           months.map((month) => shortMonth(month.start, locale)),
-          room,
+          months.map((_, index) => index * room),
         )
         return (
           <>

@@ -3,9 +3,10 @@
 // saying which they are and what the extra paycheck can do. Nothing for pay
 // that lands the same number of times every month.
 
+import { fullerMonths } from '../../../../../server/src/domain/pay/payYear'
 import type { PayView } from '../../../api/client'
 import { useApp } from '../../../lib/app'
-import { fullerMonths, monthShort, payYearWords } from './payYearText'
+import { monthShort, payYearWords } from './payYearText'
 
 export function PayYear({ year }: { year: PayView['year'] }) {
   const { money, settings } = useApp()

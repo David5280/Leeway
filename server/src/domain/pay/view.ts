@@ -14,13 +14,13 @@ import { merchantDisplayName } from '../transactionName.js'
 import type { PayCadence } from './cadence.js'
 import type { CurrentPay, Employer } from './current.js'
 import { namesBusiness } from './deposits.js'
+import { payInUse } from './inUse.js'
 import {
   employerIdOf,
   isConfirmed,
   jobStopped,
   ownMonthlyCents,
   replacedIndex,
-  withOwnersPay,
   type PayOverride,
   type PaySettings,
 } from './ownPay.js'
@@ -251,8 +251,7 @@ export function payViewOf(
   const { override } = settings.pay
   const shown = foundOf(found, settings, name)
   const last = newestPaycheck(found)
-  // The pay every figure goes by: the paychecks found, with the owner's word laid over.
-  const current = withOwnersPay(found, settings.pay, today)
+  const current = payInUse(found, settings, today)
   const pay = inUseOf(current, settings, shown, today)
   return {
     found: shown,
