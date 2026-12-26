@@ -2,7 +2,8 @@
 // what it could become by the age they stop working. They can drag that age,
 // or try putting in more, and see what it would pay them each month. Nothing
 // is kept until they press for it. Under the picture is what it is built from:
-// investments, a home or car, savings, pensions and the assumptions made.
+// investments, a home or car, and savings. Pensions, the paystub and the
+// assumptions made are on Retirement, which looks closer at stopping work.
 
 import { useMemo, useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -13,7 +14,6 @@ import type { RetirementInput } from '../../../../server/src/domain/retirement/p
 import { paths } from '../../routes'
 import { IdleCashCard } from '../../pages/plan/IdleCash'
 import { OwnedCard } from '../../pages/plan/owned/OwnedCard'
-import { RetirementFacts } from '../../pages/plan/retirement/RetirementSection'
 import { SavingsRateCard } from '../../pages/plan/SavingsRate'
 import { InvestmentMixCard } from '../../pages/wealth/InvestmentMixCard'
 import { Cards } from '../Cards'
@@ -70,7 +70,6 @@ export function WealthPage() {
           <OwnedCard />
           <SavingsRateCard />
           <IdleCashCard />
-          <RetirementFacts view={retirement.data} />
         </Cards>
       )}
       <Foot to={paths.wealth()} />

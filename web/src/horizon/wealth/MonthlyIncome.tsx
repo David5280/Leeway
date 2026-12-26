@@ -4,12 +4,11 @@
 // where it matters, and never calls the rest a shortfall.
 
 import { Link } from 'react-router-dom'
-import { useUpdateSettings } from '../../api/settings'
 import { Money } from '../../components/design/Money'
-import { ErrorNote } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { paths } from '../../routes'
 import { About } from '../About'
+import { KeepAge } from '../KeepAge'
 import type { Future, Tried } from './future'
 
 const MOST_EXTRA = 150_000
@@ -58,7 +57,8 @@ export function MonthlyIncome({
             , <About cents={pension.mid} /> of it from your pension
           </>
         )}
-        . {future.target && <Against target={future.target} />}
+        . {future.laterPension && <PensionLater {...future.laterPension} />}
+        {future.target && <Against target={future.target} />}
       </p>
       {future.target && <Gauge future={future} />}
       <NotCounted future={future} />
@@ -66,6 +66,13 @@ export function MonthlyIncome({
     </div>
   )
 }
+
+/** What a pension that has not started by then adds once it does. */
+export const PensionLater = ({ age, monthlyCents }: NonNullable<Future['laterPension']>) => (
+  <>
+    Your pension adds about <About cents={monthlyCents} /> from age {age}.{' '}
+  </>
+)
 
 function Against({ target }: { target: NonNullable<Future['target']> }) {
   return target.source === 'spending' ? (
@@ -109,22 +116,5 @@ function NotCounted({ future: { payrollUnknown } }: { future: Future }) {
         Add your pension or paystub
       </Link>
     </p>
-  )
-}
-
-function KeepAge({ age }: { age: number }) {
-  const save = useUpdateSettings()
-  return (
-    <>
-      <button
-        type="button"
-        className="hz-button"
-        disabled={save.isPending}
-        onClick={() => save.mutate({ retirement: { retirementAge: age } })}
-      >
-        Plan to stop at {age}
-      </button>
-      <ErrorNote error={save.error} />
-    </>
   )
 }

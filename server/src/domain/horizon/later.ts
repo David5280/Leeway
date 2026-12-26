@@ -8,6 +8,7 @@
 // range, never a promise, and every screen says what it rests on beside it.
 
 import type { RetirementPlan } from '../retirement/plan.js'
+import { couldStop, type CouldStop, type FreeLater } from '../retirement/stopping.js'
 import { savedBand, type Band } from '../retirement/projection.js'
 import type { Ahead } from './ahead.js'
 
@@ -46,6 +47,21 @@ export function laterFacts(
 export function listDoneIn({ doneIn }: Pick<Ahead, 'doneIn'>): number | null {
   const months = Object.values(doneIn)
   return months.every((month) => month !== null) ? Math.max(0, ...months) : null
+}
+
+/** The free money and the month it is free from; null when the list is never done. */
+export function freeLater(monthlyCents: number, ahead: Pick<Ahead, 'doneIn'>): FreeLater | null {
+  const fromMonth = listDoneIn(ahead)
+  return fromMonth === null ? null : { monthlyCents, fromMonth }
+}
+
+/** When work could be a choice, with the free money joining the savings once the list is done. */
+export function couldStopWith(
+  { facts }: Pick<RetirementPlan, 'facts'>,
+  monthlyCents: number,
+  ahead: Pick<Ahead, 'doneIn'>,
+): CouldStop | null {
+  return couldStop(facts, { extraMonthlyCents: 0, free: freeLater(monthlyCents, ahead) })
 }
 
 /** What the free money adds by retirement once the list is done; nothing when it never is. */

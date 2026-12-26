@@ -185,7 +185,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
       finishes: laterFinishes(facts, toCardsCents, stretches, spareCents),
     },
     ahead: { facts, choice, plan },
-    later: { ...LATER, addedBand: addedLater(LATER, plan) },
+    later: { ...LATER, addedBand: addedLater(LATER, plan), couldStop: null },
     ...changes,
   }
 }

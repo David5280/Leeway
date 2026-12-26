@@ -11,6 +11,7 @@ import { createStartCover, StartCoverContext, useSettleStart } from './component
 import { ActivityPage } from './horizon/activity/ActivityPage'
 import { BillsPage } from './horizon/bills/BillsPage'
 import { CategoryPage } from './horizon/category/CategoryPage'
+import { RetirementPage } from './horizon/retirement/RetirementPage'
 import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
@@ -31,7 +32,7 @@ import { Login } from './pages/Login'
 import { Moved, NEW_HOMES } from './pages/OldAddresses'
 import { Overview } from './pages/Overview'
 import { Plan } from './pages/Plan'
-import { RetirementPage } from './pages/Retirement'
+import { RetirementPage as CurrentRetirement } from './pages/Retirement'
 import { SettingsPage } from './pages/Settings'
 import { Spending } from './pages/Spending'
 import { Setup } from './pages/Setup'
@@ -114,7 +115,10 @@ function Screens() {
         element={<TabPage current={<CardPayoffPage />} rebuilt={<DebtsPage />} />}
       />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
-      <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
+      <Route
+        path={SCREEN_ROUTES.retirement}
+        element={<TabPage current={<CurrentRetirement />} rebuilt={<RetirementPage />} />}
+      />
       <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />
       <Route path={SCREEN_ROUTES.chat} element={<ChatPage />} />
       <Route path={SCREEN_ROUTES.settings} element={<SettingsPage />} />

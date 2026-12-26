@@ -224,16 +224,35 @@ function targetOf(input: RetirementInput): Projection['target'] {
   return spending && spending > 0 ? { monthlyCents: spending, source: 'spending' } : null
 }
 
+/** The owner's age this year; null without a birth year, or with one still to come. */
+export function ageOf({ today, assumptions }: RetirementInput): number | null {
+  const age = assumptions.birthYear === null ? -1 : ageIn(today, assumptions.birthYear)
+  // An age below zero is a typo, not a projection.
+  return age >= 0 ? age : null
+}
+
+/** The same facts with this much more going into savings every month. */
+export function withMore(input: RetirementInput, extraMonthlyCents: number): RetirementInput {
+  const monthlyContributionCents = contributionOf(input).monthlyCents + extraMonthlyCents
+  return { ...input, assumptions: { ...input.assumptions, monthlyContributionCents } }
+}
+
 /**
- * Each pension as it stands for one retirement age: its benefit at the age
- * it starts, and whether it has started by then. A pension with no start age
- * of its own starts at the planned retirement age. `age` is null without a
- * birth year, when only the service so far is counted.
+ * Each pension as it stands for an owner who stops working at `atAge`: its
+ * benefit at the age it starts, and whether it has started by then. A pension
+ * with no start age of its own starts at the planned retirement age, or when
+ * they stop if that is later. Service counts only until they stop. `age` is
+ * null without a birth year, when only the service so far is counted.
  */
-function pensionsAt(input: RetirementInput, age: number | null, atAge: number): PensionInPlan[] {
+export function pensionsAt(
+  input: RetirementInput,
+  age: number | null,
+  atAge: number,
+): PensionInPlan[] {
   return input.pensions.map((pension) => {
-    const startsAge = pension.plan.benefitAge ?? input.assumptions.retirementAge
-    const benefit = pensionBenefit(pension.plan, age === null ? null : startsAge - age)
+    const startsAge = pension.plan.benefitAge ?? Math.max(input.assumptions.retirementAge, atAge)
+    const worked = age === null ? null : Math.min(startsAge, atAge) - age
+    const benefit = pensionBenefit(pension.plan, worked)
     return {
       ...pension,
       payIn: pensionPayIn(pension.plan, input.payCadence),
@@ -250,16 +269,23 @@ export function projectedAge(age: number, retirementAge: number): number {
 }
 
 /** The age the last known pension starts, when one starts after the age projected. */
-function laterPensionAgeOf(pensions: PensionInPlan[]): number | null {
+export function laterPensionAgeOf(pensions: PensionInPlan[]): number | null {
   const later = pensions.filter((pension) => pension.benefit !== null && !pension.counted)
   return later.length === 0 ? null : Math.max(...later.map((pension) => pension.startsAge))
 }
 
+/** What the pensions that have started by an age pay each month. */
+export function pensionIncome(pensions: PensionInPlan[], byAge: number): Band {
+  return pensions
+    .filter(({ benefit, startsAge }) => benefit !== null && startsAge <= byAge)
+    .reduce((sum, { benefit }) => addBands(sum, benefit!), ZERO)
+}
+
 /** Savings each year from now to a retirement age, ending with the balance then. */
-function growthTo(input: RetirementInput, start: StartingSavings, age: number, until: number) {
+export function savingsTo(input: RetirementInput, age: number, until: number): BandPoint[] {
   const { returnPercent, inflationPercent } = input.assumptions
   const growth = {
-    balanceCents: start.totalCents,
+    balanceCents: startingSavingsOf(input).totalCents,
     monthlyContributionCents: contributionOf(input).monthlyCents,
     years: until - age,
     returnPercent,
@@ -277,12 +303,11 @@ function incomeOf(
   input: RetirementInput,
   savingsAtRetirement: Band,
   pensions: PensionInPlan[],
+  atAge: number,
 ): RetirementIncome {
   const { withdrawalPercent } = input.assumptions
   const savings = mapBand(savingsAtRetirement, (cents) => monthlyDraw(cents, withdrawalPercent))
-  const pension = pensions
-    .filter((one) => one.counted)
-    .reduce((sum, one) => addBands(sum, one.benefit!), ZERO)
+  const pension = pensionIncome(pensions, atAge)
   return { pension, savings, total: addBands(pension, savings) }
 }
 
@@ -298,16 +323,11 @@ function finalBand(band: BandPoint[]): Band {
  * years. Always older than the owner is now. Offered as one choice the owner
  * can weigh, never as advice to save more.
  */
-function laterAgeOf(
-  input: RetirementInput,
-  start: StartingSavings,
-  age: number,
-  targetCents: number,
-): number | null {
+function laterAgeOf(input: RetirementInput, age: number, targetCents: number): number | null {
   const from = projectedAge(age, input.assumptions.retirementAge)
   for (let later = from + 1; later <= from + LATER_YEARS; later++) {
-    const savings = finalBand(growthTo(input, start, age, later))
-    const income = incomeOf(input, savings, pensionsAt(input, age, later))
+    const savings = finalBand(savingsTo(input, age, later))
+    const income = incomeOf(input, savings, pensionsAt(input, age, later), later)
     if (income.total.mid >= targetCents) return later
   }
   return null
@@ -344,11 +364,10 @@ function canJudge(
 function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: number): Projection {
   const { retirementAge, inflationPercent, returnPercent } = input.assumptions
   const atAge = projectedAge(age, retirementAge)
-  const startingSavings = startingSavingsOf(input)
   const target = targetOf(input)
-  const band = growthTo(input, startingSavings, age, atAge)
+  const band = savingsTo(input, age, atAge)
   const savingsAtRetirement = finalBand(band)
-  const income = incomeOf(input, savingsAtRetirement, pensions)
+  const income = incomeOf(input, savingsAtRetirement, pensions, atAge)
   const payrollUnknown = payrollUnknownOf(input, pensions)
   const judged = canJudge(target, pensions, income, payrollUnknown)
   const coverage = judged
@@ -361,7 +380,7 @@ function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: nu
     retirementAge,
     atAge,
     yearsToGo: atAge - age,
-    startingSavings,
+    startingSavings: startingSavingsOf(input),
     contribution: contributionOf(input),
     target,
     realReturns: mapBand(caseReturns(returnPercent), (r) =>
@@ -375,15 +394,13 @@ function projectionOf(input: RetirementInput, pensions: PensionInPlan[], age: nu
     coverage,
     onTrack: coverage ? onTrackOf(coverage.mid) : null,
     gapMonthlyCents: judged ? Math.max(0, target.monthlyCents - income.total.mid) : null,
-    laterAge: short ? laterAgeOf(input, startingSavings, age, target.monthlyCents) : null,
+    laterAge: short ? laterAgeOf(input, age, target.monthlyCents) : null,
   }
 }
 
 export function retirementPlan(input: RetirementInput): RetirementPlan {
-  const { birthYear, retirementAge } = input.assumptions
-  const known = birthYear === null ? null : ageIn(input.today, birthYear)
-  // An age below zero is a typo, not a projection.
-  const age = known !== null && known >= 0 ? known : null
+  const { retirementAge } = input.assumptions
+  const age = ageOf(input)
   const pensions = pensionsAt(
     input,
     age,
