@@ -21,6 +21,7 @@ export type Job = (typeof JOBS)[number]
 /** Which job each kind of line does: every kind of saving is one job. */
 export const JOB_OF: Record<TrackedLine['kind'], Job> = {
   bill: 'bills',
+  next_bills: 'bills',
   debt: 'debt',
   essentials: 'essentials',
   fun: 'fun',
@@ -103,8 +104,12 @@ export const jobPrecision = (job: string): Precision =>
 /** How exact a line of the split reads, by the job it does. */
 export const linePrecision = (line: TrackedLine): Precision => jobPrecision(JOB_OF[line.kind])
 
+/** Money that waits in checking for a later paycheck's bills: nothing to send, and nothing to spend. */
+export const isKept = (line: TrackedLine): boolean => line.kind === 'next_bills'
+
 /** Whether a line is a step to take; a line that asks for nothing has nothing to do. */
-export const isStep = (line: TrackedLine): boolean => !isLimit(line) && line.amountCents > 0
+export const isStep = (line: TrackedLine): boolean =>
+  !isLimit(line) && !isKept(line) && line.amountCents > 0
 
 /** How many steps are done, of how many: "2 of 5 done". */
 export function stepsDone(split: TrackedSplit): { done: number; of: number } {
@@ -152,16 +157,20 @@ export function cardInterestWords(
   return `${cost} This paycheck's extra saves about ${money(interest.savedCents)} of it.`
 }
 
-/** Why a step has its amount, and when it is due; a card's breakdown is in CardShares.tsx and the drill. */
-export const stepReason = (line: TrackedLine, date: Dates): string =>
-  line.dueDate ? `${line.reason} Due ${date(line.dueDate)}.` : line.reason
+/** The day a line is about: when it is due, or the paycheck it is kept for. */
+function dayWords({ dueDate, forPayday }: TrackedLine, date: Dates): string[] {
+  if (forPayday) return [`It is for your ${date(forPayday)} paycheck.`]
+  return dueDate ? [`Due ${date(dueDate)}.`] : []
+}
 
-/** Why a line has its amount, with a card's breakdown and a due date: "... Due Dec 3." */
+/** Why a step has its amount, and its day; a card's breakdown is in CardShares.tsx and the drill. */
+export const stepReason = (line: TrackedLine, date: Dates): string =>
+  [line.reason, ...dayWords(line, date)].join(' ')
+
+/** Why a line has its amount, with a card's breakdown and its day: "... Due Dec 3." */
 export function lineReason(line: TrackedLine, date: Dates, text: MoneyText): string {
-  const words = [line.reason]
-  if (line.kind === 'debt') words.push(...cardWords(line, text))
-  if (line.dueDate) words.push(`Due ${date(line.dueDate)}.`)
-  return words.join(' ')
+  const card = line.kind === 'debt' ? cardWords(line, text) : []
+  return [line.reason, ...card, ...dayWords(line, date)].join(' ')
 }
 
 /** Whether spending has run past what the split gives it. */
@@ -186,6 +195,7 @@ export function progressWords(
 ): string {
   if (isOver(line)) return `${money(line.doneCents - line.amountCents)} past it so far`
   if (isLimit(line)) return leftWords(line, money, days)
+  if (isKept(line)) return 'Stays in checking'
   if (line.amountCents === 0) return ''
   if (line.done) return line.kind === 'bill' ? 'Paid' : 'Done'
   if (line.doneCents === 0) return 'Not yet'

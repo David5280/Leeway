@@ -26,6 +26,7 @@ export interface PaycheckJob {
 /** The job each kind of split line does. */
 const JOB_OF: Record<SplitKind, JobKind> = {
   bill: 'bills',
+  next_bills: 'bills',
   debt: 'debt',
   essentials: 'spending',
   fun: 'spending',
@@ -35,9 +36,13 @@ const JOB_OF: Record<SplitKind, JobKind> = {
   savings: 'saving',
 }
 
-/** How far one line counts toward its job: spending in full, a step up to its amount. */
-const doneOf = (line: Pick<TrackedLine, 'kind' | 'amountCents' | 'doneCents'>): number =>
-  JOB_OF[line.kind] === 'spending' ? line.doneCents : Math.min(line.doneCents, line.amountCents)
+/** How far one line counts toward its job: spending in full, money kept as done, a step up to its amount. */
+function doneOf(line: Pick<TrackedLine, 'kind' | 'amountCents' | 'doneCents'>): number {
+  if (line.kind === 'next_bills') return line.amountCents
+  return JOB_OF[line.kind] === 'spending'
+    ? line.doneCents
+    : Math.min(line.doneCents, line.amountCents)
+}
 
 /**
  * What the paycheck goes to, by job, leaving out a job given nothing. From

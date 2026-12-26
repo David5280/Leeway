@@ -118,8 +118,8 @@ export const owedOnCards = (
   locale: string,
 ): string => `you still owe on card charges since ${shortDate(cardChargesSince, locale)}`
 
-/** "your money plan sends to cards and savings". */
-const PLAN_SENDS = 'your money plan sends to cards and savings'
+/** "your money plan holds for cards, savings and later bills". */
+const PLAN_HOLDS = 'your money plan holds for cards, savings and later bills'
 
 /**
  * Why nothing is safe to spend once card charges have used up the cash, as
@@ -135,7 +135,7 @@ function nothingSafe(facts: NoteFacts, until: string, money: Money, locale: stri
     if (uncoveredCents === 0) return `the ${charges} takes all that checking has left`
     return `the ${charges} is ${money(uncoveredCents)} more than checking has left`
   }
-  const plan = planHeldCents > 0 ? `, after ${money(planHeldCents)} ${PLAN_SENDS}` : ''
+  const plan = planHeldCents > 0 ? `, after ${money(planHeldCents)} ${PLAN_HOLDS}` : ''
   return `nothing is safe to spend ${until}: ${why()}${plan}.`
 }
 
@@ -143,7 +143,7 @@ function nothingSafe(facts: NoteFacts, until: string, money: Money, locale: stri
 function afterWords(facts: NoteFacts, money: Money, locale: string): string {
   const parts = [
     facts.cardChargesCents > 0 && `${money(facts.cardChargesCents)} ${owedOnCards(facts, locale)}`,
-    facts.planHeldCents > 0 && `${money(facts.planHeldCents)} ${PLAN_SENDS}`,
+    facts.planHeldCents > 0 && `${money(facts.planHeldCents)} ${PLAN_HOLDS}`,
     facts.overdraftCents > 0 && `${money(facts.overdraftCents)} to bring an overdraft back to zero`,
   ].filter((part) => part !== false)
   return parts.length > 0 ? ` That is after ${listed(parts)}.` : ''

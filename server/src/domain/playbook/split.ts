@@ -13,7 +13,9 @@
 //      else gets a dollar and the split says how far short it is.
 //   2. Fun money: what the other budgets plan for, so card money is never
 //      what gets spent on fun.
-//   3. What the budget already holds back for goals and sinking funds.
+//   3. What the budget already holds back for goals and sinking funds, then what
+//      a later paycheck needs to cover its own bills (keepAhead.ts), as far as
+//      it leaves enough to clear any statement still free of interest.
 //   4. The cards beyond their minimums and a starter cushion, by the owner's
 //      card plan (splitCards.ts).
 //   5. The rest of the emergency fund, then open goals.
@@ -44,6 +46,7 @@ export const SPLIT_KINDS = [
   'essentials',
   'fun',
   'set_aside',
+  'next_bills',
   'emergency_fund',
   'goal',
   'savings',
@@ -64,6 +67,8 @@ export interface SplitLine {
   goalId: string | null
   /** A bill's due date, or a card's next minimum's, due this pay period or later; null otherwise. */
   dueDate: IsoDate | null
+  /** The payday a next_bills line is kept for; left out by every other kind. */
+  forPayday?: IsoDate
   /** For a debt line, the minimum due before payday within amountCents; 0 when none is due. */
   minimumCents: number
   /** For a debt line, about how much interest a month its extra saves; 0 otherwise. */
@@ -176,6 +181,8 @@ export interface SplitFacts extends PlanChoice {
    * fun money, so they are paid off by the owner's date (debtFreeBy.ts); 0 without one.
    */
   debtFreeReserveCents: number
+  /** What a later paycheck needs from this one, and its payday; null when each covers its own. */
+  keepAhead: { cents: number; payday: IsoDate } | null
 }
 
 /** The budget's set-asides, as far as the paycheck reaches; `held` records each goal's share. */
@@ -192,6 +199,36 @@ function setAsideLines(facts: SplitFacts, purse: Purse, held: Map<string, number
       line({ kind: 'set_aside', label: aside.name, amountCents, reason, goalId: aside.goalId }),
     ]
   })
+}
+
+/** What clears every statement still free of interest, minimums aside; 0 when cards get only those. */
+const toStayFree = ({ cardPlan, debts }: SplitFacts): number =>
+  cardPlan === 'minimums'
+    ? 0
+    : debts
+        .filter((debt) => debt.startsCharging)
+        .reduce((sum, debt) => sum + debt.statementCents - debt.minimumDueCents, 0)
+
+/**
+ * What stays in checking for a later paycheck, as far as this one reaches;
+ * none when that one covers its own. A statement that this one can clear before
+ * it charges interest goes first: that costs more than being short later.
+ */
+function keepLines(facts: SplitFacts, purse: Purse): SplitLine[] {
+  const { keepAhead } = facts
+  const freeCents = toStayFree(facts)
+  const room = freeCents <= purse.left ? purse.left - freeCents : purse.left
+  const amountCents = purse.take(Math.min(keepAhead?.cents ?? 0, room))
+  if (!keepAhead || amountCents === 0) return []
+  return [
+    line({
+      kind: 'next_bills',
+      label: 'Kept for a later paycheck',
+      amountCents,
+      reason: 'More is due from that one than it covers, so this stays in checking for it.',
+      forPayday: keepAhead.payday,
+    }),
+  ]
 }
 
 /** The emergency fund's line from its starter cushion and its rest; none when both are 0. */
@@ -312,6 +349,7 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const fun = funLine(facts, purse)
   const held = new Map<string, number>()
   const asides = setAsideLines(facts, purse, held)
+  const kept = keepLines(facts, purse)
   const fund = facts.emergency
   const fundHeld = fund.goalId ? (held.get(fund.goalId) ?? 0) : 0
   const { extras, cushionCents } = payCards(facts, purse, fund.starterShortCents - fundHeld)
@@ -325,5 +363,9 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
     saving.push(line({ kind: 'savings', amountCents: purse.take(purse.left), ...THE_REST }))
   }
   const debts = debtLines(facts.debts, extras, facts)
-  return { ...split, lines: [...bills, ...debts, essentials, ...fun, ...saving], shortCents: 0 }
+  return {
+    ...split,
+    lines: [...bills, ...kept, ...debts, essentials, ...fun, ...saving],
+    shortCents: 0,
+  }
 }

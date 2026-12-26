@@ -19,6 +19,7 @@ import {
   moneyToPlan,
   progressPercent,
   progressWords,
+  stepReason,
   stepsDone,
   type TrackedLine,
   withBillsAsOne,
@@ -104,6 +105,14 @@ describe('steps', () => {
     expect(isStep(lineOf('Essentials'))).toBe(false)
     expect(isStep(lineOf('Fun money'))).toBe(false)
     expect(isStep(lineOf('Store Card'))).toBe(false)
+  })
+
+  it('never asks for money kept for a later paycheck, which only stays where it is', () => {
+    const kept = lineOf('Rent', { kind: 'next_bills', dueDate: null, forPayday: '2026-12-11' })
+    expect(isStep(kept)).toBe(false)
+    expect(progressWords(kept, text, 5)).toBe('Stays in checking')
+    expect(lineReason(kept, date, text)).toBe('Why Rent. It is for your day 11 paycheck.')
+    expect(stepReason(kept, date)).toBe('Why Rent. It is for your day 11 paycheck.')
   })
 
   it('shows a bill or a card payment to the cent, and the rest of the plan in whole units', () => {

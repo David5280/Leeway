@@ -69,11 +69,25 @@ function TodayNote({ horizon, outcome, stretches }: Omit<Props, 'moment'>) {
       </>
     )
   }
+  const [kept] = outcome.kept
+  if (!short && kept) return <KeptNote kept={kept} />
   if (!short) return 'Move along the picture to see any day or year.'
   return (
     <>
       The {shortDate(addDays(horizon.today, short.startDay), settings.locale)} paycheck runs{' '}
       <Money cents={-short.spareCents} /> short. Hold that much back before then.
+    </>
+  )
+}
+
+/** Which paycheck helps which, so a short one is no surprise. */
+function KeptNote({ kept: { from, payday, cents } }: { kept: Outcome['kept'][number] }) {
+  const { settings } = useApp()
+  const on = (iso: string) => shortDate(iso, settings.locale)
+  return (
+    <>
+      More is due from your {on(payday)} paycheck than it covers.{' '}
+      {from ? `Your ${on(from)} paycheck keeps` : 'This one keeps'} <Money cents={cents} /> for it.
     </>
   )
 }

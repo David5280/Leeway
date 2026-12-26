@@ -33,6 +33,42 @@ describe('splitPaycheck', () => {
     expect(sum(BASE)).toBe(300_000)
   })
 
+  it('keeps what a later paycheck needs before anything goes to cards or savings', () => {
+    const keepAhead = { cents: 30_000, payday: '2026-12-11' }
+    const facts: SplitFacts = { ...BASE, debts: [CARD], keepAhead }
+    expect(shape(facts)).toEqual([
+      ['bill', 'Phone', 20_000],
+      ['next_bills', 'Kept for a later paycheck', 30_000],
+      ['debt', 'Acme Card', 50_000],
+      ['essentials', 'Essentials', 200_000],
+    ])
+    expect(splitPaycheck(facts).lines[1]).toMatchObject({ forPayday: '2026-12-11', dueDate: null })
+    expect(sum(facts)).toBe(300_000)
+  })
+
+  it('clears a statement still free of interest before it keeps anything', () => {
+    // $1,000 is left after the musts, and the statement takes $800 of it.
+    const free = { ...STORE_CARD, paydownCents: 0, startsCharging: true }
+    const keepAhead = { cents: 50_000, payday: '2026-12-11' }
+    const facts: SplitFacts = { ...BASE, paycheckCents: 320_000, debts: [free], keepAhead }
+    const amounts = Object.fromEntries(shape(facts).map(([kind, , cents]) => [kind, cents]))
+    expect(amounts).toMatchObject({ debt: 80_000, next_bills: 20_000 })
+    // Too little to clear it whole, so it waits its turn like any other debt.
+    const less = shape({ ...facts, paycheckCents: 290_000 })
+    expect(less).toContainEqual(['next_bills', 'Kept for a later paycheck', 50_000])
+  })
+
+  it('keeps no more for it than this paycheck leaves, and nothing when it is short itself', () => {
+    const keepAhead = { cents: 95_000, payday: '2026-12-11' }
+    expect(shape({ ...BASE, keepAhead })).toContainEqual([
+      'next_bills',
+      'Kept for a later paycheck',
+      80_000,
+    ])
+    const short = shape({ ...BASE, paycheckCents: 210_000, keepAhead })
+    expect(short.map(([kind]) => kind)).not.toContain('next_bills')
+  })
+
   it('says which version and card plan it was worked out by', () => {
     const facts: SplitFacts = { ...BASE, cardPlan: 'minimums', spending: BUDGETS }
     expect(splitPaycheck(facts)).toMatchObject({

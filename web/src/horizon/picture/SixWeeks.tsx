@@ -8,7 +8,7 @@ import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { addDays } from '../../lib/dates'
 import type { Horizon, Outcome } from '../outcome'
-import { layerAreas, owedOnDay, type DrawnStretch, type LayerKind } from './layers'
+import { layerAreas, owedOnDay, startsWith, type DrawnStretch, type LayerKind } from './layers'
 import { areaPath, LINE_GAP, linePath, place, REACH, textWidth, type MoneyScale } from './scale'
 import { TodayStack, type CardsHandle, type StackPart } from './TodayStack'
 
@@ -39,7 +39,7 @@ export function weeksAcross(width: number, wide: boolean, lastDay: number) {
 export function stackParts(outcome: Outcome, running: DrawnStretch | undefined): StackPart[] {
   const { share } = outcome
   const bills = running?.due ?? []
-  const billsCents = bills.reduce((sum, item) => sum + item.cents, 0)
+  const billsCents = bills.reduce((sum, item) => sum + item.cents, running?.keptCents ?? 0)
   return [
     { tone: 'owe', label: 'Debt', cents: share.toCardsCents },
     { tone: 'save', label: 'Savings', cents: share.toSavingsCents },
@@ -139,6 +139,8 @@ function StretchLayers({
 
 /** Between a payday's line and its words. */
 const WORDS_GAP = 6
+/** How much spare money has to be drawn for its words to sit on it. */
+const WORDS_HEIGHT = 22
 
 /** The payday a stretch starts on, its usual paycheck, and about what that leaves spare. */
 function PaydayMark({
@@ -157,8 +159,10 @@ function PaydayMark({
   const { settings, money } = useApp()
   const { baseline } = scale
   const start = across.x(stretch.startDay)
-  const top = baseline - stretch.startCents * scale.held
+  const top = baseline - startsWith(stretch) * scale.held
   const short = stretch.spareCents < 0
+  // Too little spare to hold the words leaves them over other layers, in a light of their own.
+  const onFill = stretch.spareCents * scale.held >= WORDS_HEIGHT
   // A payday a day or two away moves its words clear of the handle on today's stack.
   const wordsAt = Math.max(start, across.stack + REACH) + WORDS_GAP
   const room = across.x(stretch.endDay) - wordsAt
@@ -179,7 +183,11 @@ function PaydayMark({
           about <Money as="tspan" cents={stretch.startCents} />
         </text>
       )}
-      <text x={wordsAt} y={baseline - 6} className={short ? 'hz-short hz-clear' : 'hz-on-fill'}>
+      <text
+        x={wordsAt}
+        y={baseline - 6}
+        className={`${short ? 'hz-short' : ''} ${onFill ? 'hz-on-fill' : 'hz-clear'}`}
+      >
         <Money as="tspan" cents={spareCents} />
         {said && ` ${said}`}
       </text>

@@ -2,12 +2,13 @@
 // data: the cards and loans owed (splitDebts.ts), essentials and fun money
 // (splitSpending.ts), the budget's set-asides, the emergency fund and open goals. Each comes from the module that
 // already owns it, so the split says what the Debts, Goals and Savings screens say.
+// What a later paycheck needs from this one comes last (keepAhead.ts), as it rests on the rest.
 
 import { debtFreeReserve } from '../savings/debtFreeBy.js'
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import { listBills } from '../bills.js'
+import { listBills, type Bill } from '../bills.js'
 import type { SetAside } from '../budget.js'
 import { readBillsFromCash } from '../cardBills.js'
 import { listCategories } from '../categories.js'
@@ -25,6 +26,8 @@ import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
 import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
 import { splitSpending } from './splitSpending.js'
+import { readKeepAhead } from './keepAhead.js'
+import { steadyPaycheck } from './steady.js'
 
 /** The plan's bills, as the split plans them. */
 export const splitBills = (lines: PlanLine[]): SplitBill[] =>
@@ -117,19 +120,20 @@ export function splitSetAsides(period: Omit<SplitPeriod, 'plan'>): SplitSetAside
     }))
 }
 
-/** Essentials and fun money for one paycheck, from the budgets (splitSpending.ts). */
+/**
+ * Essentials and fun money for one paycheck, from the budgets
+ * (splitSpending.ts). Only the bills that are lines of their own come out of
+ * their budget: one charged to a card is spent from the budget, as its
+ * purchase is.
+ */
 async function readSpending(
   db: Db,
   settings: Settings,
-  today: IsoDate,
+  bills: Bill[],
   payCadence: Cadence,
   everydayCents: number | null,
 ): Promise<SplitFacts['spending'] | null> {
-  // One at a time: db may be a transaction's client, which runs one query at once.
   const categories = await listCategories(db)
-  // Only the bills that are lines of their own come out of their budget: one
-  // charged to a card is spent from the budget, as its purchase is.
-  const bills = await readBillsFromCash(db, await listBills(db, today))
   const picked = currentEssentials(categories, settings.savingsPlan.essentialCategoryIds)
   const essentialIds = essentialIdsOf(categories, picked)
   return splitSpending({ categories, bills, essentialIds, payCadence, everydayCents })
@@ -147,13 +151,15 @@ export async function readSplitFacts(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const profile = await getFinancialProfile(db, settings, today)
   const everydayCents = everydayPerPaycheck(profile.monthly, period.payCadence)
-  const spending = await readSpending(db, settings, today, period.payCadence, everydayCents)
+  const { payCadence } = period
+  const bills = await readBillsFromCash(db, await listBills(db, today))
+  const spending = await readSpending(db, settings, bills, payCadence, everydayCents)
   if (spending === null) return null
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)
   const choice = planChoice(settings.savingsPlan)
   const debts = await splitDebts(db, plan.periodStart, plan.nextPayday)
-  return {
+  const facts: SplitFacts = {
     paycheckCents: plan.paycheckCents,
     carriedCents: period.carriedCents ?? 0,
     ...choice,
@@ -169,11 +175,11 @@ export async function readSplitFacts(
       (await readFundHome(db, settings, today)).homed,
     ),
     goals: splitGoals(goals),
-    debtFreeReserveCents: debtFreeReserve({
-      ...choice,
-      debts,
-      payCadence: period.payCadence,
-      today,
-    }),
+    debtFreeReserveCents: debtFreeReserve({ ...choice, debts, payCadence, today }),
+    keepAhead: null,
   }
+  const steady = steadyPaycheck(facts, { bills, payCadence, today })
+  const { nextPayday } = plan
+  const keepAhead = await readKeepAhead(db, settings, today, { steady, debts, nextPayday })
+  return { ...facts, keepAhead }
 }

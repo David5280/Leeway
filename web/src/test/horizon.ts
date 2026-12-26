@@ -3,6 +3,7 @@
 // from a few made-up facts, so what a test sees always adds up.
 
 import { CARDS, lookAhead, paidOffBy } from '../../../server/src/domain/horizon/ahead'
+import { coverShort } from '../../../server/src/domain/horizon/coverShort'
 import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/later'
 import type { Move } from '../../../server/src/domain/horizon/move'
 import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
@@ -169,7 +170,8 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     everydayLeftCents: 132_000,
     everydayPerPaycheckCents: 150_000,
   })
-  const spareCents = sparesAfter(stretches, paidOffBy(facts, toCardsCents))
+  const spares = sparesAfter(stretches, paidOffBy(facts, toCardsCents))
+  const { spareCents, kept } = coverShort(stretches, spares, 0)
   return {
     today: TODAY,
     payday: {
@@ -182,7 +184,9 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     nextDollar: { uses, close: isClose(uses) },
     paychecks: {
       stretches,
+      heldCents: 0,
       spareCents,
+      kept,
       tightest: tightestPaycheck(stretches, spareCents),
       finishes: laterFinishes(facts, toCardsCents, stretches, spareCents),
     },
@@ -191,4 +195,19 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     later: { ...LATER, addedBand: addedLater(LATER, plan), couldStop: null },
     ...changes,
   }
+}
+
+/**
+ * The example with nothing due from the Mar 20 paycheck and $1,800 from the
+ * one on Apr 3, which falls $400 short on its own. `heldCents` is what today's
+ * plan keeps for it already.
+ */
+export function shortPaycheckHorizon(heldCents = 0): Horizon {
+  const { paychecks, ...rest } = exampleHorizon()
+  const [today, before, short] = paychecks!.stretches
+  const taxes = bill('Taxes', '2026-04-10', 180_000)
+  const stretches = [today!, { ...before!, due: [] }, { ...short!, due: [taxes] }]
+  const { spareCents, kept } = coverShort(stretches, sparesAfter(stretches, new Set()), heldCents)
+  const tightest = tightestPaycheck(stretches, spareCents)
+  return { ...rest, paychecks: { ...paychecks!, stretches, heldCents, spareCents, kept, tightest } }
 }

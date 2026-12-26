@@ -72,6 +72,16 @@ const list = (result: ReturnType<typeof moves>) =>
   result.moves.map((move) => [move.name, move.amountCents])
 
 describe('movesToday', () => {
+  it('leaves what a later paycheck needs in checking, and never as a move', () => {
+    const keepAhead = { cents: 10_000, payday: '2026-12-11' }
+    const plain = moves({ debts: [CARD] }, { billsDue: [PHONE, MINIMUM] })
+    const keeping = moves({ debts: [CARD], keepAhead }, { billsDue: [PHONE, MINIMUM] })
+    expect(list(keeping)).toEqual([['Acme Card', 30_000]])
+    expect(keeping.keptCents).toBe(plain.keptCents + 10_000)
+    expect(keeping.funLeftCents).toBe(plain.funLeftCents)
+    expect(keeping.unplannedCents).toBe(0)
+  })
+
   it('sends what the plan leaves, minimum included, to the card that costs most', () => {
     const result = moves({ debts: [CARD] }, { billsDue: [PHONE, MINIMUM] })
     expect(result).toEqual({

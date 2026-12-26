@@ -2,6 +2,7 @@
 // which steps are done. Every name and amount is made up.
 
 import { describe, expect, it } from 'vitest'
+import { paycheckJobs } from '../src/domain/playbook/jobs.js'
 import { billKey, trackSplit, type ProgressFacts } from '../src/domain/playbook/progress.js'
 import { SPLIT_VERSION, type PaycheckSplit, type SplitLine } from '../src/domain/playbook/split.js'
 import { CHOICE } from './fixtures/split.js'
@@ -116,6 +117,18 @@ describe('trackSplit', () => {
         .slice(4)
         .every(([, cents]) => cents === 0),
     ).toBe(true)
+  })
+
+  it('counts money kept for a later paycheck as in place, with no step to check off', () => {
+    const split = { ...SPLIT, lines: [line('bill', 20_000), line('next_bills', 30_000)] }
+    const { lines } = trackSplit(split, PERIOD, NOTHING)
+    expect(lines[1]).toMatchObject({ kind: 'next_bills', doneCents: 0, done: false })
+    const plan = { billsCents: 0, setAsideCents: 0, everydayCents: null }
+    expect(paycheckJobs({ lines }, plan)[0]).toEqual({
+      kind: 'bills',
+      cents: 50_000,
+      doneCents: 30_000,
+    })
   })
 
   it('never checks off a line that asks for nothing, or a debt line with no account', () => {

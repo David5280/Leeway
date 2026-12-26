@@ -240,6 +240,32 @@ describe('get_horizon', () => {
     expect(await monthly()).toBe(dueNow)
   })
 
+  it('has a paycheck with room keep what a later one lacks, and today’s when none has', async () => {
+    await paidOwner()
+    await card('Acme Card', 500_000)
+    const due = (name: string, amountCents: number, anchorDate: string) =>
+      call('create_bill', { name, amountCents, cadence: 'month', anchorDate })
+    // The Dec 11 paycheck has more due than it brings in; the one on Nov 27 has nothing.
+    await due('Rent', 130_000, '2026-12-14')
+    await due('Tuition', 90_000, '2026-12-15')
+    const roomy = (await call('get_horizon')).paychecks!
+    expect(roomy).toMatchObject({
+      heldCents: 0,
+      kept: [{ from: '2026-11-27', payday: '2026-12-11' }],
+    })
+    expect(Math.min(...roomy.spareCents.slice(1))).toBeGreaterThanOrEqual(0)
+    // Nor can that one now, so today's plan keeps it instead of sending it to the card.
+    await due('Insurance', 190_000, '2026-12-02')
+    const { now, paychecks } = await call('get_horizon')
+    const { split } = await call('get_payday_playbook')
+    const line = split!.lines.find((one) => one.kind === 'next_bills')!
+    expect(line.amountCents).toBe(paychecks!.heldCents)
+    expect(paychecks!.kept.every((one) => one.from === null)).toBe(true)
+    expect(Math.min(...paychecks!.spareCents.slice(1))).toBeGreaterThanOrEqual(0)
+    const moved = now.moves.reduce((sum, move) => sum + move.amountCents, 0)
+    expect(moved + now.keptCents + now.funLeftCents + now.unplannedCents).toBe(now.cashCents)
+  })
+
   it('fills goals in the owner’s order, in the paycheck plan and the months ahead alike', async () => {
     await paidOwner()
     // The emergency fund comes before any goal, so it is full.

@@ -5,6 +5,7 @@
 
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { lookAhead, paidOffBy, type Ahead } from '../../../server/src/domain/horizon/ahead'
+import { coverShort, type Kept } from '../../../server/src/domain/horizon/coverShort'
 import { addedLater } from '../../../server/src/domain/horizon/later'
 import { laterFinishes, type LaterFinish } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
@@ -35,8 +36,9 @@ export interface Outcome {
   ahead: { order: string[]; now: Ahead; planned: Ahead } | null
   /** The cards and loans today's payment clears, so nothing is due on them later. */
   paidOff: ReadonlySet<string>
-  /** What each stretch leaves spare, and the place of the paycheck with the least. */
+  /** What each stretch leaves spare, what is kept for the ones that fall short, and the place of the paycheck with the least. */
   spareCents: number[]
+  kept: Kept[]
   tightest: number | null
   /** Statements free of interest that a later paycheck can finish in time. */
   finishes: LaterFinish[]
@@ -50,14 +52,24 @@ function owedOn(horizon: Horizon): number {
   return debts.reduce((sum, debt) => sum + Math.max(debt.paydownCents, debt.statementCents), 0)
 }
 
+/** Before a paycheck can be planned there are none ahead to show. */
+const NO_PAYCHECKS: NonNullable<Horizon['paychecks']> = {
+  stretches: [],
+  heldCents: 0,
+  spareCents: [],
+  kept: [],
+  tightest: null,
+  finishes: [],
+}
+
 /** Everything the page shows for a choice. */
 export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
   const owedCents = owedOn(horizon)
   const share = shareOut(horizon.now, choice, owedCents || Infinity)
   const planToCardsCents = shareOut(horizon.now, AS_PLANNED).toCardsCents
-  const { ahead, paychecks, later } = horizon
+  const { ahead, later } = horizon
+  const { stretches, heldCents, ...planned } = horizon.paychecks ?? NO_PAYCHECKS
   const changed = choice.splurgeCents > 0 || choice.order !== null || choice.toCardsCents !== null
-  const stretches = paychecks?.stretches ?? []
   if (!ahead) {
     return {
       share,
@@ -66,9 +78,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
       owedCents,
       ahead: null,
       paidOff: new Set(),
-      spareCents: paychecks?.spareCents ?? [],
-      tightest: paychecks?.tightest ?? null,
-      finishes: paychecks?.finishes ?? [],
+      ...planned,
       addedBand: null,
     }
   }
@@ -79,7 +89,8 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     toGoalsCents: share.toSavingsCents,
   })
   const paidOff = paidOffBy(ahead.facts, share.toCardsCents)
-  const spareCents = sparesAfter(stretches, paidOff)
+  const spares = sparesAfter(stretches, paidOff)
+  const { spareCents, kept } = coverShort(stretches, spares, heldCents)
   return {
     share,
     planToCardsCents,
@@ -88,6 +99,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     ahead: { order, now, planned: ahead.plan },
     paidOff,
     spareCents,
+    kept,
     tightest: tightestPaycheck(stretches, spareCents),
     finishes: laterFinishes(ahead.facts, share.toCardsCents, stretches, spareCents),
     addedBand: later && addedLater(later, now),

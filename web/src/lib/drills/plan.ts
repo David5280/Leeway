@@ -61,7 +61,7 @@ function cashResult(flow: CashFlow): Pick<NonNullable<DrillDown['math']>, 'resul
 /**
  * Safe to spend until payday: checking, less the bills and card payments due
  * first, any overdraft, what was put on cards since the last payday and what
- * the money plan still sends to cards and savings, the same terms the server
+ * the money plan still holds for cards, savings and later bills, the same terms the server
  * takes away (cashFlow.ts).
  */
 export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): DrillDown {
@@ -75,7 +75,7 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
             `still owed on card charges since ${date(flow.cardChargesSince)}`,
             flow.cardChargesCents,
           ),
-          ...minus('your plan sends to cards and savings', flow.planHeldCents),
+          ...minus('your plan holds for cards, savings and later bills', flow.planHeldCents),
         ]
   const due = dueWords(flow.billsDue)
   const bills = {

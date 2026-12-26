@@ -31,8 +31,9 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
   return splitPaycheck({
     ...facts,
     debts,
-    // Cash carried in comes once, so the months ahead pay from the paycheck alone.
+    // Cash carried in comes once, and with bills spread evenly no paycheck falls short for another.
     carriedCents: 0,
+    keepAhead: null,
     bills: [{ name: 'Bills', amountCents: share(monthlyCents), dueDate: null }],
     debtFreeReserveCents: debtFreeReserve({ ...facts, ...inputs, debts }),
   })

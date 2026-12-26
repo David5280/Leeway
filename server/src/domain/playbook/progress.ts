@@ -75,6 +75,9 @@ export function trackSplit(
         const doneCents = Math.max(0, facts.spentCents - Math.max(0, facts.funSpentCents))
         return { ...line, doneCents, done: false }
       }
+      // Kept is not sent anywhere: it is there until the later paycheck lands.
+      case 'next_bills':
+        return { ...line, doneCents: 0, done: false }
       case 'fun':
         return { ...line, doneCents: Math.max(0, facts.funSpentCents), done: false }
       default: {
