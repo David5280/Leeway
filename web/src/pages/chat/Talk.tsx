@@ -17,6 +17,7 @@ import type { Unanswered } from './useAsk'
 import type { OpenChat } from './useConversation'
 import { useFollowEnd } from './useFollowEnd'
 import { useKeptScroll } from './useKeptScroll'
+import { useNewestPicture } from './useNewestPicture'
 
 /** Past this share of the day's allowance, Chat says how much is used. */
 const ALLOWANCE_NOTE_AT = 0.75
@@ -101,6 +102,9 @@ export function Talk({
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const drawn = data !== undefined
+  const newestPicture = useNewestPicture(messages)
+  // The next question takes the picture's place, so what is followed is always at the end.
+  const picture = pending ? null : newestPicture
   // Changes with each new message and each piece of streamed text.
   const progress = `${messages.length}:${pending?.question}:${pending?.text.length}`
   useFollowEnd(end, progress)
@@ -122,7 +126,13 @@ export function Talk({
       {messages.length === 0 && !pending ? (
         <Starters ask={send} busy={busy} />
       ) : (
-        <Conversation messages={messages} changes={data.changes} pending={pending} />
+        <Conversation
+          messages={messages}
+          changes={data.changes}
+          pending={pending}
+          picture={picture}
+          wordsEnd={end}
+        />
       )}
       <Notes elsewhere={elsewhere} error={error} />
     </>
@@ -148,7 +158,8 @@ export function Talk({
       <p className="visually-hidden" aria-live="polite">
         {finished}
       </p>
-      <div ref={end} />
+      {/* With a picture last, the end followed is where the words before it end. */}
+      {!picture && <div ref={end} />}
     </>
   )
 

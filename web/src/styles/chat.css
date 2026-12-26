@@ -85,6 +85,12 @@
   overflow-wrap: anywhere;
 }
 
+/* Where a picture starts under the newest answer: enough of it stays in view
+   to see it is there, with the words it is about still above it. */
+.chat-words-end {
+  scroll-margin-bottom: 150px;
+}
+
 .chat-working {
   display: inline-flex;
   align-items: center;

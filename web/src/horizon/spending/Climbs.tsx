@@ -3,7 +3,7 @@
 // ran past the line in the color of money owed (StretchClimb.tsx). Moving
 // along it picks a day.
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { holidaysOf } from '../../../../server/src/domain/usualSpending'
 import { useApp } from '../../lib/app'
 import { addDays, daysBetween } from '../../lib/dates'
@@ -45,6 +45,7 @@ export function Climbs({
   /** What the picture comes to, in words. */
   children: ReactNode
 }) {
+  const title = useId()
   const { settings } = useApp()
   const { stretches, categories } = lately
   const word = limitPeriod(lately.by, periodWord(settings.period.kind))
@@ -60,8 +61,8 @@ export function Climbs({
   const y = (cents: number) => baseline - (cents / most) * (baseline - ABOVE)
   const { date, soFarCents } = standingOn(lately, spot)
   return (
-    <section className="hz-climbs" aria-labelledby="climbs">
-      <h2 id="climbs">{stretches.length > 1 ? `Each ${word}, day by day` : 'Day by day'}</h2>
+    <section className="hz-climbs" aria-labelledby={title}>
+      <h2 id={title}>{stretches.length > 1 ? `Each ${word}, day by day` : 'Day by day'}</h2>
       <p className="hz-hint">{children}</p>
       <div className="hz-hint hz-climbs-key">
         <Legend entries={legendOf(lately)} />

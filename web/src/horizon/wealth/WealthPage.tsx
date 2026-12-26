@@ -11,6 +11,7 @@ import { BirthYearForm } from '../../components/BirthYearForm'
 import { Shell } from '../../components/Shell'
 import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
 import { IdleCashCard } from '../../pages/plan/IdleCash'
 import { OwnedCard } from '../../pages/plan/owned/OwnedCard'
@@ -21,9 +22,9 @@ import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import '../horizon.css'
 import { Legend } from '../Legend'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, useSectionsHere } from '../Page'
+import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
 import { AheadOfYou } from './AheadOfYou'
-import { behindOf, type Behind } from './behind'
+import { ALL_DAYS, behindOf, type Behind } from './behind'
 import { BehindYou } from './BehindYou'
 import { freeLater, futureOf, type Future, type Tried } from './future'
 import { KeptMonths } from './KeptMonths'
@@ -34,8 +35,6 @@ import './wealth.css'
 import { WealthHeadline } from './WealthHeadline'
 import { WealthReadout, type Looking } from './WealthReadout'
 
-/** Every range Leeway keeps: the picture shows all of the way to today. */
-const ALL_DAYS = 3660
 /** The picture reaches this age, or a few years past a later plan. */
 const FAR_AGE = 72
 const PAST_PLAN = 5
@@ -159,11 +158,12 @@ function Wealth({
 }
 
 function WayHere(props: { behind: Behind; day: number | null; onDay: (day: number) => void }) {
+  const wide = useMediaQuery(WIDE)
   return (
     <section className="hz-part" aria-labelledby="behind">
       <h2 id="behind">How you got here</h2>
       <p className="hz-hint">When what you owe grows, what you’re worth falls by as much.</p>
-      <BehindYou {...props} />
+      <BehindYou {...props} wide={wide} />
     </section>
   )
 }

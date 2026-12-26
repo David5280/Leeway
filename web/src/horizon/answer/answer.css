@@ -1,0 +1,49 @@
+/* A page's drawing under an answer (AnswerPicture.tsx): one column as wide as
+   the conversation, whatever the screen, and how things stand right under it. */
+
+.hz-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.hz-answer h2 {
+  font-size: 18px;
+}
+
+.hz-answer .hz-readout {
+  position: static;
+  grid-row: auto;
+  grid-column: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-bottom: 0;
+  border-left: 2px solid var(--save);
+  background: none;
+}
+
+.hz-answer .hz-readout dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+
+/* A name that takes two lines leaves its figure on a line with the others. */
+.hz-answer .hz-readout dl > div {
+  display: block;
+  align-self: end;
+}
+
+.hz-answer .hz-readout dt {
+  font-size: 14px;
+}
+
+.hz-answer .hz-readout dd {
+  font-size: 19px;
+}
+
+.hz-answer .hz-readout p {
+  min-height: 2.84em;
+  font-size: 15px;
+}

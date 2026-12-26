@@ -5,31 +5,28 @@
 // rests on: pensions, a paystub and the assumptions made.
 
 import { useId, useMemo, useState } from 'react'
-import {
-  projectedAge,
-  retirementPlan,
-  type RetirementInput,
-} from '../../../../server/src/domain/retirement/plan'
+import { retirementPlan, type RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { LAST_AGE, uncountedIn } from '../../../../server/src/domain/retirement/stopping'
 import { useAction } from '../../api/hooks'
 import { BirthYearForm } from '../../components/BirthYearForm'
 import { Shell } from '../../components/Shell'
 import { Money } from '../../components/design/Money'
 import { RetirementFacts } from '../../pages/plan/retirement/RetirementSection'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import { Cards } from '../Cards'
 import '../horizon.css'
 import { KeepAge } from '../KeepAge'
-import { Legend } from '../Legend'
 import type { Horizon } from '../outcome'
-import { Problem } from '../Page'
-import { Crossing } from './Crossing'
+import { Problem, WIDE } from '../Page'
+import { Crossing, CrossingKey } from './Crossing'
 import { LiveOnLess } from './LiveOnLess'
 import './retirement.css'
 import { Answer, RetirementHeadline } from './RetirementHeadline'
 import {
   farthestAge,
   mostLess,
+  plannedAgeOf,
   stoppingWith,
   triesOf,
   wholeWay,
@@ -66,6 +63,7 @@ export function RetirementPage() {
 }
 
 function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horizon | undefined }) {
+  const wide = useMediaQuery(WIDE)
   const [lessCents, setLess] = useState(0)
   /** The age the owner tries; null follows the answer. */
   const [tried, setTried] = useState<number | null>(null)
@@ -80,7 +78,7 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
 
   const plan = retirementPlan(facts)
   const { target } = plan.projection!
-  const plannedAge = projectedAge(plan.projection!.age, facts.assumptions.retirementAge)
+  const plannedAge = plannedAgeOf(facts, planned)
   const answerAge = stopping.ages.mid ?? plannedAge
   const atAge = tried ?? answerAge
   const way = wholeWay(facts, stopping, atAge)
@@ -104,16 +102,12 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
         <div className="hz-picture hz-retire-picture">
           <section className="hz-part" aria-labelledby="covers">
             <h2 id="covers">When it covers your life</h2>
-            <Legend
-              entries={[
-                ['save', 'From savings each month'],
-                ...(plan.hasPension ? ([['everyday', 'From your pension']] as const) : []),
-              ]}
-            />
+            <CrossingKey hasPension={plan.hasPension} />
             <Crossing
               stopping={stopping}
               to={farthestAge(planned, plannedAge)}
               atAge={atAge}
+              wide={wide}
               onAge={setTried}
             />
           </section>

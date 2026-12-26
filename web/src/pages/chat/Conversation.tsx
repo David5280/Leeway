@@ -1,11 +1,13 @@
 // The conversation in Chat: the owner's questions on the right, Leeway's
 // answers on the left (their links to screens made real, AnswerText.tsx),
-// each with any change it offered under it (ChangeCard.tsx), and the answer
-// still arriving at the end. The log is marked busy while an answer streams; the finished answer is announced once, from Chat's own
+// each with any change it offered under it (ChangeCard.tsx), the picture the
+// newest one is about (horizon/answer), and the answer still arriving at the end. The log is marked busy while an answer streams; the finished answer is announced once, from Chat's own
 // live region, not word by word from here.
 
+import type { RefObject } from 'react'
 import type { Output } from '../../api/client'
 import { Helm } from '../../components/design/Helm'
+import { AnswerPicture } from '../../horizon/answer/AnswerPicture'
 import { AnswerText } from './AnswerText'
 import { ChangeCard, type Change } from './ChangeCard'
 import type { Pending } from './useAsk'
@@ -51,10 +53,16 @@ export function Conversation({
   messages,
   changes,
   pending,
+  picture,
+  wordsEnd,
 }: {
   messages: readonly Message[]
   changes: readonly Change[]
   pending: Pending | null
+  /** The screen whose picture goes under the newest answer. */
+  picture: string | null
+  /** Where the newest answer's words end, when a picture follows them. */
+  wordsEnd: RefObject<HTMLDivElement | null>
 }) {
   const offeredIn = (id: string) => changes.filter((change) => change.messageId === id)
   return (
@@ -65,6 +73,12 @@ export function Conversation({
         ) : (
           <Answer key={message.id} text={message.text} changes={offeredIn(message.id)} />
         ),
+      )}
+      {picture && (
+        <li>
+          <div ref={wordsEnd} className="chat-words-end" />
+          <AnswerPicture screen={picture} />
+        </li>
       )}
       {pending && (
         <>

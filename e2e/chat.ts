@@ -7,11 +7,12 @@
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-/** A question and its answer, long enough to wrap on every phone. */
+/** A question and its answer, long enough to wrap on every phone, linking to a screen with a picture. */
 export const QUESTION = 'Can I afford a PS5 Pro right now?'
 export const ANSWER = [
   'Yes. A PS5 Pro costs about $700, and you have $1,240 left before payday after the bills due by then.',
   'It would not touch the money set aside for your goals, and Groceries stays inside its budget.',
+  '[Your plan](/plan) shows what every dollar is for.',
 ].join('\n\n')
 
 /** What the owner told Leeway to remember, as the stand-in starts with. */

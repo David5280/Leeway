@@ -27,6 +27,9 @@ export interface Spot {
 /** Bottom to top, as they are stacked. */
 export const JOBS: readonly SpendingJob[] = ['everyday', 'fun', 'unsorted']
 
+/** How many stretches there is room to tell apart. */
+export const SHOWN = { wide: 7, narrow: 4 } as const
+
 /** The latest stretches, as many as the picture has room for. */
 export const latestStretches = (lately: SpendingLately, most: number): SpendingLately => ({
   ...lately,
