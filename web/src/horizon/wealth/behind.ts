@@ -2,7 +2,7 @@
 // scale, so a debt that grows is seen to pull the line above it down. Pure.
 
 import type { NetWorth, NetWorthPoint } from '../../../../server/src/domain/netWorth'
-import type { IsoDate } from '../../lib/dates'
+import { daysBetween, type IsoDate } from '../../lib/dates'
 
 export interface Behind {
   /** One point per day a balance changed, oldest first, ending with today's own figures. */
@@ -12,10 +12,6 @@ export interface Behind {
   /** Points before this day are estimates; null when none are. */
   estimatedBefore: IsoDate | null
 }
-
-const DAY_MS = 86_400_000
-const daysBetween = (from: IsoDate, to: IsoDate) =>
-  Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
 
 /** The way to today, or null while there are fewer than two days to draw. */
 export function behindOf(worth: NetWorth, today: IsoDate): Behind | null {
@@ -29,7 +25,7 @@ export function behindOf(worth: NetWorth, today: IsoDate): Behind | null {
 }
 
 /** The place of the point that stands for a day: the last one on it or before it. */
-export function pointOn({ days }: Behind, day: number): number {
+export function pointOn({ days }: Pick<Behind, 'days'>, day: number): number {
   const after = days.findIndex((one) => one > day)
   return after === -1 ? days.length - 1 : Math.max(0, after - 1)
 }

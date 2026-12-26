@@ -101,6 +101,11 @@
   cursor: pointer;
 }
 
+/* The headline's letters stand taller than its lines, so the way back keeps clear of them. */
+.hz-back {
+  margin-bottom: 12px;
+}
+
 .hz-readout {
   grid-row: 1;
   grid-column: 2;
@@ -170,6 +175,16 @@
 
 .hz-alerts > .row-between {
   grid-column: 1 / -1;
+}
+
+/* A second question on the page, under the first one's picture. */
+.hz-view + .hz-view {
+  margin-top: 36px;
+}
+
+.hz-lead > h2 {
+  font-size: 28px;
+  line-height: 1.15;
 }
 
 /* A slider in a sentence: as wide as its words, and tall enough for a thumb. */

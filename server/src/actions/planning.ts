@@ -6,6 +6,7 @@ import { cashPath, lowestPoint } from '../domain/cashPath.js'
 import { budgetSummaryWithRoom } from '../domain/budgetRoom.js'
 import { debtPayoff } from '../domain/debtPayoff.js'
 import { getNetWorth } from '../domain/netWorth.js'
+import { getAccountHistory } from '../domain/accountHistory.js'
 import { recentBalances } from '../domain/recentBalances.js'
 import { defineAction } from './action.js'
 import { settingsAndToday, today } from './today.js'
@@ -19,6 +20,21 @@ export const getNetWorthAction = defineAction({
   scope: 'read',
   surface: 'all',
   run: async (ctx, { days }) => getNetWorth(ctx.db, await today(ctx), days, { estimate: true }),
+})
+
+export const getAccountHistoryAction = defineAction({
+  name: 'get_account_history',
+  title: 'See an account over time',
+  description:
+    "One account's balance over the last `days`, one point per day it changed, oldest first, in cents (what is owed, for a card or loan). A bank or card balance from before Leeway first saw it is walked back through its transactions: points dated before estimatedBefore are such estimates (null when none are).",
+  input: z.object({
+    accountId: z.uuid(),
+    days: z.number().int().min(7).max(3660).default(365),
+  }),
+  scope: 'read',
+  surface: 'app',
+  run: async (ctx, { accountId, days }) =>
+    getAccountHistory(ctx.db, await today(ctx), accountId, days),
 })
 
 export const listRecentBalancesAction = defineAction({
