@@ -1,6 +1,8 @@
 // Plan in the new look: where every dollar of this paycheck goes, how far
 // each has got, and where that leads: when the cards are paid off, and each
-// goal. What the owner chooses here is kept, always by a press of its own.
+// goal. Under the picture is everything it is drawn from: whether something
+// new fits, the pay, the yearly costs and the goals. What the owner chooses
+// here is kept, always by a press of its own.
 
 import { useState } from 'react'
 import { useAction } from '../../api/hooks'
@@ -8,8 +10,15 @@ import type { Playbook } from '../../api/client'
 import { usePaydayPlaybook } from '../../api/playbook'
 import { Shell } from '../../components/Shell'
 import type { MoneyPlan } from '../../pages/plan/cards/planText'
+import { AffordCheck } from '../../pages/plan/goals/afford/AffordCheck'
+import { useGoalEditing } from '../../pages/plan/goals/GoalEditor'
+import { GoalsSection } from '../../pages/plan/goals/GoalsSection'
+import { YearlyCosts } from '../../pages/plan/goals/yearly/YearlyCosts'
+import { PayCard } from '../../pages/plan/payday/PayCard'
+import { PaystubCard } from '../../pages/plan/payday/PaystubCard'
 import { hasCloseOut } from '../../pages/plan/payday/playbookText'
 import { paths } from '../../routes'
+import { Cards } from '../Cards'
 import '../horizon.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem } from '../Page'
@@ -25,13 +34,35 @@ export function PlanPage() {
   const { data: playbook, error } = usePaydayPlaybook()
   const { data: moneyPlan } = useAction('get_money_plan')
   const { data: horizon } = useAction('get_horizon')
+  const goals = useGoalEditing()
   return (
     <Shell>
       <div className="hz">
-        {playbook && <Plan playbook={playbook} moneyPlan={moneyPlan} horizon={horizon} />}
+        {playbook && (
+          <Plan
+            playbook={playbook}
+            moneyPlan={moneyPlan}
+            horizon={horizon}
+            onAddGoal={() => goals.open({ goal: null, kind: 'purchase' })}
+          />
+        )}
         {error && !playbook && (
           <Problem>Leeway couldn’t read your plan just now. {error.message}</Problem>
         )}
+      </div>
+      <Cards title="What it is built from">
+        <AffordCheck onSaveFor={(draft) => goals.open({ goal: null, kind: 'purchase', draft })} />
+        <PayCard />
+        <PaystubCard />
+        <YearlyCosts />
+        <GoalsSection
+          editing={goals.editing}
+          orderAbove
+          onOpen={goals.open}
+          onClose={goals.close}
+        />
+      </Cards>
+      <div className="hz">
         <Foot to={paths.plan()}>The new Plan, still being built.</Foot>
       </div>
     </Shell>
@@ -42,11 +73,14 @@ function Plan({
   playbook,
   moneyPlan,
   horizon,
+  onAddGoal,
 }: {
   playbook: Playbook
   /** Undefined until read, null with too little to compare the card plans from. */
   moneyPlan: MoneyPlan | null | undefined
   horizon: Horizon | undefined
+  /** Opens the form for a new goal, among the cards below. */
+  onAddGoal: () => void
 }) {
   const [picked, setPicked] = useState<number | null>(null)
   const { split, closeOut } = playbook
@@ -71,7 +105,7 @@ function Plan({
         </div>
       </div>
       <div className="hz-low">
-        {horizon?.ahead && <Goals horizon={horizon} />}
+        {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}
         {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}
       </div>
     </>

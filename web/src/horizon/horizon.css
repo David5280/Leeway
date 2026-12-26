@@ -589,6 +589,17 @@ button.hz-link {
   visibility: hidden;
 }
 
+/* The cards under a page's picture (Cards.tsx), a stack until there is room for columns. */
+.hz-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hz-cards > h2 {
+  font-size: 28px;
+}
+
 .hz-foot {
   display: flex;
   flex-wrap: wrap;

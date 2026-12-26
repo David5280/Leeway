@@ -1,12 +1,10 @@
 // Plan's one answer: what of this paycheck still has to go out, and what
 // comes due first.
 
-import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { linePrecision, shortWords, type TrackedSplit } from '../../pages/plan/payday/splitText'
-import { paths } from '../../routes'
 import { paycheckStanding, toGo } from './paycheck'
 
 /** Without a pay schedule or enough spending to go by, there is no paycheck to plan. */
@@ -14,9 +12,7 @@ export function NoPlan() {
   return (
     <header className="hz-headline">
       <h1>Tell Leeway when you get paid</h1>
-      <p className="hz-why">
-        <Link to={paths.plan()}>Add your pay</Link> and every dollar of it gets a job here.
-      </p>
+      <p className="hz-why">Add your pay below, and every dollar of it gets a job here.</p>
     </header>
   )
 }
