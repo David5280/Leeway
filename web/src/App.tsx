@@ -9,6 +9,7 @@ import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
 import { BillsPage } from './horizon/bills/BillsPage'
+import { DebtsPage } from './horizon/debts/DebtsPage'
 import { HorizonPage } from './horizon/HorizonPage'
 import { PlanPage } from './horizon/plan/PlanPage'
 import { SpendingPage } from './horizon/spending/SpendingPage'
@@ -100,7 +101,10 @@ function Screens() {
         path={SCREEN_ROUTES.bills}
         element={<TabPage current={<CurrentBills />} rebuilt={<BillsPage />} />}
       />
-      <Route path={SCREEN_ROUTES.cardPayoff} element={<CardPayoffPage />} />
+      <Route
+        path={SCREEN_ROUTES.cardPayoff}
+        element={<TabPage current={<CardPayoffPage />} rebuilt={<DebtsPage />} />}
+      />
       <Route path={SCREEN_ROUTES.trip} element={<TripPage />} />
       <Route path={SCREEN_ROUTES.retirement} element={<RetirementPage />} />
       <Route path={SCREEN_ROUTES.inbox} element={<Inbox />} />

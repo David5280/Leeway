@@ -4,6 +4,7 @@
 
 import { addMonths, type IsoDate } from '../lib/dates.js'
 import { interestOnBalance } from './cardInterest.js'
+import type { PayoffOrder } from './savings/planSettings.js'
 
 export interface Debt {
   id: string
@@ -28,6 +29,10 @@ export interface Debt {
 
 /** Avalanche pays the highest rate first (least interest); snowball the smallest balance (quick wins). */
 export type Strategy = 'avalanche' | 'snowball' | 'minimums'
+
+/** The strategy that follows the owner's setting for where extra goes first. */
+export const strategyFor = (order: PayoffOrder): 'avalanche' | 'snowball' =>
+  order === 'rate' ? 'avalanche' : 'snowball'
 
 export interface DebtOutcome {
   id: string
@@ -55,6 +60,8 @@ export interface PayoffRun extends PayoffPlan {
    * every debt is paid (the last entry is 0) or the plan's limit.
    */
   owedByMonth: number[]
+  /** The same for each debt, by its id. */
+  owedOnEach: ReadonlyMap<string, number[]>
 }
 
 /** The plan stops here (50 years): a payment that barely beats interest never finishes. */
@@ -75,7 +82,7 @@ function minimumDue(debt: Debt, balanceCents: number, interestCents: number, mon
 }
 
 /** Debts in the order extra money goes to them; ties keep the original order. */
-function targetOrder(debts: Debt[], strategy: Strategy): Debt[] {
+export function targetOrder(debts: Debt[], strategy: Strategy): Debt[] {
   if (strategy === 'avalanche') return [...debts].sort((a, b) => b.aprBps - a.aprBps)
   if (strategy === 'snowball') return [...debts].sort((a, b) => a.balanceCents - b.balanceCents)
   return debts
@@ -122,6 +129,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
   const balances = new Map(debts.map((d) => [d.id, d.balanceCents]))
   const interest = new Map(debts.map((d) => [d.id, 0]))
   const paidOffAt = new Map<string, number>()
+  const owedOnEach = new Map(debts.map((d) => [d.id, [d.balanceCents]]))
   const owedNow = () => [...balances.values()].reduce((sum, owed) => sum + Math.max(0, owed), 0)
   const owedByMonth = [owedNow()]
   const minimums = startingMinimums(debts)
@@ -149,8 +157,10 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
       balances.set(debt.id, balances.get(debt.id)! - payment)
       extra -= payment
     }
-    for (const debt of order) {
-      if (balances.get(debt.id)! <= 0 && !paidOffAt.has(debt.id)) paidOffAt.set(debt.id, month)
+    for (const { id } of order) {
+      const owed = balances.get(id)!
+      owedOnEach.get(id)!.push(owed)
+      if (owed <= 0 && !paidOffAt.has(id)) paidOffAt.set(id, month)
     }
     owedByMonth.push(owedNow())
   }
@@ -171,6 +181,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
     totalInterestCents: outcomes.reduce((sum, o) => sum + o.interestCents, 0),
     debts: outcomes,
     owedByMonth,
+    owedOnEach,
   }
 }
 

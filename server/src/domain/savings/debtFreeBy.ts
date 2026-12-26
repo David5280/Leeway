@@ -7,7 +7,7 @@
 
 import { dateParts, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import { planPayoff, startingMinimums, type Debt } from '../payoff.js'
+import { planPayoff, startingMinimums, strategyFor, type Debt } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
 import { payoffDebts } from './planOutlook.js'
 import type { PayoffOrder } from './planSettings.js'
@@ -29,9 +29,8 @@ export function monthsUntil(today: IsoDate, by: IsoDate): number {
  * longer. Paying every balance at once always gets there.
  */
 export function monthlyToClear(debts: Debt[], months: number, order: PayoffOrder): number {
-  const strategy = order === 'rate' ? 'avalanche' : 'snowball'
   const clears = (extra: number) => {
-    const plan = planPayoff(debts, extra, strategy)
+    const plan = planPayoff(debts, extra, strategyFor(order))
     return plan.months !== null && plan.months <= months
   }
   let low = 0

@@ -10,7 +10,7 @@ import { untilWords } from '../domain/spendableNote.js'
 import { monthYear } from '../domain/profile/insights.js'
 import { CARD_PLAN_NAMES } from '../domain/savings/planNames.js'
 import { daysBetween } from '../lib/dates.js'
-import { shortDate } from '../lib/words.js'
+import { plural, shortDate } from '../lib/words.js'
 import { isChatTool } from './tools.js'
 
 type Money = (cents: number) => string
@@ -23,8 +23,6 @@ export interface LineFormat {
 
 /** How many attention items are named; the rest are counted. */
 export const ATTENTION_SHOWN = 3
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 /** What can be spent now, as the dashboard leads with it, with its note. */
 export function spendNowLine({ spendable }: Checkin, { money, locale }: LineFormat): string {

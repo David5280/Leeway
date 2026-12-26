@@ -1,12 +1,14 @@
 // Avalanche, snowball and minimums-only plans for the owner's debts. Each
 // debt is planned from what it carried from the latest statement, the same
 // way the money plan's outlook takes it (payoff.ts carriedDebt), so a payoff
-// date is the same on every screen. Planning only: nothing here pays.
+// date is the same on every screen. With a money plan they start, as it does,
+// from what is owed once today's payment is sent. Planning only: nothing here pays.
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import { listDebts, type DebtPlans } from './debts.js'
-import { carriedDebt, payoffMonth, planPayoff, startingMinimums } from './payoff.js'
+import { carriedDebt, payoffMonth, planPayoff, startingMinimums, strategyFor } from './payoff.js'
+import type { SplitDebt } from './playbook/split.js'
 import { splitDebts } from './playbook/splitDebts.js'
 import type { PayoffOrder } from './savings/planSettings.js'
 
@@ -19,6 +21,8 @@ export async function debtPlans(
   extraCents: number,
   today: IsoDate,
   order: PayoffOrder,
+  /** What is owed once the money plan's payment today is in; all of it without one. */
+  debtsLeft?: SplitDebt[],
 ): Promise<DebtPlans> {
   const [{ debts, needsDetails }, carried] = await Promise.all([
     listDebts(db),
@@ -27,13 +31,18 @@ export async function debtPlans(
   // splitDebts reads every debt listDebts lists, so each has its carried part.
   const carriedOf = new Map(carried.map((debt) => [debt.accountId, debt.paydownCents]))
   const planned = debts.map((debt) => ({ ...debt, carriedCents: carriedOf.get(debt.id)! }))
+  const leftOf = new Map((debtsLeft ?? carried).map((debt) => [debt.accountId, debt.paydownCents]))
   // A card paid in full carries nothing, so no plan has anything to pay down on it.
-  const owing = planned
-    .filter((debt) => debt.carriedCents > 0)
-    .map((debt) => carriedDebt(debt, debt.carriedCents))
+  const owing = debts
+    .map((debt) => carriedDebt(debt, leftOf.get(debt.id)!))
+    .filter((debt) => debt.balanceCents > 0)
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
-    // The month by month path is for the money plan's chart; the debt plans only compare.
-    const { owedByMonth: _path, ...result } = planPayoff(owing, extraCents, strategy)
+    // The month by month paths are for the pages that draw one; the debt plans only compare.
+    const {
+      owedByMonth: _all,
+      owedOnEach: _each,
+      ...result
+    } = planPayoff(owing, extraCents, strategy)
     return { ...result, debtFreeDate: payoffMonth(today, result.months) }
   }
   return {
@@ -43,6 +52,6 @@ export async function debtPlans(
     avalanche: plan('avalanche'),
     snowball: plan('snowball'),
     minimumsOnly: plan('minimums'),
-    chosen: order === 'rate' ? 'avalanche' : 'snowball',
+    chosen: strategyFor(order),
   }
 }

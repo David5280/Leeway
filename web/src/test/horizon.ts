@@ -146,6 +146,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
   const facts = {
     debts: DEBTS,
     payoffOrder: 'rate' as const,
+    minimumsOnly: false,
     monthlyCents: LATER.monthlyCents,
     goals: GOALS,
   }

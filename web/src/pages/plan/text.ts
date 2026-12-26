@@ -2,6 +2,7 @@
 
 import type { Bill } from '../../api/client'
 import { shortDate } from '../../lib/format'
+import { plural } from '../../../../server/src/lib/words'
 
 export const BILL_CADENCES = {
   week: 'Weekly',
@@ -13,8 +14,6 @@ export const BILL_CADENCES = {
 } as const
 
 export type BillCadence = keyof typeof BILL_CADENCES
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 /** "Due today", "Due in 3 days" or "Due Dec 1", counted from today. */
 export function dueText(date: string, daysUntil: number, locale: string): string {

@@ -1,0 +1,99 @@
+// Debts in the new look: when they are gone, a slider for what is paid a
+// month that moves that date and the interest at once, and a drawing of every
+// debt falling to nothing. Below are the debts themselves, up close: what
+// they cost, the plans to pay them, and the terms of each.
+
+import { useMemo, useState } from 'react'
+import { useAction } from '../../api/hooks'
+import type { DebtPlans } from '../../api/client'
+import { Shell } from '../../components/Shell'
+import { useMediaQuery } from '../../lib/useMediaQuery'
+import { DebtCards } from '../../pages/plan/cards/DebtCards'
+import { PLAN_SECTIONS } from '../../pages/plan/sections'
+import { Cards } from '../Cards'
+import '../horizon.css'
+import type { Horizon } from '../outcome'
+import { Problem, WIDE } from '../Page'
+import './debts.css'
+import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
+import { DebtsReadout } from './DebtsReadout'
+import { FallingDebts } from './FallingDebts'
+import { PayMore } from './PayMore'
+import { gainOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
+import { WhenGone } from './WhenGone'
+
+export function DebtsPage() {
+  const horizon = useAction('get_horizon')
+  const plans = useAction('plan_debt_payoff', {})
+  const error = horizon.error ?? plans.error
+  const planned = useMemo(() => horizon.data && payoffOf(horizon.data, 0), [horizon.data])
+  const owing = planned && planned.debts.length > 0
+  return (
+    <Shell sections={PLAN_SECTIONS}>
+      <div className="hz">
+        {horizon.data && owing && (
+          <UntilGone horizon={horizon.data} planned={planned} plans={plans.data} />
+        )}
+        {horizon.data && plans.data && !owing && (
+          <OwnSchedule horizon={horizon.data} plans={plans.data} />
+        )}
+        {error && !(horizon.data && plans.data) && (
+          <Problem>Leeway couldn’t work out your debts just now. {error.message}</Problem>
+        )}
+      </div>
+      <Cards title="Your debts, up close">
+        <DebtCards timelineDrawn />
+      </Cards>
+    </Shell>
+  )
+}
+
+/** The debts worth paying early, from now until the last is gone, at the pace picked. */
+function UntilGone({
+  horizon,
+  planned,
+  plans,
+}: {
+  horizon: Horizon
+  planned: DebtsAhead
+  plans: DebtPlans | undefined
+}) {
+  const wide = useMediaQuery(WIDE)
+  const [moreCents, setMore] = useState(0)
+  const [month, setMonth] = useState(0)
+  const now = useMemo(() => payoffOf(horizon, moreCents)!, [horizon, moreCents])
+  const span = monthsDrawn(planned, now)
+  const looked = Math.min(month, span)
+  const rows = plans ? rowsOf(horizon.today, now, plans) : []
+  const pace = { horizon, planned, now, moreCents, gain: gainOf(planned, now) }
+  return (
+    <div className="hz-view">
+      <DebtsHeadline today={horizon.today} now={now} rows={rows} />
+      <DebtsReadout today={horizon.today} now={now} month={looked} />
+      <section className="hz-wide" aria-labelledby="falling">
+        <h2 id="falling">What you owe, month by month</h2>
+        <p className="hz-hint">
+          {moreCents === 0
+            ? 'Move along it to see any month ahead.'
+            : 'The dashed line is your plan.'}
+        </p>
+        <FallingDebts {...pace} span={span} month={looked} wide={wide} onMonth={setMonth} />
+        {/* Right under the drawing, so a phone shows both while it is dragged. */}
+        <PayMore {...pace} onMore={setMore} />
+      </section>
+      <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
+    </div>
+  )
+}
+
+/** Nothing worth paying early, or no plan yet: what is owed, each on its own schedule. */
+function OwnSchedule({ horizon, plans }: { horizon: Horizon; plans: DebtPlans }) {
+  const rows = rowsOf(horizon.today, null, plans)
+  const span = monthsDrawn(plans.minimumsOnly)
+  return (
+    <div className="hz-view">
+      <OwedOnly planned={horizon.ahead !== null} rows={rows} />
+      <WhenGone rows={rows} span={span} missing={plans.needsDetails} />
+    </div>
+  )
+}

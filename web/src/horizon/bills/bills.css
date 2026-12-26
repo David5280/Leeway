@@ -1,15 +1,6 @@
 /* What only Bills has in the new look (BillsPage.tsx). Everything it shares
    with the other rebuilt pages is in horizon.css and look.css. */
 
-.hz-days {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.hz-days h2 {
-  font-size: 20px;
-}
-
 /* A bill charged to a card: the color of a bill, hollow, as nothing leaves checking for it. */
 .hz-ride {
   --job: var(--bills);

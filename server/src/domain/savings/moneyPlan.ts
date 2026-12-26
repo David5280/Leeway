@@ -9,7 +9,11 @@ import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
-import { cashLeft, type CashFlow } from '../cashFlow.js'
+import { cashLeft, getCashFlow, type CashFlow } from '../cashFlow.js'
+import { movesToday } from '../horizon/moves.js'
+import { shareOut } from '../horizon/share.js'
+import { startingMinimums } from '../payoff.js'
+import { debtsAfter } from '../playbook/debtsAfter.js'
 import { planHolds } from '../playbook/planHold.js'
 import { trackSplit, type ProgressFacts, type TrackedLine } from '../playbook/progress.js'
 import { readProgressFacts } from '../playbook/progressFacts.js'
@@ -23,8 +27,9 @@ import {
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
 import { periodConfig, type Settings } from '../settings.js'
-import { cardOutlooks, inOutlook, type CardOutlook } from './planOutlook.js'
-import { planChoice, type CardPlan, type PlanChoice } from './planSettings.js'
+import { cardOutlooks, inOutlook, payoffDebts, type CardOutlook } from './planOutlook.js'
+import { CARD_PLANS, planChoice, type CardPlan, type PlanChoice } from './planSettings.js'
+import { sentToday, type CardPlanSplits } from './sentToday.js'
 
 /** One card plan, as it would stand if the owner chose it. */
 export interface PlanOption {
@@ -153,7 +158,7 @@ export function planOption(split: PaycheckSplit, shared: Shared): PlanOption {
     statementsLeftCents: statementsLeft(split, shared.debts, shared.freeLeftCents),
     safeCents,
     leadCents: roomCents === null ? safeCents : Math.min(roomCents, safeCents),
-    outlook: shared.outlooks.find((outlook) => outlook.cardPlan === cardPlan)!,
+    outlook: outlookOf(shared.outlooks, cardPlan),
   }
 }
 
@@ -204,15 +209,39 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   const steady = splitPaycheck({ ...facts, ...choice, carriedCents: 0 })
   // What a month leaves for cards, goals and savings once this paycheck's extra cash is gone.
   const freeMonthlyCents = convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month')
+  const splits = Object.fromEntries(
+    CARD_PLANS.map((cardPlan) => [
+      cardPlan,
+      cardPlan === choice.cardPlan ? current : splitPaycheck({ ...facts, cardPlan }),
+    ]),
+  ) as CardPlanSplits
+  const flow = await getCashFlow(db, settings, today)
+  const { debts } = facts
+  const { cardPlan } = choice
+  const moves = movesToday({
+    today,
+    lines: shown?.lines ?? [],
+    debts,
+    cardPlan,
+    saving: facts,
+    flow,
+  })
+  const share = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })
+  const cushionShortCents = facts.emergency.starterShortCents
+  const sent = sentToday({ cardPlan, share }, splits, cushionShortCents)
   const outlooks = cardOutlooks({
-    debts: facts.debts,
+    debts,
     freeMonthlyCents,
-    cushionShortCents: facts.emergency.starterShortCents,
+    cushionShortCents,
     cushionSharePercent: choice.cushionSharePercent,
     payoffOrder: choice.payoffOrder,
+    sent,
     today,
   })
-  return { plan, facts, choice, shown, current, steady, outlooks, freeMonthlyCents }
+  return {
+    ...{ plan, facts, choice, shown, current, steady, splits },
+    ...{ flow, moves, share, outlooks, freeMonthlyCents },
+  }
 }
 
 /** What readPlanBasis gives when there is enough to plan from. */
@@ -227,7 +256,7 @@ export async function readMoneyPlan(
 ): Promise<MoneyPlan | null> {
   const basis = await readPlanBasis(db, settings, today, now)
   if (!basis) return null
-  const { plan, facts, choice, current, outlooks } = basis
+  const { plan, facts, choice, current, splits, outlooks } = basis
   const window = { start: plan.periodStart, end: plan.nextPayday }
   // Every plan shares the bills and fun money categories, so one read serves all three.
   const progress = await readProgressFacts(db, settings, current, window, today)
@@ -243,29 +272,23 @@ export async function readMoneyPlan(
   }
   return {
     choice,
-    debtFreeGoal: debtFreeGoal(facts, current, yourPlan(outlooks, choice.cardPlan)),
+    debtFreeGoal: debtFreeGoal(facts, current, outlookOf(outlooks, choice.cardPlan)),
     paycheckCents: facts.paycheckCents,
     carriedCents: facts.carriedCents,
-    options: outlooks.map(({ cardPlan }) =>
-      planOption(
-        cardPlan === choice.cardPlan ? current : splitPaycheck({ ...facts, cardPlan }),
-        shared,
-      ),
-    ),
+    options: CARD_PLANS.map((cardPlan) => planOption(splits[cardPlan], shared)),
   }
 }
+
+/** The owner's own card plan out of the three outlooks (cardOutlooks gives all three). Pure. */
+export const outlookOf = (outlooks: CardOutlook[], cardPlan: CardPlan): CardOutlook =>
+  outlooks.find((outlook) => outlook.cardPlan === cardPlan)!
 
 /** When the owner's own card plan clears the cards: the one debt-free date every screen gives. */
 export interface YourPlan extends CardOutlook {
   /** What it pays this month beyond the minimums, the extra a payoff plan at the same pace takes. */
   extraCents: number
-}
-
-/** The owner's own card plan out of the three outlooks (cardOutlooks gives all three). Pure. */
-export function yourPlan(outlooks: CardOutlook[], cardPlan: CardPlan): YourPlan {
-  const chosen = outlooks.find((outlook) => outlook.cardPlan === cardPlan)!
-  const minimums = outlooks.find((outlook) => outlook.cardPlan === 'minimums')!
-  return { ...chosen, extraCents: Math.max(0, chosen.firstMonthCents - minimums.firstMonthCents) }
+  /** What is still owed once it has sent the cards today's money: where a payoff plan starts too. */
+  debtsLeft: SplitDebt[]
 }
 
 /** The owner's own card plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
@@ -276,5 +299,11 @@ export async function readYourPlan(
   now: Date,
 ): Promise<YourPlan | null> {
   const basis = await readPlanBasis(db, settings, today, now)
-  return basis && yourPlan(basis.outlooks, basis.choice.cardPlan)
+  if (!basis) return null
+  const { facts, choice, outlooks, share } = basis
+  const outlook = outlookOf(outlooks, choice.cardPlan)
+  const debtsLeft = debtsAfter(facts.debts, share.toCardsCents, choice.payoffOrder)
+  const minimumsCents = startingMinimums(payoffDebts(debtsLeft))
+  const extraCents = Math.max(0, outlook.firstMonthCents - minimumsCents)
+  return { ...outlook, extraCents, debtsLeft }
 }

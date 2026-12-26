@@ -193,8 +193,8 @@
     align-items: start;
   }
 
-  /* The page's top runs across: a row of tabs and sections, where they sit in it, and the heading. */
-  :is(.shell-sidebar, .shell-top) .page-columns > :is(:first-child, .topbar, .subtabs) {
+  /* The heading runs across. */
+  :is(.shell-sidebar, .shell-top) .page-columns > :first-child {
     grid-column: 1 / -1;
   }
 }
