@@ -1,9 +1,9 @@
-// Ask Leeway's button and box: the round logo button in the corner of every
-// screen, placed per frame; the box it opens, naming the screen; and every
-// way the box shrinks back into the button (a press outside it, Escape, its
-// close button, a link in an answer), focus returning to the button each
-// time and its logo spinning back into place. Without an AI key none of it
-// is there.
+// Ask Leeway's button and box: the button on every screen, in the tab bar or
+// the corner as the frame has it; the box it opens, naming the screen; and
+// every way the box shrinks back (a press outside it, Escape, its close
+// button, the button again, a link in an answer), focus returning to the
+// button each time and its logo spinning back into place. Without an AI key
+// none of it is there.
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -30,31 +30,44 @@ async function openBox(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('the Ask Leeway button', () => {
+  it("is the last item of a phone's tab bar, named Ask", async () => {
+    renderAsk('/plan', { size: PHONE })
+    const ask = await button()
+    const bar = screen.getByRole('navigation', { name: 'Main' })
+    expect(bar).toHaveClass('tabbar')
+    expect(bar.lastElementChild).toBe(ask)
+    expect(ask).toHaveTextContent('Ask')
+    expect(document.querySelector('.ask-corner')).toBeNull()
+  })
+
   it.each([
-    ['a phone', PHONE, 'tabbar'],
     ['a phone turned sideways', PHONE_SIDEWAYS, 'short'],
     ['a computer', COMPUTER, 'sidebar'],
-  ])('sits in the corner of %s, the page leaving room for it', async (_, size, frame) => {
+  ])('sits in the corner of %s, the page keeping a strip clear for it', async (_, size, frame) => {
     renderAsk('/plan', { size })
-    const corner = (await button()).closest('.ask-fab')
-    expect(corner).toHaveAttribute('data-frame', frame)
+    expect(await button()).toHaveClass('ask-corner')
     expect(document.querySelector('.shell')).toHaveClass(`shell-${frame}`, 'shell-ask')
-    // It wears the logo, and says it opens a box.
     expect(
-      within(corner as HTMLElement)
-        .getByRole('button')
-        .querySelector('svg'),
-    ).not.toBeNull()
-    expect(await button()).toHaveAttribute('aria-haspopup', 'dialog')
+      within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button'),
+    ).toBeNull()
   })
+
+  it.each([PHONE, PHONE_SIDEWAYS, COMPUTER])(
+    'wears the logo and says it opens a box (%o)',
+    async (size) => {
+      renderAsk('/plan', { size })
+      expect((await button()).querySelector('.ask-logo svg')).not.toBeNull()
+      expect(await button()).toHaveAttribute('aria-haspopup', 'dialog')
+      expect(await button()).toHaveAttribute('aria-expanded', 'false')
+    },
+  )
 
   it('follows the window as it narrows from a computer to a phone', async () => {
     const { resize } = renderAsk('/plan', { size: COMPUTER })
-    expect((await button()).closest('.ask-fab')).toHaveAttribute('data-frame', 'sidebar')
+    expect(await button()).toHaveClass('ask-corner')
     resize(PHONE)
-    await waitFor(async () =>
-      expect((await button()).closest('.ask-fab')).toHaveAttribute('data-frame', 'tabbar'),
-    )
+    // One button at a time: findByRole would fail on two.
+    await waitFor(async () => expect(await button()).toHaveClass('ask-tab'))
   })
 
   it('steps aside on the full Chat page, which is the conversation itself', async () => {
@@ -73,7 +86,7 @@ describe('without an AI key', () => {
     const { server } = renderAsk('/plan', { chat: false, size })
     await waitFor(() => expect(server.actions('get_chat_status')).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /Ask Leeway/ })).not.toBeInTheDocument()
-    expect(document.querySelector('.ask-fab')).toBeNull()
+    expect(document.querySelector('[data-ask-button]')).toBeNull()
     expect(document.querySelector('.shell')).not.toHaveClass('shell-ask')
     fireEvent.keyDown(document.body, { key: '/' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -108,14 +121,14 @@ describe('opening the box', () => {
     expect(await field()).toHaveAttribute('placeholder', 'Ask about Category: Groceries')
   })
 
-  it('covers the button, shows the conversation, and leaves the page as it was', async () => {
+  it('shows the conversation, and leaves the page as it was', async () => {
     const user = userEvent.setup()
     renderAsk('/plan', { size: COMPUTER })
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'half typed')
     const page = document.querySelector('.page')
     const opened = await openBox(user)
     expect(within(opened).getByRole('heading', { name: 'Ask anything about your money' }))
-    expect(document.querySelector('.ask-fab-button')).toHaveAttribute('aria-expanded', 'true')
+    expect(await button()).toHaveAttribute('aria-expanded', 'true')
     // Not a page of its own: no dimmed layer, the same page under it, the address unchanged.
     expect(document.querySelector('.sheet-scrim')).toBeNull()
     expect(document.querySelector('.page')).toBe(page)
@@ -181,6 +194,16 @@ describe('closing the box', () => {
     expect(await button()).toHaveFocus()
   })
 
+  it('its item in the tab bar closes it too, rather than opening it again', async () => {
+    const user = userEvent.setup()
+    renderAsk('/plan', { size: PHONE })
+    await openBox(user)
+    await user.click(await button())
+    await closed()
+    expect(await button()).toHaveAttribute('aria-expanded', 'false')
+    expect(await button()).toHaveFocus()
+  })
+
   it("a link in an answer goes to its screen, shrinking the box into that screen's button", async () => {
     const user = userEvent.setup()
     const messages = [
@@ -230,7 +253,7 @@ describe('closing the box', () => {
   it('spins the logo back into place each time it closes, never on first showing', async () => {
     const user = userEvent.setup()
     renderAsk('/plan')
-    const logo = async () => (await button()).querySelector('.ask-fab-logo')
+    const logo = async () => (await button()).querySelector('.ask-logo')
     expect(await logo()).toHaveAttribute('data-spin', 'false')
     await openBox(user)
     await user.keyboard('{Escape}')

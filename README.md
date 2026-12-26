@@ -32,10 +32,10 @@ move money.
   payoff plans, retirement, your savings rate, things you own and owe, and
   checking money that could earn more in savings.
 
-**Ask Leeway.** A round logo button on every screen opens a chat that answers
-money questions from your own numbers, like "Can I afford a PS5 Pro right
-now?". It can read everything and change nothing. It needs an Anthropic API
-key; without one the button is not there. See [Ask Leeway](#ask-leeway-optional).
+**Ask Leeway.** A button on every screen opens a chat that answers money
+questions from your own numbers, like "Can I afford a PS5 Pro right now?". It
+can read everything and change nothing. It needs an Anthropic API key; without
+one the button is not there. See [Ask Leeway](#ask-leeway-optional).
 
 **Also**
 
@@ -308,11 +308,11 @@ the camera to **Most Compatible**.
 ### Ask Leeway (optional)
 
 With `ANTHROPIC_API_KEY` set, **Ask Leeway** answers questions about your
-money in your own words, like "Can I afford a PS5 Pro right now?". Its round
-logo button sits in the bottom right of every screen and opens a panel there
-that knows which screen you are on. Press and hold any card (or right click
-it) to ask about that card, or press "/". Without a key there is no button and
-no page.
+money in your own words, like "Can I afford a PS5 Pro right now?". Its button
+is the last item of a phone's tab bar, or a round logo in the bottom right on
+wider screens, and opens a panel that knows which screen you are on. Press and
+hold any card (or right click it) to ask about that card, or press "/".
+Without a key there is no button and no page.
 
 - Each question goes with a short snapshot of your finances: what you can
   spend now, this period, bills by payday, debts, net worth, what needs

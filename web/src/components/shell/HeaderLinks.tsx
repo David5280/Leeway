@@ -1,6 +1,6 @@
 // The round links in the phone's header, and at the foot of the sidebar: Sync
 // now (once a bank is connected), the Inbox bell and Settings. Chat has no
-// link here: Ask Leeway is on every screen instead (ask/AskFab.tsx).
+// link here: Ask Leeway is on every screen instead (ask/AskButton.tsx).
 
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'

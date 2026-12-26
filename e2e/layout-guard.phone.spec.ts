@@ -4,12 +4,14 @@
 // over other text or controls, no text cut off without an ellipsis (or squeezed
 // to a sliver with one), no word split across lines, no sideways scrolling,
 // nothing showing under the status bar, the notch or the home indicator, and
-// no control a finger's 44px tap can miss. The checks themselves are in
-// layout.ts. Every route the app answers (web/src/routes.ts) must have a
+// no control a finger's 44px tap can miss. Ask Leeway is on, as with an AI
+// key, so its button is checked on every one of them too. The checks themselves
+// are in layout.ts. Every route the app answers (web/src/routes.ts) must have a
 // screen here; a test below makes sure.
 
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { ROUTES, type RouteName } from '../web/src/routes'
+import { offerAsk } from './chat'
 import { SCREENS } from './guarded-screens'
 import type { Screen } from './screen'
 import { SETTINGS_GROUPS } from './settings-groups'
@@ -111,6 +113,7 @@ const screensFor = (phone: GuardedPhone) => SCREENS.filter((screen) => screen.on
 
 /** Loads a screen at its address on this phone, with any form it opens open. */
 async function open(page: Page, screen: Screen, phone: GuardedPhone, path: string): Promise<void> {
+  await offerAsk(page)
   await screen.before?.(page)
   await load(page, path, phone.insets)
   if (!screen.then) return

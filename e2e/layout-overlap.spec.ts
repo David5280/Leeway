@@ -1,7 +1,7 @@
 // The overlap check (layout/overlap.ts and covered.ts), proven on small pages
 // broken on purpose and on the same pages fixed: text over text or a control,
-// text under a box laid over it, page content resting under a fixed bar, and
-// floating layers drawn over each other.
+// text under a box laid over it, page content resting under a fixed bar or
+// passing under a floating button, and floating layers drawn over each other.
 
 import { expect, test } from '@playwright/test'
 import { fixture, found } from './layout-fixture'
@@ -72,6 +72,27 @@ test.describe('overlap', () => {
     // With room for the bar at the end, the last line comes to rest above it.
     await fixture(page, ending('80px'))
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    expect(await found(page, 'overlap')).toEqual([])
+  })
+
+  test('finds a row that passes under a floating button at any scroll', async ({ page }) => {
+    const rows = (room: string) =>
+      `<header style="display: flex; justify-content: flex-end">Settings</header>
+      <main style="padding-right: ${room}">
+        <p style="display: flex; justify-content: space-between; margin: 900px 0 600px">
+          <span>Groceries</span><span>$84.20</span>
+        </p>
+      </main>
+      <button style="position: fixed; right: 8px; bottom: 8px; width: 48px; height: 48px">Ask</button>`
+    // The amount is far below the button until the page scrolls; the header never reaches it.
+    const under = ['<span> "$84.20" passes under <button> "Ask"']
+    await fixture(page, rows('0'))
+    expect(await found(page, 'overlap')).toEqual(under)
+    // Already scrolled past it, the amount passed under on the way.
+    await page.evaluate(() => window.scrollTo(0, 700))
+    expect(await found(page, 'overlap')).toEqual(under)
+
+    await fixture(page, rows('72px'))
     expect(await found(page, 'overlap')).toEqual([])
   })
 

@@ -1,26 +1,26 @@
-/* How Ask Leeway moves (components/ask/AskFab.tsx): the box swings open out
+/* How Ask Leeway moves (components/ask/AskBox.tsx): the box swings open out
    of the button's corner and back into it, and the logo spins back into
    place as it returns. Where things sit is in ask.css; this file only moves
    them, and with less motion asked for, only fades. */
 
 /* The logo spins back into place as the box swings closed into the button,
    starting once the box has mostly gone, held turned until then. */
-.ask-fab-logo {
+.ask-logo {
   display: grid;
   place-items: center;
 }
 
-.ask-fab-logo[data-spin='true'] {
-  animation: ask-fab-spin 280ms var(--ease-out) 120ms backwards;
+.ask-logo[data-spin='true'] {
+  animation: ask-logo-spin 280ms var(--ease-out) 120ms backwards;
 }
 
-@keyframes ask-fab-spin {
+@keyframes ask-logo-spin {
   from {
     transform: rotate(-270deg) scale(0.6);
   }
 }
 
-/* Swings back into the button; AskFab.tsx's BOX_EXIT_MS matches this. */
+/* Swings back into the button; AskBox.tsx's BOX_EXIT_MS matches this. */
 .ask-box[data-state='closing'] {
   animation: ask-box-shrink 200ms ease-in both;
   pointer-events: none;
@@ -59,8 +59,8 @@
 /* When the device asks for less motion, nothing spins, swings or scales:
    the box only fades in and out, and the logo stays still. */
 @media (prefers-reduced-motion: reduce) {
-  .ask-fab-button,
-  .ask-fab-logo[data-spin='true'] {
+  .ask-corner,
+  .ask-logo[data-spin='true'] {
     animation: none;
     transition: none;
   }

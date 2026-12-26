@@ -1,6 +1,6 @@
 // Ask Leeway on every screen: one conversation for the whole app, opened from
-// the round logo button in the corner, a card pressed and held, or the "/"
-// key, into a box anchored to that corner (AskFab.tsx).
+// its button (AskButton.tsx), a card pressed and held, or the "/" key, into a
+// box in the bottom right corner (AskBox.tsx).
 //
 // It lives above the routes, so a question keeps streaming while the box is
 // closed or the owner moves between screens, and a typed draft survives both.
@@ -284,6 +284,15 @@ export function AskProvider({ children }: { children: ReactNode }) {
 /** Ask Leeway's controls, or null outside the provider (where it simply is not offered). */
 export function useAskControls(): AskControls | null {
   return useContext(ControlsContext)
+}
+
+/**
+ * Ask Leeway's controls when it is offered on this screen: with an AI key,
+ * and not on the full Chat page, which is the conversation itself.
+ */
+export function useAskOffered(): AskControls | null {
+  const ask = useAskControls()
+  return ask?.available && !ask.onChatPage ? ask : null
 }
 
 /** The conversation's state; only inside the provider. */
