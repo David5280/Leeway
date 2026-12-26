@@ -1,0 +1,172 @@
+// The Horizon read from stored data (horizon/read.ts), end to end through
+// get_horizon. Every name and amount is made up.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { CARDS, lookAhead } from '../src/domain/horizon/ahead.js'
+import { CUSHION, FUND, ownersList } from '../src/domain/horizon/read.js'
+import { actionCaller } from './actionCaller.js'
+import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import { MET_FUND } from './fixtures/split.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
+
+describe('ownersList', () => {
+  const trip = { goalId: 'trip', name: 'Trip', remainingCents: 90_000 }
+  const short = { ...MET_FUND, goalId: 'saved', starterShortCents: 100_000, shortCents: 400_000 }
+  const split = { cardPlan: 'split' as const, cushionSharePercent: 40 }
+
+  it('shares the cushion with the cards, then fills the fund and the goals', () => {
+    const { order, goals } = ownersList(short, [trip], new Map([['trip', 5_000]]), split)
+    expect(order).toEqual([CUSHION, CARDS, FUND, 'trip'])
+    expect(goals).toEqual([
+      expect.objectContaining({ id: CUSHION, remainingCents: 100_000, sharePercent: 40 }),
+      expect.objectContaining({ id: FUND, remainingCents: 300_000, sharePercent: 100 }),
+      expect.objectContaining({ id: 'trip', setAsideMonthlyCents: 5_000 }),
+    ])
+  })
+
+  it('leaves out what is already full, and puts the cards last when only minimums are paid', () => {
+    expect(ownersList(MET_FUND, [trip], new Map(), split).order).toEqual([CARDS, 'trip'])
+    const minimums = { ...split, cardPlan: 'minimums' as const }
+    expect(ownersList(MET_FUND, [trip], new Map(), minimums).order).toEqual(['trip', CARDS])
+  })
+})
+
+describe('get_horizon', () => {
+  let ctx: Awaited<ReturnType<typeof createTestContext>>
+  const { call } = actionCaller(() => ctx)
+
+  beforeAll(async () => {
+    ctx = await createTestContext()
+  })
+  afterAll(async () => {
+    await ctx.db.end()
+  })
+  beforeEach(async () => {
+    await resetData(ctx.db)
+    ctx.setNow(new Date('2026-11-17T18:00:00Z'))
+  })
+
+  /** $3,000 in checking, $2,100 every two paychecks and $500 a month of spending. */
+  async function paidOwner(): Promise<void> {
+    const { accountId } = await insertBankAccount(ctx.db, {
+      subtype: 'checking',
+      balanceCents: 300_000,
+    })
+    await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, accountId, {
+        date,
+        name: 'ACME STORE',
+        amountCents: 50_000,
+      })
+    }
+  }
+
+  /** A card owing its $1,500 statement at 24.99%, $40 of it due Nov 20. */
+  async function card(name: string, statementCents = 150_000, interestCents: number | null = null) {
+    const { accountId } = await insertBankAccount(ctx.db, {
+      name,
+      type: 'credit',
+      balanceCents: statementCents,
+    })
+    await ctx.db.query(
+      `INSERT INTO account_liabilities (account_id, kind, next_payment_due_date,
+         minimum_payment_cents, last_statement_balance_cents, interest_charged_cents)
+       VALUES ($1, 'credit', '2026-11-20', 4000, $2, $3)`,
+      [accountId, statementCents, interestCents],
+    )
+    await call('update_account', { id: accountId, aprPercent: 24.99 })
+    return accountId
+  }
+
+  it('still says what is due before a plan can be made', async () => {
+    await insertBankAccount(ctx.db, { subtype: 'checking', balanceCents: 50_000 })
+    await card('Acme Card')
+    const horizon = await call('get_horizon')
+    expect(horizon.now.moves).toEqual([
+      expect.objectContaining({ kind: 'pay_debt', amountCents: 4_000, dueDate: '2026-11-20' }),
+    ])
+    expect(horizon.nextDollar.uses[0]).toMatchObject({ kind: 'debt', percent: 24.99 })
+    expect(horizon).toMatchObject({ paychecks: null, ahead: null, later: null })
+  })
+
+  it('gives every dollar in checking a job, and none of them two', async () => {
+    await paidOwner()
+    await card('Acme Card')
+    const { now } = await call('get_horizon')
+    const moved = now.moves.reduce((sum, move) => sum + move.amountCents, 0)
+    expect(moved + now.keptCents + now.funLeftCents + now.unplannedCents).toBe(now.cashCents)
+    expect(now.shortCents).toBe(0)
+  })
+
+  it('leads with clearing a statement that is free of interest, then the other card', async () => {
+    await paidOwner()
+    const carried = await card('Acme Card', 500_000)
+    const free = await card('Store Card', 60_000, 0)
+    const { now, nextDollar, ahead, paychecks } = await call('get_horizon')
+    // Both are due within days, so the one that keeps its minimum on time and more leads.
+    expect(now.moves.find((move) => move.accountId === free)).toMatchObject({
+      amountCents: 60_000,
+      keepsFree: true,
+      yearlyCents: 14_994,
+    })
+    expect(nextDollar.uses[0]).toMatchObject({ kind: 'free_statement', accountId: free })
+    expect(ahead!.choice.order).toEqual([CUSHION, CARDS, FUND])
+    // The cleared card has nothing due later; the other one still does.
+    const later = paychecks!.stretches.slice(1).flatMap((stretch) => stretch.due)
+    expect(later.map((item) => item.accountId)).toContain(carried)
+    const spareFor = (index: number) => {
+      const { startCents, everydayCents, due } = paychecks!.stretches[index]!
+      const kept = due.filter((item) => item.accountId !== free)
+      return startCents - everydayCents - kept.reduce((sum, item) => sum + item.amountCents, 0)
+    }
+    expect(paychecks!.spareCents).toEqual(paychecks!.stretches.map((_, index) => spareFor(index)))
+  })
+
+  it('looks at whole paychecks, and names the tightest', async () => {
+    await paidOwner()
+    await call('create_bill', {
+      name: 'Rent',
+      amountCents: 120_000,
+      cadence: 'month',
+      anchorDate: '2026-12-01',
+    })
+    const { paychecks } = await call('get_horizon')
+    expect(paychecks!.stretches.map((stretch) => stretch.from)).toEqual([
+      '2026-11-17',
+      '2026-11-27',
+      '2026-12-11',
+    ])
+    expect(paychecks!.stretches.slice(1).every((one) => one.startCents === 210_000)).toBe(true)
+    expect(paychecks!.tightest).toBe(1)
+  })
+
+  it('works out the same months ahead as the app does from its facts', async () => {
+    await paidOwner()
+    await card('Acme Card', 500_000)
+    await call('create_goal', { name: 'Trip', targetCents: 200_000 })
+    const { ahead } = await call('get_horizon')
+    expect(ahead!.choice.order).toHaveLength(4)
+    expect(lookAhead(ahead!.facts, ahead!.choice)).toEqual(ahead!.plan)
+  })
+
+  it('looks as far as retirement once it knows a birth year', async () => {
+    await paidOwner()
+    expect((await call('get_horizon')).later).toBeNull()
+    await call('update_settings', { retirement: { birthYear: 1990 } })
+    const { later, ahead } = await call('get_horizon')
+    expect(later).toMatchObject({
+      age: 36,
+      atAge: 65,
+      monthsToGo: 348,
+      monthlyCents: ahead!.facts.monthlyCents,
+    })
+    expect(later!.addedBand.low).toBeLessThan(later!.addedBand.mid)
+    expect(later!.addedBand.mid).toBeLessThan(later!.addedBand.high)
+  })
+})

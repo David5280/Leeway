@@ -1,0 +1,55 @@
+// The far end of the Horizon: once the cards and every goal are done, what the
+// same free money comes to by retirement if it is invested instead. Only the
+// new money: what the owner has already is the retirement projection's
+// (retirement/plan.ts), and a pension is beside both. Pure.
+//
+// It rests on putting the whole amount by every month until then, at the
+// return and inflation the owner's retirement assumptions hold. So it is a
+// range, never a promise, and every screen says what it rests on beside it.
+
+import type { RetirementPlan } from '../retirement/plan.js'
+import { savedBand, type Band } from '../retirement/projection.js'
+import type { Ahead } from './ahead.js'
+
+export interface LaterFacts {
+  /** Free each month, invested once the list is done. */
+  monthlyCents: number
+  /** The owner's age this year, and the age looked ahead to. */
+  age: number
+  atAge: number
+  monthsToGo: number
+  returnPercent: number
+  inflationPercent: number
+  /** What the savings the owner has now could come to by then. */
+  alreadyBand: Band
+}
+
+/** What the far view is worked out from; null until the owner gives a birth year. */
+export function laterFacts(
+  { projection, assumptions }: Pick<RetirementPlan, 'projection' | 'assumptions'>,
+  monthlyCents: number,
+): LaterFacts | null {
+  if (!projection) return null
+  const { returnPercent, inflationPercent } = assumptions
+  return {
+    monthlyCents,
+    age: projection.age,
+    atAge: projection.atAge,
+    monthsToGo: projection.yearsToGo * 12,
+    returnPercent,
+    inflationPercent,
+    alreadyBand: projection.savingsAtRetirement,
+  }
+}
+
+/** The month everything on the owner's list is done; null when something never is. */
+export function listDoneIn({ doneIn }: Pick<Ahead, 'doneIn'>): number | null {
+  const months = Object.values(doneIn)
+  return months.every((month) => month !== null) ? Math.max(0, ...months) : null
+}
+
+/** What the free money adds by retirement once the list is done; nothing when it never is. */
+export function addedLater(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): Band {
+  const from = listDoneIn(ahead)
+  return savedBand(facts.monthlyCents, from === null ? 0 : facts.monthsToGo - from, facts)
+}

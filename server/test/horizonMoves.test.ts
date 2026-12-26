@@ -63,9 +63,9 @@ function moves(
   })
 }
 
-/** Each move as its label and amount, in order. */
+/** Each move as its name and amount, in order. */
 const list = (result: ReturnType<typeof moves>) =>
-  result.moves.map((move) => [move.label, move.amountCents])
+  result.moves.map((move) => [move.name, move.amountCents])
 
 describe('movesToday', () => {
   it('sends what the plan leaves, minimum included, to the card that costs most', () => {
@@ -74,7 +74,8 @@ describe('movesToday', () => {
       moves: [
         {
           kind: 'pay_debt',
-          label: 'Acme Card',
+          name: 'Acme Card',
+          billId: null,
           accountId: 'card-a',
           goalId: null,
           amountCents: 40_000,
@@ -111,7 +112,7 @@ describe('movesToday', () => {
       { debts: [CARD, FREE], paycheckCents: 400_000 },
       { cashCents: 400_000, billsDue: [PHONE, soon] },
     )
-    expect(list(result).map(([label]) => label)).toEqual(['Acme Card', 'Store Card'])
+    expect(list(result).map(([name]) => name)).toEqual(['Acme Card', 'Store Card'])
   })
 
   it('leads with an overdraft, then a late bill, and says how far the cash falls short', () => {
@@ -132,6 +133,7 @@ describe('movesToday', () => {
       ['Water', 6_000],
       ['Acme Card', 5_000],
     ])
+    expect(result.moves[1]).toMatchObject({ kind: 'pay_bill', billId: 'phone', late: true })
     expect(result).toMatchObject({ keptCents: 220_000, shortCents: 235_000, funLeftCents: 0 })
   })
 

@@ -30,7 +30,9 @@ export type MoveKind = 'cover_overdraft' | 'pay_bill' | 'pay_debt' | 'save'
 export interface Move {
   kind: MoveKind
   /** What the money goes to, as the app names it. */
-  label: string
+  name: string
+  /** The late bill it pays; null for any other move. */
+  billId: string | null
   accountId: string | null
   goalId: string | null
   amountCents: number
@@ -75,6 +77,7 @@ export interface MoveFacts {
 
 /** The fields a move that only keeps things on time leaves empty. */
 const NO_WORTH = {
+  billId: null,
   accountId: null,
   goalId: null,
   mustCents: 0,
@@ -98,7 +101,7 @@ function lateMoves({ flow }: MoveFacts): Move[] {
   const overdraft: Move = {
     ...NO_WORTH,
     kind: 'cover_overdraft',
-    label: 'Checking',
+    name: 'Checking',
     amountCents: flow.overdraftCents,
     mustCents: flow.overdraftCents,
     late: true,
@@ -106,9 +109,9 @@ function lateMoves({ flow }: MoveFacts): Move[] {
   }
   const bills = flow.billsDue
     .filter((bill) => bill.overdue && !bill.accountId)
-    .map(({ name: label, amountCents, dueDate }): Move => {
+    .map(({ billId, name, amountCents, dueDate }): Move => {
       const reason = 'It is past due, so pay it before anything else.'
-      const what = { label, amountCents, mustCents: amountCents, dueDate, reason }
+      const what = { billId, name, amountCents, mustCents: amountCents, dueDate, reason }
       return { ...NO_WORTH, ...what, kind: 'pay_bill', late: true }
     })
   return flow.overdraftCents > 0 ? [overdraft, ...bills] : bills
@@ -128,7 +131,8 @@ function debtMoves(facts: MoveFacts): Move[] {
     if (amountCents === 0) return []
     const move: Move = {
       kind: 'pay_debt',
-      label: debt.name,
+      name: debt.name,
+      billId: null,
       accountId,
       goalId: null,
       amountCents,
@@ -149,9 +153,9 @@ function savingMoves(facts: MoveFacts): Move[] {
     .flatMap((line): Move[] => {
       const amountCents = heldFor(line, facts)
       if (amountCents === 0) return []
-      const { label, goalId, reason } = line
+      const { label: name, goalId, reason } = line
       const yearlyCents = yearlyInterest(amountCents)
-      return [{ ...NO_WORTH, kind: 'save', label, goalId, reason, amountCents, yearlyCents }]
+      return [{ ...NO_WORTH, kind: 'save', name, goalId, reason, amountCents, yearlyCents }]
     })
 }
 

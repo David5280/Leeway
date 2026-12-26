@@ -24,6 +24,8 @@ export interface DueItem {
   name: string
   date: IsoDate
   amountCents: number
+  /** The bill it is; null for a payment to a card or loan. */
+  billId: string | null
   /** The card or loan it pays; null for a bill. */
   accountId: string | null
   /** True for a payment not billed yet, taken to be like the last one. */
@@ -41,11 +43,11 @@ export interface Stretch {
   startCents: number
   /** Due in it, soonest first. */
   due: DueItem[]
-  /** What everyday spending takes in it, essentials and fun money together. */
+  /** What everyday spending takes in it: essentials, fun money and set-asides together. */
   everydayCents: number
 }
 
-export interface WeeksFacts {
+export interface StretchFacts {
   today: IsoDate
   /** The paydays ahead, soonest first. */
   paydays: IsoDate[]
@@ -59,7 +61,7 @@ export interface WeeksFacts {
   everydayPerPaycheckCents: number
 }
 
-/** The last day to read paydays to, so weeksEnd finds one. */
+/** The last day to read paydays to, so stretchesEnd finds one. */
 export const paydaysNeededTo = (today: IsoDate): IsoDate =>
   addDays(today, LEAST_DAYS_AHEAD + LONGEST_PAY_GAP_DAYS)
 
@@ -67,7 +69,7 @@ export const paydaysNeededTo = (today: IsoDate): IsoDate =>
  * The day the stretches stop, itself left out: a payday, so the last paycheck
  * is seen whole and its spare money is not guessed from part of it.
  */
-export function weeksEnd(today: IsoDate, paydays: IsoDate[]): IsoDate {
+export function stretchesEnd(today: IsoDate, paydays: IsoDate[]): IsoDate {
   const least = addDays(today, LEAST_DAYS_AHEAD)
   return paydays.find((day) => day >= least) ?? addDays(today, DAYS_AHEAD_WITHOUT_PAY)
 }
@@ -82,8 +84,8 @@ const REPEAT_MONTHS = [1, 2, 3]
 export function dueAhead(bills: BillDue[], end: IsoDate): DueItem[] {
   return bills
     .flatMap((bill): DueItem[] => {
-      const { name, dueDate, amountCents, accountId = null } = bill
-      const first = { name, date: dueDate, amountCents, accountId, estimated: false }
+      const { billId, name, dueDate, amountCents, accountId = null } = bill
+      const first = { billId, name, date: dueDate, amountCents, accountId, estimated: false }
       // A bill's later dates are in the list already; a payment's are not.
       if (accountId === null) return [first]
       const later = REPEAT_MONTHS.map((months) => ({
@@ -98,8 +100,8 @@ export function dueAhead(bills: BillDue[], end: IsoDate): DueItem[] {
 }
 
 /** The stretches from today, each up to the day before the next payday. */
-export function stretchesAhead(facts: WeeksFacts): Stretch[] {
-  const end = weeksEnd(facts.today, facts.paydays)
+export function stretchesAhead(facts: StretchFacts): Stretch[] {
+  const end = stretchesEnd(facts.today, facts.paydays)
   const starts = [facts.today, ...facts.paydays.filter((day) => day > facts.today && day < end)]
   return starts.map((from, index) => {
     const until = starts[index + 1] ?? end

@@ -6,9 +6,9 @@ import {
   sparesAfter,
   stretchesAhead,
   tightestPaycheck,
-  weeksEnd,
-  type WeeksFacts,
-} from '../src/domain/horizon/weeks.js'
+  stretchesEnd,
+  type StretchFacts,
+} from '../src/domain/horizon/stretches.js'
 
 const TODAY = '2026-11-14'
 const PAYDAYS = ['2026-11-27', '2026-12-11', '2026-12-24', '2027-01-08']
@@ -31,25 +31,25 @@ const CARD_PAYMENT: BillDue = {
   overdue: false,
 }
 
-const facts = (bills: BillDue[], changes: Partial<WeeksFacts> = {}): WeeksFacts => ({
+const facts = (bills: BillDue[], changes: Partial<StretchFacts> = {}): StretchFacts => ({
   today: TODAY,
   paydays: PAYDAYS,
   paycheckCents: 300_000,
   cashCents: 120_000,
-  due: dueAhead(bills, weeksEnd(TODAY, PAYDAYS)),
+  due: dueAhead(bills, stretchesEnd(TODAY, PAYDAYS)),
   everydayLeftCents: 60_000,
   everydayPerPaycheckCents: 100_000,
   ...changes,
 })
 
-describe('weeksEnd', () => {
+describe('stretchesEnd', () => {
   it('stops on the first payday five weeks out or later', () => {
-    expect(weeksEnd(TODAY, PAYDAYS)).toBe('2026-12-24')
-    expect(weeksEnd(TODAY, ['2026-12-01', '2027-01-01'])).toBe('2027-01-01')
+    expect(stretchesEnd(TODAY, PAYDAYS)).toBe('2026-12-24')
+    expect(stretchesEnd(TODAY, ['2026-12-01', '2027-01-01'])).toBe('2027-01-01')
   })
 
   it('looks six weeks ahead with no payday known', () => {
-    expect(weeksEnd(TODAY, [])).toBe('2026-12-26')
+    expect(stretchesEnd(TODAY, [])).toBe('2026-12-26')
   })
 
   it('asks for paydays far enough out for monthly pay', () => {

@@ -81,6 +81,20 @@ export function growthBand(input: GrowthInput, startAge: number): BandPoint[] {
   }))
 }
 
+/**
+ * What putting the same amount by every month comes to after `months`, in each
+ * case: only the new money, in today's dollars, with nothing to start from.
+ */
+export function savedBand(
+  monthlyCents: number,
+  months: number,
+  { returnPercent, inflationPercent }: Pick<GrowthInput, 'returnPercent' | 'inflationPercent'>,
+): Band {
+  return mapBand(caseReturns(returnPercent), (percent) =>
+    Math.round(grow(0, monthlyCents, Math.max(0, months), monthlyRate(percent, inflationPercent))),
+  )
+}
+
 /** Apply `fn` to each case. */
 export function mapBand(band: Band, fn: (value: number) => number): Band {
   return { low: fn(band.low), mid: fn(band.mid), high: fn(band.high) }

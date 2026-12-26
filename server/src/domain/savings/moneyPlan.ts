@@ -182,7 +182,7 @@ export function debtFreeGoal(
 }
 
 /** What every plan is worked out from, read once; null without a pay schedule, a usual paycheck or enough to plan from. */
-async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Date) {
+export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Date) {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const period = await readPayPeriod(db, settings, today)
   if (!period) return null
@@ -202,15 +202,17 @@ async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, now: Da
   const current = shown ?? splitPaycheck({ ...facts, ...choice })
   // Cash carried in comes once, so the months ahead pay from the paycheck alone.
   const steady = splitPaycheck({ ...facts, ...choice, carriedCents: 0 })
+  // What a month leaves for cards, goals and savings once this paycheck's extra cash is gone.
+  const freeMonthlyCents = convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month')
   const outlooks = cardOutlooks({
     debts: facts.debts,
-    freeMonthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
+    freeMonthlyCents,
     cushionShortCents: facts.emergency.starterShortCents,
     cushionSharePercent: choice.cushionSharePercent,
     payoffOrder: choice.payoffOrder,
     today,
   })
-  return { plan, facts, choice, current, outlooks }
+  return { plan, facts, choice, shown, current, steady, outlooks, freeMonthlyCents }
 }
 
 /** The money plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
