@@ -31,6 +31,7 @@ import { PaycheckReadout } from './PaycheckReadout'
 import { PaycheckYear } from './PaycheckYear'
 import './plan.css'
 import { NoPlan, PlanHeadline } from './PlanHeadline'
+import { UsualMonth } from './UsualMonth'
 
 export function PlanPage() {
   const { data: playbook, error } = usePaydayPlaybook()
@@ -107,6 +108,9 @@ function Plan({
           {moneyPlan && owes && <DebtPlans plan={moneyPlan} />}
         </div>
       </div>
+      {horizon?.ahead?.usual && (
+        <UsualMonth month={horizon.ahead.usual} plannedCents={horizon.ahead.facts.monthlyCents} />
+      )}
       <PaycheckYear />
       <div className="hz-low">
         {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}

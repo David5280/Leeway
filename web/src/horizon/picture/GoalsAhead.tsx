@@ -20,7 +20,8 @@ import {
   type GoalMark,
   type PlacedMark,
 } from './goalMarks'
-import { areaPath, linePath, place, REACH, type MoneyScale } from './scale'
+import { usualOwed } from './pace'
+import { areaPath, LINE_GAP, linePath, place, REACH, textWidth, type MoneyScale } from './scale'
 
 /** A marker is as tall as a finger's reach, and so is the lane it stands in. */
 const LANE_HEIGHT = 2 * REACH
@@ -28,6 +29,10 @@ const LANE_HEIGHT = 2 * REACH
 const LOWEST = REACH + 4
 
 export type OnOrder = (order: string[]) => void
+
+/** The dashed line's name, and how far from its end it stands. */
+const USUAL_NAME = 'Usual pace'
+const USUAL_GAP = 6
 
 /** "Oct 2027", or that it never gets there at this pace. */
 export function useDoneDate(today: string) {
@@ -62,9 +67,9 @@ export function GoalsAhead({
   const placed = placedMarks(marks, { x: (at) => x(at ?? shown), width, lanes }, doneDate)
   const heightOf = (mark: PlacedMark) => scale.baseline - LOWEST - mark.lane * LANE_HEIGHT
   const { now } = outcome.ahead!
+  const usual = usualOwed(outcome.ahead!)
   const within = (values: number[]) =>
     values.slice(0, Math.floor(shown) + 1).map((cents, at) => ({ at, cents }))
-  const owed = within(now.owedByMonth)
   const saved = within(now.savedByMonth)
   // What is saved has a scale of its own when a goal is far larger than a paycheck.
   const room = scale.baseline - 40
@@ -74,10 +79,12 @@ export function GoalsAhead({
     x(at),
     scale.baseline - cents * up,
   ])
-  const owedEdge = owed.map(({ at, cents }): [number, number] => [
-    x(at),
-    scale.baseline + cents * scale.owed,
-  ])
+  const owedOf = (byMonth: number[]) =>
+    within(byMonth).map(({ at, cents }): [number, number] => [
+      x(at),
+      scale.baseline + cents * scale.owed,
+    ])
+  const owedEdge = owedOf(now.owedByMonth)
   const flat = (edge: [number, number][]) =>
     edge.map(([at]): [number, number] => [at, scale.baseline])
   return (
@@ -85,6 +92,7 @@ export function GoalsAhead({
       <g className="hz-owe">
         <path className="hz-debt" d={areaPath(owedEdge, flat(owedEdge))} />
         <path className="hz-debt-edge" d={linePath(owedEdge)} />
+        {usual && <UsualLine edge={owedOf(usual)} width={width} />}
       </g>
       <g className="hz-save">
         <path className="hz-saved" d={areaPath(savedEdge, flat(savedEdge))} />
@@ -121,6 +129,28 @@ export function GoalsAhead({
           onOrder={onOrder}
         />
       ))}
+    </>
+  )
+}
+
+/** The debt at the pace the owner really spends, named where it ends, under the line where nothing else is. */
+function UsualLine({ edge, width }: { edge: [number, number][]; width: number }) {
+  const [endX] = edge.at(-1)!
+  const fits = endX + USUAL_GAP + textWidth(USUAL_NAME) <= width
+  // Still owing at the edge, the name goes under the lowest the line runs over it.
+  const under = fits ? endX : width - textWidth(USUAL_NAME)
+  const [, y] = edge.findLast(([x]) => x <= under)!
+  return (
+    <>
+      <path className="hz-debt-usual" d={linePath(edge)} />
+      <text
+        x={fits ? endX + USUAL_GAP : width}
+        y={y + LINE_GAP}
+        textAnchor={fits ? 'start' : 'end'}
+        className="hz-clear"
+      >
+        {USUAL_NAME}
+      </text>
     </>
   )
 }

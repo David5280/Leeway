@@ -126,6 +126,7 @@ describe('getFinancialProfile', () => {
         spendingCents: null,
         essentialSpendingCents: null,
         everydaySpendingCents: null,
+        interestCents: null,
         spendingSince: null,
         spendingDays: 0,
       },
@@ -156,6 +157,7 @@ describe('getFinancialProfile', () => {
       essentialSpendingCents: perMonth(600_000),
       // No bills are tracked, so all of it is everyday spending.
       everydaySpendingCents: perMonth(900_000),
+      interestCents: 0,
       spendingSince: '2026-08-20',
       spendingDays: 91,
     })
@@ -231,6 +233,7 @@ describe('getFinancialProfile', () => {
       spendingCents: Math.round((180_000 * 365.25) / 12 / 79),
       essentialSpendingCents: Math.round((180_000 * 365.25) / 12 / 79),
       everydaySpendingCents: Math.round((180_000 * 365.25) / 12 / 79),
+      interestCents: 0,
       spendingSince: '2026-09-01',
       spendingDays: 79,
     })

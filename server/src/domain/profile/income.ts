@@ -20,6 +20,7 @@ import { accountMasks } from '../accounts.js'
 import { listBills } from '../bills.js'
 import { listCategories, movesMoney, type Category } from '../categories.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
+import { interestInSpending } from '../interestPaid.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
 import { billPaymentsByRange, matchedBills } from '../paidToBills.js'
 import type { CurrentPay, Employer } from '../pay/current.js'
@@ -124,6 +125,8 @@ export interface MonthlyAverages {
    * so it never reads low. The one reading of usual spending beyond the bills.
    */
   everydaySpendingCents: number | null
+  /** The part of it that is card interest, which ends with the debt; null with too little history. */
+  interestCents: number | null
   /** The first day spending was measured from, or null with too little history. */
   spendingSince: IsoDate | null
   /**
@@ -169,7 +172,12 @@ async function monthlySpending(
   window: UsualDays | null,
 ) {
   if (window === null) {
-    return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
+    return {
+      spendingCents: null,
+      essentialSpendingCents: null,
+      everydaySpendingCents: null,
+      interestCents: null,
+    }
   }
   // One at a time: db may be a transaction's client, which runs one query at once.
   // The same reading the emergency fund's essentials go by (essentialMonths.ts).
@@ -187,6 +195,7 @@ async function monthlySpending(
     spendingCents: everydaySpendingCents + (await billsAMonth(db, categories, today)),
     essentialSpendingCents: perMonth(essential, window.days),
     everydaySpendingCents,
+    interestCents: perMonth(await interestInSpending(db, window.ranges), window.days),
   }
 }
 
@@ -263,6 +272,10 @@ function yearAheadOf(
   )
 }
 
+/** The usual days a typical month is measured over, for an owner paid by the job they have since `since`. */
+export const readUsualDays = async (db: Db, since: IsoDate | null, today: IsoDate) =>
+  usualDaysOf(today, since, await firstTransactionDay(db))
+
 /** The owner's typical month as of today: the one place income and spending are worked out. */
 export async function typicalMonth(
   db: Db,
@@ -271,8 +284,7 @@ export async function typicalMonth(
 ): Promise<TypicalMonth> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const currentPay = await readCurrentPay(db, settings, today)
-  const since = payingSince(currentPay)
-  const window = usualDaysOf(today, since, await firstTransactionDay(db))
+  const window = await readUsualDays(db, payingSince(currentPay), today)
   const spending = await monthlySpending(db, settings, today, window)
   return {
     pay: await payScheduleOf(db, currentPay, settings, today),

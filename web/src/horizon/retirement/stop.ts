@@ -3,7 +3,7 @@
 // (retirement/stopping.ts). Money they live without goes where the plan sends
 // any spare dollar: to the cards and goals first, and to savings after. Pure.
 
-import { freeLater } from '../../../../server/src/domain/horizon/later'
+import { freeAsLived } from '../../../../server/src/domain/horizon/later'
 import {
   projectedAge,
   retirementPlan,
@@ -38,10 +38,12 @@ export interface Stopping {
 
 /** What goes into savings when this much less is spent every month. */
 function goingInWith(horizon: Horizon | undefined, lessCents: number): GoingIn {
-  if (!horizon?.ahead || !horizon.later) return { extraMonthlyCents: lessCents, free: [] }
+  if (!horizon?.ahead) return { extraMonthlyCents: lessCents, free: [] }
   const freed = withFreed(horizon, lessCents)
-  const { now } = outcomeOf(freed, AS_PLANNED).ahead!
-  return { extraMonthlyCents: 0, free: freeLater(freed.later!, now) }
+  const { facts, usual } = freed.ahead!
+  const { now, usual: usualPlan } = outcomeOf(freed, AS_PLANNED).ahead!
+  const paces = { facts, plan: now, usual: usual && { ...usual, plan: usualPlan } }
+  return { extraMonthlyCents: 0, free: freeAsLived(paces) }
 }
 
 /** The same facts for someone spending this much less a month. */

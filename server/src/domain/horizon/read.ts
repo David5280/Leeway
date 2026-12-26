@@ -22,7 +22,14 @@ import type { Band } from '../retirement/projection.js'
 import type { CouldStop } from '../retirement/stopping.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
-import { lookAhead, paidOffBy, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
+import {
+  lookAhead,
+  lookAtUsual,
+  paidOffBy,
+  type Ahead,
+  type AheadChoice,
+  type AheadFacts,
+} from './ahead.js'
 import { addedLater, couldStopWith, laterFacts, type LaterFacts } from './later.js'
 import { coverShort, type Kept } from './coverShort.js'
 import type { SavingFacts } from './extraCash.js'
@@ -32,6 +39,7 @@ import { leftOf, movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
 import { everydayOf, readStretches } from './readStretches.js'
+import { readUsualPace, type UsualPace } from './usualPace.js'
 import { sparesAfter, tightestPaycheck, type Stretch } from './stretches.js'
 
 /** The paychecks just ahead, each with what it leaves spare. */
@@ -60,7 +68,16 @@ export interface Horizon {
   /** Null, with the two below, without a pay schedule, a usual paycheck or enough to plan from. */
   paychecks: PaychecksAhead | null
   /** The months until the cards and goals are done: the facts, the choice the plan makes, and how it plays out. */
-  ahead: { facts: AheadFacts; choice: AheadChoice; plan: Ahead } | null
+  ahead: {
+    facts: AheadFacts
+    choice: AheadChoice
+    plan: Ahead
+    /**
+     * A usual month in full (usualPace.ts) and the same choice on what it leaves: no plan when more goes
+     * out than comes in. Null with too little to go by.
+     */
+    usual: (UsualPace & { plan: Ahead | null }) | null
+  } | null
   /** By retirement; null until the owner gives a birth year too. */
   later: (LaterFacts & { addedBand: Band; couldStop: CouldStop | null }) | null
 }
@@ -98,6 +115,20 @@ async function readPaychecks(
   }
 }
 
+/** A usual month in full, and the months ahead on what it leaves. */
+async function readUsual(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  facts: AheadFacts,
+  choice: AheadChoice,
+): Promise<NonNullable<Horizon['ahead']>['usual']> {
+  const profile = await getFinancialProfile(db, settings, today)
+  const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
+  const pace = await readUsualPace(db, profile, setAside, today)
+  return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
+}
+
 /** The months ahead under the moves the plan makes today. */
 async function readAheadOf(
   db: Db,
@@ -123,7 +154,8 @@ async function readAheadOf(
     toCardsCents: share.toCardsCents,
     toGoalsCents: share.toSavingsCents,
   }
-  return { facts, choice, plan: lookAhead(facts, choice) }
+  const usual = await readUsual(db, settings, today, facts, choice)
+  return { facts, choice, plan: lookAhead(facts, choice), usual }
 }
 
 /** The next dollar's uses, less the statements a later paycheck finishes in time: those cost nothing. */
@@ -192,7 +224,7 @@ export async function readHorizon(
     later: later && {
       ...later,
       addedBand: addedLater(later, ahead.plan),
-      couldStop: couldStopWith(retirement, later, ahead.plan),
+      couldStop: couldStopWith(retirement, ahead),
     },
   }
 }

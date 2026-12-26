@@ -3,7 +3,7 @@
 // the server used (retirement/plan.ts). Every figure is in today's dollars and
 // a range: a promise is never made. Pure.
 
-import { freeLater as freeOnce } from '../../../../server/src/domain/horizon/later'
+import { freeAsLived } from '../../../../server/src/domain/horizon/later'
 import {
   projectedAge,
   retirementPlan,
@@ -41,11 +41,9 @@ export interface Future {
   payrollUnknown: boolean
 }
 
-/** What the plan and the loans that end free up later; nothing while the list is never done or there is no plan. */
-export function freeLater(horizon: Horizon | undefined): FreeLater[] {
-  if (!horizon?.ahead || !horizon.later) return []
-  return freeOnce(horizon.later, horizon.ahead.plan)
-}
+/** What a usual month and the loans that end free up later; nothing while the list is never done or there is no plan. */
+export const freeLater = (horizon: Horizon | undefined): FreeLater[] =>
+  horizon?.ahead ? freeAsLived(horizon.ahead) : []
 
 /** Where an age and an amount lead; null until there is a birth year. */
 export function futureOf(

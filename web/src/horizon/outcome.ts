@@ -4,7 +4,12 @@
 // everything on the page is worked out here from those two. Pure.
 
 import type { Horizon } from '../../../server/src/domain/horizon/read'
-import { lookAhead, paidOffBy, type Ahead } from '../../../server/src/domain/horizon/ahead'
+import {
+  lookAhead,
+  lookAtUsual,
+  paidOffBy,
+  type Ahead,
+} from '../../../server/src/domain/horizon/ahead'
 import { coverShort, type Kept } from '../../../server/src/domain/horizon/coverShort'
 import { addedLater } from '../../../server/src/domain/horizon/later'
 import { laterFinishes, type LaterFinish } from '../../../server/src/domain/horizon/laterFinish'
@@ -33,7 +38,13 @@ export interface Outcome {
   /** Owed on the cards and loans before anything is paid today. */
   owedCents: number
   /** The months ahead, and as the plan alone has them; null when there is too little to plan from. */
-  ahead: { order: string[]; now: Ahead; planned: Ahead } | null
+  ahead: {
+    order: string[]
+    now: Ahead
+    planned: Ahead
+    /** The same choice on what a usual month leaves; null when that is nothing, or not known. */
+    usual: Ahead | null
+  } | null
   /** The cards and loans today's payment clears, so nothing is due on them later. */
   paidOff: ReadonlySet<string>
   /** What each stretch leaves spare, what is kept for the ones that fall short, and the place of the paycheck with the least. */
@@ -83,11 +94,13 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     }
   }
   const order = choice.order ?? ahead.choice.order
-  const now = lookAhead(ahead.facts, {
+  const chosen = {
     order,
     toCardsCents: share.toCardsCents,
     toGoalsCents: share.toSavingsCents,
-  })
+  }
+  const now = lookAhead(ahead.facts, chosen)
+  const usual = ahead.usual && lookAtUsual(ahead.facts, ahead.usual.monthlyCents, chosen)
   const paidOff = paidOffBy(ahead.facts, share.toCardsCents)
   const spares = sparesAfter(stretches, paidOff)
   const { spareCents, kept } = coverShort(stretches, spares, heldCents)
@@ -96,7 +109,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     planToCardsCents,
     changed,
     owedCents,
-    ahead: { order, now, planned: ahead.plan },
+    ahead: { order, now, planned: ahead.plan, usual },
     paidOff,
     spareCents,
     kept,

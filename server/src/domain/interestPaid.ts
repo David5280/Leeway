@@ -5,6 +5,8 @@
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
+import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
+import { spendingSql } from './counted.js'
 import { INTEREST_CHARGE_CODE } from './liabilities/interestCharges.js'
 import { monthStarts } from './monthlyTotals.js'
 
@@ -47,4 +49,19 @@ export async function readInterestPaid(db: Db, today: IsoDate): Promise<Interest
     [INTEREST_CHARGE_CODE, first, today],
   )
   return interestPaidOf(new Map(rows.map((row) => [row.month, row.cents])), today)
+}
+
+/**
+ * Interest charged over these days that spending counts, posted only, as a
+ * typical month's spending is. A payoff plan charges interest itself, so
+ * whatever feeds one takes this out first (horizon/read.ts).
+ */
+export async function interestInSpending(db: Db, ranges: DateRange[]): Promise<number> {
+  const { rows } = await db.query<{ cents: number }>(
+    `SELECT coalesce(SUM(t.amount_cents), 0)::int AS cents
+     ${WHOLE_IN_RANGES_SQL} AND ${spendingSql()}
+       AND t.provider_category_detailed = '${INTEREST_CHARGE_CODE}'`,
+    rangeParams(ranges, false),
+  )
+  return Math.max(0, rows[0]!.cents)
 }

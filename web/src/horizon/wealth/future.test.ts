@@ -28,7 +28,6 @@ describe('freeLater', () => {
     const never = { ...ahead!, plan: { ...ahead!.plan, doneIn: { cards: null } } }
     expect(freeLater(undefined)).toEqual([])
     expect(freeLater({ ...horizon, ahead: null })).toEqual([])
-    expect(freeLater({ ...horizon, ahead, later: null })).toEqual([])
     expect(freeLater({ ...horizon, ahead: never })).toEqual([])
   })
 })

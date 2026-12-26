@@ -1,0 +1,89 @@
+import { cleanup, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { exampleHorizon, usualLeaving } from '../../test/horizon'
+import { renderSignedIn } from '../../test/fake'
+import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
+import { GoalsAhead } from './GoalsAhead'
+import { usualOwed } from './pace'
+import { moneyScale } from './scale'
+import { UsualPace } from './UsualPace'
+
+/** The example at a pace that leaves this much a month, where its plan has $1,100. */
+function paced(monthlyCents: number | null, debts?: []): Horizon {
+  const { ahead, ...rest } = exampleHorizon()
+  const facts = debts ? { ...ahead!.facts, debts } : ahead!.facts
+  const usual = monthlyCents === null ? null : usualLeaving(monthlyCents)
+  return { ...rest, ahead: { ...ahead!, facts, usual } }
+}
+
+function said(horizon: Horizon): string | null {
+  const outcome = outcomeOf(horizon, AS_PLANNED)
+  const { container } = renderSignedIn(<UsualPace horizon={horizon} outcome={outcome} />)
+  return container.textContent.replace(' See where a usual month goes', '')
+}
+
+/** The dashed line's name as drawn at a width: where it stands, and which way it reads from there. */
+function nameDrawn(horizon: Horizon, width: number) {
+  const outcome = outcomeOf(horizon, AS_PLANNED)
+  const scale = moneyScale(340_000, outcome.owedCents, false)
+  renderSignedIn(
+    <svg>
+      <GoalsAhead {...{ horizon, outcome, scale, width, month: null, onOrder: vi.fn() }} />
+    </svg>,
+  )
+  const name = screen.queryByText('Usual pace')
+  return name && [Number(name.getAttribute('x')), name.getAttribute('text-anchor')]
+}
+
+const owedAt = (horizon: Horizon) => usualOwed(outcomeOf(horizon, AS_PLANNED).ahead!)
+
+describe('UsualPace', () => {
+  it('says when the debt is really gone at the usual pace, and what the wait costs', () => {
+    expect(said(paced(60_000))).toMatch(
+      /^These dates count on your budgets\. The way you usually spend, your debt is paid off in \w+ 2027, for \$\d+ more interest\.$/,
+    )
+    expect(owedAt(paced(60_000))!.length).toBeGreaterThan(6)
+  })
+
+  it('draws it where it ends, or to the edge while it still owes', () => {
+    const [endsAt, reads] = nameDrawn(paced(60_000), 700)!
+    expect(reads).toBe('start')
+    expect(endsAt).toBeLessThan(700)
+    cleanup()
+    expect(nameDrawn(paced(12_000), 700)).toEqual([700, 'end'])
+    cleanup()
+    expect(nameDrawn(paced(110_000), 700)).toBeNull()
+  })
+
+  it('gives credit for spending less than the budgets', () => {
+    expect(said(paced(200_000))).toMatch(
+      /^The way you usually spend, your debt is paid off sooner, in \w+ 2026\.$/,
+    )
+  })
+
+  it('says so when a usual month leaves nothing for any of it', () => {
+    expect(said(paced(-30_000))).toBe(
+      'These dates count on your budgets. The way you usually spend, a month costs $300 more than it brings in.',
+    )
+    expect(said(paced(0))).toMatch(/a month leaves nothing for them\.$/)
+    expect(owedAt(paced(-30_000))).toBeNull()
+  })
+
+  it('looks at the next goal once nothing is owed', () => {
+    expect(said(paced(60_000, []))).toMatch(
+      /^These dates count on your budgets\. The way you usually spend, Lake trip is done in \w+ 2026\.$/,
+    )
+    expect(owedAt(paced(60_000, []))).toBeNull()
+  })
+
+  it('says nothing when both end in the same month, all is done, or no usual month is known', () => {
+    expect(said(paced(110_000))).toBe('')
+    expect(said(paced(null))).toBe('')
+    const horizon = paced(60_000, [])
+    const done = {
+      ...horizon,
+      ahead: { ...horizon.ahead!, facts: { ...horizon.ahead!.facts, goals: [] } },
+    }
+    expect(said(done)).toBe('')
+  })
+})

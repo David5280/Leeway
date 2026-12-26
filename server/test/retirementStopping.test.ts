@@ -14,7 +14,12 @@ import {
   spentDown,
   stopYears,
 } from '../src/domain/retirement/stopping.js'
-import { couldStopWith, freeLater } from '../src/domain/horizon/later.js'
+import {
+  couldStopWith,
+  freeAsLived,
+  freeLater,
+  type BothPaces,
+} from '../src/domain/horizon/later.js'
 import { pension, retirement } from './fixtures/profile.js'
 
 const NOTHING_MORE = { extraMonthlyCents: 0, free: [] }
@@ -172,14 +177,27 @@ describe('couldStop', () => {
     expect(couldStop(factsOf({ recentMonthlySpendingCents: null }), NOTHING_MORE)).toBeNull()
   })
 
+  it('puts by what a usual month leaves, as what is lived on is usual spending too', () => {
+    const facts = { monthlyCents: 100_000, endings: [] }
+    const plan = { doneIn: { cards: 6 } }
+    const usual = { monthlyCents: 40_000, plan: { doneIn: { cards: 20 } } }
+    expect(freeAsLived({ facts, plan, usual })).toEqual([{ monthlyCents: 40_000, fromMonth: 20 }])
+    // A month that spends all it brings in puts nothing by, whatever the plan says.
+    expect(freeAsLived({ facts, plan, usual: { monthlyCents: -5_000, plan: null } })).toEqual([])
+    expect(freeAsLived({ facts, plan, usual: null })).toEqual([
+      { monthlyCents: 100_000, fromMonth: 6 },
+    ])
+  })
+
   it('counts the plan’s free money only when its list is done some day', () => {
     const plan = { facts: factsOf() }
     const later = {
       monthlyCents: 100_000,
       endings: [{ name: 'Car loan', monthlyCents: 5_000, inMonths: 3 }],
     }
-    const done = couldStopWith(plan, later, { doneIn: { cards: 12 } })!
-    const never = couldStopWith(plan, later, { doneIn: { cards: null } })!
+    const doneIn = (cards: number | null, usual: BothPaces['usual'] = null) =>
+      couldStopWith(plan, { facts: later, plan: { doneIn: { cards } }, usual })!
+    const [done, never] = [doneIn(12), doneIn(null)]
     expect(done.ages.mid!).toBeLessThan(never.ages.mid ?? Infinity)
     expect(never).toEqual(couldStop(plan.facts, NOTHING_MORE))
     expect(freeLater(later, { doneIn: { cards: null } })).toEqual([])

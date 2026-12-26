@@ -70,14 +70,29 @@ export function freeLater(
   ]
 }
 
-/** When work could be a choice, with the free money joining the savings once the list is done. */
-export function couldStopWith(
-  { facts }: Pick<RetirementPlan, 'facts'>,
-  later: FreeMoney,
-  ahead: Pick<Ahead, 'doneIn'>,
-): CouldStop | null {
-  return couldStop(facts, { extraMonthlyCents: 0, free: freeLater(later, ahead) })
+/** The months ahead as planned, and on what a usual month leaves (ahead.ts lookAtUsual). */
+export interface BothPaces {
+  facts: FreeMoney
+  plan: Pick<Ahead, 'doneIn'>
+  usual: { monthlyCents: number; plan: Pick<Ahead, 'doneIn'> | null } | null
 }
+
+/**
+ * The free money that joins the savings for when work stops. What is lived on
+ * then is read from usual spending, so what is put by is what a usual month
+ * leaves: counting on the budgets for one and not the other would spend the
+ * same dollar twice. The plan's while no usual month is known.
+ */
+export function freeAsLived({ facts, plan, usual }: BothPaces): FreeLater[] {
+  if (!usual) return freeLater(facts, plan)
+  return usual.plan ? freeLater({ ...facts, monthlyCents: usual.monthlyCents }, usual.plan) : []
+}
+
+/** When work could be a choice, with that money joining the savings once the list is done. */
+export const couldStopWith = (
+  { facts }: Pick<RetirementPlan, 'facts'>,
+  ahead: BothPaces,
+): CouldStop | null => couldStop(facts, { extraMonthlyCents: 0, free: freeAsLived(ahead) })
 
 /** What the free money adds by retirement once the list is done; nothing when it never is. */
 export function addedLater(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): Band {
