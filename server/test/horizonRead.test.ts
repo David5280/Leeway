@@ -128,6 +128,18 @@ describe('get_horizon', () => {
     expect(paychecks!.spareCents).toEqual(paychecks!.stretches.map((_, index) => spareFor(index)))
   })
 
+  it('leaves a statement a later paycheck can finish in time out of the next dollar’s uses', async () => {
+    await paidOwner()
+    const free = await card('Store Card', 400_000, 0)
+    await ctx.db.query(`UPDATE account_liabilities SET next_payment_due_date = '2026-12-12'`)
+    const { nextDollar, paychecks, now } = await call('get_horizon')
+    expect(now.moves.some((move) => move.keepsFree)).toBe(false)
+    expect(paychecks!.finishes).toMatchObject([
+      { accountId: free, payday: '2026-12-11', dueDate: '2026-12-12' },
+    ])
+    expect(nextDollar.uses.map((use) => use.kind)).toEqual(['invest', 'savings'])
+  })
+
   it('looks at whole paychecks, and names the tightest', async () => {
     await paidOwner()
     await call('create_bill', {

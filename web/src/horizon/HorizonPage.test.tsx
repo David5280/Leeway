@@ -2,7 +2,14 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
-import { failing, fakeServer, renderSignedIn, sentence } from '../test/fake'
+import {
+  failing,
+  fakeServer,
+  renderSignedIn,
+  sentence,
+  settingsHandlers,
+  settingsWith,
+} from '../test/fake'
 import { CARD_MOVE, exampleHorizon, FREE_MOVE, move, type HorizonChanges } from '../test/horizon'
 import { COMPUTER, windowOf } from '../test/frames'
 import { settingsPath } from '../pages/settings/paths'
@@ -12,6 +19,13 @@ async function openHorizon(changes: HorizonChanges = {}) {
   fakeServer({ get_horizon: () => exampleHorizon(changes), list_alerts: () => [] })
   renderSignedIn(<HorizonPage />, { route: '/horizon' })
   return await screen.findByRole('heading', { level: 1 })
+}
+
+/** Paychecks with more to spare, so the one before the free card's due date can clear it. */
+function roomyPaychecks(): Horizon['paychecks'] {
+  const { paychecks } = exampleHorizon()
+  const stretches = paychecks!.stretches.map((one) => ({ ...one, everydayCents: 100_000 }))
+  return { ...paychecks!, stretches }
 }
 
 /** A ResizeObserver that finds every element this wide. */
@@ -42,6 +56,15 @@ describe('the best move', () => {
       'Pay Old card: $200.00',
     )
     expect(why()).toContain('It charges the most interest. That is worth about $56 a year.')
+  })
+
+  it('says when a later paycheck can finish a statement in time', async () => {
+    const part = { ...FREE_MOVE, amountCents: 60_000, keepsFree: false, mustCents: 0 }
+    await openHorizon({ now: { moves: [part] }, paychecks: roomyPaychecks() })
+    expect(why()).toContain(
+      'It covers part of the statement, and your Apr 3 paycheck can finish it. Paid by Apr 4, ' +
+        'it costs no interest.',
+    )
   })
 
   it('says how much of it is money that had no job', async () => {
@@ -173,16 +196,18 @@ describe('moving along the picture', () => {
     // As wide as the drawing is on a computer.
     vi.stubGlobal('ResizeObserver', observerAt(620))
     windowOf(COMPUTER)
-    const example = exampleHorizon()
-    const stretches = example.paychecks!.stretches.map((one) => ({
-      ...one,
-      everydayCents: 100_000,
-    }))
-    await openHorizon({ paychecks: { ...example.paychecks!, stretches } })
+    await openHorizon({ paychecks: roomyPaychecks() })
     expect(readout()).toHaveTextContent('Move along the picture to see any day or year.')
     slide('Day to look at', 12)
     expect(readout()).toHaveTextContent('Your tightest paycheck.')
     expect(screen.getByText(sentence(/spare, tightest$/))).toBeInTheDocument()
+  })
+
+  it('says a statement can wait when a later paycheck covers it in time', async () => {
+    await openHorizon({ now: { moves: [CARD_MOVE] }, paychecks: roomyPaychecks() })
+    expect(readout()).toHaveTextContent(
+      'Everyday card can wait for your Apr 3 paycheck. Paid by Apr 4, it costs no interest.',
+    )
   })
 
   it('goes on through the goals and the years', async () => {
@@ -309,6 +334,46 @@ describe('the next dollar', () => {
   ])('says what matters about how they compare', async (nextDollar, note) => {
     await openHorizon({ nextDollar })
     expect(screen.getByText(note)).toBeInTheDocument()
+  })
+})
+
+describe('what the owner’s job adds', () => {
+  const asked = () => screen.queryByRole('group', { name: 'What your job adds' })
+  async function openKnowing(employerAddsPercent: number | null) {
+    const settings = settingsWith({ employerAddsPercent })
+    const server = fakeServer({
+      get_horizon: () => exampleHorizon(),
+      list_alerts: () => [],
+      ...settingsHandlers(settings),
+    })
+    renderSignedIn(<HorizonPage />, { route: '/horizon', settings })
+    await screen.findByRole('heading', { level: 1 })
+    return server
+  }
+
+  it('is asked until they say, and one press answers it', async () => {
+    const server = await openKnowing(null)
+    await userEvent.click(within(asked()!).getByRole('button', { name: '$0.50' }))
+    expect(server.actions('update_settings')).toEqual([{ employerAddsPercent: 50 }])
+    expect(
+      await screen.findByText(sentence('Your job adds $0.50 for each $1. Change')),
+    ).toBeVisible()
+    expect(asked()).toBeNull()
+  })
+
+  it('stays out of the way once answered, and can be changed', async () => {
+    await openKnowing(0)
+    expect(screen.getByText(/Your job adds nothing more\./)).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+    expect(asked()).toBeVisible()
+  })
+
+  it('leads the comparison while there is any left to get', async () => {
+    const match = { kind: 'match', accountId: null, name: null, percent: 50, range: null } as const
+    const { uses } = exampleHorizon().nextDollar
+    await openHorizon({ nextDollar: { uses: [match, ...uses], close: false } })
+    expect(screen.getByText('Get what your job adds')).toBeVisible()
+    expect(screen.getByText(/Ask your employer to put in more/)).toBeVisible()
   })
 })
 

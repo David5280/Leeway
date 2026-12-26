@@ -6,7 +6,8 @@ import { CARD, STORE_CARD } from './fixtures/split.js'
 const FREE: SplitDebt = { ...STORE_CARD, aprBps: 1_999, paydownCents: 0, startsCharging: true }
 const LOAN: SplitDebt = { ...CARD, accountId: 'loan', name: 'Car loan', aprBps: 499 }
 
-const uses = (debts: SplitDebt[], returnPercent = 6) => nextDollarUses(debts, { returnPercent })
+const uses = (debts: SplitDebt[], employerAddsPercent: number | null = null) =>
+  nextDollarUses(debts, { returnPercent: 6, employerAddsPercent })
 const kinds = (list: ReturnType<typeof uses>) => list.map((use) => use.kind)
 
 describe('nextDollarUses', () => {
@@ -25,6 +26,20 @@ describe('nextDollarUses', () => {
     const unknown = { ...CARD, aprBps: null }
     const promotion = { ...CARD, paydownCents: 0, startsCharging: false }
     expect(kinds(uses([unknown, promotion]))).toEqual(['invest', 'savings'])
+  })
+})
+
+describe('an employer that adds to what the owner puts in', () => {
+  it('comes before everything else while there is any left to get, and is never close', () => {
+    const list = uses([CARD, FREE], 50)
+    expect(kinds(list)).toEqual(['match', 'free_statement', 'debt', 'invest', 'savings'])
+    expect(list[0]).toMatchObject({ percent: 50, range: null })
+    expect(isClose(uses([CARD], 25))).toBe(false)
+  })
+
+  it('is left out with none left, and until the owner says', () => {
+    expect(kinds(uses([], 0))).toEqual(['invest', 'savings'])
+    expect(kinds(uses([], null))).toEqual(['invest', 'savings'])
   })
 })
 

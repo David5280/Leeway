@@ -6,6 +6,7 @@
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { lookAhead, paidOffBy, type Ahead } from '../../../server/src/domain/horizon/ahead'
 import { addedLater } from '../../../server/src/domain/horizon/later'
+import { laterFinishes, type LaterFinish } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
 import { sparesAfter, tightestPaycheck } from '../../../server/src/domain/horizon/stretches'
 import type { Band } from '../../../server/src/domain/retirement/projection'
@@ -37,6 +38,8 @@ export interface Outcome {
   /** What each stretch leaves spare, and the place of the paycheck with the least. */
   spareCents: number[]
   tightest: number | null
+  /** Statements free of interest that a later paycheck can finish in time. */
+  finishes: LaterFinish[]
   /** What the free money adds by retirement; null until there is a birth year. */
   addedBand: Band | null
 }
@@ -65,6 +68,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
       paidOff: new Set(),
       spareCents: paychecks?.spareCents ?? [],
       tightest: paychecks?.tightest ?? null,
+      finishes: paychecks?.finishes ?? [],
       addedBand: null,
     }
   }
@@ -85,6 +89,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     paidOff,
     spareCents,
     tightest: tightestPaycheck(stretches, spareCents),
+    finishes: laterFinishes(ahead.facts, share.toCardsCents, stretches, spareCents),
     addedBand: later && addedLater(later, now),
   }
 }

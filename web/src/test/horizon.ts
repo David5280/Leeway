@@ -7,6 +7,7 @@ import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/
 import type { Move } from '../../../server/src/domain/horizon/move'
 import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
+import { laterFinishes } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut } from '../../../server/src/domain/horizon/share'
 import {
   sparesAfter,
@@ -155,7 +156,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     toGoalsCents: toSavingsCents,
   }
   const plan = lookAhead(facts, choice)
-  const uses = nextDollarUses(DEBTS, LATER)
+  const uses = nextDollarUses(DEBTS, { ...LATER, employerAddsPercent: null })
   const stretches = stretchesAhead({
     today: TODAY,
     paydays: ['2026-03-20', '2026-04-03', '2026-04-17', '2026-05-01'],
@@ -176,7 +177,12 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     },
     now: moves,
     nextDollar: { uses, close: isClose(uses) },
-    paychecks: { stretches, spareCents, tightest: tightestPaycheck(stretches, spareCents) },
+    paychecks: {
+      stretches,
+      spareCents,
+      tightest: tightestPaycheck(stretches, spareCents),
+      finishes: laterFinishes(facts, toCardsCents, stretches, spareCents),
+    },
     ahead: { facts, choice, plan },
     later: { ...LATER, addedBand: addedLater(LATER, plan) },
     ...changes,
