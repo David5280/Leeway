@@ -6,12 +6,16 @@
 // across all of it. A repeating charge (a car payment, a subscription) is
 // taken out of that rate and kept on its own schedule instead: four weeks can
 // hold two monthly charges, and a rate would spread them over days they never
-// fall on. Pure, no database.
+// fall on. A one-off purchase is taken out too, and once a season of higher
+// spending is over the rate skips its days (usualSpending.ts), so neither is
+// expected again tomorrow. Pure, no database.
 
-import type { IsoDate } from '../lib/dates.js'
+import { addDays, maxDate, type IsoDate } from '../lib/dates.js'
 import { addCadence, type Cadence } from '../lib/periods.js'
 import type { CategoryTotal } from './budget.js'
+import type { DateRange } from './categoryTotals.js'
 import type { Found, PastTransaction } from './recurringSeries.js'
+import { daysIn, latestUsualDays, seasonAt } from './usualSpending.js'
 
 /** How far back the recent daily rate looks: four weeks, about two paychecks. */
 export const RECENT_DAYS = 28
@@ -27,8 +31,9 @@ export interface ScheduledCharge {
 
 /**
  * Net amount per category over the recent days (today included), repeating
- * charges taken out, and how many days that covers: RECENT_DAYS, or fewer
- * when the history is shorter. `scheduled` holds the repeating charges.
+ * charges and one-off purchases taken out, and how many days that covers:
+ * RECENT_DAYS, or fewer when the history is shorter. `scheduled` holds the
+ * repeating charges.
  */
 export interface RecentSpending {
   days: number
@@ -66,29 +71,51 @@ export function projectSpending(input: ProjectionInput): number {
 }
 
 /**
- * Recent spending from `start` through today, with the charges of each
- * repeating series taken out of the totals and the series kept on its
- * schedule instead. Each charge comes out of the category it is filed under,
- * as the totals count it; a series comes next under its usual category.
+ * The days a recent rate looks back over, ending with today: the last
+ * RECENT_DAYS, or since `first` in a shorter history. Once a season of higher
+ * spending is over its days are skipped, further back for as many others, as
+ * long as there are LEAST_USUAL_DAYS of them. While one is on, spending does
+ * run higher, so its days count.
+ */
+export function recentDays(today: IsoDate, first: IsoDate): DateRange[] {
+  const end = addDays(today, 1)
+  const latest = [{ start: maxDate(addDays(end, -RECENT_DAYS), first), end }]
+  if (seasonAt(today)) return latest
+  const usual = latestUsualDays(end, RECENT_DAYS, first)
+  return daysIn(usual) >= LEAST_USUAL_DAYS ? usual : latest
+}
+
+/** Fewer days than this outside a season are too few to take a rate from. */
+const LEAST_USUAL_DAYS = 14
+
+/**
+ * Recent spending over `ranges` of days, with one-off purchases and the
+ * charges of each repeating series taken out of the totals, and the series
+ * kept on its schedule instead. Each charge comes out of the category it is
+ * filed under, as the totals count it; a series comes next under its usual
+ * category. `totals` holds each range's, in the ranges' order.
  */
 export function recentOf(
-  totals: CategoryTotal[],
+  totals: CategoryTotal[][],
   found: Found<PastTransaction>[],
-  start: IsoDate,
-  days: number,
+  oneOffs: PastTransaction[],
+  ranges: DateRange[],
 ): RecentSpending {
+  const within = ({ date }: PastTransaction) =>
+    ranges.some((range) => date >= range.start && date < range.end)
   const taken = new Map<string | null, { cents: number; count: number }>()
-  for (const charge of found.flatMap((one) => one.charges)) {
-    if (charge.date < start) continue
+  for (const charge of [...found.flatMap((one) => one.charges), ...oneOffs].filter(within)) {
     const sum = taken.get(charge.categoryId) ?? { cents: 0, count: 0 }
     taken.set(charge.categoryId, { cents: sum.cents + charge.amountCents, count: sum.count + 1 })
   }
-  const steady = totals
+  const steady = addedUp(totals)
     .map((total) => {
       const out = taken.get(total.categoryId) ?? { cents: 0, count: 0 }
+      const left = total.amountCents - out.cents
       return {
         ...total,
-        amountCents: total.amountCents - out.cents,
+        // A split charge is taken out of one category whole, which must not turn its spending to income.
+        amountCents: total.amountCents > 0 ? Math.max(0, left) : left,
         count: total.count - out.count,
       }
     })
@@ -100,7 +127,21 @@ export function recentOf(
     amountCents:
       series.direction === 'out' ? series.typicalAmountCents : -series.typicalAmountCents,
   }))
-  return { days, totals: steady, scheduled }
+  return { days: daysIn(ranges), totals: steady, scheduled }
+}
+
+/** Several ranges' totals as one, by category. */
+function addedUp(byRange: CategoryTotal[][]): CategoryTotal[] {
+  const sums = new Map<string | null, CategoryTotal>()
+  for (const total of byRange.flat()) {
+    const sum = sums.get(total.categoryId) ?? { ...total, amountCents: 0, count: 0 }
+    sums.set(total.categoryId, {
+      ...sum,
+      amountCents: sum.amountCents + total.amountCents,
+      count: sum.count + total.count,
+    })
+  }
+  return [...sums.values()]
 }
 
 /**
