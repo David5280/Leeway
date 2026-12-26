@@ -195,7 +195,7 @@ interface PayDown {
 }
 
 /** Pays the cards down under a choice, `moreMonthlyCents` above or below what it leaves them. */
-function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents = 0): PayDown {
+export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents = 0): PayDown {
   const started = goalsAfter(facts.goals, choice)
   const goals = aroundCards(started.goals, choice.order)
   const debts = payoffDebts(debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder))

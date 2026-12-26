@@ -1,7 +1,8 @@
 // The actions behind the Horizon: today's best money move and what it leads
-// to, and what was out of the ordinary lately.
+// to, what was out of the ordinary lately, and what a debt would cost elsewhere.
 
 import { z } from 'zod'
+import { moveDebt } from '../domain/horizon/moveDebt.js'
 import { readHorizon } from '../domain/horizon/read.js'
 import { readUnusualSpending } from '../domain/unusualSpending.js'
 import { defineAction } from './action.js'
@@ -53,4 +54,31 @@ export const getUnusualSpendingAction = defineAction({
   },
 })
 
-export const horizonActions = [getHorizonAction, getUnusualSpendingAction]
+const percent = z.number().min(0).max(100)
+const toBps = (value: number) => Math.round(value * 100)
+
+export const tryLowerRateAction = defineAction({
+  name: 'try_lower_rate',
+  title: 'Compare moving debt to a lower rate',
+  description:
+    'What the cards the plan pays down would cost moved to a lower rate, like a balance transfer or a loan, beside staying as they are, paying the same a month as the plan either way. Give the offer the owner has: aprPercent, months it lasts (leave out for a rate that stays, like a loan) and feePercent of what is moved. movedCents is what there is to move after what is paid today; stay and move each give months until it is gone (null over 50 years) and costCents (interest, plus feeCents for the move); savesCents is what moving keeps, below 0 when it costs more. Once the rate ends the dearest rate of today is assumed. result is null with nothing to move or no plan yet. Say it works only if they qualify and the old card stays at zero, and that a bank seldom takes a balance from its own cards. Never name a company or a card. Nothing is changed.',
+  input: z.object({
+    aprPercent: percent,
+    months: z.number().int().min(1).max(120).optional(),
+    feePercent: percent.default(0),
+  }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, { aprPercent, months, feePercent }) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    const { ahead } = await readHorizon(ctx.db, settings, today, ctx.now())
+    const offer = {
+      aprBps: toBps(aprPercent),
+      months: months ?? null,
+      feeBps: toBps(feePercent),
+    }
+    return { result: ahead && moveDebt(ahead.facts, ahead.choice, offer) }
+  },
+})
+
+export const horizonActions = [getHorizonAction, getUnusualSpendingAction, tryLowerRateAction]

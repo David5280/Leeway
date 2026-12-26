@@ -94,3 +94,69 @@
     grid-column: 1 / -1;
   }
 }
+
+/* A lower rate (CheaperRate.tsx): the offers, and beside them what each costs. */
+.hz-cheaper {
+  display: grid;
+  gap: 18px 56px;
+  margin-top: 12px;
+}
+
+.hz-cheaper .hz-tries {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hz-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.hz-offer legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.hz-offer label {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.hz-side {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.hz-side li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+}
+
+.hz-side .hz-bar,
+.hz-side small {
+  grid-column: 1 / -1;
+}
+
+.hz-side .hz-bar {
+  height: 12px;
+  min-width: 3px;
+}
+
+.hz-side small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 1080px) {
+  .hz-cheaper {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

@@ -1,5 +1,6 @@
 // The service worker's push handlers, run against a fake worker scope: a
-// push shows a notification, and a tap opens its screen in Leeway only.
+// push shows a notification, and a tap opens its screen in Leeway only. And
+// what it keeps for offline: good answers alone.
 
 import workerSource from '../public/sw.js?raw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ interface FakeWindow {
 }
 
 /** Runs sw.js in a scope of fakes; returns them and its listeners by event name. */
-function loadWorker(windows: FakeWindow[] = []) {
+function loadWorker(windows: FakeWindow[] = [], caches = {}) {
   const listeners: Record<string, Listener> = {}
   const scope = {
     location: { origin: 'https://leeway.example.com' },
@@ -29,7 +30,7 @@ function loadWorker(windows: FakeWindow[] = []) {
     },
     skipWaiting: vi.fn(),
   }
-  new Function('self', 'caches', workerSource)(scope, {})
+  new Function('self', 'caches', workerSource)(scope, caches)
   return { scope, listeners }
 }
 
@@ -297,5 +298,55 @@ describe('service worker subscription renewal', () => {
       newSubscription: RENEWED,
     })
     expect(server.urls()).toEqual(['get_notification_settings', 'subscribe_push'])
+  })
+})
+
+describe('service worker offline copies', () => {
+  const ORIGIN = 'https://leeway.example.com'
+
+  /** Asks the worker for a file or page the server answers with `status`; what it answers and keeps. */
+  async function ask(path: string, status: number, kept?: Response) {
+    const put = vi.fn(async () => {})
+    const { listeners } = loadWorker([], {
+      match: async () => kept,
+      open: async () => ({ put }),
+    })
+    const fetched = vi.fn(async () => new Response('from the server', { status }))
+    vi.stubGlobal('fetch', fetched)
+    const mode = path.startsWith('/assets/') ? 'no-cors' : 'navigate'
+    let answer: Promise<Response> | undefined
+    listeners.fetch!({
+      request: { method: 'GET', url: ORIGIN + path, mode },
+      respondWith: (promise: Promise<Response>) => (answer = promise),
+    })
+    const response = await answer
+    await Promise.resolve()
+    return { response, put, fetched }
+  }
+
+  it('keeps a file and a page that arrived whole', async () => {
+    const file = await ask('/assets/index-1.js', 200)
+    expect(await file.response!.text()).toBe('from the server')
+    expect(file.put).toHaveBeenCalledOnce()
+    const page = await ask('/plan', 200)
+    expect(page.put).toHaveBeenCalledWith('/', expect.any(Response))
+  })
+
+  it('keeps no failed answer', async () => {
+    for (const path of ['/assets/index-1.js', '/plan']) {
+      const { response, put } = await ask(path, 503)
+      expect(response!.status).toBe(503)
+      expect(put).not.toHaveBeenCalled()
+    }
+  })
+
+  it('answers a file it has kept without asking', async () => {
+    const { response, fetched } = await ask('/assets/index-1.js', 200, new Response('kept'))
+    expect(await response!.text()).toBe('kept')
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('leaves budget data to the server', async () => {
+    expect((await ask('/api/actions/get_budget', 200)).response).toBeUndefined()
   })
 })

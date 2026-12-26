@@ -111,6 +111,17 @@ describe('get_horizon', () => {
     expect(now.shortCents).toBe(0)
   })
 
+  it('compares a lower rate with the very plan it gives', async () => {
+    await paidOwner()
+    await card('Acme Card', 500_000)
+    const offer = { aprPercent: 0, months: 15, feePercent: 3 }
+    const { result } = await call('try_lower_rate', offer)
+    const { plan } = (await call('get_horizon')).ahead!
+    expect(result!.stay).toEqual({ months: plan.doneIn[CARDS], costCents: plan.interestCents })
+    expect(result!.move.feeCents).toBe(Math.round(result!.movedCents * 0.03))
+    expect(result!.savesCents).toBe(plan.interestCents - result!.move.costCents)
+  })
+
   it('leads with clearing a statement that is free of interest, then the other card', async () => {
     await paidOwner()
     const carried = await card('Acme Card', 500_000)

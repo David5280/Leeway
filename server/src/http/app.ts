@@ -31,8 +31,12 @@ export const VERSION = '0.1.0'
 /** The largest body any other route takes; the action API allows more for CSV imports. */
 const DEFAULT_BODY_LIMIT = 2 * 1024 * 1024
 
-/** Paths that are never web app pages, so an unknown one is a plain 404, not index.html. */
-const NOT_PAGES = /^\/(api\/|mcp|oauth\/|\.well-known\/)/
+/**
+ * Paths that are never web app pages, so an unknown one is a plain 404, not
+ * index.html: a file of an earlier build, answered with a page, would be kept
+ * as that file (web/public/sw.js).
+ */
+const NOT_PAGES = /^\/(api\/|assets\/|mcp|oauth\/|\.well-known\/)/
 
 /** Finds the built web app (web/dist) by walking up from this file, in dev and in a build. */
 function findWebDir(): string | null {

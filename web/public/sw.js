@@ -32,15 +32,9 @@ self.addEventListener('fetch', (event) => {
   // Built assets have content hashes in their names, so a cached copy is always right.
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(request).then(
-        (hit) =>
-          hit ||
-          fetch(request).then((response) => {
-            const copy = response.clone()
-            caches.open(CACHE).then((cache) => cache.put(request, copy))
-            return response
-          }),
-      ),
+      caches
+        .match(request)
+        .then((hit) => hit || fetch(request).then((response) => keep(request, response))),
     )
     return
   }
@@ -49,15 +43,20 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('/', copy))
-          return response
-        })
+        .then((response) => keep('/', response))
         .catch(() => caches.match('/')),
     )
   }
 })
+
+/** Keeps a copy of a good answer. A failed one, kept, would go on failing after the server is well. */
+function keep(key, response) {
+  if (response.ok) {
+    const copy = response.clone()
+    caches.open(CACHE).then((cache) => cache.put(key, copy))
+  }
+  return response
+}
 
 // A push from your server: a short title and body, and the screen to open.
 // The server sends no amounts or bank text; the inbox holds the detail.
