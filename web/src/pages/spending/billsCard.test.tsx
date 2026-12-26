@@ -24,6 +24,7 @@ const listed = {
     bills: BILLS,
     monthlyCents: 203_014,
     subscriptionsMonthlyCents: 1_549,
+    ended: [],
     cardPayments: [],
   }),
 }

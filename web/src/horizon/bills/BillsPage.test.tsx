@@ -21,6 +21,7 @@ async function openBills({ forecast = FORECAST, flow = {} }: Served = {}) {
       bills: [bill({ name: 'Rent', amountCents: 150_000, anchorDate: '2026-11-25' })],
       monthlyCents: 157_599,
       subscriptionsMonthlyCents: 1_599,
+      ended: [],
       cardPayments: [],
     }),
   })

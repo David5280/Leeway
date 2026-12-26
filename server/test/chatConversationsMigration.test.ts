@@ -90,7 +90,8 @@ describe('055_chat_conversations', () => {
     await asked('Any bills?', '2026-12-05T08:00:00Z')
     const before = await everyMessage()
 
-    expect(await migrate(ctx.db)).toEqual([MIGRATION])
+    // It is the first to run of those the install does not have yet.
+    expect((await migrate(ctx.db))[0]).toBe(MIGRATION)
     expect(await everyMessage()).toEqual(before)
     expect(await sorted()).toEqual([
       ['Trip to Lisbon', ['What about hotels?', 'Flights?']],

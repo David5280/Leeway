@@ -28,6 +28,7 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
         subscriptionsMonthlyCents: bills
           .filter((b) => b.kind === 'subscription')
           .reduce((sum, b) => sum + b.monthlyCents, 0),
+        ended: [],
         cardPayments: [],
       }),
       list_categories: () => [streaming, category('Paycheck', { kind: 'income' })],
@@ -49,6 +50,87 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
 }
 
 const billsCard = () => screen.findByRole('region', { name: 'Bills' })
+
+describe('a bill that ends', () => {
+  const loan = bill({
+    name: 'Car loan',
+    amountCents: 42_500,
+    anchorDate: '2026-12-14',
+    lastDueOn: '2029-03-14',
+  })
+
+  it('says how many payments are left on its row', async () => {
+    serve([loan, phone])
+    renderPlanning('/spending/bills')
+    const row = within(await billsCard()).getByRole('button', { name: /^Car loan/ })
+    expect(row).toHaveTextContent('Monthly, 28 left')
+    expect(within(await billsCard()).getByRole('button', { name: /^Phone/ })).not.toHaveTextContent(
+      'left',
+    )
+  })
+
+  it('says what a last day leaves to pay as it is picked, and keeps it', async () => {
+    const server = serve()
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await billsCard()).getByRole('button', { name: /^Phone/ }))
+    const form = await screen.findByRole('form', { name: 'Edit Phone' })
+    const last = within(form).getByLabelText('Last payment')
+    expect(last).toHaveAccessibleDescription(/For a loan or a plan that ends/)
+    expect(within(form).queryByRole('status')).toBeNull()
+
+    // A few days past the one due on the 20th.
+    await user.type(last, '2027-02-25')
+    expect(within(form).getByRole('status')).toHaveTextContent(
+      '4 payments left, $240 in all. The last is due Feb 20, 2027.',
+    )
+    await user.clear(within(form).getByRole('textbox', { name: 'Amount' }))
+    expect(within(form).getByRole('status')).toHaveTextContent('4 payments left. The last is due')
+    await user.type(within(form).getByRole('textbox', { name: 'Amount' }), '60')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(server.actions('update_bill')).toMatchObject([{ lastDueOn: '2027-02-25' }]),
+    )
+  })
+
+  it('goes on again once its last day is cleared', async () => {
+    const server = serve([loan])
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await billsCard()).getByRole('button', { name: /^Car loan/ }))
+    const form = await screen.findByRole('form', { name: 'Edit Car loan' })
+    await user.clear(within(form).getByLabelText('Last payment'))
+    expect(within(form).queryByRole('status')).toBeNull()
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(server.actions('update_bill')).toMatchObject([{ lastDueOn: null }]))
+  })
+
+  it('is kept apart once finished, with what it no longer costs, and still opens', async () => {
+    const done = bill({ ...loan, anchorDate: '2026-01-14', lastDueOn: '2026-10-14', autopay: true })
+    serve([phone], {
+      list_bills: () => ({
+        bills: [phone],
+        ended: [done],
+        monthlyCents: 6_000,
+        subscriptionsMonthlyCents: 0,
+        cardPayments: [],
+      }),
+    })
+    renderPlanning('/spending/bills')
+    const finished = await screen.findByRole('region', { name: 'Finished' })
+    expect(finished).toHaveTextContent('Car loanLast payment Oct 2026$425a month, yours again')
+    await userEvent.click(within(finished).getByRole('button', { name: /^Car loan/ }))
+    const form = await screen.findByRole('form', { name: 'Edit Car loan' })
+    expect(within(form).getByRole('status')).toHaveTextContent('Nothing is left to pay')
+  })
+
+  it('shows nothing finished until something is', async () => {
+    serve()
+    renderPlanning('/spending/bills')
+    await billsCard()
+    expect(screen.queryByRole('region', { name: 'Finished' })).toBeNull()
+  })
+})
 
 describe('Bills', () => {
   it('draws the bills by size, names the two biggest and gives each row its color and share', async () => {
@@ -128,6 +210,7 @@ describe('Bills', () => {
       matchPattern: 'gold gym',
       categoryId: streaming.id,
       autopay: true,
+      lastDueOn: null,
     })
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument(),
@@ -304,6 +387,7 @@ describe('Recurring charges found in history', () => {
         bills,
         monthlyCents: 0,
         subscriptionsMonthlyCents: 0,
+        ended: [],
         cardPayments: [],
       }),
       find_recurring: () => found,
@@ -487,6 +571,7 @@ describe('Card payments', () => {
         bills: [],
         monthlyCents: 0,
         subscriptionsMonthlyCents: 0,
+        ended: [],
         cardPayments: [
           payment('Travel card', { overdue: true, dueDate: '2026-11-10' }),
           payment('Everyday card', { statementCents: 2000 }),

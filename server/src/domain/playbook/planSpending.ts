@@ -7,7 +7,7 @@
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
-import { listBills } from '../bills.js'
+import { listEveryBill } from '../bills.js'
 import { readCurrentPay } from '../pay/source.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
@@ -42,7 +42,7 @@ export async function readPlanSpending(
   const kept = await readCurrentKeptSplit(db, pay, today, planChoice(settings.savingsPlan))
   if (!kept) return null
   const { periodStart, nextPayday, split } = kept
-  const bills = await listBills(db, today)
+  const bills = await listEveryBill(db, today)
   return {
     window: { start: periodStart, end: nextPayday },
     limitCents: spendingMoneyOf(split),

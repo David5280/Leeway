@@ -7,7 +7,8 @@ import {
   createBill,
   deleteBill,
   getBill,
-  listBills,
+  hasEnded,
+  listEveryBill,
   updateBill,
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
@@ -20,23 +21,25 @@ import { isoDateSchema } from '../lib/schemas.js'
 import { today } from './today.js'
 
 const BILLS_EXPLAINED =
-  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. A bill with no matchPattern but a categoryId counts a payment filed under that category for exactly its amount. status is paid, overdue (only the latest due date, and never for autopay; one with neither stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. Nothing here pays a bill.'
+  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. A bill with no matchPattern but a categoryId counts a payment filed under that category for exactly its amount. status is paid, overdue (only the latest due date, and never for autopay; one with neither stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. lastDueOn is the day a bill that ends, like a car loan, has its last payment due, null for one that goes on; paymentsLeft counts the ones left. After the last one the bill is due no more. Nothing here pays a bill.'
 
 export const listBillsAction = defineAction({
   name: 'list_bills',
   title: 'List bills',
-  description: `Bills and subscriptions, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. cardPayments lists what each credit card still owes toward its next payment, from its bank: minimumCents still owed toward the minimum, statementCents still owed toward the statement balance (paying it by dueDate leaves a card no interest), and overdue. Safe to spend counts those due by payday as bills. ${BILLS_EXPLAINED}`,
+  description: `Bills and subscriptions still to pay, soonest due first, each with its next due date, status, last payment found and monthly cost, plus monthly totals. ended lists those that have had their last payment, which count nowhere. cardPayments lists what each credit card still owes toward its next payment, from its bank: minimumCents still owed toward the minimum, statementCents still owed toward the statement balance (paying it by dueDate leaves a card no interest), and overdue. Safe to spend counts those due by payday as bills. ${BILLS_EXPLAINED}`,
   input: z.object({}),
   scope: 'read',
   surface: 'all',
   run: async (ctx) => {
     const day = await today(ctx)
-    const bills = await listBills(ctx.db, day)
+    const every = await listEveryBill(ctx.db, day)
+    const bills = every.filter((bill) => !hasEnded(bill))
     const cardPayments = await paymentsDue(ctx.db, await listAccounts(ctx.db, false), day)
     const monthly = (kind?: 'bill' | 'subscription') =>
       bills.filter((b) => !kind || b.kind === kind).reduce((sum, b) => sum + b.monthlyCents, 0)
     return {
       bills,
+      ended: every.filter(hasEnded),
       monthlyCents: monthly(),
       subscriptionsMonthlyCents: monthly('subscription'),
       cardPayments,

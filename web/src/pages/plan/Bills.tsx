@@ -43,6 +43,7 @@ function BillRow({
         <span className="small muted">
           {BILL_CADENCES[bill.cadence]}
           {bill.autopay ? ', autopay' : ''}
+          {bill.paymentsLeft !== null && `, ${bill.paymentsLeft} left`}
           {part && ` · ${shareText(part.part)} of your bills`}
         </span>
       </span>

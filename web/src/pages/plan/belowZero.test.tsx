@@ -30,6 +30,7 @@ async function show(flow: CashFlow) {
       bills: [],
       monthlyCents: 0,
       subscriptionsMonthlyCents: 0,
+      ended: [],
       cardPayments: [],
     }),
     list_categories: () => [],

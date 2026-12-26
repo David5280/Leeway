@@ -6,7 +6,7 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
-import { listBills } from './bills.js'
+import { listEveryBill } from './bills.js'
 import { budgetSummary, currentPeriod } from './budgetReport.js'
 import { listCategories, type Category } from './categories.js'
 import { currentEssentials } from './essentialSpending.js'
@@ -105,7 +105,7 @@ async function spentBy(
   last: IsoDate,
 ): Promise<SpentSoFar[]> {
   // The bills as they stood then, so one paid in the stretch reads as paid.
-  const bills = await listBills(db, last)
+  const bills = await listEveryBill(db, last)
   const windows = windowsThrough(window.start, last)
   return (await planSpentByWindow(db, settings, split, bills, windows)).spent
 }

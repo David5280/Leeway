@@ -9,7 +9,7 @@ import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import { isSavingsKind } from '../accountKinds.js'
 import { listAccounts, type Account } from '../accounts.js'
-import { billCategoryIds, covers, listBills, type Bill } from '../bills.js'
+import { billCategoryIds, covers, listEveryBill, type Bill } from '../bills.js'
 import { everydayByCategory, isBillsCategory, type CategoryTotal } from '../budget.js'
 import { listCategories } from '../categories.js'
 import { categoryTotalsByRange } from '../categoryTotals.js'
@@ -210,7 +210,7 @@ export async function readProgressFacts(
   const window = readWindow(period, today)
   const balances = balanceWindow(window, split.plannedOn)
   // One at a time: db may be a transaction's client, which runs one query at once.
-  const bills = await listBills(db, addDays(window.end, -1))
+  const bills = await listEveryBill(db, addDays(window.end, -1))
   const paid = paidBillLines(split.lines, bills)
   const accounts = await listAccounts(db, false)
   const owing = accounts.filter((account) => account.type === 'credit' || account.type === 'loan')

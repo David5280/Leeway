@@ -98,6 +98,7 @@ describe('a bill tracking labelled payments', () => {
       matchPattern,
       categoryId: null,
       autopay: false,
+      lastDueOn: null,
     })
     for (const [name, pattern] of [
       ['Rent', 'thornbury'],

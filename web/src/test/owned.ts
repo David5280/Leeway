@@ -61,6 +61,7 @@ export function serveOwned(list: OwnedAndOwed, routes = {}, extra: Handlers = {}
         bills: [],
         monthlyCents: 0,
         subscriptionsMonthlyCents: 0,
+        ended: [],
         cardPayments: [],
       }),
       list_categories: () => [],

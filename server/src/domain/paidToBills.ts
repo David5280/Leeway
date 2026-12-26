@@ -18,19 +18,16 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
-import type { Cadence } from '../lib/periods.js'
-import { occurrences } from '../lib/schedule.js'
+import { dueBetween, type DueSeries } from '../lib/schedule.js'
 import { isAmountChange } from './billAmountChange.js'
 import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
 import { MATCHED_IN_SQL, PAYS_BILL } from './billMatchSql.js'
 import { countedSql } from './counted.js'
 
 /** A bill whose payments SQL finds (MATCHED_IN_SQL). */
-export interface MatchedBill {
+export interface MatchedBill extends DueSeries {
   id: string
   amountCents: number
-  cadence: Cadence
-  anchorDate: IsoDate
   amountVaries: boolean
 }
 
@@ -46,6 +43,7 @@ export interface MatchedPayment {
 async function matchedBills(db: Db): Promise<MatchedBill[]> {
   const { rows } = await db.query<MatchedBill>(
     `SELECT b.id, b.amount_cents AS "amountCents", b.cadence, b.anchor_date AS "anchorDate",
+       b.last_due_on AS "lastDueOn",
        b.amount_varies AS "amountVaries"
      FROM bills b
      WHERE ${MATCHED_IN_SQL}
@@ -86,7 +84,7 @@ function paidToBill(
   payments: MatchedPayment[],
   taken: Set<string>,
 ): number {
-  const due = occurrences(bill.anchorDate, bill.cadence, range.start, addDays(range.end, -1)).length
+  const due = dueBetween(bill, range.start, addDays(range.end, -1)).length
   if (due === 0) return 0
   const off = (payment: MatchedPayment) => Math.abs(payment.amountCents - bill.amountCents)
   const fitting = payments

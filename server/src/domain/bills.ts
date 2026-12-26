@@ -1,12 +1,13 @@
-// Bills and subscriptions: what is due when, and whether it has been paid.
+// Bills and subscriptions: what is due when, and whether it has been paid. One
+// that ends, like a car loan, is due no more after its last payment.
 
 import { z } from 'zod'
 import type { Db } from '../db/pool.js'
-import { notFound } from '../errors.js'
+import { AppError, notFound } from '../errors.js'
 import { addDays, daysBetween, maxDate, type IsoDate } from '../lib/dates.js'
 import { isoDateSchema } from '../lib/schemas.js'
 import { convertCadence, type Cadence } from '../lib/periods.js'
-import { lastBefore, nextOnOrAfter, occurrences } from '../lib/schedule.js'
+import { dueBetween, lastBefore, nextOnOrAfter } from '../lib/schedule.js'
 import { patchOf } from '../lib/schemas.js'
 import { withMarkedPayment } from './billMarks.js'
 import { MATCHED_IN_SQL, PAYMENT, PAYS_BILL } from './billMatchSql.js'
@@ -40,6 +41,8 @@ export const billInputSchema = z.object({
   categoryId: z.uuid().nullable().default(null),
   /** Paid automatically, so a late-posting payment is not flagged as overdue. */
   autopay: z.boolean().default(false),
+  /** The day the last payment is due, for a bill that ends; null for one that goes on. */
+  lastDueOn: isoDateSchema.nullable().default(null),
 })
 
 export const billPatchSchema = patchOf(billInputSchema)
@@ -77,6 +80,8 @@ export interface Bill extends BillRow {
   status: BillStatus
   /** The amount spread over a month, to compare bills on different cadences. */
   monthlyCents: number
+  /** How many payments are left of one that ends, 0 once it has; null for one that goes on. */
+  paymentsLeft: number | null
 }
 
 /** Bills due within this many days are "due soon". */
@@ -130,6 +135,8 @@ export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
     daysUntilDue,
     status: statusOf(bill, today, daysUntilDue, overdue !== null),
     monthlyCents: convertCadence(bill.amountCents, bill.cadence, 'month'),
+    paymentsLeft:
+      bill.lastDueOn === null ? null : dueBetween(bill, nextDueDate, bill.lastDueOn).length,
   }
 }
 
@@ -146,15 +153,14 @@ function statusOf(bill: BillRow, today: IsoDate, daysUntilDue: number, overdue: 
  * which may be overdue. This is what still has to come out of the bank by then.
  */
 export function dueBefore(bill: Bill, until: IsoDate): IsoDate[] {
-  if (bill.nextDueDate >= until) return []
-  const from = addDays(bill.nextDueDate, 1)
-  return [bill.nextDueDate, ...occurrences(bill.anchorDate, bill.cadence, from, addDays(until, -1))]
+  return dueBetween(bill, bill.nextDueDate, addDays(until, -1))
 }
 
 const SELECT = `
   SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
     b.category_id AS "categoryId", b.autopay, b.reads,
+    b.last_due_on AS "lastDueOn",
     coalesce(paid.account_id, b.account_id) AS "accountId",
     to_char(b.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "trackedOn",
     b.marked_paid_on AS "markedPaidOn",
@@ -179,18 +185,37 @@ async function loadBills(db: Db, today: IsoDate, id?: string): Promise<BillRow[]
   return matched.map(withMarkedPayment)
 }
 
-/** Every bill, soonest due first. */
-export async function listBills(db: Db, today: IsoDate): Promise<Bill[]> {
+/**
+ * Every bill, soonest due first, with the ones that have had their last
+ * payment. For looking back: a pay period that paid the last one still paid it.
+ */
+export async function listEveryBill(db: Db, today: IsoDate): Promise<Bill[]> {
   const rows = await loadBills(db, today)
   return rows
     .map((row) => scheduleOf(row, today))
     .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate) || a.name.localeCompare(b.name))
 }
 
+/** Whether a bill has had its last payment. */
+export const hasEnded = ({ paymentsLeft }: Pick<Bill, 'paymentsLeft'>): boolean =>
+  paymentsLeft === 0
+
+/** The bills still to pay, soonest due first. */
+export async function listBills(db: Db, today: IsoDate): Promise<Bill[]> {
+  return (await listEveryBill(db, today)).filter((bill) => !hasEnded(bill))
+}
+
 export async function getBill(db: Db, id: string, today: IsoDate): Promise<Bill> {
   const [row] = await loadBills(db, today, id)
   if (!row) throw notFound('Bill')
   return scheduleOf(row, today)
+}
+
+/** Refuses a last payment due before the first one. */
+function assertEndsAfterStart({ anchorDate, lastDueOn }: BillInput): void {
+  if (lastDueOn !== null && lastDueOn < anchorDate) {
+    throw new AppError('invalid_input', "The last payment can't be before the next one due.")
+  }
 }
 
 /**
@@ -208,11 +233,12 @@ export async function createBill(
     amountVaries = false,
   }: { accountId?: string | null; amountVaries?: boolean } = {},
 ): Promise<Bill> {
+  assertEndsAfterStart(input)
   if (input.categoryId) await assertCategoryExists(db, input.categoryId)
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO bills (name, kind, amount_cents, cadence, anchor_date, match_pattern, category_id,
-       autopay, reads, account_id, amount_varies)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+       autopay, reads, account_id, amount_varies, last_due_on)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
     [
       input.name,
       input.kind,
@@ -225,6 +251,7 @@ export async function createBill(
       byAssistant ? 'shown_name' : 'bank_text',
       accountId,
       amountVaries,
+      input.lastDueOn,
     ],
   )
   return getBill(db, rows[0]!.id, today)
@@ -262,12 +289,13 @@ export async function updateBill(
   const current = await getBill(db, id, today)
   if (patch.categoryId) await assertCategoryExists(db, patch.categoryId)
   const next = { ...current, ...patch, reads: readsAfter(current, patch, author) }
+  assertEndsAfterStart(next)
   const amountSet = next.amountCents !== current.amountCents
   await db.query(
     `UPDATE bills SET name = $2, kind = $3,
        amount_cents = CASE WHEN $11::boolean THEN $4 ELSE amount_cents END,
        cadence = $5, anchor_date = $6, match_pattern = $7, category_id = $8, autopay = $9,
-       reads = $10,
+       reads = $10, last_due_on = $13,
        amount_set_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE amount_set_at END
      WHERE id = $1`,
     [
@@ -283,6 +311,7 @@ export async function updateBill(
       next.reads,
       amountSet,
       now,
+      next.lastDueOn,
     ],
   )
   return getBill(db, id, today)
