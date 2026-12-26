@@ -24,6 +24,8 @@ export interface SpendingInputs {
   payCadence: Cadence
   /** Usual spending in one pay period beyond the bills; null with too little history. */
   everydayCents: number | null
+  /** The card interest in it. */
+  interestCents: number
 }
 
 /**
@@ -60,8 +62,8 @@ export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
   const flexible = inputs.categories.filter(isFlexible)
   if (flexible.length === 0) {
     if (inputs.everydayCents === null) return null
-    const essentialsCents = inputs.everydayCents
-    return { essentialsCents, funCents: 0, funCategoryIds: [], fromBudgets: false }
+    const { everydayCents: essentialsCents, interestCents } = inputs
+    return { essentialsCents, funCents: 0, funCategoryIds: [], fromBudgets: false, interestCents }
   }
   const shares = billShares(inputs)
   const spending: SplitSpending = {
@@ -69,12 +71,14 @@ export function splitSpending(inputs: SpendingInputs): SplitSpending | null {
     funCents: 0,
     funCategoryIds: [],
     fromBudgets: true,
+    interestCents: 0,
   }
   for (const category of flexible) {
     const budget = convertBudget(category.budgetCents!, category.budgetCadence, inputs.payCadence)
     const cents = Math.max(0, budget - (shares.get(category.id) ?? 0))
     if (isEssential(category, inputs.essentialIds)) {
       spending.essentialsCents += cents
+      if (isFees(category)) spending.interestCents += cents
     } else {
       spending.funCents += cents
       spending.funCategoryIds.push(category.id)

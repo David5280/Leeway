@@ -154,6 +154,8 @@ export interface SplitSpending {
   funCategoryIds: string[]
   /** False when there are no budgets yet, so essentials is usual spending instead. */
   fromBudgets: boolean
+  /** The part of essentials there for card interest and bank fees; without budgets, what interest came to. */
+  interestCents: number
 }
 
 export interface SplitFacts extends PlanChoice {

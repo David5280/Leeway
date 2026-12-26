@@ -73,7 +73,7 @@ export interface Horizon {
     choice: AheadChoice
     plan: Ahead
     /**
-     * The same choice on what a usual month leaves, below 0 when more goes out
+     * The same choice on what a usual month leaves before any card interest, below 0 when more goes out
      * than comes in and there is no plan to it; null with too little to go by.
      */
     usual: { monthlyCents: number; plan: Ahead | null } | null
@@ -123,9 +123,11 @@ async function readUsual(
   facts: AheadFacts,
   choice: AheadChoice,
 ): Promise<NonNullable<Horizon['ahead']>['usual']> {
-  const usual = usualMonth((await getFinancialProfile(db, settings, today)).monthly)
+  const { monthly } = await getFinancialProfile(db, settings, today)
+  const usual = usualMonth(monthly)
   if (!usual) return null
-  const monthlyCents = usual.keptCents
+  // Interest is spending there, and charged again month by month here.
+  const monthlyCents = usual.keptCents + monthly.interestCents!
   return { monthlyCents, plan: lookAtUsual(facts, monthlyCents, choice) }
 }
 
@@ -224,7 +226,7 @@ export async function readHorizon(
     later: later && {
       ...later,
       addedBand: addedLater(later, ahead.plan),
-      couldStop: couldStopWith(retirement, later, ahead.plan),
+      couldStop: couldStopWith(retirement, ahead),
     },
   }
 }

@@ -45,6 +45,7 @@ const INPUTS: SpendingInputs = {
   essentialIds: new Set(['groceries', 'home', 'rent']),
   payCadence: 'biweek',
   everydayCents: 99_000,
+  interestCents: 4_000,
 }
 
 describe('splitSpending', () => {
@@ -54,6 +55,7 @@ describe('splitSpending', () => {
       funCents: perPaycheck(20_000),
       funCategoryIds: ['dining', 'fun'],
       fromBudgets: true,
+      interestCents: 0,
     })
   })
 
@@ -65,6 +67,7 @@ describe('splitSpending', () => {
     expect(spending).toMatchObject({
       essentialsCents: perPaycheck(40_000) + perPaycheck(30_000) - homeBills + perPaycheck(16_000),
       funCategoryIds: ['dining', 'fun', 'mixed'],
+      interestCents: perPaycheck(16_000),
     })
   })
 
@@ -82,6 +85,7 @@ describe('splitSpending', () => {
       funCents: 0,
       funCategoryIds: [],
       fromBudgets: false,
+      interestCents: 4_000,
     })
     expect(splitSpending({ ...none, everydayCents: null })).toBeNull()
   })

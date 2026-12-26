@@ -131,10 +131,13 @@ describe('splitGoals and everydayPerPaycheck', () => {
   })
 
   it('spreads a month of everyday spending to each paycheck', () => {
-    expect(everydayPerPaycheck({ everydaySpendingCents: 200_000 }, 'biweek')).toBe(
-      convertCadence(200_000, 'month', 'biweek'),
-    )
-    expect(everydayPerPaycheck({ everydaySpendingCents: null }, 'biweek')).toBeNull()
+    const spread = (everydaySpendingCents: number | null, interestCents: number | null) =>
+      everydayPerPaycheck({ everydaySpendingCents, interestCents }, 'biweek')
+    expect(spread(200_000, 9_000)).toEqual({
+      everydayCents: convertCadence(200_000, 'month', 'biweek'),
+      interestCents: convertCadence(9_000, 'month', 'biweek'),
+    })
+    expect(spread(null, null)).toEqual({ everydayCents: null, interestCents: 0 })
   })
 })
 

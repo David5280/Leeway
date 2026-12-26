@@ -8,7 +8,6 @@ import { debtFreeReserve } from '../savings/debtFreeBy.js'
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
-import type { Bill } from '../bills.js'
 import type { SetAside } from '../budget.js'
 import { listCategories } from '../categories.js'
 import { readFundHome } from '../emergencyGoal.js'
@@ -24,7 +23,7 @@ import type { Settings } from '../settings.js'
 import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
 import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
 import { splitDebts } from './splitDebts.js'
-import { splitSpending } from './splitSpending.js'
+import { splitSpending, type SpendingInputs } from './splitSpending.js'
 import { readKeepAhead } from './keepAhead.js'
 import { steadyPaycheck } from './steady.js'
 import { readSteadyBills } from './steadyBills.js'
@@ -96,16 +95,18 @@ export const splitGoals = (goals: Goal[]): SplitFacts['goals'] =>
 /**
  * Usual spending in one pay period beyond the tracked bills: the typical
  * month's everyday spending (profile/income.ts), spread to how often pay
- * comes. Null with too little history.
+ * comes, and the card interest in it. Null with too little history.
  */
 export function everydayPerPaycheck(
-  monthly: Pick<FinancialProfile['monthly'], 'everydaySpendingCents'>,
+  monthly: Pick<FinancialProfile['monthly'], 'everydaySpendingCents' | 'interestCents'>,
   payCadence: Cadence,
-): number | null {
-  const { everydaySpendingCents } = monthly
-  return everydaySpendingCents === null
-    ? null
-    : convertCadence(everydaySpendingCents, 'month', payCadence)
+): Pick<SpendingInputs, 'everydayCents' | 'interestCents'> {
+  const { everydaySpendingCents, interestCents } = monthly
+  const share = (monthlyCents: number) => convertCadence(monthlyCents, 'month', payCadence)
+  return {
+    everydayCents: everydaySpendingCents === null ? null : share(everydaySpendingCents),
+    interestCents: share(interestCents ?? 0),
+  }
 }
 
 /** What the budget holds back, as one paycheck's share each; none that holds nothing. */
@@ -129,14 +130,12 @@ export function splitSetAsides(period: Omit<SplitPeriod, 'plan'>): SplitSetAside
 async function readSpending(
   db: Db,
   settings: Settings,
-  bills: Bill[],
-  payCadence: Cadence,
-  everydayCents: number | null,
+  given: Pick<SpendingInputs, 'bills' | 'payCadence' | 'everydayCents' | 'interestCents'>,
 ): Promise<SplitFacts['spending'] | null> {
   const categories = await listCategories(db)
   const picked = currentEssentials(categories, settings.savingsPlan.essentialCategoryIds)
   const essentialIds = essentialIdsOf(categories, picked)
-  return splitSpending({ categories, bills, essentialIds, payCadence, everydayCents })
+  return splitSpending({ ...given, categories, essentialIds })
 }
 
 /** Everything the split needs, read fresh; null without a paycheck, budgets or a spending history. */
@@ -150,10 +149,13 @@ export async function readSplitFacts(
   if (plan.paycheckCents === null) return null
   // One at a time: db may be a transaction's client, which runs one query at once.
   const profile = await getFinancialProfile(db, settings, today)
-  const everydayCents = everydayPerPaycheck(profile.monthly, period.payCadence)
   const { payCadence } = period
   const bills = await readSteadyBills(db, today)
-  const spending = await readSpending(db, settings, bills.fromCash, payCadence, everydayCents)
+  const spending = await readSpending(db, settings, {
+    ...everydayPerPaycheck(profile.monthly, payCadence),
+    bills: bills.fromCash,
+    payCadence,
+  })
   if (spending === null) return null
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)

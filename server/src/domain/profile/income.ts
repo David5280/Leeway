@@ -20,6 +20,7 @@ import { accountMasks } from '../accounts.js'
 import { listBills } from '../bills.js'
 import { listCategories, movesMoney, type Category } from '../categories.js'
 import { essentialCentsOf, readEssentialMonths } from '../essentialMonths.js'
+import { interestInSpending } from '../interestPaid.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
 import { billPaymentsByRange, matchedBills } from '../paidToBills.js'
 import type { CurrentPay, Employer } from '../pay/current.js'
@@ -124,6 +125,8 @@ export interface MonthlyAverages {
    * so it never reads low. The one reading of usual spending beyond the bills.
    */
   everydaySpendingCents: number | null
+  /** The part of it that is card interest, which ends with the debt; null with too little history. */
+  interestCents: number | null
   /** The first day spending was measured from, or null with too little history. */
   spendingSince: IsoDate | null
   /**
@@ -169,7 +172,12 @@ async function monthlySpending(
   window: UsualDays | null,
 ) {
   if (window === null) {
-    return { spendingCents: null, essentialSpendingCents: null, everydaySpendingCents: null }
+    return {
+      spendingCents: null,
+      essentialSpendingCents: null,
+      everydaySpendingCents: null,
+      interestCents: null,
+    }
   }
   // One at a time: db may be a transaction's client, which runs one query at once.
   // The same reading the emergency fund's essentials go by (essentialMonths.ts).
@@ -187,6 +195,7 @@ async function monthlySpending(
     spendingCents: everydaySpendingCents + (await billsAMonth(db, categories, today)),
     essentialSpendingCents: perMonth(essential, window.days),
     everydaySpendingCents,
+    interestCents: perMonth(await interestInSpending(db, window.ranges), window.days),
   }
 }
 

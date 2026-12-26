@@ -266,7 +266,9 @@ export async function getFinancialProfile(
     cashCents: cashSaved(savings),
     emergencyTargetCents: measures.emergencyFund?.targetCents ?? null,
     foundMonthlyContributionCents: savings.contributions?.monthlyCents?.invested ?? null,
-    recentMonthlySpendingCents: monthly.spendingCents,
+    // Card interest ends with the debt, long before then.
+    recentMonthlySpendingCents:
+      monthly.spendingCents && monthly.spendingCents - (monthly.interestCents ?? 0),
     endings: await readEndings(db, bills, today),
     pensions,
     payCadence: pay.cadence,

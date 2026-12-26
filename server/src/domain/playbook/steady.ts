@@ -29,7 +29,10 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
     ...debt,
     minimumDueCents: share(debt.minimumCents),
   }))
-  const essentialsCents = facts.spending.essentialsCents + shareOf(onCards)
+  // The months ahead charge the cards' interest themselves, so what everyday money holds for it is free.
+  const charged = share(facts.debts.reduce((sum, debt) => sum + debt.interestCents, 0))
+  const { essentialsCents: essentials, interestCents: held } = facts.spending
+  const essentialsCents = essentials - Math.min(held, charged) + shareOf(onCards)
   return splitPaycheck({
     ...facts,
     debts,

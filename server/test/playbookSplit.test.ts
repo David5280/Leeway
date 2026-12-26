@@ -20,6 +20,7 @@ const BUDGETS: SplitFacts['spending'] = {
   funCents: 50_000,
   funCategoryIds: ['cat-dining'],
   fromBudgets: true,
+  interestCents: 0,
 }
 
 describe('splitPaycheck', () => {

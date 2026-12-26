@@ -271,6 +271,7 @@ describe('the savings lens', () => {
         spendingCents: 1,
         essentialSpendingCents: 1,
         everydaySpendingCents: 1,
+        interestCents: 0,
         spendingSince: '2026-08-20',
         spendingDays: 91,
       },

@@ -103,6 +103,7 @@ export function retirementProfile(
       spendingCents: null,
       essentialSpendingCents: null,
       everydaySpendingCents: null,
+      interestCents: null,
       spendingSince: null,
       spendingDays: 0,
     },
