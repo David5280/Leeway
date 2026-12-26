@@ -7,6 +7,7 @@ import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import type { DebtPlans } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
+import { freeIn } from './retirement/endings.js'
 import { readYourPlan } from './savings/moneyPlan.js'
 import type { CardOutlook } from './savings/planOutlook.js'
 import type { CardPlan } from './savings/planSettings.js'
@@ -56,6 +57,10 @@ export async function debtPayoff(
 ): Promise<DebtPayoff> {
   const plan = await readYourPlan(db, settings, today, now)
   const extra = extraCents ?? plan?.extraCents ?? 0
-  const plans = await debtPlans(db, extra, today, settings.savingsPlan.payoffOrder, plan?.debtsLeft)
+  // A loan paid as a bill joins in once it ends, as it does in the money plan.
+  const extraIn = (month: number) =>
+    freeIn({ monthlyCents: extra, endings: plan?.endings ?? [] }, month)
+  const { payoffOrder } = settings.savingsPlan
+  const plans = await debtPlans(db, extraIn, today, payoffOrder, plan?.debtsLeft)
   return { ...plans, extraCents: extra, yourPlan: planDate(plan) }
 }

@@ -29,13 +29,14 @@ import {
 } from '../payoff.js'
 import { LOW_RATE_BPS, type SplitDebt } from '../playbook/split.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
+import { freeIn, type FreeMoney } from '../retirement/endings.js'
 import { CARD_PLANS, type CardPlan, type PayoffOrder } from './planSettings.js'
 import type { SentToday } from './sentToday.js'
 
 export interface OutlookFacts {
   debts: SplitDebt[]
   /** What a month leaves for cards, the cushion, goals and savings, after bills, essentials, fun money and set-asides. */
-  freeMonthlyCents: number
+  free: FreeMoney
   /** What the starter cushion is still short of. */
   cushionShortCents: number
   cushionSharePercent: number
@@ -105,18 +106,24 @@ export function payoffDebts(debts: SplitDebt[]): Debt[] {
 
 /**
  * The extra beyond the minimums in a given month, while the cushion takes
- * its share of the free money until it is full. Worked out from the month
- * alone, so the simulator may ask for any month in any order.
+ * its share of the free money until it is full. The simulator may ask for any
+ * month in any order.
  */
 export function extraWithCushion(
-  poolCents: number,
+  poolIn: (month: number) => number,
   cushionShortCents: number,
   sharePercent: number,
 ): (month: number) => number {
-  const take = Math.floor((poolCents * sharePercent) / 100)
+  // What the cushion takes, month by month (index 0 is month 1), worked out as far as asked.
+  const taken: number[] = []
+  let shortCents = cushionShortCents
   return (month) => {
-    const filled = Math.min(cushionShortCents, take * (month - 1))
-    return poolCents - Math.min(take, cushionShortCents - filled)
+    while (taken.length < month) {
+      const most = Math.floor((poolIn(taken.length + 1) * sharePercent) / 100)
+      taken.push(Math.min(shortCents, most))
+      shortCents -= taken.at(-1)!
+    }
+    return poolIn(month) - taken[month - 1]!
   }
 }
 
@@ -125,11 +132,12 @@ function outlookRun(facts: OutlookFacts, cardPlan: CardPlan): PayoffRun {
   const { toCardsCents, toCushionCents } = facts.sent[cardPlan]
   const debts = payoffDebts(debtsAfter(facts.debts, toCardsCents, facts.payoffOrder))
   if (cardPlan === 'minimums') return planPayoff(debts, 0, 'minimums')
-  const pool = Math.max(0, facts.freeMonthlyCents - startingMinimums(debts))
+  const minimums = startingMinimums(debts)
+  const poolIn = (month: number) => Math.max(0, freeIn(facts.free, month) - minimums)
   const shortCents = cardPlan === 'split' ? facts.cushionShortCents - toCushionCents : 0
   return planPayoff(
     debts,
-    extraWithCushion(pool, shortCents, facts.cushionSharePercent),
+    extraWithCushion(poolIn, shortCents, facts.cushionSharePercent),
     strategyFor(facts.payoffOrder),
   )
 }

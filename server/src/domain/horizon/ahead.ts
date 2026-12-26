@@ -15,6 +15,8 @@
 // An owner who chose to pay only minimums pays just those, for as long as the
 // cards stay last in the list.
 // A goal the budget sets money aside for gets that every month as well.
+// A bill with a last payment, like a car loan, frees its money from the month
+// after it (retirement/endings.ts).
 //
 // It assumes pay, bills and budgets stay as they are and that new card charges
 // are paid off each month, so it is an estimate, and every screen says so.
@@ -30,6 +32,7 @@ import {
   type PayoffRun,
 } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
+import { freeIn, type FreeMoney } from '../retirement/endings.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
 import { Purse } from '../playbook/splitLine.js'
 import { outcomesOf, owedNow, payoffDebts } from '../savings/planOutlook.js'
@@ -49,13 +52,11 @@ export interface AheadGoal {
   sharePercent: number
 }
 
-export interface AheadFacts {
+export interface AheadFacts extends FreeMoney {
   debts: SplitDebt[]
   payoffOrder: PayoffOrder
   /** Whether the owner's plan pays the cards only what they ask for. */
   minimumsOnly: boolean
-  /** Free each month for cards, goals and savings. */
-  monthlyCents: number
   goals: AheadGoal[]
 }
 
@@ -183,7 +184,7 @@ interface PayDown {
   /** Put toward the goals today. */
   savedCents: number
   /** What a month has while the cards still owe. */
-  whileOwing: MonthMoney
+  whileOwing: (month: number) => MonthMoney
   /** What is still owed once today's payment is in. */
   owing: Debt[]
   /** The cards' minimums, once today's payment is in. */
@@ -199,13 +200,18 @@ function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents = 0): 
   const goals = aroundCards(started.goals, choice.order)
   const debts = payoffDebts(debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder))
   const minimums = startingMinimums(debts)
-  const beyondMinimums = Math.max(0, facts.monthlyCents - minimums)
+  const beyondMinimums = (month: number) => Math.max(0, freeIn(facts, month) - minimums)
 
   // What the goals before the cards take is what the cards go without.
-  const whileOwing = { freeCents: beyondMinimums, leftoverCents: 0, cardsOwe: true }
-  const { taken } = fillGoals({ ...goals, afterCards: [] }, () => whileOwing)
+  const whileOwing = (month: number) => ({
+    freeCents: beyondMinimums(month),
+    leftoverCents: 0,
+    cardsOwe: true,
+  })
+  const { taken } = fillGoals({ ...goals, afterCards: [] }, whileOwing)
   const minimumsOnly = facts.minimumsOnly && goals.afterCards.length === 0
-  const plannedIn = (month: number) => (minimumsOnly ? 0 : beyondMinimums - (taken[month - 1] ?? 0))
+  const plannedIn = (month: number) =>
+    minimumsOnly ? 0 : beyondMinimums(month) - (taken[month - 1] ?? 0)
   const extraIn = (month: number) => Math.max(0, plannedIn(month) + moreMonthlyCents)
   const strategy =
     minimumsOnly && moreMonthlyCents <= 0 ? 'minimums' : strategyFor(facts.payoffOrder)
@@ -226,9 +232,9 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   const leftoverCents = leftoverWhenClear(plan, budgetIn)
   const clearIn = plan.months ?? Infinity
   const { metIn, saved } = fillGoals(goals, (month) => {
-    if (month < clearIn) return whileOwing
-    if (month === clearIn) return { ...whileOwing, leftoverCents }
-    return { freeCents: facts.monthlyCents, leftoverCents: 0, cardsOwe: false }
+    if (month < clearIn) return whileOwing(month)
+    if (month === clearIn) return { ...whileOwing(month), leftoverCents }
+    return { freeCents: freeIn(facts, month), leftoverCents: 0, cardsOwe: false }
   })
   return {
     owedByMonth: plan.owedByMonth,

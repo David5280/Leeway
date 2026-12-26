@@ -194,6 +194,29 @@ describe('get_horizon', () => {
     },
   )
 
+  it('is done sooner on every screen with a loan that ends on the way', async () => {
+    await paidOwner()
+    await card('Acme Card', 2_500_000)
+    await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
+    const loan = await call('create_bill', {
+      name: 'Boat loan',
+      amountCents: 60_000,
+      cadence: 'month',
+      anchorDate: '2026-11-20',
+    })
+    const before = (await call('get_horizon')).ahead!.plan.doneIn[CARDS]!
+    await call('update_bill', { id: loan.id, lastDueOn: '2026-12-20' })
+    const { ahead } = await call('get_horizon')
+    const months = ahead!.plan.doneIn[CARDS]!
+    expect(ahead!.facts.endings).toMatchObject([
+      { name: 'Boat loan', monthlyCents: 60_000, inMonths: 1 },
+    ])
+    expect(months).toBeLessThan(before)
+    const { yourPlan, chosen, ...plans } = await call('plan_debt_payoff', {})
+    expect(yourPlan!.months).toBe(months)
+    expect(plans[chosen].months).toBe(months)
+  })
+
   it('looks as far as retirement once it knows a birth year', async () => {
     await paidOwner()
     expect((await call('get_horizon')).later).toBeNull()

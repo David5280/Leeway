@@ -7,7 +7,7 @@ import { monthYear } from '../../lib/format'
 import { failing, renderSignedIn, settingsHandlers, settingsWith } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
 import { moneyPlan } from '../../test/moneyPlan'
-import { debtPlans, planServer } from '../../test/planning'
+import { bill, debtPlans, planServer } from '../../test/planning'
 import { withFreed } from '../spending/trim'
 import type { Horizon } from '../outcome'
 import { DebtsPage } from './DebtsPage'
@@ -51,6 +51,7 @@ const cardsOf = (horizon: Horizon): Debt[] =>
 
 interface Served {
   horizon?: Horizon
+  bills?: ReturnType<typeof bill>[]
   plans?: DebtPlans
   settings?: Settings
 }
@@ -59,11 +60,13 @@ async function openDebts({
   horizon = slowHorizon(),
   plans = debtPlans(cardsOf(horizon)),
   settings = settingsWith({}),
+  bills = [],
 }: Served = {}) {
   const server = planServer({
     ...settingsHandlers(settings),
     get_horizon: () => horizon,
     plan_debt_payoff: () => plans,
+    list_bills: () => ({ bills, ended: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
     get_money_plan: ({ debtFreeBy }: { debtFreeBy?: string }) =>
       debtFreeBy
         ? moneyPlan({ debtFreeGoal: { by: debtFreeBy, onTrack: true, fromFunCents: 9_000 } })
@@ -294,5 +297,58 @@ describe('the rest of the page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Leeway couldn’t work out your debts just now. Try again.',
     )
+  })
+})
+
+describe('loans paid as bills', () => {
+  /** The slow example with a loan that ends in so many months. */
+  function withLoan(inMonths: number): Horizon {
+    const horizon = slowHorizon()
+    horizon.ahead!.facts.endings = [{ name: 'Car loan', monthlyCents: 60_000, inMonths }]
+    return horizon
+  }
+
+  it('say when one ends on the way and joins in, which brings the end closer', async () => {
+    const horizon = withLoan(2)
+    await openDebts({ horizon })
+    expect(why()).toHaveTextContent('Once Car loan ends in May 2026, its $600 joins in.')
+    expect(falling()).toHaveTextContent('+$600 a month')
+    expect(payoffOf(horizon, 0)!.months!).toBeLessThan(payoffOf(slowHorizon(), 0)!.months!)
+  })
+
+  it('are both marked on the drawing, with words for the ones that have room', async () => {
+    const horizon = withLoan(2)
+    const { endings } = horizon.ahead!.facts
+    endings.push({ name: 'Boat loan', monthlyCents: 10_000, inMonths: 2 })
+    await openDebts({ horizon })
+    expect(falling().querySelectorAll('circle.hz-due')).toHaveLength(2)
+    expect(falling()).toHaveTextContent('+$600 a month')
+    expect(falling()).not.toHaveTextContent('+$100 a month')
+  })
+
+  it('say nothing of one that ends after the debts are gone', async () => {
+    await openDebts({ horizon: withLoan(300) })
+    expect(why()).not.toHaveTextContent('Car loan')
+  })
+
+  it('are listed, and asked about when no end is known', async () => {
+    const loan = bill({ name: 'Car loan', amountCents: 60_000, anchorDate: '2026-04-14' })
+    await openDebts({ bills: [loan] })
+    const loans = await screen.findByRole('region', { name: 'Loans you pay as bills' })
+    expect(loans).toHaveTextContent(
+      'When is the last payment on Car loan? Until you say, Leeway plans on you paying its $600 a month for good.',
+    )
+  })
+
+  it('are listed beside a debt on its own schedule too', async () => {
+    const loan = bill({ name: 'Car loan', amountCents: 60_000, anchorDate: '2026-04-14' })
+    await openDebts({
+      bills: [loan],
+      horizon: { ...slowHorizon(), ahead: null },
+      plans: debtPlans([CAR]),
+    })
+    expect(
+      await screen.findByRole('region', { name: 'Loans you pay as bills' }),
+    ).toBeInTheDocument()
   })
 })

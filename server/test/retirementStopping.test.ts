@@ -174,7 +174,10 @@ describe('couldStop', () => {
 
   it('counts the plan’s free money only when its list is done some day', () => {
     const plan = { facts: factsOf() }
-    const later = { monthlyCents: 100_000, endings: [{ monthlyCents: 5_000, inMonths: 3 }] }
+    const later = {
+      monthlyCents: 100_000,
+      endings: [{ name: 'Car loan', monthlyCents: 5_000, inMonths: 3 }],
+    }
     const done = couldStopWith(plan, later, { doneIn: { cards: 12 } })!
     const never = couldStopWith(plan, later, { doneIn: { cards: null } })!
     expect(done.ages.mid!).toBeLessThan(never.ages.mid ?? Infinity)

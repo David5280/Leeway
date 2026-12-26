@@ -79,7 +79,7 @@ describe('planOption', () => {
     freeLeftCents: 80_000,
     outlooks: cardOutlooks({
       debts: [CARD],
-      freeMonthlyCents: 100_000,
+      free: { monthlyCents: 100_000, endings: [] },
       cushionShortCents: 0,
       cushionSharePercent: 50,
       payoffOrder: 'rate',
@@ -311,7 +311,7 @@ describe('planDate', () => {
   it('has no date for a plan with no card worth paying down early', () => {
     const outlook = cardOutlooks({
       debts: [],
-      freeMonthlyCents: 100_000,
+      free: { monthlyCents: 100_000, endings: [] },
       cushionShortCents: 0,
       cushionSharePercent: 50,
       payoffOrder: 'rate',

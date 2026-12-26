@@ -14,6 +14,10 @@ export type { DebtsAhead }
 export const payoffOf = ({ ahead }: Horizon, moreCents: number): DebtsAhead | null =>
   ahead && debtsAhead(ahead.facts, ahead.choice, moreCents)
 
+/** The loans that end while these debts still owe, so their payments join in. */
+export const joiningOf = ({ ahead }: Horizon, { months }: Pick<DebtsAhead, 'months'>) =>
+  (ahead?.facts.endings ?? []).filter(({ inMonths }) => inMonths < (months ?? Infinity))
+
 /** What is owed in all after some months; index 0 is now. */
 export const owedAfter = ({ debts }: DebtsAhead, month: number): number =>
   debts.reduce((sum, debt) => sum + (debt.owedByMonth[month] ?? 0), 0)
