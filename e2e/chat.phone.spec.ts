@@ -1,9 +1,9 @@
 // Chat on a phone, upright, narrowest and turned sideways: the conversation,
 // the box to type in and what Leeway remembers stay inside the screen, the
 // box stays clear of the tab bar, and every control is at least 44px tall.
-// Ask Leeway's logo button sits in the corner above the tabs, clear of
-// them, and opens a box inside the screen, which a tap outside shrinks back
-// into the button with the page where it was.
+// Ask Leeway's button is the last item of the tab bar, or sideways floats in
+// a strip the page keeps clear, and opens a box inside the screen, which a tap
+// outside, or on the button again, closes with the page where it was.
 // Chat is turned on by stand-ins (chat.ts); no model is called.
 
 import { expect, test, type Page } from '@playwright/test'
@@ -86,19 +86,26 @@ for (const [name, viewport] of PHONES) {
       expect(Math.abs(open!.y + open!.height / 2 - (more!.y + more!.height / 2))).toBeLessThan(2)
     })
 
-    test('Ask Leeway sits above the tabs and opens a box inside the screen', async ({ page }) => {
+    test('Ask Leeway sits in the tab bar and opens a box inside the screen', async ({ page }) => {
       await pretendChatOn(page)
       await page.goto('/plan')
       // Every card in first, so none landing late moves the page under the test.
       await page.waitForLoadState('networkidle')
       await expect(page.locator('.spinner')).toHaveCount(0)
-      const askButton = page.getByRole('button', { name: 'Ask Leeway' })
+      // Exact, as the open box has a Close Ask Leeway of its own.
+      const askButton = page.getByRole('button', { name: 'Ask Leeway', exact: true })
       const button = (await askButton.boundingBox())!
       expect(button.height).toBeGreaterThanOrEqual(44)
       expect(button.x + button.width).toBeLessThanOrEqual(viewport.width)
+      // Beside the tabs, on one row with them; sideways there is no tab bar.
       const tabs = page.locator('.tabbar')
-      const tabbar = (await tabs.count()) > 0 ? await tabs.boundingBox() : null
-      if (tabbar) expect(overlapping(button, tabbar)).toBe(false)
+      const hasBar = (await tabs.count()) > 0
+      if (hasBar) {
+        const wealth = (await tabs.getByRole('link', { name: 'Wealth' }).boundingBox())!
+        expect(button.x).toBeGreaterThanOrEqual(wealth.x + wealth.width)
+        expect(Math.abs(button.y - wealth.y)).toBeLessThan(1)
+      }
+      await keepPicture(page, `the button on ${name}`)
 
       await page.evaluate(() => window.scrollTo({ top: 200 }))
       const scrolled = await page.evaluate(() => window.scrollY)
@@ -114,7 +121,7 @@ for (const [name, viewport] of PHONES) {
       expect(opened.y).toBeGreaterThanOrEqual(0)
       expect(opened.x + opened.width).toBeLessThanOrEqual(viewport.width)
       expect(opened.y + opened.height).toBeLessThanOrEqual(viewport.height)
-      if (tabbar) await expect(tabs).toBeHidden()
+      if (hasBar) await expect(tabs).toBeHidden()
       const targets = box.locator('.chat-foot textarea, .chat-bar-button')
       for (const target of await boxes(targets)) expect(target.height).toBeGreaterThanOrEqual(44)
 
@@ -125,6 +132,18 @@ for (const [name, viewport] of PHONES) {
       await expect(askButton).toBeVisible()
       await expect(page).toHaveURL(/\/plan$/)
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+
+      // In the tab bar the button stays in reach once the keyboard has closed,
+      // and a tap on it closes the box rather than opening it again.
+      if (!hasBar) return
+      await askButton.tap()
+      await expect(box.getByRole('textbox', { name: 'Your question' })).toBeFocused()
+      await box.getByRole('textbox', { name: 'Your question' }).blur()
+      await expect(tabs).toBeVisible()
+      await stillOn(box)
+      await askButton.tap()
+      await expect(box).toHaveCount(0)
+      await expect(askButton).toBeFocused()
     })
   })
 }

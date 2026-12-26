@@ -1,6 +1,7 @@
 // (a) Text drawn over other text, over a control it is not part of, or under
 // a box that fills over it (covered.ts); page text or controls coming to rest
-// under a fixed bar, like the last row of a page left under the tab bar; and
+// under a fixed bar, like the last row of a page left under the tab bar;
+// anything on the page that passes under a floating button as it scrolls; and
 // two floating layers (fixed bars, held sticky headers) drawn over each other,
 // like a bar held over the tab bar.
 
@@ -141,6 +142,28 @@ function underBars(pieces: Piece[]): string[] {
 }
 
 /**
+ * Page text and controls that some scroll of the page brings under a button
+ * floating over it, like an amount at a row's end. Unlike a bar, a floating
+ * button covers part of a row that looks whole, so the page keeps clear of it
+ * at every scroll, not only at rest. What stays above it, like the header, may
+ * share its column.
+ */
+function underButtons(pieces: Piece[]): string[] {
+  const buttons = new Set(pieces.flatMap((p) => (p.layer?.matches('button') ? [p.layer] : [])))
+  const page = document.documentElement
+  const toTop = page.scrollTop
+  const toEnd = page.scrollHeight - page.clientHeight - toTop
+  return [...buttons].flatMap((button) => {
+    const box = toBox(button.getBoundingClientRect())
+    // Everything the button is over at some scroll, from the page's top to its end.
+    const swept = { ...box, top: box.top - toTop, bottom: box.bottom + toEnd }
+    return pieces
+      .filter((p) => p.layer === null && overlaps(p.box, swept))
+      .map((p) => `${describe(p.owner)} passes under ${describe(button)}`)
+  })
+}
+
+/**
  * Where a floating layer is drawn: its whole box when it fills it (a bar on
  * its own background), or else only its text and controls (a bare wrapper
  * around a floating button).
@@ -194,6 +217,7 @@ export function findOverlaps(): LayoutProblem[] {
   const messages = new Set([
     ...collided.map(([a, b]) => `${describe(a)} overlaps ${describe(b)}`),
     ...underBars(pieces),
+    ...underButtons(pieces),
     ...layersOverLayers(pieces),
     ...coveredText(texts, collided),
   ])

@@ -1,47 +1,52 @@
-/* Ask Leeway on every screen (components/ask/AskFab.tsx and AskBox.tsx): a
-   round logo button in the bottom right corner, and the box it swings open
-   into.
+/* Ask Leeway on every screen (components/ask/AskButton.tsx and AskBox.tsx):
+   the last item of a phone's tab bar, or a round logo button in the bottom
+   right corner elsewhere, and the box that swings open out of that corner.
    Plain surface, ink, muted and line colors only: neither wears a place or
    status color, and only the question field lights with the accent when it
    has focus. */
 
 /* The corner ------------------------------------------------------------- */
 
-/* Where the button and box sit, per frame (shell/frame.ts), measured from
-   the bottom right. The phone's tab bar is about 65px tall with its border. */
-.ask-fab {
-  --ask-fab-size: 60px;
+/* Where the box sits, and the button where it is not in the tab bar: how far
+   from the bottom right, per frame (shell/frame.ts). A computer's first. */
+.shell-ask {
+  --ask-size: 60px;
+  --ask-right: calc(24px + var(--sar));
+  --ask-bottom: calc(24px + var(--sab));
   /* How far the box turns as it opens and closes; less on a phone, below. */
   --ask-turn: -90deg;
-  --ask-fab-right: calc(16px + var(--sar));
-  --ask-fab-bottom: calc(65px + 12px + var(--sab));
 }
 
-.ask-fab[data-frame='short'] {
-  --ask-fab-bottom: calc(12px + var(--sab));
+/* Turned sideways, a phone has width to spare but little height: a smaller
+   button, close to the edge. */
+.shell-short.shell-ask {
+  --ask-size: 48px;
+  --ask-right: calc(8px + var(--sar));
+  --ask-bottom: calc(8px + var(--sab));
 }
 
-.ask-fab[data-frame='sidebar'] {
-  --ask-fab-right: calc(24px + var(--sar));
-  --ask-fab-bottom: calc(24px + var(--sab));
+/* Just above the tab bar, about 65px tall with its border. */
+.shell-tabbar.shell-ask {
+  --ask-right: calc(8px + var(--sar));
+  --ask-bottom: calc(65px + 8px + var(--sab));
+  --ask-turn: -30deg;
 }
 
-/* The page's end clears the button (its 60px and a 12px gap) as well as the
-   tab bar, so the last card never rests under it. */
-.shell-tabbar.shell-ask .page {
-  padding-bottom: calc(96px + 72px + var(--sab));
-}
-
-.shell-short.shell-ask .page {
-  padding-bottom: calc(12px + 72px + 12px + var(--sab));
+/* Where the button floats, the page keeps a strip clear beside it, the
+   button's width and a 16px gutter, so no amount at the end of a row or a
+   chart ever passes under it. */
+.shell-ask:is(.shell-short, .shell-sidebar) .page {
+  padding-right: calc(var(--ask-right) + var(--ask-size) + 16px);
 }
 
 .shell-sidebar.shell-ask .page {
   padding-bottom: calc(24px + 72px + 16px + var(--sab));
-  /* On a computer the button floats by the page's right edge as it scrolls,
-     so the page keeps a strip clear for it (its 24px inset, its 60px and a
-     16px gap), and no amount at the end of a row or chart sits under it. */
-  padding-right: calc(24px + 60px + 16px + var(--sar));
+}
+
+/* The top row and the strip of sections stay at the top, never level with
+   the button, so on a phone turned sideways they keep the page's full width. */
+.shell-short.shell-ask .page > :is(.topbar, .subtabs) {
+  margin-right: calc(-8px - var(--ask-size));
 }
 
 /* On a phone turned sideways the open box spans the page's height, so the
@@ -51,24 +56,30 @@
   position: static;
 }
 
-/* A sticky bar along the bottom (Compare accounts' total) keeps its right
-   end clear of the button, so its How it adds up never sits under it. */
-.shell-ask .picked-bar {
-  /* The button is 60px wide, set in from the edge about as far as the bar. */
-  padding-right: calc(var(--space-4) + 60px + 12px);
-}
-
 /* The button ------------------------------------------------------------- */
 
-.ask-fab-button {
+/* In the tab bar it is one more item, its name beside the tabs' own, lit
+   while the box is open. */
+.ask-tab {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ask-tab[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.ask-corner {
   position: fixed;
-  right: var(--ask-fab-right);
-  bottom: var(--ask-fab-bottom);
+  right: var(--ask-right);
+  bottom: var(--ask-bottom);
   z-index: var(--layer-float);
   display: grid;
   place-items: center;
-  width: var(--ask-fab-size);
-  height: var(--ask-fab-size);
+  width: var(--ask-size);
+  height: var(--ask-size);
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -79,30 +90,30 @@
 }
 
 @media (hover: hover) {
-  .ask-fab-button:hover {
+  .ask-corner:hover {
     transform: scale(1.05);
   }
 }
 
-.ask-fab-button:active {
+.ask-corner:active {
   transform: scale(0.96);
 }
 
 /* Covered by the open box: it hides at once, so it never peeks out as the
-   box grows. */
-.ask-fab-button[aria-expanded='true'] {
+   box grows, and cannot be reached until the box closes. */
+.ask-corner[aria-expanded='true'] {
   visibility: hidden;
 }
 
 /* The box ---------------------------------------------------------------- */
 
-/* Anchored to the same corner, over the button. A computer's box is about
+/* In the bottom right corner, over a button that floats there. A computer's box is about
    400px wide and two thirds of the window tall. Above the tab bar, below
    menus and sheets. */
 .ask-box {
   position: fixed;
-  right: var(--ask-fab-right);
-  bottom: var(--ask-fab-bottom);
+  right: var(--ask-right);
+  bottom: var(--ask-bottom);
   z-index: var(--layer-float-open);
   display: flex;
   flex-direction: column;
@@ -114,7 +125,7 @@
   background: var(--surface);
   box-shadow: var(--elev-2), var(--hi);
   overflow: hidden;
-  /* Pivots on the button's corner, so the box swings open out of it. */
+  /* Pivots on the corner by the button, so the box swings open out of it. */
   transform-origin: bottom right;
   /* Not held once open, so the box is at rest (no running animation) after. */
   animation: ask-box-grow 240ms var(--ease-out) backwards;
@@ -123,16 +134,14 @@
 /* A phone: nearly the full width, and most of the height above the tab bar,
    short of the header's top row (wider tablets keep a readable width). It
    turns less, so the tall box barely swings past the screen's edge. */
-.ask-fab[data-frame='tabbar'] .ask-box {
-  --ask-turn: -30deg;
-  right: calc(8px + var(--sar));
+.shell-tabbar .ask-box {
   width: min(520px, calc(100vw - 16px - var(--sal) - var(--sar)));
   height: auto;
   top: calc(var(--sat) + 56px);
 }
 
 /* A phone turned sideways has little height: the box takes nearly all of it. */
-.ask-fab[data-frame='short'] .ask-box {
+.shell-short .ask-box {
   height: auto;
   top: calc(var(--sat) + 12px);
 }

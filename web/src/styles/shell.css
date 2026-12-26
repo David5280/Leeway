@@ -43,19 +43,24 @@
    anything fixed to the bottom into the middle of the screen, over the field.
    So the tab bar and Ask Leeway's button step aside until it closes, and an
    open Ask Leeway box reaches down into the room the tab bar leaves. The
-   button only fades out, so it can still take focus back from a closing box. */
+   button is only see-through, in the bar too, so it can still take focus back
+   from a closing box. */
 @media (pointer: coarse) {
   .shell-typing .tabbar {
-    display: none;
+    visibility: hidden;
   }
 
-  .shell-typing .ask-fab-button {
+  .shell-typing .ask-tab[aria-expanded='false'] {
+    visibility: visible;
+  }
+
+  .shell-typing :is(.ask-tab, .ask-corner) {
     opacity: 0;
     pointer-events: none;
   }
 
-  .shell-typing .ask-fab[data-frame='tabbar'] {
-    --ask-fab-bottom: calc(12px + var(--sab));
+  .shell-tabbar.shell-ask.shell-typing {
+    --ask-bottom: calc(12px + var(--sab));
   }
 }
 

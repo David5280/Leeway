@@ -43,6 +43,16 @@ interface Message {
 const event = (data: { type: string } & Record<string, unknown>) =>
   `event: ${data.type}\ndata: ${JSON.stringify(data)}\n\n`
 
+/** What an action answers with, as the server sends it. */
+const result = (value: unknown) => ({ json: { result: value } })
+
+/** Says Chat is on, so every screen has Ask Leeway's button, as with an AI key. */
+export async function offerAsk(page: Page): Promise<void> {
+  await page.route('**/api/actions/get_chat_status', (route) =>
+    route.fulfill(result({ available: true })),
+  )
+}
+
 /**
  * Turns Chat on for this page. With `conversation`, it opens with one
  * question already answered; otherwise it opens empty, with its starters.
@@ -69,10 +79,7 @@ export async function pretendChatOn(page: Page, conversation = false): Promise<v
     createdAt: at,
     ...fact,
   }))
-  const result = (value: unknown) => ({ json: { result: value } })
-  await page.route('**/api/actions/get_chat_status', (route) =>
-    route.fulfill(result({ available: true })),
-  )
+  await offerAsk(page)
   await page.route('**/api/actions/get_chat', (route) => {
     const { conversationId } = (route.request().postDataJSON() ?? {}) as { conversationId?: string }
     const opened = past.find(({ id }) => id === conversationId)

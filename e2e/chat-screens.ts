@@ -1,9 +1,9 @@
 // The Chat screens the phone layout guard checks (guarded-screens.ts). Chat is
 // hidden without an Anthropic key, so it is turned on by stand-ins (chat.ts):
 // the full Chat page before the first question, with an answer and what
-// Leeway remembers, and with the list of past conversations, then Ask Leeway on a screen of its own: the logo button
-// in the corner, which every page leaves room for, and the box it opens with
-// a conversation in it, or the list of them.
+// Leeway remembers, and with the list of past conversations, then the box Ask
+// Leeway's button opens on another screen, with a conversation in it or the
+// list of them. The button itself is on every screen the guard checks.
 
 import { open, type Screen } from './screen'
 import { openPast, pretendChatOn } from './chat'
@@ -17,7 +17,7 @@ const chatScreen = (name: string, more: Pick<Screen, 'before' | 'then'>): Screen
 })
 
 /** Plan with Ask Leeway on, named for what it shows. */
-const askScreen = (name: string, more: Pick<Screen, 'then'> = {}): Screen => ({
+const askScreen = (name: string, more: Pick<Screen, 'then'>): Screen => ({
   name: `/plan ${name}`,
   route: 'plan',
   path: () => '/plan',
@@ -35,7 +35,6 @@ export const CHAT_SCREENS: Screen[] = [
     before: (page) => pretendChatOn(page, true),
     then: async (page) => void (await openPast(page)),
   }),
-  askScreen('with the Ask Leeway button'),
   askScreen('asking Leeway in the box', {
     then: open('Ask Leeway', (page) => page.getByRole('dialog', { name: 'Ask Leeway' })),
   }),

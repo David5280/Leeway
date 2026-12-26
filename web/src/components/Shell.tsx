@@ -5,12 +5,13 @@
 //     and the header's links, so the little height there is goes to the page;
 //   - a computer or a tablet turned sideways: a sidebar on the left with the
 //     logo, the four tabs, and the Inbox and Settings at its foot.
-// With an AI key, Ask Leeway is on every screen too (ask/AskFab.tsx): a round
-// logo button in the bottom right corner that opens the conversation in a box
-// anchored there. Keys 1 to 4 switch tabs in every
-// shape, and "/" jumps to Ask Leeway. The page carries the place of the tab
-// it belongs to (data-place), which colors its card labels, card tints and
-// charts (styles/places.css); pages outside the tabs carry none. A tab's own
+// With an AI key, Ask Leeway is on every screen too (ask/AskButton.tsx): the
+// last item of a phone's tab bar, or a round logo button in the bottom right
+// corner elsewhere, that opens the conversation in a box in that corner. Keys
+// 1 to 4 switch tabs in every shape, and "/" jumps to Ask Leeway. The page
+// carries the place of the tab it belongs to (data-place), which colors its
+// card labels, card tints and charts (styles/places.css); pages outside the
+// tabs carry none. A tab's own
 // page can ask for columns: on a wide screen its cards then sit in two to
 // four balanced columns under the heading, the lead card first on the left
 // (shell/useColumns.ts), and a single stack elsewhere. While a text field has
@@ -25,8 +26,9 @@ import { Link, useLocation } from 'react-router-dom'
 import { useChatAvailable } from '../api/chat'
 import { Helm } from './design/Helm'
 import { paths } from '../routes'
-import { AskFab, useAskOffered } from './ask/AskFab'
-import { useAskControls, type AskControls } from './ask/AskProvider'
+import { AskBox } from './ask/AskBox'
+import { AskButton } from './ask/AskButton'
+import { useAskControls, useAskOffered, type AskControls } from './ask/AskProvider'
 import { useSlashKey } from './ask/keys'
 import { type Frame, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
@@ -87,11 +89,31 @@ function Header({ actions, tabs }: { actions?: ReactNode; tabs?: boolean }) {
   )
 }
 
+/** The phone's tab bar: the four tabs, then Ask Leeway when it is offered. */
+function TabBar({ ask }: { ask: AskControls | null }) {
+  return (
+    <nav aria-label="Main" className="tabbar">
+      <TabLinks className="tab" />
+      {ask && <AskButton ask={ask} spot="bar" />}
+    </nav>
+  )
+}
+
+/** Ask Leeway's box, and its button in the corner where there is no tab bar to hold it. */
+function AskLeeway({ ask, frame }: { ask: AskControls; frame: Frame }) {
+  return (
+    <>
+      {frame !== 'tabbar' && <AskButton ask={ask} spot="corner" />}
+      <AskBox ask={ask} />
+    </>
+  )
+}
+
 /**
- * The shell's classes: its frame; whether Ask Leeway is on it, so the page's
- * end leaves room for its button and nothing rests under it; whether the
- * owner is typing, so what is fixed to the bottom can make way for a
- * keyboard; and whether a column of sections sits beside the page.
+ * The shell's classes: its frame; whether Ask Leeway is on it, so the page
+ * keeps a strip clear for a button in the corner; whether the owner is typing,
+ * so what is fixed to the bottom can make way for a keyboard; and whether a
+ * column of sections sits beside the page.
  */
 function shellClass(
   frame: Frame,
@@ -187,12 +209,8 @@ export function Shell({
         {children}
       </div>
       {!ready && <PageWheel />}
-      {frame === 'tabbar' && (
-        <nav aria-label="Main" className="tabbar">
-          <TabLinks className="tab" />
-        </nav>
-      )}
-      {ask && <AskFab ask={ask} frame={frame} />}
+      {frame === 'tabbar' && <TabBar ask={ask} />}
+      {ask && <AskLeeway ask={ask} frame={frame} />}
     </div>
   )
 }
