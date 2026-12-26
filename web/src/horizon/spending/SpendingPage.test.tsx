@@ -408,6 +408,6 @@ describe('the tabs in the new look', () => {
     const tab = (name: string) => screen.getAllByRole('link', { name })[0]
     expect(tab('Home')).toHaveAttribute('href', '/horizon')
     expect(tab('Spending')).toHaveAttribute('aria-current', 'page')
-    expect(tab('Plan')).toHaveAttribute('href', '/plan')
+    expect(tab('Wealth')).toHaveAttribute('href', '/wealth')
   })
 })

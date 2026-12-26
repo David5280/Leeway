@@ -104,6 +104,7 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole('link', { name: /budget and purchases$/ })).toBeVisible()
     },
   }),
+  at('horizonPlan', '/horizon/plan'),
   // Each account's own page, a tap deeper from Home, named for its kind.
   ...SEEDED_ACCOUNTS.map((kind, index) => ({
     ...at('account', `the ${kind} account page`),

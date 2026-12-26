@@ -399,6 +399,28 @@
   gap: 2px;
 }
 
+/* A bar with a mark across it, where it was meant or is used to end. */
+.hz-gauge {
+  position: relative;
+  display: block;
+}
+
+.hz-usual {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ground);
+}
+
+/* A part of a drawing not looked at just now. */
+.hz-dimmed {
+  opacity: 0.7;
+}
+
 /* What to do next, on a line of its own, tall enough for a finger. */
 .hz-link {
   display: inline-flex;
