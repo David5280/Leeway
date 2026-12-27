@@ -910,6 +910,12 @@ button.hz-link {
     background: var(--bg);
   }
 
+  /* Under the tab's strip of sections where there is one, which sticks first (subtabs.css). */
+  .page:has(> .subtabs:not(.subtabs-side)) .hz-readout {
+    top: calc(var(--sat) + var(--strip-h));
+    padding-top: 8px;
+  }
+
   .hz-readout p {
     min-height: 2.84em;
     font-size: var(--text-md);
