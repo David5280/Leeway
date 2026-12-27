@@ -4,17 +4,24 @@
 
 import { useEffect, useId, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { CARDS, lookAhead } from '../../../../server/src/domain/horizon/ahead'
 import { Money } from '../../components/design/Money'
+import type { Horizon } from '../outcome'
+import { useDoneDate } from '../picture/GoalsAhead'
 import { MovedAway } from './MovedAway'
 import { Stairs } from './Stairs'
 import { gapParts, monthSteps, USUAL_MONTH, type UsualMonthData } from './monthSteps'
 
+type Ahead = NonNullable<Horizon['ahead']>
+
 export function UsualMonth({
+  today,
   month,
-  plannedCents,
+  ahead,
 }: {
+  today: string
   month: UsualMonthData
-  plannedCents: number
+  ahead: Pick<Ahead, 'facts' | 'choice'>
 }) {
   const title = useId()
   const section = useRef<HTMLElement>(null)
@@ -34,7 +41,7 @@ export function UsualMonth({
           Card interest and minimums come out of what is left. An estimate from how you spend
           lately, with the year’s big costs spread evenly.
         </p>
-        <Gap month={month} plannedCents={plannedCents} />
+        <Gap {...{ today, month, ahead }} />
         <MovedAway month={month} />
       </div>
       <Stairs steps={monthSteps(month)} />
@@ -62,7 +69,16 @@ const Said = ({ leftCents }: { leftCents: number }) =>
   )
 
 /** What the budgets would leave instead, and what makes up the difference. */
-function Gap({ month, plannedCents }: { month: UsualMonthData; plannedCents: number }) {
+function Gap({
+  today,
+  month,
+  ahead,
+}: {
+  today: string
+  month: UsualMonthData
+  ahead: Pick<Ahead, 'facts' | 'choice'>
+}) {
+  const plannedCents = ahead.facts.monthlyCents
   const parts = gapParts(month, plannedCents)
   return (
     <>
@@ -85,11 +101,38 @@ function Gap({ month, plannedCents }: { month: UsualMonthData; plannedCents: num
           ))}
         </ul>
       )}
-      {month.yearlyCents > month.yearlySavedCents && parts.length > 0 && (
-        <p className="hz-hint">
-          Save for the yearly costs, further down, and your plan’s dates count them too.
-        </p>
-      )}
+      {parts.length > 0 && <SaveYearly {...{ today, month, ahead }} />}
     </>
+  )
+}
+
+/** What saving for the yearly costs makes of the plan's payoff date: later, and one that already holds them. */
+function SaveYearly({
+  today,
+  month,
+  ahead: { facts, choice },
+}: {
+  today: string
+  month: UsualMonthData
+  ahead: Pick<Ahead, 'facts' | 'choice'>
+}) {
+  const doneDate = useDoneDate(today)
+  const unsavedCents = month.yearlyCents - month.yearlySavedCents
+  if (unsavedCents <= 0) return null
+  const roomCents = facts.monthlyCents - unsavedCents
+  // Nothing to say with no debt, or with no room for them in the budgets.
+  const done =
+    roomCents > 0 && lookAhead({ ...facts, monthlyCents: roomCents }, choice).doneIn[CARDS]
+  return (
+    <p className="hz-hint">
+      Saving <Money cents={unsavedCents} /> a month for the yearly costs, further down, puts them in
+      your plan.
+      {done ? (
+        <>
+          {' '}
+          Your debt is then paid off in <strong>{doneDate(done)}</strong>.
+        </>
+      ) : null}
+    </p>
   )
 }

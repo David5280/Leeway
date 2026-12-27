@@ -111,7 +111,7 @@ function Plan({
         </div>
       </div>
       {horizon?.ahead?.usual && (
-        <UsualMonth month={horizon.ahead.usual} plannedCents={horizon.ahead.facts.monthlyCents} />
+        <UsualMonth today={horizon.today} month={horizon.ahead.usual} ahead={horizon.ahead} />
       )}
       <PaycheckYear />
       {horizon?.ahead && <WhatIf today={horizon.today} ahead={horizon.ahead} />}

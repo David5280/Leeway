@@ -50,13 +50,10 @@ describe('gapParts', () => {
     expect(sum(parts)).toBe(-30_000)
   })
 
-  it('sets big purchases apart from how the rest runs against the budgets', () => {
-    const parts = gapParts(usualLeaving(30_000, { bigCents: 70_000 }), 80_000)
-    expect(parts).toEqual([
-      { name: 'Big purchases', cents: -70_000 },
-      { name: 'Bills and spending under your budgets', cents: 20_000 },
+  it('sets big purchases against the room the budgets keep for them', () => {
+    expect(gapParts(usualLeaving(75_000, { bigCents: 70_000 }), 80_000)).toEqual([
+      { name: 'Bills and spending over your budgets', cents: -5_000 },
     ])
-    expect(sum(parts)).toBe(-50_000)
   })
 
   it('leaves out the yearly costs already saved for, which the budgets hold', () => {

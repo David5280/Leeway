@@ -22,20 +22,19 @@ const SAME_CENTS = 2_000
  * Why a usual month leaves less or more than the budgets would, the reasons
  * always adding up to the difference; none when the two about agree. The
  * budgets hold no money moved out of sight, and no yearly cost until it is
- * saved for, and few hold room for a big purchase. What is left of the difference is how spending and bills run
- * against the budgets.
+ * saved for. What is left of the difference is how bills and spending run
+ * against the budgets. Big purchases are part of that: they come out of the
+ * room the budgets have in the months without one.
  */
 export function gapParts(month: UsualMonthData, plannedCents: number): GapPart[] {
   const gapCents = month.monthlyCents - plannedCents
   if (Math.abs(gapCents) < SAME_CENTS) return []
   const moved = -month.sentAwayCents
   const yearly = month.yearlySavedCents - month.yearlyCents
-  const big = -month.bigCents
-  const spending = gapCents - moved - yearly - big
+  const spending = gapCents - moved - yearly
   return [
     { name: 'Moved to other accounts', cents: moved },
     { name: 'Yearly costs with nothing saved', cents: yearly },
-    { name: 'Big purchases', cents: big },
     { name: `Bills and spending ${spending < 0 ? 'over' : 'under'} your budgets`, cents: spending },
   ].filter((part) => part.cents !== 0)
 }
