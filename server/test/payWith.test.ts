@@ -90,7 +90,7 @@ describe('payWith', () => {
 
   it('leaves out a card with a 0% offer, as new purchases may not share it', () => {
     const rates = [
-      { type: 'purchase_apr' as const, aprPercent: 0, balanceCents: 90_000, interestCents: 0 },
+      { type: 'purchase' as const, aprPercent: 0, balanceCents: 90_000, interestCents: 0 },
     ]
     const { charging, free } = sorted(card('Offer', { ...CLEAR, rates }))
     expect([...charging, ...free]).toEqual([])
