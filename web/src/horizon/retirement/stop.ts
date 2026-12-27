@@ -36,10 +36,10 @@ export interface Stopping {
   ages: CaseAges
 }
 
-/** What goes into savings when this much less is spent every month. */
-function goingInWith(horizon: Horizon | undefined, lessCents: number): GoingIn {
-  if (!horizon?.ahead) return { extraMonthlyCents: lessCents, free: [] }
-  const freed = withFreed(horizon, lessCents)
+/** What goes into savings when a month frees this much more. */
+function goingInWith(horizon: Horizon | undefined, freedCents: number): GoingIn {
+  if (!horizon?.ahead) return { extraMonthlyCents: freedCents, free: [] }
+  const freed = withFreed(horizon, freedCents)
   const { facts, usual } = freed.ahead!
   const { now, usual: usualPlan } = outcomeOf(freed, AS_PLANNED).ahead!
   const paces = { facts, plan: now, usual: usual && { ...usual, plan: usualPlan } }
@@ -53,17 +53,32 @@ const livingOnLess = (facts: RetirementInput, lessCents: number): RetirementInpu
     facts.usualMonthlySpendingCents && facts.usualMonthlySpendingCents - lessCents,
 })
 
-/** The ages ahead when the owner lives on this much less a month. */
-export function stoppingWith(
+/** How a month would differ from now. */
+export interface MonthChange {
+  /** More that is free each month, for the cards and goals and then savings. */
+  freedCents: number
+  /** Less that is lived on; below 0 when it is more. */
+  lessCents: number
+}
+
+/** The ages ahead when the owner lives on this much less a month, which frees the same. */
+export const stoppingWith = (
   given: RetirementInput,
   horizon: Horizon | undefined,
   lessCents: number,
+): Stopping | null => stoppingIf(given, horizon, { freedCents: lessCents, lessCents })
+
+/** The ages ahead when every month changes this way. */
+export function stoppingIf(
+  given: RetirementInput,
+  horizon: Horizon | undefined,
+  { freedCents, lessCents }: MonthChange,
 ): Stopping | null {
   // An income the owner chose stays as they chose it, however they live now.
   const facts = livingOnLess(given, lessCents)
   const { projection } = retirementPlan(facts)
   if (!projection) return null
-  const years = stopYears(facts, goingInWith(horizon, lessCents), LAST_STOP_AGE)
+  const years = stopYears(facts, goingInWith(horizon, freedCents), LAST_STOP_AGE)
   return {
     facts,
     years,
