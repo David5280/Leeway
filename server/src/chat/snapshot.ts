@@ -1,7 +1,8 @@
 // Leeway's bird's-eye snapshot of the owner's finances, which Chat's model
 // reads before every answer: one compact block of plain facts, built from
 // the money check-in (what can be spent now, this period, bills by payday,
-// debts, the trend, what needs attention; snapshotLines.ts) and the
+// debts, the trend, what needs attention; snapshotLines.ts), the months ahead
+// at the owner's usual pace and what moved net worth (aheadLines.ts), and the
 // financial profile's digest (pay, a typical month, accounts by kind,
 // savings, the emergency fund, the savings rate, goals, retirement).
 //
@@ -12,13 +13,17 @@
 
 import { insightFormat } from '../actions/savings.js'
 import type { AppContext } from '../context.js'
+import { readingOnce } from '../db/readOnce.js'
 import type { PaymentPeople } from '../domain/chat/people.js'
 import { getCheckin, type Checkin } from '../domain/checkin.js'
+import { readHorizon } from '../domain/horizon/read.js'
+import { readWorthMoves } from '../domain/netWorthMoves.js'
 import { profileDigest } from '../domain/profile/digest.js'
 import { getFinancialProfile } from '../domain/profile/profile.js'
 import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import type { Settings } from '../domain/settings.js'
 import type { IsoDate } from '../lib/dates.js'
+import { aheadLines, type AheadParts } from './aheadLines.js'
 import { checkinLines, type LineFormat } from './snapshotLines.js'
 import { chatPlainText } from './toolOutput.js'
 
@@ -30,11 +35,16 @@ export const CHECKIN_UNKNOWN =
 export const PROFILE_UNKNOWN =
   'Pay, a typical month, accounts, savings, the emergency fund, the savings rate, goals and retirement: not known, they could not be read just now (get_financial_profile reads them).'
 
+/** Said in place of the lines about the months ahead when they could not be read. */
+export const AHEAD_UNKNOWN =
+  'The payoff date at their usual spending, and what moved net worth: not known, they could not be read just now (get_horizon and get_worth_moves read them).'
+
 /** What the snapshot is written from; null for a part that could not be read. */
 export interface SnapshotParts {
   today: IsoDate
   currency: string
   checkin: Checkin | null
+  ahead: AheadParts | null
   digest: string | null
 }
 
@@ -56,6 +66,7 @@ export function snapshotText(parts: SnapshotParts, format: LineFormat): string {
   return [
     `As of ${parts.today}. Amounts in ${parts.currency}.`,
     ...(parts.checkin ? checkinLines(parts.checkin, format) : [CHECKIN_UNKNOWN]),
+    ...(parts.ahead ? aheadLines(parts.ahead, format) : [AHEAD_UNKNOWN]),
     ...(parts.digest === null ? [PROFILE_UNKNOWN] : digestFacts(parts.digest)),
   ].join('\n')
 }
@@ -67,7 +78,8 @@ export interface BuiltSnapshot {
 }
 
 /**
- * Reads the check-in and the profile side by side and writes the snapshot.
+ * Reads the check-in, the months ahead and the profile side by side, asking
+ * the database each question they share once, and writes the snapshot.
  * A part that fails goes to `onError` and is said to be unknown, so one bad
  * read never takes the rest with it.
  */
@@ -81,17 +93,21 @@ export async function buildSnapshot(
   const format = insightFormat(settings)
   const readDigest = async () =>
     profileDigest(await getFinancialProfile(ctx.db, settings, today), format.money)
-  const [checkin, digest] = await Promise.allSettled([
-    getCheckin(ctx.db, settings, ctx.now(), today),
-    readDigest(),
-  ])
-  const failures = [checkin, digest].filter((part) => part.status === 'rejected')
+  const readAhead = async (): Promise<AheadParts> => ({
+    horizon: await readHorizon(ctx.db, settings, today, ctx.now()),
+    moves: await readWorthMoves(ctx.db, today),
+  })
+  const [checkin, ahead, digest] = await readingOnce(() =>
+    Promise.allSettled([getCheckin(ctx.db, settings, ctx.now(), today), readAhead(), readDigest()]),
+  )
+  const failures = [checkin, ahead, digest].filter((part) => part.status === 'rejected')
   failures.forEach((failure) => onError(failure.reason))
   const text = snapshotText(
     {
       today,
       currency: settings.currency,
       checkin: checkin.status === 'fulfilled' ? checkin.value : null,
+      ahead: ahead.status === 'fulfilled' ? ahead.value : null,
       digest: digest.status === 'fulfilled' ? digest.value : null,
     },
     format,

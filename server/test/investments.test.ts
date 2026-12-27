@@ -14,6 +14,7 @@ import { linkBank, listConnections, reconnected } from '../src/domain/connection
 import { loadInvestments } from '../src/domain/investments/read.js'
 import { tradeWindow } from '../src/domain/investments/store.js'
 import {
+  beyondHoldings,
   assetClass,
   gainOf,
   investmentMix,
@@ -126,7 +127,7 @@ describe('adding them up', () => {
       {
         accountId: 'a',
         holdings: [{ ...holding(), gainCents: 50_000 }],
-        valueCents: 300_000,
+        ...{ valueCents: 300_000, balanceCents: 310_000 },
         gain: null,
         year: { incomeCents: 0, addedCents: 0, feesCents: 0 },
         recent: [],
@@ -145,12 +146,13 @@ describe('adding them up', () => {
             gainCents: -150_000,
           },
         ],
-        valueCents: 200_000,
+        ...{ valueCents: 200_000, balanceCents: 200_000 },
         gain: null,
         year: { incomeCents: 0, addedCents: 0, feesCents: 0 },
         recent: [],
       },
     ])
+    expect(totals).toMatchObject({ valueCents: 500_000, balanceCents: 510_000 })
     expect(totals?.largest).toEqual([
       { name: 'Total Market Index', ticker: 'VTI', percent: 80 },
       { name: 'Bond Fund', ticker: 'BND', percent: 20 },
@@ -248,32 +250,48 @@ describe('adding them up', () => {
     expect(margin.map((part) => [part.assetClass, part.percent])).toEqual([['us_stocks', 100]])
   })
 
+  it('takes a balance and holdings within a dollar for the same', () => {
+    expect(beyondHoldings({ balanceCents: 300_099, valueCents: 300_000 })).toBe(0)
+    expect(beyondHoldings({ balanceCents: 304_000, valueCents: 300_000 })).toBe(4_000)
+    expect(beyondHoldings({ balanceCents: 296_000, valueCents: 300_000 })).toBe(-4_000)
+  })
+
   it('gives Ask Leeway one line, saying trades are not spending or income', () => {
-    const digest = profileDigest(
-      emptyProfile({
-        investments: {
-          accounts: 1,
-          valueCents: 300_000,
-          gain: { gainCents: 50_000, costBasisCents: 250_000, percent: 20, unknownCost: 0 },
-          year: { incomeCents: 4_500, addedCents: 40_000, feesCents: 400 },
-          largest: [{ name: 'Total Market Index', ticker: 'VTI', percent: 100 }],
-          mix: [
-            { assetClass: 'us_stocks', valueCents: 290_000, percent: 97, holdings: 1, gain: null },
-            {
-              assetClass: 'single_stocks',
-              valueCents: 10_000,
-              percent: 3,
-              holdings: 1,
-              gain: { gainCents: -3_000, costBasisCents: 13_000, percent: -23.1, unknownCost: 0 },
-            },
-            { assetClass: 'cash', valueCents: 100, percent: 0, holdings: 1, gain: null },
-          ],
-        },
-      }),
-      dollars,
-    )
-    expect(digest).toContain(
+    const digestAt = (balanceCents: number) =>
+      profileDigest(
+        emptyProfile({
+          investments: {
+            accounts: 1,
+            ...{ valueCents: 300_000, balanceCents },
+            gain: { gainCents: 50_000, costBasisCents: 250_000, percent: 20, unknownCost: 0 },
+            year: { incomeCents: 4_500, addedCents: 40_000, feesCents: 400 },
+            largest: [{ name: 'Total Market Index', ticker: 'VTI', percent: 100 }],
+            mix: [
+              {
+                assetClass: 'us_stocks',
+                valueCents: 290_000,
+                percent: 97,
+                holdings: 1,
+                gain: null,
+              },
+              {
+                assetClass: 'single_stocks',
+                valueCents: 10_000,
+                percent: 3,
+                holdings: 1,
+                gain: { gainCents: -3_000, costBasisCents: 13_000, percent: -23.1, unknownCost: 0 },
+              },
+              { assetClass: 'cash', valueCents: 100, percent: 0, holdings: 1, gain: null },
+            ],
+          },
+        }),
+        dollars,
+      )
+    expect(digestAt(300_000)).toContain(
       'Investments (1 account with holdings): $3,000 held, up $500 (20%) on what was paid. Largest: VTI 100%. Mix: US stock funds 97%, single stocks 3% (down 23.1% on what was paid), cash under 1% (funds sorted by what their names say they track). Last 12 months: $45 dividends and interest, $400 put in, $4 fees. Trades and dividends are not spending or income.',
+    )
+    expect(digestAt(304_000)).toContain(
+      "on what was paid. The accounts' balances come to $3,040: go by those, since a bank's prices for holdings can be days older. Largest",
     )
   })
 })
@@ -320,7 +338,8 @@ describe('saving them on each sync', () => {
     await syncConnection(ctx, connectionId)
     expect(bank.investmentReads[1]).toEqual(['2026-10-18', TODAY])
     const [brokerage] = await read()
-    expect(brokerage!.valueCents).toBe(310_000)
+    // The bank still says the account holds what it did.
+    expect(brokerage).toMatchObject({ valueCents: 310_000, balanceCents: 300_000 })
     expect(brokerage!.recent).toEqual([])
   })
 

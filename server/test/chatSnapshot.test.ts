@@ -61,6 +61,10 @@ describe('a household with a few months of history', () => {
     ])
   })
 
+  it('then says what a usual month leaves, beside what the plan counts on', () => {
+    expect(built.text.split('\n')[9]).toMatch(/^As they usually spend, not as budgeted, a month /)
+  })
+
   it('then gives the profile: pay, a month, accounts, savings, goals and retirement', () => {
     const facts = [
       'Pay: every 2 weeks from Acme Corp Payroll since Aug 14, about $2,400 each, next on Nov 20.',

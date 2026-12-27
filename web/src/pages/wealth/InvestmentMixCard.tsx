@@ -20,7 +20,7 @@ export function InvestmentMixCard() {
     <Card static="chart" label="Investment mix" className="stack-sm">
       <SectionHead icon="growth" title="Investment mix" />
       <p className="small muted">
-        Of the <Money cents={totals.valueCents} /> you have invested, {mixLead(totals.mix)}.
+        Of the <Money cents={totals.balanceCents} /> you have invested, {mixLead(totals.mix)}.
         {note && ` ${note}`}
       </p>
       <ShareStrip parts={parts} />

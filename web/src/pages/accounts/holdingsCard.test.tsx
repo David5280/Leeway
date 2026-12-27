@@ -40,6 +40,7 @@ function investments(fields: Partial<Investments> = {}): Investments {
       holding('bnd', { name: 'Bond Fund', valueCents: 100_000, gainCents: -5_000 }),
     ],
     valueCents: 400_000,
+    balanceCents: 400_000,
     gain: { gainCents: 45_000, costBasisCents: 355_000, percent: 12.7, unknownCost: 0 },
     year: { incomeCents: 4_500, addedCents: 40_000, feesCents: 400 },
     recent: [
@@ -88,6 +89,8 @@ describe('HoldingsCards', () => {
     expect(card.getByText(/on what you paid/).textContent).toBe('Up $450 (12.7%) on what you paid')
     expect(card.getByText('VTI · 75% of this account')).toBeVisible()
     expect(card.getByText('+$500')).toBeVisible()
+    // The holdings and the balance agree, so there is nothing to explain.
+    expect(card.queryByText(/than the balance/)).toBeNull()
     expect(card.getByText('−$50')).toBeVisible()
     expect(server.actions('get_investments')).toEqual([{ accountId: 'acc-brokerage' }])
   })
@@ -101,6 +104,19 @@ describe('HoldingsCards', () => {
     expect(year.getByText('Fees').nextSibling?.textContent).toBe('$4.00')
     expect(year.getByText('Dividend VTI')).toBeVisible()
     expect(year.getByText('+$12.50')).toBeVisible()
+  })
+
+  it('says which to go by when the holdings and the balance are apart', async () => {
+    const saysAt = async (balanceCents: number, words: string) => {
+      serve([investments({ balanceCents })])
+      const { unmount } = renderSignedIn(<HoldingsCards account={brokerage} />, {
+        status: withBank,
+      })
+      expect(await screen.findByRole('region', { name: 'Holdings' })).toHaveTextContent(words)
+      unmount()
+    }
+    await saysAt(413_500, 'These add up to $135 less than the balance.')
+    await saysAt(390_000, 'These add up to $100 more than the balance.')
   })
 
   it('shows the largest few, the rest behind Show more', async () => {
