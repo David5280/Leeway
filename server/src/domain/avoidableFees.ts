@@ -4,13 +4,14 @@
 // record of its own (interestPaid.ts), and a yearly card fee is left out, since
 // it is a price the owner may well mean to pay.
 //
-// Read by the bank's own codes, and by its words only for the monthly charge,
-// which banks file under "other". A fee given back nets out.
+// Read by the bank's own codes, and by its words only for the monthly charge
+// (monthlyFees.ts). A fee given back nets out.
 
 import type { Db } from '../db/pool.js'
 import { addDays, addMonths, daysBetween, maxDate, type IsoDate } from '../lib/dates.js'
 import { accountNames } from './accounts.js'
 import { rangeParams, WHOLE_IN_RANGES_SQL } from './categoryTotals.js'
+import { isMonthlyFee } from './monthlyFees.js'
 
 export type FeeKind = 'monthly' | 'late' | 'overdraft' | 'atm' | 'foreign'
 
@@ -21,9 +22,6 @@ const KIND_OF_CODE: Record<string, FeeKind> = {
   BANK_FEES_ATM_FEES: 'atm',
   BANK_FEES_FOREIGN_TRANSACTION_FEES: 'foreign',
 }
-
-const OTHER_FEES = 'BANK_FEES_OTHER_BANK_FEES'
-const MONTHLY_WORDS = /\bmonthly\b.*\b(?:service|maintenance|account)\b/i
 
 /** A fee this long ago may well be over: past a month and a half, even a monthly one has skipped. */
 const LATELY_DAYS = 45
@@ -59,10 +57,8 @@ export interface AvoidableFees {
   fees: AvoidableFee[]
 }
 
-function kindOf({ code, name }: FeeLine): FeeKind | null {
-  if (code === OTHER_FEES) return MONTHLY_WORDS.test(name) ? 'monthly' : null
-  return KIND_OF_CODE[code ?? ''] ?? null
-}
+const kindOf = (line: FeeLine): FeeKind | null =>
+  isMonthlyFee(line) ? 'monthly' : (KIND_OF_CODE[line.code ?? ''] ?? null)
 
 /** The fees among these lines, one entry for each kind on each account. Pure. */
 export function avoidableFeesOf(

@@ -80,7 +80,7 @@ const LIST_ALERTS_PARTS = [
   'A credit card over its limit is "over_limit", urgent.',
   'A card or loan its bank says is behind on payments is "payment_overdue", urgent, with the minimum due (or what a mortgage is behind by) and the due date.',
   `Overdraft or insufficient funds fees charged in the last ${FEE_DAYS} days are "overdraft_fee", warning, with the count and latest date.`,
-  'Money available below the account\'s low-balance warning is "low_balance", warning.',
+  'Money available below the account\'s low-balance warning is "low_balance", warning. When the monthly charge of its own bank would then overdraw it, the message says so and date is about when: suggest adding money or closing it.',
   `A bill whose latest charge was at least ${BILL_CHANGE_THRESHOLD.share * 100}% and ${BILL_CHANGE_THRESHOLD.cents} cents off its usual amount is "bill_change", warning when higher and info when lower, with the bill's id, name and usual amount and the charge's date.`,
   'A bill whose amount moves from cycle to cycle, such as power or water, raises none once its charges show it varies.',
   `Money leaks come in two kinds. The same merchant charging an account the same amount more than once within ${DUPLICATE_DAYS} days is "duplicate_charge", warning, with count saying how many times, unless that is routine there; each refund since settles one of the charges.`,

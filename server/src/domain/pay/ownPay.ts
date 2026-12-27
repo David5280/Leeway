@@ -71,8 +71,6 @@ const confirmedSchema = z.object({
   cadence: z.enum(PAY_CADENCES),
 })
 
-export type ConfirmedPay = z.infer<typeof confirmedSchema>
-
 export const paySettingsSchema = z.object({
   /** The detected pay the owner said is right; it stops being an estimate while it still matches. */
   confirmed: confirmedSchema.nullable().default(null),

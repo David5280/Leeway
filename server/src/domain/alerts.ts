@@ -21,6 +21,7 @@ import { listAccounts, type Account } from './accounts.js'
 import { billChangeAlerts, listBillChanges } from './billChangeSource.js'
 import { withoutDoublePaid } from './leaks/doublePaidBills.js'
 import { leakAlerts, listLeaks, type LeakReader } from './leaks/leakSource.js'
+import { nextMonthlyFees, OTHER_FEES, type MonthlyFeeLine, type NextFee } from './monthlyFees.js'
 import type { Settings } from './settings.js'
 
 /**
@@ -39,6 +40,22 @@ export async function recentCharges(db: Db, today: IsoDate): Promise<FeeCandidat
     [addDays(today, -FEE_DAYS), today],
   )
   return rows
+}
+
+/** Far enough back to hold the last monthly charge, and late enough to miss one that stopped. */
+const MONTHLY_FEE_DAYS = 45
+
+/** The next monthly charge each account is likely to get for being open. */
+export async function readNextFees(db: Db, today: IsoDate): Promise<ReadonlyMap<string, NextFee>> {
+  const { rows } = await db.query<MonthlyFeeLine>(
+    `SELECT account_id AS "accountId", date, name, amount_cents AS "amountCents",
+       provider_category_detailed AS code
+     FROM transactions
+     WHERE date > $1 AND date <= $2 AND provider_category_detailed = $3
+     ORDER BY date`,
+    [addDays(today, -MONTHLY_FEE_DAYS), today, OTHER_FEES],
+  )
+  return nextMonthlyFees(rows, today)
 }
 
 /** What listAlerts reads beyond balances and fees, and how a bill paid twice is told. */
@@ -72,9 +89,10 @@ export async function listAlerts(
   accountIds: string[] = [],
   { bills = true, leaks = true, doublesTold = true }: AlertReads = {},
 ): Promise<AccountAlert[]> {
-  const [accounts, charges, changes, found] = await Promise.all([
+  const [accounts, charges, nextFees, changes, found] = await Promise.all([
     listAccounts(db),
     recentCharges(db, today),
+    readNextFees(db, today),
     bills ? listBillChanges(db, settings.timeZone, today) : [],
     readLeaks(db, today, leaks),
   ])
@@ -87,7 +105,7 @@ export async function listAlerts(
   const told = found && doublesTold ? withoutDoublePaid(changes, found.doubles, today) : changes
   // Bill changes, then leaks, are the last kinds (ALERT_KINDS), so they go after the rest.
   return [
-    ...alertsFor(picked, charges, settings),
+    ...alertsFor(picked, charges, settings, nextFees),
     ...billChangeAlerts(told, names, format),
     ...(found ? leakAlerts(found, names, format) : []),
   ]
@@ -108,11 +126,13 @@ export function alertsFor(
   accounts: Account[],
   charges: FeeCandidate[],
   { currency, locale }: Pick<Settings, 'currency' | 'locale'>,
+  nextFees?: ReadonlyMap<string, NextFee>,
 ): AccountAlert[] {
-  return accountAlerts(accounts.filter(isShared), charges, {
-    money: (cents) => formatCents(cents, currency, locale),
-    date: (date) => shortDate(date, locale),
-  })
+  const format = {
+    money: (cents: number) => formatCents(cents, currency, locale),
+    date: (date: IsoDate) => shortDate(date, locale),
+  }
+  return accountAlerts(accounts.filter(isShared), charges, format, nextFees)
 }
 
 /**

@@ -184,6 +184,21 @@ describe('accountAlerts', () => {
     })
   })
 
+  it('says when its own bank would overdraw a low account, and what to do', () => {
+    const fees = new Map([['acct-1', { cents: 1_200, date: '2026-12-22' }]])
+    const low = (availableCents: number) =>
+      accountAlerts([account({ availableCents })], [], format, fees)[0]
+    expect(low(900)).toMatchObject({
+      ...{ kind: 'low_balance', severity: 'warning', amountCents: 900, date: '2026-12-22' },
+      message:
+        "Everyday is down to $9.00, too little for its bank's $12.00 monthly charge, next around on 2026-12-22. Add money or close the account before then.",
+      summary:
+        "Everyday is down to $9.00, too little for its bank's $12.00 monthly charge, next around on 2026-12-22.",
+    })
+    // Enough for the charge is only low.
+    expect(low(1_200)).toMatchObject({ date: null, summary: 'Everyday is down to $12.00.' })
+  })
+
   it('uses the posted balance for a low balance when there is no available one', () => {
     const alerts = accountAlerts(
       [account({ balanceCents: 2000, availableCents: null })],

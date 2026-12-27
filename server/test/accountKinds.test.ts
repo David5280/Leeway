@@ -7,7 +7,6 @@ import {
   paysBills,
   kindFitsType,
   kindOf,
-  kindsForType,
   type AccountKind,
 } from '../src/domain/accountKinds.js'
 
@@ -121,6 +120,7 @@ describe('automaticKind', () => {
 
 describe('kinds the owner may pick', () => {
   it('keeps owed accounts owed and owned accounts owned', () => {
+    const kindsForType = (type: string) => ACCOUNT_KINDS.filter((kind) => kindFitsType(kind, type))
     expect(kindsForType('credit')).toEqual(['credit_card', 'loan', 'other'])
     expect(kindsForType('loan')).toEqual(['credit_card', 'loan', 'other'])
     expect(kindsForType('depository')).toEqual([
