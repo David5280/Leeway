@@ -8,7 +8,7 @@
 import type { Db } from '../../db/pool.js'
 import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
 import { fullerMonths } from '../pay/payYear.js'
-import { getFinancialProfile } from '../profile/profile.js'
+import { typicalMonth } from '../profile/income.js'
 import { readPlanBasis } from '../savings/moneyPlan.js'
 import type { Settings } from '../settings.js'
 import { findFundSuggestions } from '../sinkingFunds/suggest.js'
@@ -136,7 +136,7 @@ export async function readPaycheckYear(
   if (!basis) return null
   const { steady } = basis
   const stretches = await readStretches(db, settings, today, steady, NOTHING_NOW, DAYS_A_YEAR)
-  const { pay } = await getFinancialProfile(db, settings, today)
+  const { pay } = await typicalMonth(db, settings, today)
   const fuller = pay.year ? fullerMonths(pay.year) : []
   return yearOf(
     stretches,

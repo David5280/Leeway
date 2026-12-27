@@ -117,8 +117,10 @@ function loneCharges<T extends PastTransaction>(history: T[]): T[] {
   for (const tx of history) {
     const key = merchantKey(tx)
     if (!key) continue
+    const seen = charges.get(key)
     if (tx.amountCents < 0) refunded.add(key)
-    else charges.set(key, [...(charges.get(key) ?? []), tx])
+    else if (seen) seen.push(tx)
+    else charges.set(key, [tx])
   }
   return [...charges].flatMap(([key, txs]) => (txs.length === 1 && !refunded.has(key) ? txs : []))
 }
@@ -149,10 +151,10 @@ export function findRenewals<T extends PastTransaction>(
   shown: (tx: T) => ShownCharge | null,
 ): Renewal<T>[] {
   return loneCharges(history).flatMap((tx) => {
+    if (tx.amountCents < RENEWAL_MIN_CENTS) return []
     const age = daysBetween(tx.date, today)
     const least = yearlyAfter(tx)
     if (least === null || age < least || age > RENEWAL_DAYS.most) return []
-    if (tx.amountCents < RENEWAL_MIN_CENTS) return []
     const label = shown(tx)
     if (!label) return []
     let dueDate = addCadence(tx.date, 'year')

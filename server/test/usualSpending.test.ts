@@ -46,6 +46,12 @@ describe('outsideSeasons', () => {
     const summer = { start: '2026-06-01', end: '2026-08-01' }
     expect(outsideSeasons(summer)).toEqual([summer])
     expect(outsideSeasons({ start: '2026-12-01', end: '2026-12-20' })).toEqual([])
+    // Days after Christmas belong to the year ahead, whichever year the range ends in.
+    const after = { start: '2026-12-28', end: '2026-12-31' }
+    expect(outsideSeasons(after)).toEqual([after])
+    expect(outsideSeasons({ ...after, end: '2027-02-01' })).toEqual([
+      { ...after, end: '2027-02-01' },
+    ])
   })
 })
 
