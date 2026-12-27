@@ -10,6 +10,7 @@ import { movedTo, type Horizon, type Outcome } from './outcome'
 import { useDoneDate } from './picture/GoalsAhead'
 import { entryName } from './picture/goalMarks'
 import { Moved } from './Moved'
+import { SinceThen } from './SinceThen'
 
 export function GoalList({
   horizon,
@@ -44,6 +45,8 @@ export function GoalList({
                     <Money cents={cents} /> to go
                   </small>
                 )}
+                {/* Only the plan was kept, so an order being tried has nothing to compare with. */}
+                {!outcome.changed && <SinceThen horizon={horizon} id={id} />}
               </span>
               <strong>{month === 0 ? 'Done' : doneDate(month)}</strong>
               <MoveButton

@@ -98,6 +98,14 @@
   fill: var(--job);
 }
 
+/* The date expected, week by week (DatePath.tsx). */
+.hz-path {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
 /* What is owed between one paycheck and the next. */
 .hz-level {
   stroke: var(--muted);

@@ -14,6 +14,7 @@ import {
   addSummaryWidget,
   upgradeDefaultHome,
 } from './domain/dashboardUpgrade.js'
+import { keepForecast } from './domain/forecastDays.js'
 import {
   NOTIFIER_MINUTES,
   NOTIFY_AFTER_SYNC_MS,
@@ -108,22 +109,27 @@ async function logAlerts(): Promise<void> {
   logChangedAlerts(await alertLogLine(db, settings, todayIn(settings.timeZone, ctx.now())))
 }
 
-/** Keeps the new pay period's paycheck plan once one begins (playbook/keepPlan.ts). */
-async function keepPlan(): Promise<void> {
+/**
+ * Keeps the new pay period's paycheck plan once one begins
+ * (playbook/keepPlan.ts), then today's forecast (forecastDays.ts), which goes by it.
+ */
+async function keepPlans(): Promise<void> {
   const settings = await getSettings(db)
   const now = ctx.now()
-  if (await keepPaycheckPlan(db, settings, todayIn(settings.timeZone, now), now)) {
+  const today = todayIn(settings.timeZone, now)
+  if (await keepPaycheckPlan(db, settings, today, now)) {
     app.log.info('Kept the paycheck plan for the new pay period')
   }
+  await keepForecast(db, settings, today, now)
 }
 
 /**
  * Brings the inbox up to date and sends any push owed; logs only what went
- * out. First keeps the new pay period's paycheck plan, once one begins.
+ * out. First keeps the new pay period's plan and the day's forecast.
  */
 async function notify(): Promise<void> {
-  await keepPlan().catch((error) =>
-    app.log.error({ err: error }, 'Keeping the paycheck plan failed'),
+  await keepPlans().catch((error) =>
+    app.log.error({ err: error }, 'Keeping the plan or the forecast failed'),
   )
   const outcome = await runNotifier(ctx)
   if (outcome === 'sent') app.log.info('Sent a push notification')

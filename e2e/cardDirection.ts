@@ -1,9 +1,10 @@
-// Stand-ins for the browser tests of "Are your cards going down?" and "What to
-// pay with": only a card a bank feeds has the history and statement they read,
-// and no bank is linked in these tests.
+// Stand-ins for the browser tests of what Debts says about the owner's cards
+// and dates: only a card a bank feeds has a history and a statement, and only
+// weeks of use keep old forecasts, neither of which these tests have.
 
 import { expect, type Page } from '@playwright/test'
 import type { CardDirection } from '../server/src/domain/cardDirection'
+import type { ForecastDay } from '../server/src/domain/horizon/forecast'
 import type { PayWith } from '../server/src/domain/payWith'
 
 /** A paycheck that is over, with what went on the cards in it and what was paid. */
@@ -62,8 +63,24 @@ const LONG_WAYS: PayWith = {
   yearlyCents: 187_440,
 }
 
-/** Answers both reads with the longest they hold, so nothing is stored. */
+/** What was expected this many days ago, with dates and amounts as wide as they come. */
+function expectedDaysAgo(days: number): ForecastDay {
+  const day = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  return {
+    day,
+    owedCents: 98_765_432,
+    planMonthlyCents: 1_234_567,
+    plan: { cards: '2044-11-01' },
+    usualMonthlyCents: 1_000_000,
+    usual: { cards: '2061-11-01' },
+  }
+}
+
+/** Answers every read with the longest it holds, so nothing is stored. */
 export async function fakeCardDirection(page: Page): Promise<void> {
+  await page.route('**/api/actions/get_forecast_history', (route) =>
+    route.fulfill({ json: { result: [35, 28, 7].map(expectedDaysAgo) } }),
+  )
   await page.route('**/api/actions/get_pay_with', (route) =>
     route.fulfill({ json: { result: LONG_WAYS } }),
   )

@@ -280,6 +280,8 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       list_alerts: () => [],
       // No card history yet, so nothing to say on which way the cards go.
       get_card_direction: () => null,
+      // Nothing kept yet, so no date to compare with.
+      get_forecast_history: () => [],
       // Every way to pay is free, so nothing to choose between.
       get_pay_with: () => ({ charging: [], free: [], checking: true, yearlyCents: 0 }),
       get_card_interest: () => ({

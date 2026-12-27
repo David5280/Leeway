@@ -73,7 +73,7 @@ export async function resetData(db: pg.Pool): Promise<void> {
        ai_unavailable_models, widget_tokens, notifications, push_subscriptions, push_keys,
        alert_hides, chat_messages, chat_conversations, coach_facts, calendar_feed, calendar_events, trip_budgets,
        sinking_funds, sinking_fund_dismissals, link_sessions, paycheck_plans,
-       home_item_hides CASCADE;
+       home_item_hides, forecast_days CASCADE;
      UPDATE settings SET data = '{}';
      DELETE FROM weekly_email; INSERT INTO weekly_email (id) VALUES (true);
      DELETE FROM notification_settings; INSERT INTO notification_settings (id) VALUES (true);`,
