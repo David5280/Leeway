@@ -1,5 +1,6 @@
 // Reads what the leak checks need, finds the leaks (duplicates.ts,
-// priceRises.ts) and words them as account alerts (leakAlerts.ts). Only
+// priceRises.ts) and the yearly charges about to come back (renewals.ts), and
+// words them as account alerts (leakAlerts.ts, renewalAlert.ts). Only
 // charges a merchant made are read (merchantCharges.ts), so a payment to a
 // person, and so their name, never reaches an alert. Even then an alert names
 // the merchant only when the bank's data says it is one (leakNames.ts).
@@ -9,8 +10,7 @@ import { addDays, type IsoDate } from '../../lib/dates.js'
 import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import { accountMasks } from '../accounts.js'
 import { countedSql } from '../counted.js'
-import type { StoredTransaction } from '../recurring.js'
-import type { HistoryReader } from '../recurring.js'
+import { historyReader, type HistoryReader, type StoredTransaction } from '../recurring.js'
 import { untrackedSeries, type UntrackedSeries } from '../untrackedRecurring.js'
 import {
   DUPLICATE_HISTORY_DAYS,
@@ -23,6 +23,8 @@ import { duplicateAlert, priceRiseAlert } from './leakAlerts.js'
 import { leakNames } from './leakNames.js'
 import { isMerchantCharge, type CodedLine } from './merchantCharges.js'
 import { findPriceRises, type PriceRise, type RepeatingCharge } from './priceRises.js'
+import { renewalAlert } from './renewalAlert.js'
+import { renewalsDue, type DueRenewal } from './renewals.js'
 
 /** Every leak found now, before it is worded. */
 export interface Leaks {
@@ -30,6 +32,8 @@ export interface Leaks {
   /** Every charge made more than once still news, refunded ones too: what tells a bill paid twice. */
   doubles: DuplicateCharge[]
   rises: PriceRise[]
+  /** Yearly charges likely back soon. */
+  renewals: DueRenewal[]
   /**
    * The name an alert may show for each charge read, by the charge's id, or
    * null when it should name no one (leakNames.ts). Read while the bank's
@@ -114,28 +118,41 @@ export function repeatingCharges(found: UntrackedSeries[]): RepeatingCharge[] {
   return codedSeries(found).map(asRepeating)
 }
 
-/**
- * Every leak there is now. `series` is the untracked series read, given when
- * the caller has already started it for the suggestions too, so the history
- * behind both is read once.
- */
+/** Reads a caller has already started, so the history behind them is read once. */
+interface LeakReads {
+  history?: HistoryReader
+  /** The untracked series, when the caller lists the suggestions too. */
+  series?: Promise<UntrackedSeries[]>
+}
+
+/** Every leak there is now. */
 export async function listLeaks(
   db: Db,
   today: IsoDate,
-  series: Promise<UntrackedSeries[]> = untrackedSeries(db, today),
+  {
+    history = historyReader(db, today),
+    series = untrackedSeries(db, today, history),
+  }: LeakReads = {},
 ): Promise<Leaks> {
-  const [coded, found, masks] = await Promise.all([
+  const [coded, found, masks, renewals] = await Promise.all([
     postedCharges(db, today),
     series,
     accountMasks(db),
+    history().then((past) => renewalsDue(db, today, past)),
   ])
   const repeating = codedSeries(found)
+  const named = [
+    ...coded,
+    ...repeating.flatMap(({ lines }) => lines),
+    ...renewals.map(({ charge }) => codedLine(charge)),
+  ]
   const charges = coded.map(withoutCodes)
   return {
     duplicates: findDuplicates(charges, today),
     doubles: findDoubleCharges(charges, today),
     rises: findPriceRises(repeating.map(asRepeating), today),
-    names: leakNames([...coded, ...repeating.flatMap(({ lines }) => lines)], masks),
+    renewals,
+    names: leakNames(named, masks),
   }
 }
 
@@ -148,17 +165,17 @@ export type LeakReader = () => Promise<Leaks>
  */
 export function leakReader(db: Db, today: IsoDate, history: HistoryReader): LeakReader {
   let read: Promise<Leaks> | undefined
-  return () => (read ??= listLeaks(db, today, untrackedSeries(db, today, history)))
+  return () => (read ??= listLeaks(db, today, { history }))
 }
 
 /**
  * The alerts for leaks on these accounts (keyed by id, with the names the
- * app shows), duplicates first. A leak on any other account is left out.
+ * app shows), in the order of ALERT_KINDS. A leak on any other account is left out.
  * Each alert names the merchant of the charge it points at when `names` has
  * one for it, and no one otherwise.
  */
 export function leakAlerts(
-  { duplicates, rises, names }: Pick<Leaks, 'duplicates' | 'rises' | 'names'>,
+  { duplicates, rises, renewals, names }: Omit<Leaks, 'doubles'>,
   accountNames: Map<string, string>,
   format: AlertFormat,
 ): AccountAlert[] {
@@ -174,5 +191,13 @@ export function leakAlerts(
     if (accountName === undefined) return []
     return [priceRiseAlert(rise, { accountName, merchant: merchantOf(rise.charge.id) }, format)]
   })
-  return [...doubles, ...risen]
+  const returning = renewals.flatMap((renewal) => {
+    // Every stored transaction has an account; only detection's input type leaves it optional.
+    const accountId = renewal.charge.accountId!
+    const accountName = accountNames.get(accountId)
+    if (accountName === undefined) return []
+    const merchant = merchantOf(renewal.charge.id)
+    return [renewalAlert(renewal, { accountId, accountName, merchant }, format)]
+  })
+  return [...doubles, ...risen, ...returning]
 }

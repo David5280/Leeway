@@ -55,6 +55,10 @@ const ALERT_WORDS: Record<
     push: () => 'A charge may have gone through twice.',
   },
   price_rise: { title: 'Price went up', push: () => 'A repeating charge went up in price.' },
+  renewal: {
+    title: 'Yearly charge coming',
+    push: () => 'A yearly charge is likely due again soon.',
+  },
 }
 
 /**
@@ -79,22 +83,22 @@ function priceRiseSubject({
 /**
  * What an account alert is about, as its notification and its hide on the
  * home screen both key it. A fee is news once per latest fee date, a bill's
- * change once per bill and charge date, a charge made twice once per charge,
- * and a price rise once per day and price (priceRiseSubject); the others
- * are conditions, kept once per account while they last.
+ * change once per bill and charge date, a charge made twice or due again in a
+ * year once per charge, and a price rise once per day and price
+ * (priceRiseSubject); the others are conditions, kept once per account while they last.
  */
 export function accountAlertSubject(
   alert: Pick<AccountAlert, 'kind' | 'accountId' | 'amountCents' | 'date' | 'bill' | 'charge'>,
 ): string {
   if (alert.kind === 'bill_change') return `${alert.bill?.id}:${alert.date}`
   if (alert.kind === 'price_rise') return priceRiseSubject(alert)
-  if (alert.kind === 'duplicate_charge') return `charge:${alert.charge?.id}`
+  if (alert.charge) return `charge:${alert.charge.id}`
   return alert.kind === 'overdraft_fee' ? `${alert.accountId}:${alert.date}` : alert.accountId
 }
 
 /**
- * The screen that explains an account alert: a bill's change opens Bills, a
- * leak opens the charge's merchant on its account, and every other alert its
+ * The screen that explains an account alert: a bill's change opens Bills, one
+ * about a charge opens the charge's merchant on its account, and every other alert its
  * account. The app's own alert rows open the same screens (a web test checks).
  */
 export function accountAlertLink(

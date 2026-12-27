@@ -1,5 +1,5 @@
 // What "Heads up" lists, worst first: account alerts, banks that stopped
-// syncing, budgets, then transactions to sort. Shared by the Overview's
+// syncing, budgets, then what is only worth knowing. Shared by the Overview's
 // Heads up card and the Alerts page, so both say the same thing once.
 
 import type { AccountAlert, Budget, Connection } from '../api/client'
@@ -103,7 +103,9 @@ export function headsUpItems({
       to: paths.activity({ category: 'uncategorized' }),
     })
   }
-  return items
+  // Problems come first, whatever they are about; what is only worth knowing follows them.
+  const isNews = (item: HeadsUpItem) => item.tone === 'info'
+  return [...items.filter((item) => !isNews(item)), ...items.filter(isNews)]
 }
 
 /** The card's tint: red when an account is in trouble, amber for a warning, none otherwise. */

@@ -35,6 +35,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     hint: 'The same charge at one place more than once in a few days',
   },
   price_rise: { label: 'Price rises', hint: 'A repeating charge, not yet a bill, that went up' },
+  renewal: {
+    label: 'Yearly charges',
+    hint: 'A once a year charge likely due again within a month, with what it cost before',
+  },
   large_transaction: {
     label: 'Large charges',
     hint: 'A single charge of at least the amount below',

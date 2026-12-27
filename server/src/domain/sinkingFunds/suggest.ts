@@ -9,14 +9,16 @@ import { listBills, type Bill } from '../bills.js'
 import { textKey } from '../merchantKey.js'
 import { neutralLabel } from '../modelLabels.js'
 import { shopsIn } from '../peopleContext.js'
-import { recentHistory } from '../recurring.js'
+import { recentHistory, type StoredTransaction } from '../recurring.js'
+import type { AccountMasks } from '../safeName.js'
 import { merchantDisplayName } from '../transactionName.js'
 import {
   billFunds,
   fundSuggestions,
   holidayFund,
-  renewalFunds,
+  findRenewals,
   type FundSuggestion,
+  type Renewal,
   type ShownCharge,
 } from './detect.js'
 import { settledKeys } from './funds.js'
@@ -30,6 +32,43 @@ function billCovers(bills: Bill[], name: string): boolean {
   })
 }
 
+/** The charges in the history that renew once a year, less those a tracked bill covers. */
+function untrackedRenewals(
+  history: StoredTransaction[],
+  today: IsoDate,
+  bills: Bill[],
+  masks: AccountMasks,
+): Renewal<StoredTransaction>[] {
+  const shops = shopsIn(history)
+  const shown = (tx: StoredTransaction): ShownCharge | null => {
+    const label = neutralLabel(tx, shops)
+    // Money sent through a payment app or moved between accounts is never a cost to save for.
+    if (label && label.kind !== 'unknown') return null
+    const name = merchantDisplayName(tx, { masks })
+    return label ? { name, modelLabel: label.label } : { name }
+  }
+  return findRenewals(history, today, shown).filter(({ fund }) => !billCovers(bills, fund.name))
+}
+
+/**
+ * The yearly charges the owner has not planned for yet: no bill tracks them,
+ * no sinking fund saves for them, and none was dismissed as a suggestion.
+ */
+export async function unplannedRenewals(
+  db: Db,
+  today: IsoDate,
+  history: StoredTransaction[],
+): Promise<Renewal<StoredTransaction>[]> {
+  const [bills, masks, settled] = await Promise.all([
+    listBills(db, today),
+    accountMasks(db),
+    settledKeys(db),
+  ])
+  return untrackedRenewals(history, today, bills, masks).filter(
+    ({ fund }) => !settled.has(fund.key),
+  )
+}
+
 /** The costs worth a sinking fund that are not one yet, surest first. */
 export async function findFundSuggestions(db: Db, today: IsoDate): Promise<FundSuggestion[]> {
   // One at a time: db may be a transaction's client, which runs one query at once.
@@ -37,19 +76,10 @@ export async function findFundSuggestions(db: Db, today: IsoDate): Promise<FundS
   const bills = await listBills(db, today)
   const masks = await accountMasks(db)
   const settled = await settledKeys(db)
-  const shops = shopsIn(history)
-  const shown = (tx: (typeof history)[number]): ShownCharge | null => {
-    const label = neutralLabel(tx, shops)
-    // Money sent through a payment app or moved between accounts is never a cost to save for.
-    if (label && label.kind !== 'unknown') return null
-    const name = merchantDisplayName(tx, { masks })
-    return label ? { name, modelLabel: label.label } : { name }
-  }
-  const renewals = renewalFunds(history, today, shown)
   return fundSuggestions(
     [
       ...billFunds(bills),
-      ...renewals.filter((renewal) => !billCovers(bills, renewal.name)),
+      ...untrackedRenewals(history, today, bills, masks).map(({ fund }) => fund),
       holidayFund(history, today),
     ],
     settled,

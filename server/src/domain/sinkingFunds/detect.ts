@@ -123,6 +123,12 @@ function loneCharges<T extends PastTransaction>(history: T[]): T[] {
   return [...charges].flatMap(([key, txs]) => (txs.length === 1 && !refunded.has(key) ? txs : []))
 }
 
+/** A charge that renews once a year, with the suggestion to save for the next one. */
+export interface Renewal<T extends PastTransaction> {
+  charge: T
+  fund: FundSuggestion
+}
+
 /**
  * One large charge about a year ago that reads like a renewal, from a
  * merchant charged nowhere else in the history and never paid back: likely
@@ -130,32 +136,31 @@ function loneCharges<T extends PastTransaction>(history: T[]): T[] {
  * or null for money sent to a person or moved between accounts, which is
  * never a cost to save for.
  */
-export function renewalFunds<T extends PastTransaction>(
+export function findRenewals<T extends PastTransaction>(
   history: T[],
   today: IsoDate,
   shown: (tx: T) => ShownCharge | null,
-): FundSuggestion[] {
+): Renewal<T>[] {
   return loneCharges(history).flatMap((tx) => {
     const age = daysBetween(tx.date, today)
     if (age < RENEWAL_WINDOW.least || age > RENEWAL_WINDOW.most) return []
     const words = `${tx.name} ${tx.merchantName ?? ''}`
     if (tx.amountCents < RENEWAL_MIN_CENTS || !RENEWAL_WORDS.test(words)) return []
-    const charge = shown(tx)
-    if (!charge) return []
+    const label = shown(tx)
+    if (!label) return []
     let dueDate = addCadence(tx.date, 'year')
     while (dueDate < today) dueDate = addCadence(dueDate, 'year')
-    return [
-      {
-        key: shownKey(charge.name),
-        billId: null,
-        name: charge.name,
-        amountCents: tx.amountCents,
-        cadence: 'year' as const,
-        dueDate,
-        basis: 'renewal' as const,
-        ...(charge.modelLabel && { modelLabel: charge.modelLabel }),
-      },
-    ]
+    const fund: FundSuggestion = {
+      key: shownKey(label.name),
+      billId: null,
+      name: label.name,
+      amountCents: tx.amountCents,
+      cadence: 'year',
+      dueDate,
+      basis: 'renewal',
+      ...(label.modelLabel && { modelLabel: label.modelLabel }),
+    }
+    return [{ charge: tx, fund }]
   })
 }
 

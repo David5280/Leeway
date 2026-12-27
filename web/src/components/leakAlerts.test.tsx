@@ -100,6 +100,13 @@ describe('a leak alert', () => {
     expect(ALERT_LABELS.price_rise).toBe('Price')
   })
 
+  it('is news, not a warning, for a yearly charge that has not come yet', () => {
+    const returning: AccountAlert = { ...twice, kind: 'renewal', severity: 'info' }
+    expect(alertTone(returning)).toBe('info')
+    expect(ALERT_LABELS.renewal).toBe('Yearly')
+    expect(accountAlertLink(returning)).toBe(alertPath(returning))
+  })
+
   it('is keyed by its charge, so two leaks on one account stay apart', () => {
     const other = { ...twice, charge: { ...twice.charge!, id: 'another' } }
     expect(alertKey(twice)).not.toBe(alertKey(other))

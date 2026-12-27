@@ -1,7 +1,8 @@
 // Account alerts from stored data: loads balances and recent charges, then
 // lets accountAlerts.ts decide what is worth flagging, and adds the bills
 // whose latest charge cost more or less than usual (billChanges.ts) and the
-// money leaks: charges made twice and prices gone up (leaks/).
+// money leaks: charges made twice and prices gone up, with the yearly
+// charges about to come back (leaks/).
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'

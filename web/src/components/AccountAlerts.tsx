@@ -1,7 +1,8 @@
 // Account alerts as rows: an overdrawn account, a card over its limit, a fee
 // or a low balance, each opening its account, a bill that cost more or
 // less than usual, opening Bills, and a leak (a charge made twice, a price
-// gone up), opening that merchant's charges. Shared by the dashboard banner,
+// gone up) or a yearly charge about to come back, opening that merchant's
+// charges. Shared by the dashboard banner,
 // the Alerts page and each account's page. On the home screen each row also
 // has a button that hides it there.
 
@@ -26,6 +27,7 @@ export const ALERT_LABELS: Record<AccountAlert['kind'], string> = {
   bill_change: 'Bill',
   duplicate_charge: 'Twice',
   price_rise: 'Price',
+  renewal: 'Yearly',
 }
 
 /** How an alert reads: urgent ones in the problem tone, a bill costing more as a warning, less as news. */
