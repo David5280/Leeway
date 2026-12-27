@@ -98,6 +98,12 @@
   fill: var(--job);
 }
 
+/* One change to a line, as their names run long. */
+.hz-closer {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 10px;
+}
+
 /* The date expected, week by week (DatePath.tsx). */
 .hz-path {
   fill: none;

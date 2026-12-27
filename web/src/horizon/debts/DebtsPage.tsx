@@ -19,6 +19,7 @@ import { Problem, WIDE } from '../Page'
 import './debts.css'
 import { CardsLately } from './CardsLately'
 import { CheaperRate } from './CheaperRate'
+import { Closer } from './Closer'
 import { DateMoves } from './DateMoves'
 import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
@@ -101,6 +102,7 @@ function UntilGone({
         {/* Right under the drawing, so a phone shows both while it is dragged. */}
         <PayMore {...pace} onMore={setMore} />
       </section>
+      <Closer horizon={horizon} />
       <DateMoves horizon={horizon} />
       {lately}
       <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
