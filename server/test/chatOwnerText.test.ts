@@ -8,6 +8,7 @@ import { namesInLabels } from '../src/domain/chat/ownerText.js'
 import { paymentPeople } from '../src/domain/chat/people.js'
 import { knownShops } from '../src/domain/knownShops.js'
 import { ACCOUNT_TRANSFER, GROCERIES, useChatProbe } from './chatProbe.js'
+import { withoutUuids } from './uuids.js'
 
 const probe = useChatProbe()
 const { pay } = probe
@@ -122,7 +123,7 @@ describe('what only the owner wrote', () => {
          ('Ferdinand pension', 'investment', 'pension', 0)`,
     )
 
-    const text = await probe.everything()
+    const text = withoutUuids(await probe.everything())
     const names = 'ignatius thorne ottilie fairbanks bettina ferdinand ostrowski 4417'
     expect(names.split(' ').filter((name) => text.includes(name))).toEqual([])
     expect(await probe.notes()).toEqual([])

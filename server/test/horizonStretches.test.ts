@@ -3,7 +3,7 @@ import type { BillDue } from '../src/domain/cashFlow.js'
 import {
   dueAhead,
   paydaysNeededTo,
-  sparesAfter,
+  sparesOf,
   stretchesAhead,
   tightestPaycheck,
   stretchesEnd,
@@ -12,7 +12,6 @@ import {
 
 const TODAY = '2026-11-14'
 const PAYDAYS = ['2026-11-27', '2026-12-11', '2026-12-24', '2027-01-08']
-const NONE_PAID = new Set<string>()
 
 const bill = (name: string, dueDate: string, amountCents: number): BillDue => ({
   billId: name,
@@ -95,7 +94,7 @@ describe('stretchesAhead', () => {
   it('is one stretch with no payday known', () => {
     const stretches = stretchesAhead(facts([], { paydays: [] }))
     expect(stretches).toHaveLength(1)
-    expect(tightestPaycheck(stretches, sparesAfter(stretches, NONE_PAID))).toBeNull()
+    expect(tightestPaycheck(stretches, sparesOf(stretches))).toBeNull()
   })
 
   it('leaves out a payday today, which the cash already shows', () => {
@@ -103,26 +102,22 @@ describe('stretchesAhead', () => {
   })
 })
 
-describe('sparesAfter and tightestPaycheck', () => {
+describe('sparesOf and tightestPaycheck', () => {
   const stretches = stretchesAhead(facts([CARD_PAYMENT, ...RENT]))
 
   it('leaves what bills and everyday spending do not take', () => {
-    const spares = sparesAfter(stretches, NONE_PAID)
+    const spares = sparesOf(stretches)
     expect(spares).toEqual([55_000, 50_000, 195_000])
     expect(tightestPaycheck(stretches, spares)).toBe(1)
   })
 
-  it('drops the payments of a card that is paid off', () => {
-    expect(sparesAfter(stretches, new Set(['card-a']))).toEqual([60_000, 50_000, 200_000])
-  })
-
   it('goes below zero for a short paycheck', () => {
     const short = stretchesAhead(facts(RENT, { paycheckCents: 200_000 }))
-    expect(sparesAfter(short, NONE_PAID)[1]).toBe(-50_000)
+    expect(sparesOf(short)[1]).toBe(-50_000)
   })
 
   it('takes the first of two paychecks as tight as each other', () => {
     const even = stretchesAhead(facts([]))
-    expect(tightestPaycheck(even, sparesAfter(even, NONE_PAID))).toBe(1)
+    expect(tightestPaycheck(even, sparesOf(even))).toBe(1)
   })
 })

@@ -82,7 +82,10 @@ export interface Ahead {
 }
 
 /** The cards and loans owing nothing once the payment today is in. */
-export function paidOffBy(facts: AheadFacts, toCardsCents: number): Set<string> {
+export function paidOffBy(
+  facts: Pick<AheadFacts, 'debts' | 'payoffOrder'>,
+  toCardsCents: number,
+): Set<string> {
   const left = debtsAfter(facts.debts, toCardsCents, facts.payoffOrder)
   const clear = left.filter((debt) => debt.paydownCents === 0 && debt.statementCents === 0)
   return new Set(clear.map((debt) => debt.accountId))

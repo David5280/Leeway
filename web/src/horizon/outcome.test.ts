@@ -24,7 +24,6 @@ describe('outcomeOf', () => {
     expect(less.planToCardsCents).toBe(200_000)
     expect(less.ahead!.now.interestCents).toBeGreaterThan(less.ahead!.planned.interestCents)
     // The card that was to be cleared is due again later, so a paycheck keeps less.
-    expect(less.paidOff.size).toBe(0)
     expect(less.spareCents[2]).toBeLessThan(horizon.paychecks!.spareCents[2]!)
   })
 

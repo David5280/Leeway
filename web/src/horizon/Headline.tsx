@@ -9,6 +9,7 @@ import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
 import { settingsPath } from '../pages/settings/paths'
+import { MinimumsLeft } from './MinimumsLeft'
 import { Moved } from './Moved'
 import { paysDifferently, type Horizon, type Outcome } from './outcome'
 import { Answer } from './PageAnswer'
@@ -56,8 +57,8 @@ export function Headline({ horizon, outcome }: { horizon: Horizon; outcome: Outc
           <Money cents={best.extraCents} /> of it had no job until now.
         </>
       )}
-      {rest.length > 0 && <NextMove move={rest[0]!} more={rest.length - 1} />}{' '}
-      <ForFun horizon={horizon} outcome={outcome} />
+      {rest.length > 0 && <NextMove move={rest[0]!} more={rest.length - 1} />}
+      <MinimumsLeft outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
     </Answer>
   )
 }
@@ -150,7 +151,8 @@ function OwnWay({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {
         </>
       }
     >
-      <Moved horizon={horizon} outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
+      <Moved horizon={horizon} outcome={outcome} />
+      <MinimumsLeft outcome={outcome} /> <ForFun horizon={horizon} outcome={outcome} />
     </Answer>
   )
 }

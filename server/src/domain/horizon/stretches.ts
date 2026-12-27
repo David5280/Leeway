@@ -5,7 +5,7 @@
 //
 // A card's payment depends on that decision: once a card is cleared, there is
 // no minimum on it to find later. So each payment keeps its card, and
-// sparesAfter leaves out the ones on cards paid off.
+// afterToday.ts leaves out what today's payment has covered.
 
 import { addDays, addMonths, type IsoDate } from '../../lib/dates.js'
 import type { BillDue } from '../cashFlow.js'
@@ -125,14 +125,11 @@ export function stretchesAhead(
   })
 }
 
-/** What each stretch leaves spare, below zero when it falls short, once these cards are paid off. */
-export function sparesAfter(stretches: Stretch[], paidOffIds: ReadonlySet<string>): number[] {
-  return stretches.map((stretch) =>
-    stretch.due
-      .filter((item) => item.accountId === null || !paidOffIds.has(item.accountId))
-      .reduce((left, item) => left - item.amountCents, stretch.startCents - stretch.everydayCents),
+/** What each stretch leaves spare, below zero when it falls short. */
+export const sparesOf = (stretches: Stretch[]): number[] =>
+  stretches.map(({ due, startCents, everydayCents }) =>
+    due.reduce((left, item) => left - item.amountCents, startCents - everydayCents),
   )
-}
 
 /** The paycheck with the least to spare; null with no paycheck in sight. */
 export function tightestPaycheck(stretches: Stretch[], spares: number[]): number | null {
