@@ -83,8 +83,13 @@ describe('Chat with an AI key', () => {
     expect(within(log).getByText('Can I afford a PS5 Pro right now?')).toBeVisible()
     expect(within(log).getByRole('status')).toHaveTextContent('Thinking…')
 
+    // Words it writes before it reads are no answer, so they go once it does.
+    stream.send({ type: 'text', text: 'Let me check.' })
+    expect(await within(log).findByText('Let me check.')).toBeVisible()
+    stream.send({ type: 'so_far', text: '' })
     stream.send({ type: 'tool', title: 'Checking the purchase' })
     expect(await within(log).findByText('Checking the purchase…')).toBeVisible()
+    expect(within(log).queryByText('Let me check.')).not.toBeInTheDocument()
     stream.send({ type: 'text', text: 'Yes, it ' })
     stream.send({ type: 'text', text: 'fits.' })
     expect(await within(log).findByText('Yes, it fits.')).toBeVisible()

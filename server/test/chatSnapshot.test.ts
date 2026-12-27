@@ -9,11 +9,11 @@ import { paymentPeople } from '../src/domain/chat/people.js'
 import { RATE_GUARD_FOR_AI } from '../src/domain/savings/rate.js'
 import { getSettings } from '../src/domain/settings.js'
 import { actionCaller } from './actionCaller.js'
-import { PRIVATE_WORDS, seedFinances } from './fixtures/finances.js'
+import { CARD_NAME, PRIVATE_WORDS, seedFinances } from './fixtures/finances.js'
 import { createTestContext, resetData } from './helpers.js'
 
 /** The most the snapshot may cost each question, in tokens, counted roughly as characters / 4. */
-const TOKEN_CEILING = 600
+const TOKEN_CEILING = 700
 
 let ctx: AppContext
 let logged: unknown[]
@@ -61,8 +61,18 @@ describe('a household with a few months of history', () => {
     ])
   })
 
+  it('then says what pays for today, and what the card gets, by its name', () => {
+    expect(built.text.split('\n').slice(9, 12)).toEqual([
+      expect.stringMatching(
+        /^Today's plan uses all \$3,250 in checking, not only the last paycheck: /,
+      ),
+      'Their cards and loans:',
+      '- Test Travel Rewards: 22.99%, $1,850 owed; gets $1,850 now. Your highest rate, 22.99%, so extra saves the most here.',
+    ])
+  })
+
   it('then says what a usual month leaves, beside what the plan counts on', () => {
-    expect(built.text.split('\n')[9]).toMatch(/^As they usually spend, not as budgeted, a month /)
+    expect(built.text.split('\n')[12]).toMatch(/^As they usually spend, not as budgeted, a month /)
   })
 
   it('then gives the profile: pay, a month, accounts, savings, goals and retirement', () => {
@@ -86,9 +96,10 @@ describe('a household with a few months of history', () => {
     expect(built.text).toContain('$5,218 take-home pay in from the current employer')
   })
 
-  it('names no account, mask or person, and never repeats the savings rate guard', () => {
+  it('names no account but the card, no mask and no person, and never repeats the savings rate guard', () => {
     // The words include every account's name and mask, and the person's name.
-    for (const word of PRIVATE_WORDS) expect(built.text).not.toContain(word)
+    const hidden = PRIVATE_WORDS.filter((word) => word !== CARD_NAME)
+    for (const word of hidden) expect(built.text).not.toContain(word)
     // CHAT_SYSTEM gives the guard once; the snapshot does not pay for it on every question.
     expect(built.text).not.toContain(RATE_GUARD_FOR_AI)
   })

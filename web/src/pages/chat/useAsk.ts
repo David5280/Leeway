@@ -104,6 +104,8 @@ export function useAsk({ onFailed, onBusy, onStarted }: Outcomes): Asking {
   const handle = (question: string, askedIn: string | null, event: ChatEvent) => {
     if (event.type === 'text') {
       setPending((now) => now && { ...now, text: now.text + event.text, tool: null })
+    } else if (event.type === 'so_far') {
+      setPending((now) => now && { ...now, text: event.text })
     } else if (event.type === 'tool') {
       setPending((now) => now && { ...now, tool: event.title })
     } else if (event.type === 'error') {

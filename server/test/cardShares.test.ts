@@ -42,7 +42,8 @@ describe('cardShares', () => {
       name: 'Acme Card',
       // $1,000 beyond the $50 minimum, of a $2,000 statement.
       amountCents: 105_000,
-      reason: "All that's left goes here. The unpaid part is charged interest.",
+      reason:
+        "All that's left goes here. What stays unpaid is charged interest, and so is each new purchase.",
       aprBps: 2499,
       dueDate: CARD.dueDate,
       owedCents: 200_000,

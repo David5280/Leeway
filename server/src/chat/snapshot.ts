@@ -1,12 +1,13 @@
 // Leeway's bird's-eye snapshot of the owner's finances, which Chat's model
 // reads before every answer: one compact block of plain facts, built from
 // the money check-in (what can be spent now, this period, bills by payday,
-// debts, the trend, what needs attention; snapshotLines.ts), the months ahead
+// debts, the trend, what needs attention; snapshotLines.ts), today's plan, the months ahead
 // at the owner's usual pace and what moved net worth (aheadLines.ts), and the
 // financial profile's digest (pay, a typical month, accounts by kind,
 // savings, the emergency fund, the savings rate, goals, retirement).
 //
-// Totals and kinds only, and every name that could be a person's or an
+// Totals and kinds only, but for the cards and loans, which are named so a
+// question about one is understood. Every name that could be a person's or an
 // account mask is hidden as in a tool's result (toolOutput.ts). A part that
 // could not be read says so and names the tool that reads it, so the model
 // reads rather than assumes.
@@ -25,6 +26,7 @@ import type { Settings } from '../domain/settings.js'
 import type { IsoDate } from '../lib/dates.js'
 import { aheadLines, type AheadParts } from './aheadLines.js'
 import { checkinLines, type LineFormat } from './snapshotLines.js'
+import { todayLines, type TodayParts } from './todayLines.js'
 import { chatPlainText } from './toolOutput.js'
 
 /** Said in place of the check-in's lines when it could not be read. */
@@ -37,14 +39,14 @@ export const PROFILE_UNKNOWN =
 
 /** Said in place of the lines about the months ahead when they could not be read. */
 export const AHEAD_UNKNOWN =
-  'The payoff date at their usual spending, and what moved net worth: not known, they could not be read just now (get_horizon and get_worth_moves read them).'
+  'What each card gets today, the payoff date at their usual spending, and what moved net worth: not known, they could not be read just now (get_horizon and get_worth_moves read them).'
 
 /** What the snapshot is written from; null for a part that could not be read. */
 export interface SnapshotParts {
   today: IsoDate
   currency: string
   checkin: Checkin | null
-  ahead: AheadParts | null
+  ahead: (AheadParts & { horizon: TodayParts }) | null
   digest: string | null
 }
 
@@ -66,7 +68,9 @@ export function snapshotText(parts: SnapshotParts, format: LineFormat): string {
   return [
     `As of ${parts.today}. Amounts in ${parts.currency}.`,
     ...(parts.checkin ? checkinLines(parts.checkin, format) : [CHECKIN_UNKNOWN]),
-    ...(parts.ahead ? aheadLines(parts.ahead, format) : [AHEAD_UNKNOWN]),
+    ...(parts.ahead
+      ? [...todayLines(parts.ahead.horizon, format), ...aheadLines(parts.ahead, format)]
+      : [AHEAD_UNKNOWN]),
     ...(parts.digest === null ? [PROFILE_UNKNOWN] : digestFacts(parts.digest)),
   ].join('\n')
 }
@@ -93,7 +97,7 @@ export async function buildSnapshot(
   const format = insightFormat(settings)
   const readDigest = async () =>
     profileDigest(await getFinancialProfile(ctx.db, settings, today), format.money)
-  const readAhead = async (): Promise<AheadParts> => ({
+  const readAhead = async () => ({
     horizon: await readHorizon(ctx.db, settings, today, ctx.now()),
     moves: await readWorthMoves(ctx.db, today),
   })

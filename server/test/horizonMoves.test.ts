@@ -137,7 +137,8 @@ describe('movesToday', () => {
     expect(move).toMatchObject({
       amountCents: 60_000,
       keepsFree: false,
-      reason: 'Part of the statement. What stays unpaid starts to charge interest.',
+      reason:
+        'Part of the statement. What stays unpaid is charged interest, and so is each new purchase.',
     })
   })
 
