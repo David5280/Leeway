@@ -18,6 +18,7 @@ function bill(
     categoryId: null,
     autopay: false,
     lastDueOn: null,
+    averageCents: null,
     reads: 'bank_text' as const,
     accountId: null,
     trackedOn: '2026-01-01',

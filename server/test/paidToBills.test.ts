@@ -21,6 +21,7 @@ const MONTHS = [
 const rent: MatchedBill = {
   id: 'rent',
   amountCents: 150_000,
+  averageCents: null,
   cadence: 'month',
   anchorDate: '2026-12-01',
   lastDueOn: null,
@@ -91,6 +92,18 @@ describe('billPaidByRange', () => {
       payment('power', '2026-10-20', 30_000),
     ]
     expect(billPaidByRange(MONTHS, [power], paid)).toEqual([9_500, 12_000, 12_000])
+  })
+
+  it('takes all a seasonal bill cost, a dear month too, and nothing far from its average', () => {
+    const power = { ...rent, id: 'power', amountCents: 38_000, averageCents: 24_000 }
+    const seasonal = { ...power, amountVaries: true }
+    const paid = [
+      payment('power', '2026-08-03', 16_000),
+      payment('power', '2026-09-03', 39_500),
+      payment('power', '2026-10-03', 90_000),
+      payment('power', '2026-10-20', 1_500),
+    ]
+    expect(billPaidByRange(MONTHS, [seasonal], paid)).toEqual([16_000, 39_500, 0])
   })
 
   it('lets each payment count toward one bill only', () => {

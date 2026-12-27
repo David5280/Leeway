@@ -148,7 +148,7 @@ const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
 /**
  * A month of the bills taken out of everyday spending, as they are now. One
- * whose payments Leeway cannot find is in everyday spending already, and one
+ * with nothing to find its payments by is in everyday spending already, and one
  * filed as money moved is no spending.
  */
 async function billsAMonth(db: Db, categories: Category[], today: IsoDate): Promise<number> {

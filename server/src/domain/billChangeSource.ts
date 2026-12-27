@@ -12,7 +12,7 @@ import type { Cadence } from '../lib/periods.js'
 import type { AccountAlert, AlertFormat } from './accountAlerts.js'
 import { accountMasks } from './accounts.js'
 import { isAmountChange } from './billAmountChange.js'
-import { PAYMENT } from './billMatchSql.js'
+import { PAYMENT, VARIES } from './billMatchSql.js'
 import {
   billChangeAlert,
   billChangeOf,
@@ -56,7 +56,7 @@ async function billsWithCharges(db: Db, today: IsoDate): Promise<BillAndCharges[
   const { rows } = await db.query<BillAndCharges>(
     `SELECT b.id, b.name, b.amount_cents::int AS "amountCents", b.cadence, b.reads,
        b.match_pattern AS "matchPattern", b.created_at AS "createdAt",
-       b.amount_varies AS "amountVaries", b.amount_set_at AS "amountSetAt",
+       ${VARIES} AS "amountVaries", b.amount_set_at AS "amountSetAt",
        b.follow_after AS "followAfter",
        to_char(b.amount_set_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
          AS "amountSetStamp",

@@ -22,6 +22,12 @@ export const billInputSchema = z.object({
   kind: z.enum(['bill', 'subscription']).default('bill'),
   /** The usual amount, positive. */
   amountCents: z.number().int().positive(),
+  /**
+   * What one comes to on average over a year, for a bill that swings with the
+   * season, like heating. The amount says what the next one is likely to be;
+   * this is what the months ahead count on. Null for a steady bill.
+   */
+  averageCents: z.number().int().positive().nullable().default(null),
   cadence: z.enum(BILL_CADENCES),
   /** The first due date to track; later ones repeat from it by cadence. */
   anchorDate: isoDateSchema,
@@ -78,7 +84,7 @@ export interface Bill extends BillRow {
   daysUntilDue: number
   /** "paid" when the most recent due date was paid and the next is not close yet. */
   status: BillStatus
-  /** The amount spread over a month, to compare bills on different cadences. */
+  /** The amount, or its average over a year when it has one, spread over a month. */
   monthlyCents: number
   /** How many payments are left of one that ends, 0 once it has; null for one that goes on. */
   paymentsLeft: number | null
@@ -134,7 +140,7 @@ export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
     nextDueDate,
     daysUntilDue,
     status: statusOf(bill, today, daysUntilDue, overdue !== null),
-    monthlyCents: convertCadence(bill.amountCents, bill.cadence, 'month'),
+    monthlyCents: convertCadence(bill.averageCents ?? bill.amountCents, bill.cadence, 'month'),
     paymentsLeft:
       bill.lastDueOn === null ? null : dueBetween(bill, nextDueDate, bill.lastDueOn).length,
   }
@@ -157,7 +163,8 @@ export function dueBefore(bill: Bill, until: IsoDate): IsoDate[] {
 }
 
 const SELECT = `
-  SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents", b.cadence,
+  SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents",
+    b.average_cents AS "averageCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
     b.category_id AS "categoryId", b.autopay, b.reads,
     b.last_due_on AS "lastDueOn",
@@ -237,8 +244,8 @@ export async function createBill(
   if (input.categoryId) await assertCategoryExists(db, input.categoryId)
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO bills (name, kind, amount_cents, cadence, anchor_date, match_pattern, category_id,
-       autopay, reads, account_id, amount_varies, last_due_on)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+       autopay, reads, account_id, amount_varies, last_due_on, average_cents)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
     [
       input.name,
       input.kind,
@@ -252,6 +259,7 @@ export async function createBill(
       accountId,
       amountVaries,
       input.lastDueOn,
+      input.averageCents,
     ],
   )
   return getBill(db, rows[0]!.id, today)
@@ -295,7 +303,7 @@ export async function updateBill(
     `UPDATE bills SET name = $2, kind = $3,
        amount_cents = CASE WHEN $11::boolean THEN $4 ELSE amount_cents END,
        cadence = $5, anchor_date = $6, match_pattern = $7, category_id = $8, autopay = $9,
-       reads = $10, last_due_on = $13,
+       reads = $10, last_due_on = $13, average_cents = $14,
        amount_set_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE amount_set_at END
      WHERE id = $1`,
     [
@@ -312,6 +320,7 @@ export async function updateBill(
       amountSet,
       now,
       next.lastDueOn,
+      next.averageCents,
     ],
   )
   return getBill(db, id, today)

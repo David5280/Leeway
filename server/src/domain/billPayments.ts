@@ -1,7 +1,7 @@
 // Finding the payment for a bill that reads shown names: one an assistant
 // added or re-patterned (see the reads column, migration 016). Bills that
 // read the bank's text, or match by category, are matched in SQL
-// (billMatchSql.ts).
+// (billMatchSql.ts); what adds up payments of every bill asks both.
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
@@ -48,6 +48,34 @@ async function recentPayments(db: Db, today: IsoDate): Promise<Payment[]> {
     [addDays(today, -SHOWN_NAME_LOOKBACK_DAYS), today],
   )
   return rows
+}
+
+/** A bill that reads shown names, as it is matched to what pays it. */
+interface ShownNameBill {
+  id: string
+  matchPattern: string
+  /** Whether it is filed as moving money, so it is no spending. */
+  moved: boolean
+}
+
+/** Which of the bills that read shown names a payment pays, judged as paidByShownName judges it. */
+export async function shownNamePayments(
+  db: Db,
+): Promise<(payment: Movement) => Pick<ShownNameBill, 'id' | 'moved'>[]> {
+  const { rows } = await db.query<ShownNameBill>(
+    `SELECT b.id, b.match_pattern AS "matchPattern", c.kind IS NOT DISTINCT FROM 'transfer' AS moved
+     FROM bills b LEFT JOIN categories c ON c.id = b.category_id
+     WHERE b.match_pattern IS NOT NULL AND b.reads = 'shown_name' ORDER BY b.id`,
+  )
+  if (rows.length === 0) return () => []
+  const masks = await accountMasks(db)
+  const bills = rows.map(({ matchPattern, ...bill }) => ({ bill, pattern: textKey(matchPattern) }))
+  return (payment) => {
+    const keys = shownKeysOf(payment, masks)
+    return bills
+      .filter(({ pattern }) => keys.some((key) => key.includes(pattern)))
+      .map(({ bill }) => bill)
+  }
 }
 
 /**

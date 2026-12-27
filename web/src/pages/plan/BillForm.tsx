@@ -6,6 +6,7 @@ import { CategorySelect } from '../../components/CategorySelect'
 import { ErrorNote, Segmented, Setting, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { AverageField, averageOf, averageReads } from './AverageField'
 import { EndsField } from './EndsField'
 import { MatchField } from './MatchField'
 import { BILL_CADENCES, type BillCadence } from './text'
@@ -28,6 +29,7 @@ export function billFields(bill: Partial<BillFields> = {}, today: string): BillF
     name: bill.name ?? '',
     kind: bill.kind ?? 'bill',
     amountCents: bill.amountCents ?? 0,
+    averageCents: bill.averageCents ?? null,
     cadence: bill.cadence ?? 'month',
     anchorDate: bill.anchorDate ?? today,
     matchPattern: bill.matchPattern ?? null,
@@ -36,6 +38,9 @@ export function billFields(bill: Partial<BillFields> = {}, today: string): BillF
     lastDueOn: bill.lastDueOn ?? null,
   }
 }
+
+/** An amount as its field opens with it, empty for none. */
+const asTyped = (cents: number | null) => (cents ? String(cents / 100) : '')
 
 export function BillForm({
   bill,
@@ -57,7 +62,8 @@ export function BillForm({
   onDelete?: () => void
 }) {
   const [fields, setFields] = useState(initial)
-  const [amount, setAmount] = useState(initial.amountCents ? String(initial.amountCents / 100) : '')
+  const [amount, setAmount] = useState(asTyped(initial.amountCents))
+  const [average, setAverage] = useState(asTyped(initial.averageCents))
   const set = (change: Partial<BillFields>) => setFields((f) => ({ ...f, ...change }))
   const amountCents = parseMoney(amount)
   // A bill is never negative, and Save waits for an amount above zero.
@@ -70,7 +76,12 @@ export function BillForm({
   function submit(event: FormEvent) {
     event.preventDefault()
     const pattern = fields.matchPattern?.trim()
-    onSubmit({ ...fields, amountCents: amountCents ?? 0, matchPattern: pattern || null })
+    onSubmit({
+      ...fields,
+      amountCents: amountCents ?? 0,
+      averageCents: averageOf(average),
+      matchPattern: pattern || null,
+    })
   }
 
   return (
@@ -125,6 +136,7 @@ export function BillForm({
           <AmountNote id={amountField.id} text={amountField.shown} />
         </div>
       </Setting>
+      <AverageField text={average} onChange={setAverage} />
       <Setting label="Next due" hint="Later dates repeat from this one">
         <input
           className="input"
@@ -164,7 +176,7 @@ export function BillForm({
         <button
           type="submit"
           className="btn primary"
-          disabled={busy || !amountCents || amountCents < 0}
+          disabled={busy || !amountCents || amountCents < 0 || !averageReads(average)}
         >
           {bill ? 'Save' : 'Add bill'}
         </button>
