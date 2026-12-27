@@ -66,33 +66,38 @@ function TheYear({
 }) {
   const { inCents, outCents, keptCents } = money
   return (
-    <div className="hz-view">
-      <div className="hz-lead">
-        <YearHeadline money={money} />
-        {children}
+    <>
+      {/* The readout stays in sight down to the end of this part, so what it does not read is in the next. */}
+      <div className="hz-view">
+        <div className="hz-lead">
+          <YearHeadline money={money} />
+          {children}
+        </div>
+        <Standing title={String(money.year)} note={<MonthsNote money={money} />}>
+          <Figure name="Came in" cents={inCents} />
+          <Figure name="Went out" cents={outCents} tone="hz-tone-owe" />
+          <Figure
+            name={keptCents < 0 ? 'Short' : 'Kept'}
+            cents={Math.abs(keptCents)}
+            tone={keptCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}
+          />
+        </Standing>
+        <section className="hz-wide" aria-labelledby="river">
+          <h2 id="river">Where every dollar went</h2>
+          <p className="hz-hint">
+            Each is as thick as its money. Press one to look closer.
+            {keptCents < 0 && ` The red end is what ${money.year} did not bring in.`}
+          </p>
+          <River money={money} />
+        </section>
       </div>
-      <Standing title={String(money.year)} note={<MonthsNote money={money} />}>
-        <Figure name="Came in" cents={inCents} />
-        <Figure name="Went out" cents={outCents} tone="hz-tone-owe" />
-        <Figure
-          name={keptCents < 0 ? 'Short' : 'Kept'}
-          cents={Math.abs(keptCents)}
-          tone={keptCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}
-        />
-      </Standing>
-      <section className="hz-wide" aria-labelledby="river">
-        <h2 id="river">Where every dollar went</h2>
-        <p className="hz-hint">
-          Each is as thick as its money. Press one to look closer.
-          {keptCents < 0 && ` The red end is what ${money.year} did not bring in.`}
-        </p>
-        <River money={money} />
-      </section>
-      {keptCents < 0 && <WhatCovered money={money} />}
-      {beside && <BesideLast beside={beside} />}
-      <BigThings year={money.year} />
-      {keptCents > 0 && horizon?.later && <YearsLikeIt money={money} later={horizon.later} />}
-    </div>
+      <div className="hz-view">
+        {keptCents < 0 && <WhatCovered money={money} />}
+        {beside && <BesideLast beside={beside} />}
+        <BigThings year={money.year} />
+        {keptCents > 0 && horizon?.later && <YearsLikeIt money={money} later={horizon.later} />}
+      </div>
+    </>
   )
 }
 
