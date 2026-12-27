@@ -59,6 +59,10 @@ const ALERT_WORDS: Record<
     title: 'Yearly charge coming',
     push: () => 'A yearly charge is likely due again soon.',
   },
+  new_bill: {
+    title: 'A new bill?',
+    push: () => 'Something that looks like a bill was charged for the first time.',
+  },
 }
 
 /**

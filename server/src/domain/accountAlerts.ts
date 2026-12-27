@@ -27,12 +27,18 @@ export const ALERT_KINDS = [
   'duplicate_charge',
   'price_rise',
   'renewal',
+  'new_bill',
 ] as const
 
 export type AlertKind = (typeof ALERT_KINDS)[number]
 
 /** The kinds about one charge (leaks/), each news once per charge. */
-export const CHARGE_KINDS: readonly AlertKind[] = ['duplicate_charge', 'price_rise', 'renewal']
+export const CHARGE_KINDS: readonly AlertKind[] = [
+  'duplicate_charge',
+  'price_rise',
+  'renewal',
+  'new_bill',
+]
 
 /** urgent: money is going wrong now. warning: worth a look soon. info: worth knowing. */
 export type AlertSeverity = 'urgent' | 'warning' | 'info'
@@ -45,8 +51,8 @@ export interface AccountAlert {
   /**
    * The amount the alert is about: how far overdrawn or over the limit, the
    * balance left for a low balance, the fees charged, what a changed bill
-   * cost, what a duplicated charge was for each time, a risen price, or what a
-   * yearly charge was last time.
+   * cost, what a duplicated charge was for each time, a risen price, what a
+   * yearly charge was last time, or a new bill's first charge.
    */
   amountCents: number
   /** Fees counted, or times a duplicated charge was made; 1 for every other kind. */

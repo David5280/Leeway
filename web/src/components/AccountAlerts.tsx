@@ -28,6 +28,7 @@ export const ALERT_LABELS: Record<AccountAlert['kind'], string> = {
   duplicate_charge: 'Twice',
   price_rise: 'Price',
   renewal: 'Yearly',
+  new_bill: 'New bill',
 }
 
 /** How an alert reads: urgent ones in the problem tone, a bill costing more as a warning, less as news. */

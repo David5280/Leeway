@@ -1,6 +1,7 @@
 // A transaction's sheet: what it was, where and when, and everything that
-// can be changed about it. It has three views in the same dialog: the
-// details, the category picker, and a rule that files ones like it.
+// can be changed about it. Its views share one dialog: the details, the
+// category picker, a split, a rule that files ones like it, and tracking it
+// as a bill.
 
 import { useState } from 'react'
 import type { Category, Transaction } from '../../api/client'
@@ -16,10 +17,11 @@ import { byName } from '../../lib/sort'
 import { isMove, rulePattern } from '../../lib/transactions'
 import { CategoryPicker } from './CategoryPicker'
 import { SplitEditor } from './Split'
+import { TrackBill } from './TrackBill'
 import { TransactionDetails } from './TransactionDetails'
 import { useTransaction } from './useTransaction'
 
-type View = 'details' | 'category' | 'rule' | 'split'
+type View = 'details' | 'category' | 'rule' | 'split' | 'bill'
 
 export function TransactionSheet({
   initial,
@@ -77,6 +79,7 @@ export function TransactionSheet({
           onChangeCategory={() => setView('category')}
           onSplit={() => setView('split')}
           onMakeRule={() => setView('rule')}
+          onTrackBill={() => setView('bill')}
           onLetRulesDecide={letRulesDecide}
           onOpen={onOpen}
           onDeleted={onClose}
@@ -97,6 +100,12 @@ export function TransactionSheet({
         <>
           <BackButton label="Back to details" onBack={() => setView('details')} />
           <SplitEditor tx={tx} categories={categories} onDone={() => setView('details')} />
+        </>
+      )}
+      {view === 'bill' && (
+        <>
+          <BackButton label="Back to details" onBack={() => setView('details')} />
+          <TrackBill tx={tx} categories={categories} onDone={() => setView('details')} />
         </>
       )}
       {view === 'rule' && (

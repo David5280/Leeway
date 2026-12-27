@@ -39,6 +39,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     label: 'Yearly charges',
     hint: 'A once a year charge likely due again within a month, with what it cost before',
   },
+  new_bill: {
+    label: 'New bills',
+    hint: 'What looks like a bill, charged for the first time and not tracked yet',
+  },
   large_transaction: {
     label: 'Large charges',
     hint: 'A single charge of at least the amount below',

@@ -1,6 +1,7 @@
 // Reads what the leak checks need, finds the leaks (duplicates.ts,
-// priceRises.ts) and the yearly charges about to come back (renewals.ts), and
-// words them as account alerts (leakAlerts.ts, renewalAlert.ts). Only
+// priceRises.ts), the yearly charges about to come back (renewals.ts) and the
+// bills charged for the first time (newBills.ts), and words them as account
+// alerts (leakAlerts.ts, renewalAlert.ts, newBillAlert.ts). Only
 // charges a merchant made are read (merchantCharges.ts), so a payment to a
 // person, and so their name, never reaches an alert. Even then an alert names
 // the merchant only when the bank's data says it is one (leakNames.ts).
@@ -9,6 +10,7 @@ import type { Db } from '../../db/pool.js'
 import { addDays, type IsoDate } from '../../lib/dates.js'
 import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import { accountMasks } from '../accounts.js'
+import { listEveryBill } from '../bills.js'
 import { countedSql } from '../counted.js'
 import { historyReader, type HistoryReader, type StoredTransaction } from '../recurring.js'
 import { untrackedSeries, type UntrackedSeries } from '../untrackedRecurring.js'
@@ -23,6 +25,8 @@ import { duplicateAlert, priceRiseAlert } from './leakAlerts.js'
 import { leakNames } from './leakNames.js'
 import { isMerchantCharge, type CodedLine } from './merchantCharges.js'
 import { findPriceRises, type PriceRise, type RepeatingCharge } from './priceRises.js'
+import { newBillAlert } from './newBillAlert.js'
+import { findNewBills } from './newBills.js'
 import { renewalAlert } from './renewalAlert.js'
 import { renewalsDue, type DueRenewal } from './renewals.js'
 
@@ -34,6 +38,8 @@ export interface Leaks {
   rises: PriceRise[]
   /** Yearly charges likely back soon. */
   renewals: DueRenewal[]
+  /** First charges that look like bills nothing tracks yet. */
+  newBills: StoredTransaction[]
   /**
    * The name an alert may show for each charge read, by the charge's id, or
    * null when it should name no one (leakNames.ts). Read while the bank's
@@ -134,17 +140,24 @@ export async function listLeaks(
     series = untrackedSeries(db, today, history),
   }: LeakReads = {},
 ): Promise<Leaks> {
-  const [coded, found, masks, renewals] = await Promise.all([
+  const [coded, found, masks, renewals, past, bills] = await Promise.all([
     postedCharges(db, today),
     series,
     accountMasks(db),
     history().then((past) => renewalsDue(db, today, past)),
+    history(),
+    listEveryBill(db, today),
   ])
+  // Only what a merchant charged, never money sent to a person.
+  const newBills = findNewBills(past, bills, masks, today).filter((one) =>
+    isMerchantCharge(codedLine(one)),
+  )
   const repeating = codedSeries(found)
   const named = [
     ...coded,
     ...repeating.flatMap(({ lines }) => lines),
     ...renewals.map(({ charge }) => codedLine(charge)),
+    ...newBills.map(codedLine),
   ]
   const charges = coded.map(withoutCodes)
   return {
@@ -152,6 +165,7 @@ export async function listLeaks(
     doubles: findDoubleCharges(charges, today),
     rises: findPriceRises(repeating.map(asRepeating), today),
     renewals,
+    newBills,
     names: leakNames(named, masks),
   }
 }
@@ -175,7 +189,7 @@ export function leakReader(db: Db, today: IsoDate, history: HistoryReader): Leak
  * one for it, and no one otherwise.
  */
 export function leakAlerts(
-  { duplicates, rises, renewals, names }: Omit<Leaks, 'doubles'>,
+  { duplicates, rises, renewals, newBills, names }: Omit<Leaks, 'doubles'>,
   accountNames: Map<string, string>,
   format: AlertFormat,
 ): AccountAlert[] {
@@ -191,13 +205,22 @@ export function leakAlerts(
     if (accountName === undefined) return []
     return [priceRiseAlert(rise, { accountName, merchant: merchantOf(rise.charge.id) }, format)]
   })
-  const returning = renewals.flatMap((renewal) => {
+  /** Where a stored charge was made, or null on an account not asked for. */
+  const placeOf = (charge: StoredTransaction) => {
     // Every stored transaction has an account; only detection's input type leaves it optional.
-    const accountId = renewal.charge.accountId!
+    const accountId = charge.accountId!
     const accountName = accountNames.get(accountId)
-    if (accountName === undefined) return []
-    const merchant = merchantOf(renewal.charge.id)
-    return [renewalAlert(renewal, { accountId, accountName, merchant }, format)]
+    return accountName === undefined
+      ? null
+      : { accountId, accountName, merchant: merchantOf(charge.id) }
+  }
+  const returning = renewals.flatMap((renewal) => {
+    const place = placeOf(renewal.charge)
+    return place ? [renewalAlert(renewal, place, format)] : []
   })
-  return [...doubles, ...risen, ...returning]
+  const first = newBills.flatMap((charge) => {
+    const place = placeOf(charge)
+    return place ? [newBillAlert(charge, place, format)] : []
+  })
+  return [...doubles, ...risen, ...returning, ...first]
 }

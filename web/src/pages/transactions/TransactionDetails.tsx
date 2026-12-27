@@ -1,6 +1,7 @@
 // The details view of a transaction's sheet: its amount and facts, its
 // category and where that came from, its split across categories (Split.tsx),
-// a rule for ones like it, its tags (Tags.tsx), "this was me"
+// a rule for ones like it, the bill it pays or tracking it as one
+// (BillOf.tsx), its tags (Tags.tsx), "this was me"
 // for a payment app moving the owner's own money, a note,
 // leaving it out of totals, and the bank's own text tucked away below.
 
@@ -14,6 +15,7 @@ import { ErrorNote, Icon, Switch } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { longDate, shortDate } from '../../lib/format'
 import { amountSign, isMove, movementTag } from '../../lib/transactions'
+import { BillFact, TrackAsBill } from './BillOf'
 import { TripFact } from './TripFact'
 import { SplitSummary } from './Split'
 import { TagEditor } from './Tags'
@@ -35,6 +37,7 @@ export function TransactionDetails({
   onChangeCategory,
   onSplit,
   onMakeRule,
+  onTrackBill,
   onLetRulesDecide,
   onOpen,
   onDeleted,
@@ -45,6 +48,7 @@ export function TransactionDetails({
   onChangeCategory: () => void
   onSplit: () => void
   onMakeRule: () => void
+  onTrackBill: () => void
   onLetRulesDecide: () => void
   onOpen: (tx: Transaction) => void
   onDeleted: () => void
@@ -78,17 +82,18 @@ export function TransactionDetails({
             Let rules decide again
           </button>
         )}
-        {!moved && tx.amountCents !== 0 && (
-          <SplitSummary tx={tx} categories={categories} onEdit={onSplit} />
-        )}
         {!moved && (
-          <button type="button" className="btn sheet-rule" onClick={onMakeRule}>
-            <Icon name="sync" size={16} />
-            <span>Always categorize {tx.displayName} as…</span>
-          </button>
-        )}
-        {!moved && tx.person?.counterparty && (
-          <ThisWasMe id={tx.id} name={tx.person.counterparty} />
+          <>
+            {tx.amountCents !== 0 && (
+              <SplitSummary tx={tx} categories={categories} onEdit={onSplit} />
+            )}
+            <button type="button" className="btn sheet-rule" onClick={onMakeRule}>
+              <Icon name="sync" size={16} />
+              <span>Always categorize {tx.displayName} as…</span>
+            </button>
+            {tx.amountCents > 0 && <TrackAsBill id={tx.id} onTrack={onTrackBill} />}
+            {tx.person?.counterparty && <ThisWasMe id={tx.id} name={tx.person.counterparty} />}
+          </>
         )}
       </section>
 
@@ -149,6 +154,7 @@ function Facts({ tx, onOpen }: { tx: Transaction; onOpen: (tx: Transaction) => v
         <OtherSide transfer={tx.transfer} outgoing={tx.amountCents > 0} onOpen={onOpen} />
       )}
       {!tx.transfer && <TripFact id={tx.id} />}
+      {!tx.transfer && <BillFact id={tx.id} />}
     </dl>
   )
 }

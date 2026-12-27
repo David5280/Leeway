@@ -15,6 +15,7 @@ import { listAlerts } from '../domain/alerts.js'
 import { BILL_CHANGE_THRESHOLD } from '../domain/billAmountChange.js'
 import { DUPLICATE_DAYS } from '../domain/leaks/duplicates.js'
 import { PRICE_RISE } from '../domain/leaks/priceRises.js'
+import { NEW_BILL_DAYS } from '../domain/leaks/newBills.js'
 import { RENEWAL_NOTICE_DAYS } from '../domain/leaks/renewals.js'
 import { updateAccountWithinPensionLimit } from '../domain/retirement/pensionStore.js'
 import { defineAction } from './action.js'
@@ -86,10 +87,11 @@ const LIST_ALERTS_PARTS = [
   'A bill paid twice in one cycle is told once, as "duplicate_charge", not also as "bill_change".',
   `A charge that repeats quarterly or more often, no bill tracking it, whose latest charge, on its usual cycle, rose at least ${PRICE_RISE.share * 100}% and ${PRICE_RISE.cents} cents over a steady price is "price_rise", warning, with charge.previousCents the old price and charge.previousId the charge a cycle before at it. A yearly charge never raises one, as a year of history holds too few of its charges to show a steady price.`,
   `A yearly charge likely due again within ${RENEWAL_NOTICE_DAYS} days, that no bill or sinking fund plans for, is "renewal", info: amountCents is what it cost last time, charge.previousCents the year before (null when not known) and date about when it is due. It is an estimate from last year's charge.`,
+  `A first charge in the last ${NEW_BILL_DAYS} days that the bank files as a bill (a utility, insurance, a loan), from a merchant never seen before and tracked by no bill, is "new_bill", info. Ask the owner whether it will keep coming; if so, offer to track it with create_bill.`,
   'Payments to people, cash withdrawals, checks, transfers and bank fees are never leaks.',
-  'A leak or a renewal has charge.id, its latest transaction, and charge.merchant, the merchant as the app shows it.',
+  'A leak, a renewal or a new bill has charge.id, its latest transaction, and charge.merchant, the merchant as the app shows it.',
   'When the charge is coded as rent, went through a payment app with no merchant named, or its name reads as a person\'s, charge.merchant is null and the alert names no one: "A repeating payment went up to ...", "A payment of ... went out twice".',
-  "amountCents is how far overdrawn or over the limit, the balance left, the fees in all, what the bill's charge cost, what a duplicated charge was each time, a risen price, or a yearly charge last time.",
+  "amountCents is how far overdrawn or over the limit, the balance left, the fees in all, what the bill's charge cost, what a duplicated charge was each time, a risen price, a yearly charge last time, or a new bill's first charge.",
   'Worked out from the balances of the last bank sync. Give accountIds for some accounts only.',
 ]
 

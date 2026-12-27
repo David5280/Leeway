@@ -13,6 +13,7 @@ import {
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
 import { markBillPaid } from '../domain/billMarks.js'
+import { billOfTransaction } from '../domain/billPayments.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
 import { trackRecurring } from '../domain/trackRecurring.js'
@@ -45,6 +46,16 @@ export const listBillsAction = defineAction({
       cardPayments,
     }
   },
+})
+
+export const billOfTransactionAction = defineAction({
+  name: 'bill_of_transaction',
+  title: "A transaction's bill",
+  description: 'The bill a transaction pays (id and name), or null.',
+  input: z.object({ id: z.uuid() }),
+  scope: 'read',
+  surface: 'app',
+  run: async (ctx, { id }) => billOfTransaction(ctx.db, id),
 })
 
 export const createBillAction = defineAction({
