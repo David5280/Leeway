@@ -1,0 +1,231 @@
+/* Every page's own words and shape (Page.tsx): the answer, how things stand at the
+   moment looked at, and what needs the owner beside them. */
+
+/* :where keeps these as weak as one class, so any class below can set its own. */
+.hz :where(h1, h2, p, dl, dd, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz :where(h1, h2) {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Amounts keep the page's own type here, never the theme's number font. */
+.hz .money {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.hz strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.hz :is(a, button, input, [tabindex]):focus-visible,
+.hz-scrub:has(> input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* The answer, how things stand at the moment looked at, and the picture. */
+
+.hz-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 30px 56px;
+  align-items: start;
+}
+
+.hz-headline h1 {
+  font-size: clamp(38px, 4.1vw, 62px);
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.hz-why {
+  max-width: 38em;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+/* A loan that just had its last payment. */
+.hz-finished {
+  margin-top: 14px;
+}
+
+.hz-splurge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 20px;
+  color: var(--muted);
+}
+
+/* A box to type an amount or a rate in. */
+.hz-splurge input,
+.hz-offer input {
+  width: 7em;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.hz-splurge input::placeholder,
+.hz-offer input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hz-price {
+  flex-basis: 100%;
+  max-width: 38em;
+  font-size: var(--text-lg);
+}
+
+.hz-button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--save);
+  color: var(--on-fill);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The headline's letters stand taller than its lines, so the way back keeps clear of them. */
+.hz-back {
+  margin-bottom: 12px;
+}
+
+.hz-readout {
+  grid-row: 1;
+  grid-column: 2;
+  min-height: 176px;
+  padding-left: 26px;
+  border-left: 2px solid var(--save);
+}
+
+.hz-readout h2 {
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+
+.hz-readout dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 14px 0 12px;
+}
+
+.hz-readout dt,
+.hz-readout p {
+  color: var(--muted);
+}
+
+/* Just small enough for three amounts side by side on the narrowest computer. */
+.hz-readout dd {
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* What needs the owner beside the best move: up to three rows, side by side
+   where there is room, under both the answer and how things stand. */
+.hz-alerts {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 10px;
+}
+
+.hz-alerts .alert-hideable,
+.hz-alerts > .alert-row {
+  min-height: 56px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.hz-alerts .alert-row {
+  padding-block: 8px;
+  color: var(--ink);
+}
+
+.hz-alerts .alert-icon {
+  background: none;
+  color: var(--fun-text);
+}
+
+.hz-alerts .alert-icon.over {
+  color: var(--owe-text);
+}
+
+.hz-alerts .alert-icon.info {
+  color: var(--muted);
+}
+
+.hz-alerts > .row-between {
+  grid-column: 1 / -1;
+}
+
+/* A second question on the page, under the first one's picture. */
+.hz-view + .hz-view {
+  margin-top: 36px;
+}
+
+.hz-lead > h2 {
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+
+/* Amounts already tried beside a slider (Tries.tsx). */
+.hz-tries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+}
+
+.hz-tries .hz-job {
+  height: 100%;
+  background: var(--surface);
+}
+
+.hz .hz-tries .hz-job[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--save);
+}
+
+.hz-tries .hz-job-name {
+  font-weight: 600;
+}
+
+.hz-tries .hz-job-state {
+  color: var(--muted);
+  white-space: normal;
+}
+
+/* A slider in a sentence: as wide as its words, and tall enough for a thumb. */
+.hz label input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--slide, var(--save-text));
+  cursor: pointer;
+}

@@ -1,5 +1,5 @@
 // What the colors beside it stand for, each by the job its money has
-// (horizon.css), for a drawing whose parts carry no names of their own.
+// (sheets/picture.css), for a drawing whose parts carry no names of their own.
 
 export type LegendEntry = readonly [tone: string, name: string]
 

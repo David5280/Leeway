@@ -9,7 +9,7 @@ import { basename, dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const HERE = 'src/horizon'
-const SHARED = ['horizon.css', 'look.css']
+const SHARED = ['look.css', ...readdirSync(join(HERE, 'sheets'))]
 
 const files = readdirSync(HERE, { recursive: true, encoding: 'utf8' }).map((name) =>
   join(HERE, name),

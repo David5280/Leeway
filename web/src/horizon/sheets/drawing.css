@@ -1,0 +1,220 @@
+/* What the drawings are made of: words, areas, lines and the marks on them. */
+
+.hz-scrub svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hz svg text {
+  fill: var(--muted);
+  font-size: 15px;
+}
+
+.hz svg .hz-strong {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.hz svg .hz-large {
+  font-size: 21px;
+}
+
+.hz svg .hz-short {
+  fill: var(--owe);
+  font-weight: 600;
+}
+
+/* A word that may cross a line or a color keeps a rim of the ground around it. */
+.hz svg .hz-clear {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.hz svg .hz-on-fill {
+  fill: var(--on-fill);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hz-fill {
+  fill: var(--job);
+}
+
+.hz-layer {
+  fill: var(--job);
+  opacity: var(--layer);
+}
+
+.hz-layer.hz-free {
+  fill: var(--save);
+  opacity: 0.92;
+}
+
+.hz-debt {
+  fill: var(--job);
+  opacity: 0.32;
+}
+
+.hz-saved,
+.hz-fan {
+  fill: var(--job);
+  opacity: 0.28;
+}
+
+.hz-debt-edge,
+.hz-saved-edge {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+/* The way the owner usually spends, beside the plan. */
+.hz-usual-line {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.hz-pace {
+  margin: 2px 0 0;
+}
+
+.hz-pace strong {
+  color: var(--ink);
+}
+
+.hz-paid {
+  fill: none;
+  stroke: var(--job);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+/* Before the bank showed it, worked out from the transactions since. */
+.hz-estimate {
+  stroke-dasharray: 5 4;
+}
+
+/* Money put by already: the same color as what joins it, held back. */
+.hz-had {
+  --job: color-mix(in srgb, var(--save) 42%, var(--bg));
+}
+
+/* The edge of a range: slow markets under it, strong ones over. */
+.hz-bound {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+}
+
+/* A level drawn across a picture: an average, what is lived on, or a limit. */
+.hz-average-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.hz-baseline,
+.hz-payday {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.hz-due {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.hz-cursor {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.hz-touch {
+  fill: transparent;
+}
+
+.hz-handle,
+.hz-mark {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.hz-handle:active,
+.hz-mark:active {
+  cursor: grabbing;
+}
+
+.hz-knob {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.hz-handle path {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hz-handle:focus-visible .hz-knob {
+  stroke: var(--save);
+  stroke-width: 4;
+}
+
+.hz-stem {
+  stroke: var(--job);
+  stroke-width: 2;
+}
+
+.hz-mark circle {
+  fill: var(--job);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.hz-mark:focus-visible circle {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.hz-range {
+  margin-top: 8px;
+}
+
+/* When work could be a choice, under the years it rests on. */
+.hz-work {
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+.hz-work strong {
+  color: var(--ink);
+}
+
+.hz-range strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.hz-range span {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
