@@ -12,6 +12,7 @@ import { line } from '../src/domain/playbook/splitLine.js'
 import type { RecentSpending } from '../src/domain/projection.js'
 import { getSettings } from '../src/domain/settings.js'
 import { chargesAhead, limitOf, type SpendingLimit } from '../src/domain/spendingLimit.js'
+import { sum } from '../src/lib/money.js'
 import { actionCaller } from './actionCaller.js'
 import { CHOICE } from './fixtures/split.js'
 import {
@@ -211,7 +212,7 @@ describe('chargesAhead', () => {
 })
 
 describe('limitOf', () => {
-  it('leaves out a category refunds brought to nothing, and names ties in order', () => {
+  it('counts what refunds gave back, so the parts add up, leaves out nothing spent and names ties in order', () => {
     const limit = limitOf(
       {
         by: 'plan',
@@ -224,6 +225,7 @@ describe('limitOf', () => {
             byCategory: new Map([
               ['b', 2_000],
               ['refunded', -1_000],
+              ['even', 0],
               ['a', 2_000],
             ]),
           },
@@ -235,7 +237,8 @@ describe('limitOf', () => {
         ['refunded', 'Clothes'],
       ]),
     )
-    expect(limit.parts.map((part) => part.name)).toEqual(['Art', 'Books'])
+    expect(limit.parts.map((part) => part.name)).toEqual(['Art', 'Books', 'Clothes'])
+    expect(sum(limit.parts.map((part) => part.cents))).toBe(limit.spentCents)
     expect(limit.leftCents).toBe(7_000)
   })
 })

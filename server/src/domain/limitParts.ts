@@ -12,14 +12,17 @@ export interface LimitPart {
 /** What spending not filed under a category yet is called. */
 export const UNSORTED = 'Not sorted yet'
 
-/** Each category's part; one that refunds brought to nothing is left out. */
+/**
+ * Each category's part, so together they are what was spent. One that got more
+ * back than it spent is below zero, and one that came to nothing is left out.
+ */
 export function partsOf(
   byCategory: ReadonlyMap<string | null, number>,
   names: ReadonlyMap<string, string>,
 ): LimitPart[] {
   const nameOf = (id: string | null) => (id === null ? undefined : names.get(id)) ?? UNSORTED
   return [...byCategory]
-    .filter(([, cents]) => cents > 0)
+    .filter(([, cents]) => cents !== 0)
     .map(([categoryId, cents]) => ({ categoryId, name: nameOf(categoryId), cents }))
     .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
 }

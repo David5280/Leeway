@@ -36,6 +36,11 @@ describe('limitSplit', () => {
     expect(limitSplit(refunded)).toMatchObject({ top: { cents: 5_000 }, restCents: 0 })
   })
 
+  it('names no top category when all there is came back as a refund', () => {
+    const refunded = planLimit([0], { parts: [{ categoryId: 'a', name: 'Art', cents: -8_000 }] })
+    expect(limitSplit(refunded).top).toBeNull()
+  })
+
   it('draws nothing with nothing spent and no limit', () => {
     expect(limitSplit(planLimit([0], { limitCents: 0 }))).toEqual({
       top: null,
