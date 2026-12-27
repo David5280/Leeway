@@ -8,6 +8,7 @@
 // answers rather than to its database.
 
 import { expect, type Page } from '@playwright/test'
+import { patchAnswer } from './patchAnswer'
 
 /** Banks already connected, with names long enough to crowd a phone's row. */
 const BANKS = [
@@ -62,11 +63,8 @@ const PLAID_SCRIPT = `window.Plaid = {
 
 /** Bank sync turned on, in a country where a reconnect can choose accounts. */
 async function turnOnBankSync(page: Page): Promise<void> {
-  await page.route('**/api/status', async (route) => {
-    const status = await (await route.fetch()).json()
-    const bank = { provider: 'plaid', environment: 'production', chooseAccounts: true }
-    await route.fulfill({ json: { ...status, bank } })
-  })
+  const bank = { provider: 'plaid', environment: 'production', chooseAccounts: true }
+  await patchAnswer(page, '/api/status', (status) => ({ ...status, bank }))
 }
 
 /** Bank sync turned on, two banks connected, and Plaid's window stood in for. */
