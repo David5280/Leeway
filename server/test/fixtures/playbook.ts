@@ -72,6 +72,7 @@ export function billOf(
       // Tracked today, so a bill with no pattern is taken as paid until now.
       trackedOn: today,
       markedPaidOn: null,
+      learnedAverageCents: null,
       lastPaidDate: null,
       lastPaidCents: null,
       ...fields,

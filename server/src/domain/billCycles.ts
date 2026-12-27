@@ -21,6 +21,9 @@ export interface BillCharge {
   syncedAfterTracking?: boolean
 }
 
+/** What reading charges as cycles needs of one. */
+export type DatedCharge = Pick<BillCharge, 'date' | 'amountCents'>
+
 /** About how many days apart each cadence's charges come. */
 export const CYCLE_DAYS: Record<Cadence, number> = {
   week: 7,
@@ -80,18 +83,22 @@ export function paidOnceCents(cycle: BillCharge[]): number {
  * One cycle's charges from `first` (newest first) on: those within half a
  * cycle before it, as a split or second payment is.
  */
-export function cycleCharges(
-  charges: BillCharge[],
-  first: BillCharge,
+export function cycleCharges<Charge extends DatedCharge>(
+  charges: Charge[],
+  first: Charge,
   cycle: number,
-): BillCharge[] {
+): Charge[] {
   return charges.filter(
     (charge) => charge.date <= first.date && daysBetween(charge.date, first.date) < cycle / 2,
   )
 }
 
 /** One cycle's charges from `first` on (cycleCharges), added up as one. */
-function cycleFrom(charges: BillCharge[], first: BillCharge, cycle: number): BillCharge {
+function cycleFrom<Charge extends DatedCharge>(
+  charges: Charge[],
+  first: Charge,
+  cycle: number,
+): Charge {
   const within = cycleCharges(charges, first, cycle)
   return { ...first, amountCents: within.reduce((sum, charge) => sum + charge.amountCents, 0) }
 }
@@ -102,8 +109,8 @@ function cycleFrom(charges: BillCharge[], first: BillCharge, cycle: number): Bil
  * shows as a change (leaks/doublePaidBills.ts); varyingBills.ts reads each
  * cycle paid once.
  */
-export function cyclesOf(charges: BillCharge[], cycle: number): BillCharge[] {
-  const cycles: BillCharge[] = []
+export function cyclesOf<Charge extends DatedCharge>(charges: Charge[], cycle: number): Charge[] {
+  const cycles: Charge[] = []
   let rest = charges
   while (rest[0]) {
     const first = rest[0]

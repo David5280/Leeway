@@ -59,6 +59,11 @@ export type BillInput = z.infer<typeof billInputSchema>
 interface BillRow extends BillInput {
   id: string
   /**
+   * What it averaged over its own last year, for one that moves with the
+   * season (billYears.ts). Counted on when the owner gave no average.
+   */
+  learnedAverageCents: number | null
+  /**
    * What the pattern is found in: the bank's text, or, for a bill an
    * assistant added or re-patterned, the transaction's shown name.
    */
@@ -84,7 +89,7 @@ export interface Bill extends BillRow {
   daysUntilDue: number
   /** "paid" when the most recent due date was paid and the next is not close yet. */
   status: BillStatus
-  /** The amount, or its average over a year when it has one, spread over a month. */
+  /** What it comes to over a year (the average, else the amount), spread over a month. */
   monthlyCents: number
   /** How many payments are left of one that ends, 0 once it has; null for one that goes on. */
   paymentsLeft: number | null
@@ -125,6 +130,10 @@ function previousIsOpen(bill: BillRow, today: IsoDate): IsoDate | null {
   return covers(bill, previous) ? null : previous
 }
 
+/** What one comes to over a year: the owner's average, else the one worked out, else its amount. */
+const overYearCents = (bill: BillRow) =>
+  bill.averageCents ?? bill.learnedAverageCents ?? bill.amountCents
+
 /** Where a bill stands today: its next unpaid due date and a status for it. */
 export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
   const overdue = previousIsOpen(bill, today)
@@ -140,7 +149,7 @@ export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
     nextDueDate,
     daysUntilDue,
     status: statusOf(bill, today, daysUntilDue, overdue !== null),
-    monthlyCents: convertCadence(bill.averageCents ?? bill.amountCents, bill.cadence, 'month'),
+    monthlyCents: convertCadence(overYearCents(bill), bill.cadence, 'month'),
     paymentsLeft:
       bill.lastDueOn === null ? null : dueBetween(bill, nextDueDate, bill.lastDueOn).length,
   }
@@ -164,7 +173,8 @@ export function dueBefore(bill: Bill, until: IsoDate): IsoDate[] {
 
 const SELECT = `
   SELECT b.id, b.name, b.kind, b.amount_cents AS "amountCents",
-    b.average_cents AS "averageCents", b.cadence,
+    b.average_cents AS "averageCents",
+    b.learned_average_cents AS "learnedAverageCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
     b.category_id AS "categoryId", b.autopay, b.reads,
     b.last_due_on AS "lastDueOn",
@@ -285,7 +295,8 @@ function readsAfter(
  * after it. Resending the same amount, as a form saving other fields does,
  * is no new figure: it records nothing and writes no amount, so a new usual
  * amount settled between the read and this write (billChangeSource.ts)
- * is not put back.
+ * is not put back. A new pattern or cadence finds other payments, so the
+ * average worked out from the old ones goes.
  */
 export async function updateBill(
   db: Db,
@@ -304,6 +315,8 @@ export async function updateBill(
        amount_cents = CASE WHEN $11::boolean THEN $4 ELSE amount_cents END,
        cadence = $5, anchor_date = $6, match_pattern = $7, category_id = $8, autopay = $9,
        reads = $10, last_due_on = $13, average_cents = $14,
+       learned_average_cents = CASE WHEN cadence = $5 AND match_pattern IS NOT DISTINCT FROM $7
+         THEN learned_average_cents END,
        amount_set_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE amount_set_at END
      WHERE id = $1`,
     [

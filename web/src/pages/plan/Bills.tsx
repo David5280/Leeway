@@ -27,6 +27,7 @@ function BillRow({
 }) {
   const { settings } = useApp()
   const status = billStatus(bill, settings.locale)
+  const averageCents = bill.averageCents ?? bill.learnedAverageCents
   return (
     <button type="button" className="list-row" onClick={onEdit}>
       <span className="grow stack-sm" style={{ gap: 0, textAlign: 'left' }}>
@@ -44,6 +45,11 @@ function BillRow({
           {BILL_CADENCES[bill.cadence]}
           {bill.autopay ? ', autopay' : ''}
           {bill.paymentsLeft !== null && `, ${bill.paymentsLeft} left`}
+          {averageCents !== null && (
+            <>
+              , averages <Money cents={averageCents} precision="cents" />
+            </>
+          )}
           {part && ` · ${shareText(part.part)} of your bills`}
         </span>
       </span>
