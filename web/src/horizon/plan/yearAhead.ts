@@ -25,9 +25,18 @@ export function roomiest({
   return most > 0 ? near.find((one) => one.cents === most)! : null
 }
 
-/** The yearly costs in it that nothing is saved for yet, soonest first. */
-export const expectedCosts = ({ paychecks }: PaycheckYearData): YearBill[] =>
-  paychecks.flatMap((one) => one.bills.filter((bill) => bill.expected))
+/** The yearly costs in it that nothing is saved for yet, soonest first, each whole though several paychecks share it. */
+export function expectedCosts({ paychecks }: PaycheckYearData): YearBill[] {
+  const costs = new Map<string, YearBill>()
+  for (const part of paychecks.flatMap((one) => one.bills).filter((bill) => bill.expected)) {
+    const cost = costs.get(part.name)
+    costs.set(part.name, {
+      ...(cost ?? part),
+      amountCents: (cost?.amountCents ?? 0) + part.amountCents,
+    })
+  }
+  return [...costs.values()]
+}
 
 /** Where each month begins: the place of its first paycheck. */
 export const monthStarts = (paychecks: YearPaycheck[]): number[] =>

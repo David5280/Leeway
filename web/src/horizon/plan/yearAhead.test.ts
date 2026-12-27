@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { examplePaycheckYear } from '../../test/paycheckYear'
-import { helpOf, monthStarts, roomiest } from './yearAhead'
+import { expectedCosts, helpOf, monthStarts, roomiest } from './yearAhead'
 
 const year = examplePaycheckYear()
 const on = (payday: string) => year.paychecks.find((one) => one.payday === payday)!
@@ -29,6 +29,19 @@ describe('helpOf', () => {
 
   it('says what nothing covers', () => {
     expect(helpOf({ ...year, kept: [] }, on('2026-06-12')).missingCents).toBe(20_000)
+  })
+})
+
+describe('expectedCosts', () => {
+  it('names each once with all it comes to, though several paychecks share it', () => {
+    const club = { name: 'Club', date: '2026-07-01', amountCents: 79_500, expected: true as const }
+    const holidays = {
+      ...{ name: 'Holidays', date: '2026-11-20', through: '2026-12-25', amountCents: 200_000 },
+      expected: true as const,
+    }
+    const costs = expectedCosts(examplePaycheckYear([], [club, holidays]))
+    expect(costs).toEqual([club, expect.objectContaining({ name: 'Holidays', date: '2026-11-20' })])
+    expect(costs[1]!.amountCents).toBe(200_000)
   })
 })
 

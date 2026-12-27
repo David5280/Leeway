@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { yearOf } from '../src/domain/horizon/paycheckYear.js'
 import type { DueItem, Stretch } from '../src/domain/horizon/stretches.js'
 import { actionCaller } from './actionCaller.js'
-import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import { addDays } from '../src/lib/dates.js'
+import { BIWEEKLY, everyDays, insertPaychecks } from './fixtures/pay.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -47,6 +48,22 @@ describe('yearOf', () => {
     expect(paychecks.map((one) => one.freeCents)).toEqual([80_000, -30_000])
     expect(paychecks[1]!.bills.map((one) => one.name)).toEqual(['Rent', 'Club'])
   })
+
+  it('shares a cost spent over weeks between the paychecks of those days, to the cent', () => {
+    const fortnight = (from: string) => ({ ...stretch(from), to: addDays(from, 13) })
+    const days = ['2026-11-06', '2026-11-20', '2026-12-04', '2026-12-18', '2027-01-01']
+    const gifts = {
+      ...{ name: 'Holidays', date: '2026-11-25', through: '2026-12-25', amountCents: 100_001 },
+      expected: true as const,
+    }
+    const { paychecks } = yearOf(days.map(fortnight), [], [gifts])
+    // 9, 14 and 8 of its 31 days.
+    expect(paychecks.map((one) => one.billsCents)).toEqual([0, 29_033, 45_161, 25_807, 0])
+    expect(paychecks.flatMap((one) => one.bills).map((one) => one.date)).toEqual([
+      ...['2026-11-25', '2026-12-04', '2026-12-18'],
+    ])
+    expect(paychecks[1]!.bills[0]).not.toHaveProperty('through')
+  })
 })
 
 describe('get_paycheck_year', () => {
@@ -85,6 +102,24 @@ describe('get_paycheck_year', () => {
     const { key, name, amountCents, cadence, dueDate } = suggestions[0]!
     await call('add_sinking_fund', { sourceKey: key, name, amountCents, cadence, dueDate })
     expect(await expected()).toEqual([])
+  })
+
+  it('spreads the holidays over the paychecks of their season', async () => {
+    ctx.setNow(new Date('2026-12-27T18:00:00Z'))
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    const paydays = [...BIWEEKLY, ...everyDays(addDays(BIWEEKLY.at(-1)!, 14), 14, 3)]
+    await insertPaychecks(ctx.db, accountId, paydays, 210_000)
+    const fun = await call('create_category', { name: 'Fun', budgetCents: 40_000 })
+    const gift = { name: 'Toy Shop', amountCents: 90_000, date: '2026-12-10' }
+    const id = await insertBankTransaction(ctx.db, accountId, gift)
+    await call('update_transaction', { id, categoryId: fun.id })
+    const { year } = await call('get_paycheck_year')
+    const parts = year!.paychecks
+      .flatMap((one) => one.bills)
+      .filter((one) => one.name === 'Holidays')
+    expect(parts.length).toBeGreaterThanOrEqual(3)
+    expect(parts[0]!.date).toBe('2027-11-20')
+    expect(parts.reduce((sum, one) => sum + one.amountCents, 0)).toBe(90_000)
   })
 
   it('reaches a year ahead, with every date a bill is due on', async () => {
