@@ -29,12 +29,21 @@ describe('leversOf', () => {
     expect(levers.at(-1)!.cents).toBe(2_000)
   })
 
+  it('leaves the big purchases out of a quarter less, as half of them is a change of its own', () => {
+    const [, , clothes] = exampleLately().categories
+    const lately = exampleLately({
+      categories: [{ ...clothes!, usualCents: 90_000, usualSmallCents: 30_000 }],
+    })
+    // A quarter of $300 a two-week stretch, over a month.
+    expect(leversOf(AHEAD, { lately })).toMatchObject([{ id: CLOTHES, cents: 16_306 }])
+  })
+
   it('leaves out what has stopped, what is too little to matter, and what is not known', () => {
     const fees = feesOf(fee(60_000, false), fee(6_000, true))
     expect(leversOf(usually(60_000), { fees })).toEqual([])
     expect(leversOf(AHEAD, {})).toEqual([])
     const [, , clothes] = exampleLately().categories
-    const unknown = exampleLately({ categories: [{ ...clothes!, usualCents: null }] })
+    const unknown = exampleLately({ categories: [{ ...clothes!, usualSmallCents: null }] })
     expect(leversOf(AHEAD, { lately: unknown })).toEqual([])
   })
 })

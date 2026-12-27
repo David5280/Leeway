@@ -17,6 +17,8 @@ export interface SpendingCategory {
   job: SpendingJob
   /** What the running stretch usually costs here, whole; null with too few usual days to say. */
   usualCents: number | null
+  /** The part of usualCents that goes on purchases too small to count as big ones (bigThings.ts). */
+  usualSmallCents: number | null
 }
 
 /** One category's part of a day; below zero when refunds outran it. */

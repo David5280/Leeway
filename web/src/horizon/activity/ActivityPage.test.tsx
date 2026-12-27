@@ -35,8 +35,14 @@ const LATELY: SpendingLately = {
   today: '2026-11-17',
   by: null,
   categories: [
-    { categoryId: dining.id, name: 'Dining', job: 'fun', usualCents: null },
-    { categoryId: groceries.id, name: 'Groceries', job: 'everyday', usualCents: null },
+    { categoryId: dining.id, name: 'Dining', job: 'fun', usualCents: null, usualSmallCents: null },
+    {
+      categoryId: groceries.id,
+      name: 'Groceries',
+      job: 'everyday',
+      usualCents: null,
+      usualSmallCents: null,
+    },
   ],
   stretches: [],
 }

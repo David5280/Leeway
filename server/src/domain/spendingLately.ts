@@ -6,6 +6,7 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
+import { bigThingsBetween } from './bigThings.js'
 import { listEveryBill } from './bills.js'
 import { budgetSummary, currentPeriod } from './budgetReport.js'
 import { listCategories, type Category } from './categories.js'
@@ -21,7 +22,7 @@ import { planSpentByWindow } from './playbook/progressFacts.js'
 import type { PaycheckSplit } from './playbook/split.js'
 import { isEssential } from './playbook/splitSpending.js'
 import { windowsThrough, type Window } from './playbook/window.js'
-import { historyReader } from './recurring.js'
+import { historyReader, type StoredTransaction } from './recurring.js'
 import type { Settings } from './settings.js'
 import {
   daysOf,
@@ -110,15 +111,47 @@ async function spentBy(
   return (await planSpentByWindow(db, settings, split, bills, windows)).spent
 }
 
+/** What a day usually costs in each category; null with too few usual days. */
+type UsualADay = ReturnType<typeof usualADay>
+
+/** What a usual day before the running stretch cost: in all, and without what counts as a big purchase. */
+async function readUsual(
+  db: Db,
+  past: SpendingStretch[],
+  end: IsoDate,
+  oneOffs: StoredTransaction[],
+  today: IsoDate,
+): Promise<{ all: UsualADay; small: UsualADay }> {
+  const without = (left: StoredTransaction[]) =>
+    usualADay(
+      past.flatMap((one) => one.days),
+      end,
+      left.map(({ date, categoryId, amountCents }) => ({ date, categoryId, cents: amountCents })),
+    )
+  const [first] = past
+  if (!first) return { all: null, small: null }
+  const left = new Set(oneOffs.map((one) => one.id))
+  const big = await bigThingsBetween(db, first.start, addDays(end, -1), today)
+  return {
+    all: without(oneOffs),
+    small: without([...oneOffs, ...big.filter((one) => !left.has(one.id))]),
+  }
+}
+
 /** The categories spent in, each with what it is for and what the running stretch usually costs there. */
 function categoriesOf(
   categories: Category[],
   settings: Settings,
   stretches: SpendingStretch[],
-  usual: ReadonlyMap<string | null, number> | null,
+  usual: { all: UsualADay; small: UsualADay },
 ): SpendingCategory[] {
   const days = lengthOf(stretches.at(-1)!)
-  const usualCents = (id: string | null) => usual && Math.round((usual.get(id) ?? 0) * days)
+  const centsOf = (aDay: UsualADay, id: string | null) =>
+    aDay && Math.round((aDay.get(id) ?? 0) * days)
+  const usualOf = (id: string | null) => ({
+    usualCents: centsOf(usual.all, id),
+    usualSmallCents: centsOf(usual.small, id),
+  })
   const spentIds = new Set(
     stretches.flatMap((one) => one.days.flatMap((day) => day.spent.map((part) => part.categoryId))),
   )
@@ -130,13 +163,10 @@ function categoriesOf(
       categoryId: category.id,
       name: category.name,
       job: isEssential(category, essentialIds) ? 'everyday' : 'fun',
-      usualCents: usualCents(category.id),
+      ...usualOf(category.id),
     }))
   if (!spentIds.has(null)) return sorted
-  return [
-    ...sorted,
-    { categoryId: null, name: UNSORTED, job: 'unsorted', usualCents: usualCents(null) },
-  ]
+  return [...sorted, { categoryId: null, name: UNSORTED, job: 'unsorted', ...usualOf(null) }]
 }
 
 /** The stretch running now, as the spending limit reads it, or a budget period held to nothing. */
@@ -182,16 +212,7 @@ export async function readSpendingLately(
       stretchOf(plan.window, soFar, { limitCents: plan.limitCents, projectedCents: null }),
     )
   }
-  const oneOffs = (history?.oneOffs ?? []).map(({ date, categoryId, amountCents }) => ({
-    date,
-    categoryId,
-    cents: amountCents,
-  }))
-  const usual = usualADay(
-    past.flatMap((one) => one.days),
-    running.start,
-    oneOffs,
-  )
+  const usual = await readUsual(db, past, running.start, history?.oneOffs ?? [], today)
   const stretches = [...past, running]
   return {
     today,

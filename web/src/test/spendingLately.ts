@@ -73,20 +73,23 @@ export function exampleLately(changes: Partial<SpendingLately> = {}): SpendingLa
   ]
   const past = stretches.slice(0, -1).flatMap((one) => one.days)
   const usual = usualADay(past, '2026-08-21', [])!
-  const usualCents = (id: string | null) => Math.round((usual.get(id) ?? 0) * 14)
+  const usualOf = (id: string | null) => {
+    const usualCents = Math.round((usual.get(id) ?? 0) * 14)
+    return { usualCents, usualSmallCents: usualCents }
+  }
   return {
     today: '2026-08-25',
     by: 'plan',
     categories: [
-      { categoryId: FOOD, name: 'Groceries', job: 'everyday', usualCents: usualCents(FOOD) },
+      { categoryId: FOOD, name: 'Groceries', job: 'everyday', ...usualOf(FOOD) },
       {
         categoryId: EATING_OUT,
         name: 'Eating out',
         job: 'fun',
-        usualCents: usualCents(EATING_OUT),
+        ...usualOf(EATING_OUT),
       },
-      { categoryId: CLOTHES, name: 'Clothes', job: 'fun', usualCents: usualCents(CLOTHES) },
-      { categoryId: null, name: 'Not sorted yet', job: 'unsorted', usualCents: usualCents(null) },
+      { categoryId: CLOTHES, name: 'Clothes', job: 'fun', ...usualOf(CLOTHES) },
+      { categoryId: null, name: 'Not sorted yet', job: 'unsorted', ...usualOf(null) },
     ],
     stretches,
     ...changes,

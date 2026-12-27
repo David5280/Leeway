@@ -135,6 +135,7 @@ describe('runningHigh', () => {
     job: 'fun',
     cents,
     usualCents,
+    usualSmallCents: usualCents,
     extraCents: Math.max(0, cents - usualCents),
   })
 
