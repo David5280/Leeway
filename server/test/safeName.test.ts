@@ -3,7 +3,7 @@ import { safeName, withoutNumberWords } from '../src/domain/safeName.js'
 
 describe('withoutNumberWords', () => {
   it('drops each word with four digits or more in a row, in any script', () => {
-    expect(withoutNumberWords('Transfer to BOK REF 31677300112', [])).toBe('Transfer to BOK REF')
+    expect(withoutNumberWords('Transfer to BOK REF 20415500112', [])).toBe('Transfer to BOK REF')
     expect(withoutNumberWords('Payment #:12345678', [])).toBe('Payment')
     expect(withoutNumberWords('Gym ٩٨٧٦', [])).toBe('Gym')
   })

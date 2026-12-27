@@ -82,7 +82,7 @@ async function transfers({ checking, savings, card }: Awaited<ReturnType<typeof 
   const ids = [
     await insertBankTransaction(ctx.db, checking.accountId, {
       date: '2026-11-10',
-      name: 'ONLINE TRANSFER TO SAV ...4417 TRANSACTION#: 31677311100 11/10',
+      name: 'ONLINE TRANSFER TO SAV ...4417 TRANSACTION#: 20415500937 11/10',
       amountCents: 50000,
     }),
     await insertBankTransaction(ctx.db, savings.accountId, {

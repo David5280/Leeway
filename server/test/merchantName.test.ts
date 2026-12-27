@@ -6,7 +6,7 @@ import { cleanMerchantName, GENERIC_NAME, tidyMerchantName } from '../src/domain
 const BANK_LINES: [raw: string, name: string][] = [
   // Transfers between accounts and to other banks.
   [
-    'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...2100 TRANSACTION#: 31677311100 11/19',
+    'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...4321 TRANSACTION#: 20415500937 11/19',
     'Transfer to BOK Financial',
   ],
   ['Online Transfer to SAV ...4417 transaction#: 26830119876 11/18', 'Transfer to Savings'],

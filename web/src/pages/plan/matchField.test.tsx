@@ -13,7 +13,7 @@ import { matchSuggestions, MAX_SUGGESTIONS, searchWord } from './billMatch'
 const payments = [
   transaction({ id: 't1', date: '2026-11-14', name: 'SUBARU MOTOR FINANCE', amountCents: 41035 }),
   transaction({ id: 't2', date: '2026-10-14', name: 'Subaru  Motor Finance', amountCents: 41035 }),
-  transaction({ id: 't3', date: '2026-10-02', name: 'Subaru Service Center', amountCents: 8900 }),
+  transaction({ id: 't3', date: '2026-10-02', name: 'Subaru Service Center', amountCents: 8450 }),
 ]
 
 describe('searchWord', () => {
