@@ -30,9 +30,10 @@ describe('ShopAround', () => {
     show(insurance(), insurance({ key: 'pine', name: 'Pine Internet', monthlyCents: 15_000 }))
     const [dearer, cheaper] = await rows()
     expect(dearer).toHaveTextContent(
-      'Acme Insurance $300 a month50% more than about a year ago, $1,200 more a year.$3,600 a year, so 10% off is $360.',
+      'Acme Insurance $300 a month50% more than about a year ago, $1,200 more a year. Part of that can be a change you made, like a different car or more cover.$3,600 a year, so 10% off is $360.',
     )
     expect(cheaper).toHaveTextContent('25% less than about a year ago, $600 less a year.')
+    expect(cheaper).not.toHaveTextContent('a change you made')
   })
 
   it('says when it held still, and nothing of a year ago not seen', async () => {
