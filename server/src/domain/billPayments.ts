@@ -1,12 +1,12 @@
 // Finding the payment for a bill that reads shown names: one an assistant
 // added or re-patterned (see the reads column, migration 016). Bills that
 // read the bank's text, or match by category, are matched in SQL
-// (billMatchSql.ts).
+// (billMatchSql.ts); what adds up payments of every bill asks both.
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
-import { PAYMENT } from './billMatchSql.js'
+import { MATCHED_IN_SQL, PAYMENT, PAYS_BILL } from './billMatchSql.js'
 import { textKey } from './merchantKey.js'
 import { shownKeysOf } from './ruleText.js'
 import type { RuleReads } from './rules.js'
@@ -48,6 +48,65 @@ async function recentPayments(db: Db, today: IsoDate): Promise<Payment[]> {
     [addDays(today, -SHOWN_NAME_LOOKBACK_DAYS), today],
   )
   return rows
+}
+
+/** A bill that reads shown names, as it is matched to what pays it. */
+interface ShownNameBill {
+  id: string
+  matchPattern: string
+  /** Whether it is filed as moving money, so it is no spending. */
+  moved: boolean
+}
+
+/** Which of the bills that read shown names a payment pays, judged as paidByShownName judges it. */
+export async function shownNamePayments(
+  db: Db,
+): Promise<(payment: Movement) => Pick<ShownNameBill, 'id' | 'moved'>[]> {
+  const { rows } = await db.query<ShownNameBill>(
+    `SELECT b.id, b.match_pattern AS "matchPattern", c.kind IS NOT DISTINCT FROM 'transfer' AS moved
+     FROM bills b LEFT JOIN categories c ON c.id = b.category_id
+     WHERE b.match_pattern IS NOT NULL AND b.reads = 'shown_name' ORDER BY b.id`,
+  )
+  if (rows.length === 0) return () => []
+  const masks = await accountMasks(db)
+  const bills = rows.map(({ matchPattern, ...bill }) => ({ bill, pattern: textKey(matchPattern) }))
+  return (payment) => {
+    const keys = shownKeysOf(payment, masks)
+    return bills
+      .filter(({ pattern }) => keys.some((key) => key.includes(pattern)))
+      .map(({ bill }) => bill)
+  }
+}
+
+/** A payment as its bill is looked for: the bill SQL finds, and the text a shown name is made from. */
+interface PaymentWithBill extends Movement {
+  billId: string | null
+}
+
+/** The bill a transaction pays, or null when it pays none or is no payment. */
+export async function billOfTransaction(
+  db: Db,
+  id: string,
+): Promise<{ id: string; name: string } | null> {
+  const { rows } = await db.query<PaymentWithBill>(
+    `SELECT t.name, t.merchant_name AS "merchantName", t.amount_cents AS "amountCents",
+       t.provider_category_primary AS "providerCategoryPrimary",
+       t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType",
+       (SELECT b.id FROM bills b WHERE ${MATCHED_IN_SQL} AND ${PAYS_BILL}
+         ORDER BY b.created_at, b.id LIMIT 1) AS "billId"
+     FROM transactions t JOIN accounts a ON a.id = t.account_id
+     WHERE t.id = $1 AND ${PAYMENT}`,
+    [id],
+  )
+  const payment = rows[0]
+  if (!payment) return null
+  const billId = payment.billId ?? (await shownNamePayments(db))(payment)[0]?.id
+  if (!billId) return null
+  const bills = await db.query<{ id: string; name: string }>(
+    'SELECT id, name FROM bills WHERE id = $1',
+    [billId],
+  )
+  return bills.rows[0] ?? null
 }
 
 /**

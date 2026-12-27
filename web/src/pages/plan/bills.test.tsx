@@ -211,6 +211,7 @@ describe('Bills', () => {
       categoryId: streaming.id,
       autopay: true,
       lastDueOn: null,
+      averageCents: null,
     })
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument(),

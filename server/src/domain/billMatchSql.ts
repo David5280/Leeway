@@ -11,13 +11,18 @@ export const PAYMENT = 't.amount_cents > 0 AND NOT t.excluded AND NOT a.hidden'
  * text for their pattern, and those with no pattern but a category, which
  * count a payment filed under that category for exactly their amount. So a
  * rule that files a payment is all the setup a bill like a loan sent to a
- * person needs. The rest are matched in code (paidByShownName, billPayments.ts)
- * or marked paid.
+ * person needs. The rest are matched in code (billPayments.ts) or marked paid.
  */
 export const MATCHED_IN_SQL = `(
   (b.match_pattern IS NOT NULL AND b.reads = 'bank_text')
   OR (b.match_pattern IS NULL AND b.category_id IS NOT NULL)
 )`
+
+/**
+ * Whether the bill `b`'s amount moves by nature: seen when it was tracked, or
+ * said by the owner, who gave it an average over the year.
+ */
+export const VARIES = '(b.amount_varies OR b.average_cents IS NOT NULL)'
 
 /**
  * Whether the transaction `t` pays the bill `b`, for a bill MATCHED_IN_SQL:

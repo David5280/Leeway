@@ -22,11 +22,12 @@ import { paysBills } from './accountKinds.js'
 import { listAccounts } from './accounts.js'
 import { MATCHED_IN_SQL, PAYS_BILL } from './billMatchSql.js'
 import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
+import { shownNamePayments } from './billPayments.js'
 import { loadEveryAccountPairs, paysCard } from './everyAccountPairs.js'
 import { savingsTransferDestination } from './savings/contributions.js'
 import { transferHint, type PairCandidate } from './transferPairs.js'
 
-/** The line pays a tracked bill, one not filed as moved itself: those are in no month's bills (profile/income.ts). */
+/** The line pays a tracked bill SQL finds payments for, one not filed as moved itself: those are in no month's bills (profile/income.ts). */
 const PAYS_COUNTED_BILL = `EXISTS (
   SELECT 1 FROM bills b LEFT JOIN categories bc ON bc.id = b.category_id
   WHERE bc.kind IS DISTINCT FROM 'transfer' AND ${MATCHED_IN_SQL} AND ${PAYS_BILL}
@@ -74,7 +75,10 @@ async function readMoved(db: Db, ranges: DateRange[], today: IsoDate): Promise<M
     rangeParams([{ start, end: addDays(today, 1) }], false, checking),
   )
   const pairs = await loadEveryAccountPairs(db, start, today)
-  return rows.filter((line) => !pairs.has(line.id) && counts(line))
+  const paysByName = await shownNamePayments(db)
+  const paysCountedBill = (line: Moved) =>
+    line.amountCents > 0 && paysByName(line).some((bill) => !bill.moved)
+  return rows.filter((line) => !pairs.has(line.id) && counts(line) && !paysCountedBill(line))
 }
 
 /**

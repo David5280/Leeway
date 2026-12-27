@@ -104,7 +104,13 @@ describe('leak wording', () => {
       accountId: 'checking',
       charges: [charge('a', '2026-11-03', 1549), charge('b', '2026-11-04', 1549)],
     }
-    const found = { duplicates: [duplicate], rises: [rise], renewals: [], names: new Map() }
+    const found = {
+      duplicates: [duplicate],
+      rises: [rise],
+      renewals: [],
+      newBills: [],
+      names: new Map(),
+    }
     expect(leakAlerts(found, new Map(), format)).toEqual([])
     const named = leakAlerts(found, new Map([['checking', 'Everyday']]), format)
     expect(named.map((alert) => alert.kind)).toEqual(['duplicate_charge', 'price_rise'])
@@ -120,7 +126,7 @@ describe('leak wording', () => {
       ['b', 'Netflix'],
       ['c', null],
     ])
-    const found = { duplicates: [duplicate], rises: [rise], renewals: [], names }
+    const found = { duplicates: [duplicate], rises: [rise], renewals: [], newBills: [], names }
     const alerts = leakAlerts(found, new Map([['checking', 'Everyday']]), format)
     expect(alerts.map((alert) => [alert.message, alert.charge?.merchant])).toEqual([
       ['Netflix charged $15.49 twice, on Nov 3 and Nov 4.', 'Netflix'],

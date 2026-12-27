@@ -13,6 +13,7 @@ import {
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
 import { markBillPaid } from '../domain/billMarks.js'
+import { billOfTransaction } from '../domain/billPayments.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
 import { trackRecurring } from '../domain/trackRecurring.js'
@@ -21,7 +22,7 @@ import { isoDateSchema } from '../lib/schemas.js'
 import { today } from './today.js'
 
 const BILLS_EXPLAINED =
-  'Amounts are in cents. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. A bill with no matchPattern but a categoryId counts a payment filed under that category for exactly its amount. status is paid, overdue (only the latest due date, and never for autopay; one with neither stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. lastDueOn is the day a bill that ends, like a car loan, has its last payment due, null for one that goes on; paymentsLeft counts the ones left. After the last one the bill is due no more. Nothing here pays a bill.'
+  'Amounts are in cents. amountCents is what the next payment is likely to be. averageCents is what one comes to on average over a year, for a bill that swings with the season like heating (null for a steady one): monthlyCents, the budgets and every month ahead count on it, and its payments are taken as varying. Set it only to a figure the owner gives or one worked out from a year of its statements. cadence is week, biweek, semimonth, month, quarter or year, repeating from anchorDate (the first due date to track). A transaction whose name, as list_transactions shows it, contains matchPattern (case, digits and punctuation ignored) counts as paying the bill; reads is shown_name for such bills, and bank_text for one the owner set up in the app to read the bank text. A bill with no matchPattern but a categoryId counts a payment filed under that category for exactly its amount. status is paid, overdue (only the latest due date, and never for autopay; one with neither stays overdue until marked paid with mark_bill_paid), due_soon (within 7 days) or upcoming. lastDueOn is the day a bill that ends, like a car loan, has its last payment due, null for one that goes on; paymentsLeft counts the ones left. After the last one the bill is due no more. Nothing here pays a bill.'
 
 export const listBillsAction = defineAction({
   name: 'list_bills',
@@ -45,6 +46,16 @@ export const listBillsAction = defineAction({
       cardPayments,
     }
   },
+})
+
+export const billOfTransactionAction = defineAction({
+  name: 'bill_of_transaction',
+  title: "A transaction's bill",
+  description: 'The bill a transaction pays (id and name), or null.',
+  input: z.object({ id: z.uuid() }),
+  scope: 'read',
+  surface: 'app',
+  run: async (ctx, { id }) => billOfTransaction(ctx.db, id),
 })
 
 export const createBillAction = defineAction({

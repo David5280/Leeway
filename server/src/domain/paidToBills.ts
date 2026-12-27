@@ -5,13 +5,15 @@
 // Taking out too much makes everyday spending look low and checking look
 // spare, so a payment counts toward a bill only when all of these hold:
 // - it pays the bill as a bill finds its own payment (PAYS_BILL in
-//   billPayments.ts: the pattern in its bank text, or the bill's category at
-//   its exact amount), and it is filed as spending;
+//   billMatchSql.ts, or by shown name in billPayments.ts), and it is filed as
+//   spending;
 // - its amount is the bill's, give or take what a bill change allows
-//   (billChanges.ts), unless the bill's amount varies;
+//   (billChanges.ts), unless the bill's amount varies; one that swings with
+//   the season stays within SEASON_TIMES of its average;
 // - it is one of no more payments than the bill falls due in the stretch;
 // and what a bill takes out of a stretch is never more than its amount times
-// the times it falls due in it. So a short pattern ("costco" for a
+// the times it falls due in it, but for a seasonal one, whose winter costs
+// more than its average and is counted at that average instead. So a short pattern ("costco" for a
 // yearly membership) never takes the shopping that shares its name. A
 // payment that misses any test stays in everyday spending, which only makes
 // the estimate more careful.
@@ -21,17 +23,24 @@ import { addDays, type IsoDate } from '../lib/dates.js'
 import { dueBetween, type DueSeries } from '../lib/schedule.js'
 import { isAmountChange } from './billAmountChange.js'
 import { rangeParams, WHOLE_IN_RANGES_SQL, type DateRange } from './categoryTotals.js'
-import { MATCHED_IN_SQL, PAYS_BILL } from './billMatchSql.js'
+import { MATCHED_IN_SQL, PAYS_BILL, VARIES } from './billMatchSql.js'
+import { shownNamePayments } from './billPayments.js'
 import { countedSql } from './counted.js'
+import type { Movement } from './transfers.js'
 
-/** A bill whose payments SQL finds (MATCHED_IN_SQL). */
+/** A payment of a seasonal bill is within this many times its average, either way. */
+const SEASON_TIMES = 3
+
+/** A bill whose payments Leeway can find. */
 export interface MatchedBill extends DueSeries {
   id: string
   amountCents: number
+  /** What it comes to over a year, for one that swings with the season. */
+  averageCents: number | null
   amountVaries: boolean
 }
 
-/** A payment that pays a bill (PAYS_BILL): one row per bill it pays. */
+/** A payment that pays a bill: one for each bill it pays. */
 export interface MatchedPayment {
   id: string
   billId: string
@@ -39,17 +48,24 @@ export interface MatchedPayment {
   amountCents: number
 }
 
-/** The bills whose payments SQL finds: the only ones taken out of everyday spending. */
+/** The bills with a pattern or a category to find payments by: the only ones taken out of everyday spending. */
 export async function matchedBills(db: Db): Promise<MatchedBill[]> {
   const { rows } = await db.query<MatchedBill>(
     `SELECT b.id, b.amount_cents AS "amountCents", b.cadence, b.anchor_date AS "anchorDate",
-       b.last_due_on AS "lastDueOn",
-       b.amount_varies AS "amountVaries"
+       b.last_due_on AS "lastDueOn", b.average_cents AS "averageCents",
+       ${VARIES} AS "amountVaries"
      FROM bills b
-     WHERE ${MATCHED_IN_SQL}
+     WHERE b.match_pattern IS NOT NULL OR b.category_id IS NOT NULL
      ORDER BY b.id`,
   )
   return rows
+}
+
+/** A line of spending, with the bills SQL finds that it pays. */
+interface SpentLine extends Movement {
+  id: string
+  date: IsoDate
+  billIds: string[]
 }
 
 /** Spending filed under an expense category in the ranges, with each bill it pays. */
@@ -58,24 +74,37 @@ async function matchedPayments(
   ranges: DateRange[],
   includePending: boolean,
 ): Promise<MatchedPayment[]> {
-  const { rows } = await db.query<MatchedPayment>(
-    `SELECT t.id, b.id AS "billId", t.date, t.amount_cents AS "amountCents"
-     FROM (
-       SELECT t.id, t.date, t.amount_cents, t.name, t.merchant_name, t.category_id
-       ${WHOLE_IN_RANGES_SQL} AND ${countedSql()}
-         AND c.kind = 'expense' AND t.amount_cents > 0
-     ) t
-     JOIN bills b ON ${MATCHED_IN_SQL} AND ${PAYS_BILL}
+  const { rows } = await db.query<SpentLine>(
+    `SELECT t.id, t.date, t.name, t.merchant_name AS "merchantName",
+       t.amount_cents AS "amountCents", a.type AS "accountType",
+       t.provider_category_primary AS "providerCategoryPrimary",
+       t.provider_category_detailed AS "providerCategoryDetailed",
+       ARRAY(SELECT b.id FROM bills b WHERE ${MATCHED_IN_SQL} AND ${PAYS_BILL}
+         ORDER BY b.id) AS "billIds"
+     ${WHOLE_IN_RANGES_SQL} AND ${countedSql()} AND c.kind = 'expense' AND t.amount_cents > 0
      ORDER BY t.date, t.id`,
     rangeParams(ranges, includePending),
   )
-  return rows
+  const paysByName = await shownNamePayments(db)
+  return rows.flatMap(({ id, date, amountCents, billIds, ...line }) =>
+    [...billIds, ...paysByName({ ...line, amountCents }).map((bill) => bill.id)].map((billId) => ({
+      ...{ id, billId, date, amountCents },
+    })),
+  )
+}
+
+/** Whether a payment fits what the bill costs. */
+function fits({ amountCents, averageCents, amountVaries }: MatchedBill, paidCents: number) {
+  if (averageCents !== null) {
+    return paidCents <= averageCents * SEASON_TIMES && paidCents * SEASON_TIMES >= averageCents
+  }
+  return amountVaries || !isAmountChange(amountCents, paidCents)
 }
 
 /**
  * What one bill takes out of one range: the payments that fit its amount,
  * closest first, no more of them than it falls due, capped at its amount
- * times that. Each payment it takes goes into `taken`, so no other bill
+ * times that unless it is seasonal. Each payment it takes goes into `taken`, so no other bill
  * it also pays takes it again.
  */
 function paidToBill(
@@ -94,13 +123,13 @@ function paidToBill(
         !taken.has(payment.id) &&
         payment.date >= range.start &&
         payment.date < range.end &&
-        (bill.amountVaries || !isAmountChange(bill.amountCents, payment.amountCents)),
+        fits(bill, payment.amountCents),
     )
     .sort((a, b) => off(a) - off(b))
     .slice(0, due)
   for (const payment of fitting) taken.add(payment.id)
   const paid = fitting.reduce((sum, payment) => sum + payment.amountCents, 0)
-  return Math.min(paid, bill.amountCents * due)
+  return bill.averageCents === null ? Math.min(paid, bill.amountCents * due) : paid
 }
 
 /** What went to bills in each range, in the ranges' order, by the rules above. Pure. */

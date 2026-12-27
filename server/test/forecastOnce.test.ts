@@ -13,6 +13,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { billInputSchema, createBill } from '../src/domain/bills.js'
 import { monthlyOf } from '../src/domain/pay/ownPay.js'
 import { daysBetween } from '../src/lib/dates.js'
 import { DAYS_PER_MONTH } from '../src/lib/periods.js'
@@ -146,6 +147,24 @@ describe('the months ahead', () => {
 
   it.each<[string, { plan: number; usual: number }, () => Promise<unknown>]>([
     ['a bill paid from checking', { plan: MORE, usual: MORE }, () => bill('Gym', MORE, ids.fun)],
+    [
+      'a bill paid from checking that a budget already holds',
+      { plan: 0, usual: MORE },
+      () => bill('Power', MORE, ids.groceries, checking),
+    ],
+    [
+      'a bill that swings with the season, at its average whatever the next one is',
+      { plan: MORE, usual: MORE },
+      async () => {
+        const power = {
+          name: 'Power',
+          matchPattern: 'power',
+          amountCents: 3 * MORE,
+          averageCents: MORE,
+        }
+        await call('create_bill', { ...power, cadence: 'month', anchorDate: '2026-12-01' })
+      },
+    ],
     [
       'a bill on a card, with no budget for it',
       { plan: MORE, usual: MORE },
@@ -347,6 +366,26 @@ describe('the months ahead', () => {
     await call('add_sinking_fund', { name, amountCents, cadence, dueDate, sourceKey: key })
     expect(await yearly()).toEqual({ yearlyCents: 2 * MORE, yearlySavedCents: 2 * MORE })
   })
+
+  it.each([['the owner', false] as const, ['an assistant', true] as const])(
+    'count a seasonal bill added by %s once, at its average, through a dear month',
+    async (_, byAssistant) => {
+      const power = { name: 'Power', matchPattern: 'power', categoryId: ids.fun }
+      const input = billInputSchema.parse({
+        ...{ ...power, amountCents: 2 * MORE, averageCents: MORE },
+        ...{ cadence: 'month', anchorDate: '2026-12-01' },
+      })
+      const before = await free()
+      await createBill(ctx.db, input, TODAY, { byAssistant })
+      const tracked = await free()
+      expect(before.usual - tracked.usual).toBe(MORE)
+      for (const [i, month] of MONTHS.entries()) {
+        const paid = { date: `${month}-01`, name: 'ACME POWER', amountCents: (i + 1) * 7_000 }
+        await fileUnder(await insertBankTransaction(ctx.db, checking, paid), ids.fun)
+      }
+      expect(await free()).toEqual(tracked)
+    },
+  )
 
   it('count a bill once however many times it has been paid', async () => {
     await bill('Gym', MORE, ids.fun)
