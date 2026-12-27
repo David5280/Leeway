@@ -69,6 +69,24 @@ describe('the best move', () => {
     )
   })
 
+  it('says which paycheck finds the rest of a minimum it only starts on', async () => {
+    const start = { ...CARD_MOVE, amountCents: 6_000 }
+    await openHorizon({ now: { moves: [FREE_MOVE, start] }, paychecks: roomyPaychecks() })
+    expect(why()).toContain(
+      'Then $60.00 to Old card. Old card’s minimum needs $90.00 more by Apr 2. ' +
+        'Your Mar 20 paycheck covers it. $520 is yours for fun',
+    )
+    // Once more goes to the cards today, that minimum is met.
+    fireEvent.keyDown(slider('To your debt today'), { key: 'PageUp' })
+    expect(why()).not.toContain('minimum needs')
+  })
+
+  it('warns when that paycheck cannot', async () => {
+    const start = { ...CARD_MOVE, amountCents: 6_000 }
+    await openHorizon({ now: { moves: [FREE_MOVE, start] } })
+    expect(why()).toContain('Your Mar 20 paycheck can’t cover all of that.')
+  })
+
   it('says how much of it is money that had no job', async () => {
     await openHorizon({ now: { moves: [{ ...CARD_MOVE, extraCents: 12_000 }] } })
     expect(why()).toContain('$120 of it had no job until now.')

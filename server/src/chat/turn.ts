@@ -10,7 +10,7 @@
 // A change the model offers (changes.ts) is kept with the answer it was
 // offered in, or dropped when that answer is not kept.
 
-import { AiProviderError, type AiFailure, type AiMessage } from '../ai/provider.js'
+import { AiProviderError, type AiFailure, type AiMessage, type AiToolCall } from '../ai/provider.js'
 import type { AppContext } from '../context.js'
 import type { AiGateway } from '../domain/ai/gateway.js'
 import { AiLimitError } from '../domain/ai/limit.js'
@@ -26,6 +26,7 @@ import { todayIn } from '../lib/dates.js'
 import { chatEnding, forKeeping, joinSteps, TOO_MANY_STEPS } from './answer.js'
 import { isChangeTool, offerChange } from './changes.js'
 import { HISTORY_MESSAGES, historyFor } from './history.js'
+import { rememberTool } from './memory.js'
 import { CHAT_SYSTEM, chatContext } from './prompt.js'
 import { withAskedFrom, type ScreenContext } from './screen.js'
 import { chatSnapshot } from './snapshotCache.js'
@@ -46,6 +47,8 @@ export type ChatEvent =
   | { type: 'text'; text: string }
   /** A tool is running, by its title, like "Money check-in". */
   | { type: 'tool'; title: string }
+  /** The whole answer so far, in place of what streamed: words written before a tool was read are dropped. */
+  | { type: 'so_far'; text: string }
   /** Kept, in its conversation: the one it was asked in, or the one it started. */
   | { type: 'done'; question: ChatMessage; answer: ChatMessage; conversation: Conversation }
   /** The owner deleted its conversation while this was answered, so the exchange was not kept. */
@@ -191,6 +194,13 @@ interface Talk {
 }
 
 /**
+ * Whether the model is still finding things out, so what it wrote before is
+ * no answer yet. A change it offers, or a note it keeps, comes with its answer.
+ */
+const readsMore = (calls: readonly AiToolCall[]): boolean =>
+  calls.some(({ name }) => !isChangeTool(name) && name !== rememberTool.name)
+
+/**
  * One call: streams its text, then runs the tools it asked for and adds
  * their results. Returns the answer to keep once the model is done, or null
  * to take another step.
@@ -219,6 +229,10 @@ async function takeStep(turn: Turn, talk: Talk, emit: Emit): Promise<string | nu
     return chatEnding(reply.stop, joinSteps(talk.steps))
   }
   talk.messages.push({ role: 'assistant', turn: reply.turn })
+  if (readsMore(reply.toolCalls) && talk.steps[index]) {
+    talk.steps[index] = ''
+    emit({ type: 'so_far', text: joinSteps(talk.steps) })
+  }
   const results = []
   for (const call of reply.toolCalls) {
     if (isChangeTool(call.name)) {

@@ -160,7 +160,8 @@ describe('every card shows', () => {
       expect(lines.get('Acme Card')?.amountCents).toBe(5_000)
       expect(lines.get('Store Card')).toMatchObject({
         amountCents: 37_500,
-        reason: 'Part of the statement. What stays unpaid starts to charge interest.',
+        reason:
+          'Part of the statement. What stays unpaid is charged interest, and so is each new purchase.',
       })
     })
 
@@ -279,7 +280,7 @@ describe('card helpers', () => {
       // Acme's statement is $2,000, its $50 minimum included.
       expect(why({}, 200_000, STATEMENT)).toBe('Pays off the statement, so it costs no interest.')
       expect(why({}, 15_000, STATEMENT)).toBe(
-        "All that's left goes here. The unpaid part is charged interest.",
+        "All that's left goes here. What stays unpaid is charged interest, and so is each new purchase.",
       )
     })
 

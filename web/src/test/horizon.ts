@@ -2,17 +2,17 @@
 // goals and two months of paychecks, worked out by the server's own functions
 // from a few made-up facts, so what a test sees always adds up.
 
-import { CARDS, lookAhead, paidOffBy } from '../../../server/src/domain/horizon/ahead'
+import { paychecksAfter } from '../../../server/src/domain/horizon/afterToday'
+import { CARDS, lookAhead } from '../../../server/src/domain/horizon/ahead'
 import { coverShort } from '../../../server/src/domain/horizon/coverShort'
 import { addedLater, type LaterFacts } from '../../../server/src/domain/horizon/later'
 import type { Move } from '../../../server/src/domain/horizon/move'
 import { isClose, nextDollarUses } from '../../../server/src/domain/horizon/nextDollar'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import type { UsualPace } from '../../../server/src/domain/horizon/usualPace'
-import { laterFinishes } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut } from '../../../server/src/domain/horizon/share'
 import {
-  sparesAfter,
+  sparesOf,
   stretchesAhead,
   tightestPaycheck,
   type DueItem,
@@ -113,6 +113,7 @@ const bill = (name: string, date: string, amountCents: number, accountId: string
 const DUE = [
   bill('Internet', '2026-03-16', 8_000),
   bill('Rent', '2026-04-01', 140_000),
+  bill('Water', '2026-04-02', 15_000),
   bill('Old card', '2026-04-02', 15_000, OLD_CARD),
   bill('Everyday card', '2026-04-04', 4_000, FREE_CARD),
   bill('Internet', '2026-04-16', 8_000),
@@ -171,8 +172,8 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     everydayLeftCents: 132_000,
     everydayPerPaycheckCents: 150_000,
   })
-  const spares = sparesAfter(stretches, paidOffBy(facts, toCardsCents))
-  const { spareCents, kept } = coverShort(stretches, spares, 0)
+  const heldCents = 0
+  const after = paychecksAfter(stretches, facts, { toCardsCents, heldCents })
   return {
     today: TODAY,
     payday: {
@@ -183,14 +184,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     },
     now: moves,
     nextDollar: { uses, close: isClose(uses) },
-    paychecks: {
-      stretches,
-      heldCents: 0,
-      spareCents,
-      kept,
-      tightest: tightestPaycheck(stretches, spareCents),
-      finishes: laterFinishes(facts, toCardsCents, stretches, spareCents),
-    },
+    paychecks: { ...after, stretches, heldCents },
     finished: [],
     ahead: { facts, choice, plan, usual: null },
     later: { ...LATER, addedBand: addedLater(LATER, plan), couldStop: null },
@@ -238,7 +232,7 @@ export function shortPaycheckHorizon(heldCents = 0): Horizon {
   const [today, before, short] = paychecks!.stretches
   const taxes = bill('Taxes', '2026-04-10', 180_000)
   const stretches = [today!, { ...before!, due: [] }, { ...short!, due: [taxes] }]
-  const { spareCents, kept } = coverShort(stretches, sparesAfter(stretches, new Set()), heldCents)
+  const { spareCents, kept } = coverShort(stretches, sparesOf(stretches), heldCents)
   const tightest = tightestPaycheck(stretches, spareCents)
   return { ...rest, paychecks: { ...paychecks!, stretches, heldCents, spareCents, kept, tightest } }
 }

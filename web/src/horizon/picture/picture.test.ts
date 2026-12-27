@@ -84,9 +84,9 @@ describe('place and the paths', () => {
 })
 
 describe('drawnStretches', () => {
-  it('has today’s card money gone, and leaves out a payment to a card cleared today', () => {
+  it('has today’s card money gone, and leaves out what today’s payment covers', () => {
     const names = stretches.flatMap((stretch) => stretch.due.map((item) => item.name))
-    expect(names).toEqual(['Internet', 'Rent', 'Old card', 'Internet'])
+    expect(names).toEqual(['Internet', 'Rent', 'Water', 'Internet'])
     expect(stretches[0]).toMatchObject({ paid: false, funCents: 52_000, everydayCents: 80_000 })
     expect(stretches[1]).toMatchObject({
       paid: true,
@@ -153,7 +153,7 @@ describe('dueMarks', () => {
 
   it('names a day only where it does not run into the name before', () => {
     const marks = dueMarks(stretches, across)
-    // The old card is due the day after the rent, so only its dot shows.
+    // The water is due the day after the rent, so only its dot shows.
     expect(marks.map((mark) => mark.name)).toEqual(['Internet', 'Rent', null, 'Internet'])
   })
 

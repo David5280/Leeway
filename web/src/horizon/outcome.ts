@@ -4,17 +4,10 @@
 // everything on the page is worked out here from those two. Pure.
 
 import type { Horizon } from '../../../server/src/domain/horizon/read'
-import {
-  lookAhead,
-  lookAtUsual,
-  paidOffBy,
-  type Ahead,
-} from '../../../server/src/domain/horizon/ahead'
-import { coverShort, type Kept } from '../../../server/src/domain/horizon/coverShort'
+import { paychecksAfter, type PaychecksAfter } from '../../../server/src/domain/horizon/afterToday'
+import { lookAhead, lookAtUsual, type Ahead } from '../../../server/src/domain/horizon/ahead'
 import { addedLater } from '../../../server/src/domain/horizon/later'
-import { laterFinishes, type LaterFinish } from '../../../server/src/domain/horizon/laterFinish'
 import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
-import { sparesAfter, tightestPaycheck } from '../../../server/src/domain/horizon/stretches'
 import type { Band } from '../../../server/src/domain/retirement/projection'
 
 export type { Ahead, Horizon, Shared }
@@ -29,7 +22,8 @@ export interface Choice {
 
 export const AS_PLANNED: Choice = { toCardsCents: null, splurgeCents: 0, order: null }
 
-export interface Outcome {
+/** The paychecks ahead are here as today's payment leaves them. */
+export interface Outcome extends PaychecksAfter {
   share: Shared
   /** What the plan sends to the cards today. */
   planToCardsCents: number
@@ -45,14 +39,6 @@ export interface Outcome {
     /** The same choice on what a usual month leaves; null when that is nothing, or not known. */
     usual: Ahead | null
   } | null
-  /** The cards and loans today's payment clears, so nothing is due on them later. */
-  paidOff: ReadonlySet<string>
-  /** What each stretch leaves spare, what is kept for the ones that fall short, and the place of the paycheck with the least. */
-  spareCents: number[]
-  kept: Kept[]
-  tightest: number | null
-  /** Statements free of interest that a later paycheck can finish in time. */
-  finishes: LaterFinish[]
   /** What the free money adds by retirement; null until there is a birth year. */
   addedBand: Band | null
   /** The same on what a usual month leaves; null too when that is nothing, or not known. */
@@ -73,6 +59,7 @@ const NO_PAYCHECKS: NonNullable<Horizon['paychecks']> = {
   kept: [],
   tightest: null,
   finishes: [],
+  minimums: [],
 }
 
 /** Everything the page shows for a choice. */
@@ -90,7 +77,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
       changed,
       owedCents,
       ahead: null,
-      paidOff: new Set(),
+      stretches,
       ...planned,
       addedBand: null,
       usualAddedBand: null,
@@ -104,20 +91,13 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
   }
   const now = lookAhead(ahead.facts, chosen)
   const usual = ahead.usual && lookAtUsual(ahead.facts, ahead.usual.monthlyCents, chosen)
-  const paidOff = paidOffBy(ahead.facts, share.toCardsCents)
-  const spares = sparesAfter(stretches, paidOff)
-  const { spareCents, kept } = coverShort(stretches, spares, heldCents)
   return {
     share,
     planToCardsCents,
     changed,
     owedCents,
     ahead: { order, now, planned: ahead.plan, usual },
-    paidOff,
-    spareCents,
-    kept,
-    tightest: tightestPaycheck(stretches, spareCents),
-    finishes: laterFinishes(ahead.facts, share.toCardsCents, stretches, spareCents),
+    ...paychecksAfter(stretches, ahead.facts, { toCardsCents: share.toCardsCents, heldCents }),
     addedBand: later && addedLater(later, now),
     usualAddedBand:
       later && usual

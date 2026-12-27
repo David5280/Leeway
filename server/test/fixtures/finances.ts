@@ -9,11 +9,14 @@ import type { AppContext } from '../../src/context.js'
 import type { ActionCaller } from '../actionCaller.js'
 import { insertBankAccount, insertBankTransaction } from '../helpers.js'
 
-/** Words that must never reach the model: account names and masks, the sender of P2P money. */
+/** The credit card, the one account the snapshot names. */
+export const CARD_NAME = 'Travel Rewards'
+
+/** Words kept from the model: account names and masks, the sender of P2P money. */
 export const PRIVATE_WORDS = [
   'Everyday Checking',
   'Rainy Day',
-  'Travel Rewards',
+  CARD_NAME,
   '4417',
   '8812',
   '3301',
@@ -56,7 +59,7 @@ async function accounts(ctx: AppContext, { call }: ActionCaller) {
     mask: '8812',
   })
   const card = await insertBankAccount(ctx.db, {
-    name: 'Travel Rewards',
+    name: CARD_NAME,
     type: 'credit',
     subtype: 'credit card',
     balanceCents: 185_000,

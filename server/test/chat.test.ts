@@ -158,11 +158,26 @@ describe('answering a question', () => {
     const [result] = toolResults(0)
     expect(result).toMatchObject({ id: 'call-1', isError: false })
     expect(JSON.parse(result!.content)).toHaveProperty('period')
-    // What was streamed is what was kept, a paragraph between the steps.
-    expect(streamed(events)).toBe('Let me look.\n\nYour budget has room.')
+    // Words written before the tool was read are taken back, on the screen and in what is kept.
+    expect(events).toContainEqual({ type: 'so_far', text: '' })
     expect(lastOf(events)).toMatchObject({
       type: 'done',
-      answer: { text: 'Let me look.\n\nYour budget has room.' },
+      answer: { text: 'Your budget has room.' },
+    })
+  })
+
+  it('keeps the words that come with a note it saves, a paragraph between the steps', async () => {
+    provider.steps = [
+      calls([{ id: 'note', name: 'remember', input: { text: 'A trip in June.' } }], 'June works.'),
+      says('I will keep it in mind.'),
+    ]
+    const events = await ask('I have a trip in June')
+
+    expect(events.map((event) => event.type)).not.toContain('so_far')
+    // What was streamed is what was kept.
+    expect(streamed(events)).toBe('June works.\n\nI will keep it in mind.')
+    expect(lastOf(events)).toMatchObject({
+      answer: { text: 'June works.\n\nI will keep it in mind.' },
     })
   })
 

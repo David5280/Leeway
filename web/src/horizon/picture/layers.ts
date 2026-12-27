@@ -40,18 +40,16 @@ const keptThrough = ({ kept }: Outcome, from: IsoDate): number =>
  * The stretches as the owner's choice leaves them. In the one running, the
  * cards' and savings' money is gone already, sent today, and fun money is a
  * layer of its own; a paycheck still to come has one layer for all everyday
- * spending. A payment to a card cleared by then is left out.
+ * spending.
  */
 export function drawnStretches(horizon: Horizon, outcome: Outcome): DrawnStretch[] {
   const { today, paychecks, now } = horizon
-  return (paychecks?.stretches ?? []).map((stretch, index) => {
+  return outcome.stretches.map((stretch, index) => {
     const running = !stretch.paid
     const { funCents, unplannedCents } = outcome.share
     const due = stretch.due
       // Paid today with the rest of what goes to the cards.
-      .filter((item) =>
-        running ? item.accountId === null : !outcome.paidOff.has(item.accountId ?? ''),
-      )
+      .filter((item) => !running || item.accountId === null)
       .map((item) => ({
         name: item.name,
         day: Math.max(0, daysBetween(today, item.date)),

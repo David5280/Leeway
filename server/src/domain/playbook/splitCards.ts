@@ -119,9 +119,11 @@ function extraReason(debt: SplitDebt, rank: number, order: PayoffOrder): string 
     : `Your next highest rate, ${rate}.`
 }
 
+/** What leaving part of a statement unpaid costs: its rate, and the card's days free of interest on anything new. */
+const UNPAID_COSTS = 'What stays unpaid is charged interest, and so is each new purchase.'
+
 /** Said of a payment that leaves part of a statement unpaid. */
-export const PART_OF_STATEMENT =
-  'Part of the statement. What stays unpaid starts to charge interest.'
+export const PART_OF_STATEMENT = `Part of the statement. ${UNPAID_COSTS}`
 
 /** Said of a payment that clears one. */
 export const CLEARS_STATEMENT = 'Pays off the statement, so it costs no interest.'
@@ -134,9 +136,7 @@ function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPla
   if (amountCents >= debt.statementCents) {
     return debt.laterCents ? CLEARS_ALL_BUT_PLANS : CLEARS_STATEMENT
   }
-  return cardPlan === 'statement'
-    ? "All that's left goes here. The unpaid part is charged interest."
-    : PART_OF_STATEMENT
+  return cardPlan === 'statement' ? `All that's left goes here. ${UNPAID_COSTS}` : PART_OF_STATEMENT
 }
 
 /** Why a card or loan gets nothing, by what it owes and what the plan pays early. */

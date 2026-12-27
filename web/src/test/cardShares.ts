@@ -22,7 +22,8 @@ export const PART: CardShare = {
   accountId: 'card-a',
   name: 'Acme Card',
   amountCents: 15_000,
-  reason: "All that's left goes here. The unpaid part is charged interest.",
+  reason:
+    "All that's left goes here. What stays unpaid is charged interest, and so is each new purchase.",
   aprBps: 2499,
   dueDate: '2026-10-20',
   owedCents: 60_000,

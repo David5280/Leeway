@@ -7,7 +7,7 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { neededFrom } from '../horizon/coverShort.js'
 import { NOTHING_NOW, readStretches } from '../horizon/readStretches.js'
-import { sparesAfter } from '../horizon/stretches.js'
+import { sparesOf } from '../horizon/stretches.js'
 import type { Settings } from '../settings.js'
 import type { PaycheckSplit, SplitDebt, SplitFacts } from './split.js'
 
@@ -23,6 +23,10 @@ export async function readKeepAhead(
   { steady, debts, nextPayday }: { steady: PaycheckSplit; debts: SplitDebt[]; nextPayday: IsoDate },
 ): Promise<SplitFacts['keepAhead']> {
   const stretches = await readStretches(db, settings, today, steady, NOTHING_NOW)
-  const free = debts.filter((debt) => debt.startsCharging).map((debt) => debt.accountId)
-  return neededFrom(stretches, sparesAfter(stretches, new Set(free)), nextPayday)
+  const free = new Set(debts.filter((debt) => debt.startsCharging).map((debt) => debt.accountId))
+  const asking = stretches.map((stretch) => ({
+    ...stretch,
+    due: stretch.due.filter((item) => !free.has(item.accountId ?? '')),
+  }))
+  return neededFrom(asking, sparesOf(asking), nextPayday)
 }

@@ -23,39 +23,25 @@ import type { Band } from '../retirement/projection.js'
 import type { CouldStop } from '../retirement/stopping.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
 import { periodConfig, type Settings } from '../settings.js'
-import {
-  lookAhead,
-  lookAtUsual,
-  paidOffBy,
-  type Ahead,
-  type AheadChoice,
-  type AheadFacts,
-} from './ahead.js'
+import { lookAhead, lookAtUsual, type Ahead, type AheadChoice, type AheadFacts } from './ahead.js'
+import { paychecksAfter, type PaychecksAfter } from './afterToday.js'
+import type { LaterFinish } from './laterFinish.js'
 import { addedLater, couldStopWith, laterFacts, type LaterFacts } from './later.js'
-import { coverShort, type Kept } from './coverShort.js'
 import type { SavingFacts } from './extraCash.js'
 import { finishedLately, type Finished } from './finished.js'
-import { laterFinishes, type LaterFinish } from './laterFinish.js'
 import { leftOf, movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
 import { everydayOf, readStretches } from './readStretches.js'
 import { readUsualPace, type UsualPace } from './usualPace.js'
-import { sparesAfter, tightestPaycheck, type Stretch } from './stretches.js'
+import type { Stretch } from './stretches.js'
 
-/** The paychecks just ahead, each with what it leaves spare. */
-export interface PaychecksAhead {
+/** The paychecks just ahead, as today's plan leaves them (afterToday.ts). */
+export interface PaychecksAhead extends PaychecksAfter {
+  /** With what is due before today's payment, so the app can take off whatever the owner decides to pay. */
   stretches: Stretch[]
   /** What this pay period's plan keeps in checking for a paycheck that falls short. */
   heldCents: number
-  /** What each leaves spare once today's moves are made and every later one is covered, in the same order. */
-  spareCents: number[]
-  /** What is kept for the paychecks that fall short, and from which (coverShort.ts). */
-  kept: Kept[]
-  /** The place of the paycheck with the least to spare; null with none in sight. */
-  tightest: number | null
-  /** Statements free of interest that one of them can still finish in time (laterFinish.ts). */
-  finishes: LaterFinish[]
 }
 
 export interface Horizon {
@@ -104,16 +90,9 @@ async function readPaychecks(
     everydayLeftCents: everydayOf(plan.lines) + flow.cardChargesCents,
   })
   const heldCents = leftOf(plan.lines, 'next_bills')
-  const spares = sparesAfter(stretches, paidOffBy(facts, choice.toCardsCents))
-  const { spareCents, kept } = coverShort(stretches, spares, heldCents)
-  return {
-    stretches,
-    heldCents,
-    spareCents,
-    kept,
-    tightest: tightestPaycheck(stretches, spareCents),
-    finishes: laterFinishes(facts, choice.toCardsCents, stretches, spareCents),
-  }
+  const { toCardsCents } = choice
+  const after = paychecksAfter(stretches, facts, { toCardsCents, heldCents })
+  return { ...after, stretches, heldCents }
 }
 
 /** A usual month in full, and the months ahead on what it leaves. */

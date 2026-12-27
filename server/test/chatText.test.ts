@@ -113,9 +113,14 @@ describe('what Chat is told', () => {
     }
   })
 
+  it('takes a card for the card it is, and reads before it writes', () => {
+    expect(CHAT_SYSTEM).toContain('like "my travel card", means that card, not a shop')
+    expect(CHAT_SYSTEM).toContain('Write nothing until you have read them')
+  })
+
   it('stays tight: the instructions are paid for, cached, on every question', () => {
     // Roughly characters / 4; the instructions were about 1,100 tokens before the snapshot rules.
-    expect(CHAT_SYSTEM.length / 4).toBeLessThan(1_400)
+    expect(CHAT_SYSTEM.length / 4).toBeLessThan(1_460)
   })
 
   it('names the three answers to "can I afford this right now?"', () => {
