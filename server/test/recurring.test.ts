@@ -197,7 +197,8 @@ describe('detectRecurring', () => {
       typicalAmountCents: 42565,
       amountVaries: true,
       suggestedKind: 'bill',
-      nextDate: '2026-12-12',
+      // Between the 12th and the 14th of late, so the 13th.
+      nextDate: '2026-12-13',
     })
   })
 
@@ -280,7 +281,7 @@ describe('detectRecurring', () => {
     const dates = ['2026-08-10', '2026-09-10', '2026-10-10']
     expect(detectRecurring(charges('Records site', dates, 1999), TODAY, NO_MASKS)).toEqual([])
     const resumed = charges('Records site', [...dates, '2026-11-12'], 1999)
-    expect(detectRecurring(resumed, TODAY, NO_MASKS)).toMatchObject([{ nextDate: '2026-12-12' }])
+    expect(detectRecurring(resumed, TODAY, NO_MASKS)).toMatchObject([{ nextDate: '2026-12-10' }])
   })
 
   it('ignores spending that is frequent but not regular', () => {

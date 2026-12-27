@@ -4,11 +4,12 @@
 
 import { daysBetween, type IsoDate } from '../lib/dates.js'
 import { median } from '../lib/money.js'
-import { addCadence, type Cadence } from '../lib/periods.js'
+import type { Cadence } from '../lib/periods.js'
 import { CADENCE_BANDS, type CadenceBand } from './cadenceBands.js'
 import { merchantKey } from './merchantKey.js'
 import type { AccountMasks } from './safeName.js'
 import { merchantDisplayName } from './transactionName.js'
+import { nextUsual } from './usualDay.js'
 
 /** One past transaction, as detection needs it. Amounts are positive for money out. */
 export interface PastTransaction {
@@ -40,7 +41,7 @@ export interface RecurringSeries {
   amountVaries: boolean
   count: number
   lastDate: IsoDate
-  /** When the next one is expected. */
+  /** When the next one is expected: on its usual day (usualDay.ts). */
   nextDate: IsoDate
   /** The category most of them were filed under, if any. */
   categoryId: string | null
@@ -165,7 +166,7 @@ function seriesOf(
   if (!band) return null
 
   const last = charges.at(-1)!
-  const nextDate = addCadence(last.date, band.cadence)
+  const nextDate = nextUsual(days, band.cadence)
   if (!stillRunning(nextDate, today, band)) return null
 
   const amounts = charges.map((c) => Math.abs(c.amountCents))
