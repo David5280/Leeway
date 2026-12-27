@@ -30,7 +30,7 @@ function typed(current: Partial<ReviewText['current']>, rest: Partial<ReviewText
 }
 
 describe('reviewText', () => {
-  it('shows each figure in dollars to the cent, and a blank for one the paystub did not show', () => {
+  it('shows each figure as it would be typed, and a blank for one the paystub did not show', () => {
     const text = city()
     expect(text).toMatchObject({
       employerName: 'City of Example',
@@ -40,17 +40,17 @@ describe('reviewText', () => {
       payCadence: 'semimonth',
     })
     expect(text.current).toEqual({
-      grossPay: '3845.00',
+      grossPay: '3845',
       netPay: '2611.42',
       pension: '422.95',
       pensionEmployer: '822.83',
       plan401k: '',
       // Two 457 lines, added on the server so the model never does arithmetic.
-      plan457: '200.00',
+      plan457: '200',
       plan403b: '',
       hsa: '',
     })
-    expect(text.yearToDate.grossPay).toBe('80745.00')
+    expect(text.yearToDate.grossPay).toBe('80745')
     expect(text.yearToDate.hsa).toBe('')
   })
 

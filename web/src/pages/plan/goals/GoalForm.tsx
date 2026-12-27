@@ -9,6 +9,7 @@ import { AmountNote, useAmountField, type AmountField } from '../../../component
 import { useApp } from '../../../lib/app'
 import { followHint, fundTargetHint, type EmergencyView } from '../../../lib/emergencyText'
 import { parseMoney, periodWord } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 import { CATEGORY_COLORS } from '../../../lib/theme'
 import { BY_HAND, ProgressFields } from './ProgressFields'
 import { TripTarget } from './TripGoal'
@@ -50,13 +51,13 @@ function startingText(goal?: Goal, draft?: GoalDraft) {
   if (goal) {
     return {
       name: goal.name,
-      target: String(goal.targetCents / 100),
+      target: typedAmount(goal.targetCents),
       targetDate: goal.targetDate ?? '',
     }
   }
   return {
     name: draft?.name ?? '',
-    target: draft?.targetCents ? String(draft.targetCents / 100) : '',
+    target: typedAmount(draft?.targetCents || null),
     targetDate: draft?.targetDate ?? '',
   }
 }
@@ -65,7 +66,7 @@ function startingText(goal?: Goal, draft?: GoalDraft) {
 function startingValues(goal?: Goal, draft?: GoalDraft) {
   return {
     ...startingText(goal, draft),
-    saved: goal?.savedCents ? String(goal.savedCents / 100) : '',
+    saved: typedAmount(goal?.savedCents || null),
     accountId: goal?.accountId ?? BY_HAND,
     color: goal?.color ?? CATEGORY_COLORS[0][1],
     setAside: goal?.setAside ?? false,

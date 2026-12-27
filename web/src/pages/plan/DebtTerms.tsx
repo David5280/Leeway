@@ -10,6 +10,7 @@ import { useActionMutation } from '../../api/hooks'
 import { ErrorNote } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney, parseRate } from '../../lib/format'
+import { typedAmount } from '../../lib/money'
 import { Money } from '../../components/design/Money'
 
 /** The rate and payment the owner set themselves; null where the bank's figure stands. */
@@ -23,9 +24,7 @@ function ownTerms(account: Account) {
 export function DebtTerms({ account }: { account: Account }) {
   const own = ownTerms(account)
   const [rate, setRate] = useState(own.aprPercent === null ? '' : String(own.aprPercent))
-  const [minimum, setMinimum] = useState(
-    own.minimumPaymentCents === null ? '' : String(own.minimumPaymentCents / 100),
-  )
+  const [minimum, setMinimum] = useState(typedAmount(own.minimumPaymentCents))
   const save = useActionMutation('update_account')
   const aprPercent = parseRate(rate)
   const minimumPaymentCents = parseMoney(minimum)
@@ -97,7 +96,7 @@ export function DebtTerms({ account }: { account: Account }) {
 /** The bank's minimum where it sends one; else a card's can be estimated from its balance, a loan's cannot. */
 function paymentPlaceholder(account: Account): string {
   if (account.minimumFromBank && account.minimumPaymentCents !== null) {
-    return String(account.minimumPaymentCents / 100)
+    return typedAmount(account.minimumPaymentCents)
   }
   return account.type === 'credit' ? 'Minimum' : 'Payment'
 }

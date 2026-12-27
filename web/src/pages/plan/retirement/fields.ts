@@ -5,6 +5,7 @@
 
 import type { Input, Output } from '../../../api/client'
 import { parseMoney } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 
 export type RetirementView = Output<'project_retirement'>
 export type PensionPlan = RetirementView['plan']['pensions'][number]['plan']
@@ -48,11 +49,6 @@ export interface AssumptionsText {
 /** A form read back: the change to send, or the first field that is not a number. */
 export type ReadBack<T> = { ok: true; value: T } | { ok: false; error: string }
 
-/** Cents as the dollars a person types: 42300 is "423", 42350 is "423.5". */
-export function centsText(cents: number | null): string {
-  return cents === null ? '' : String(cents / 100)
-}
-
 const numberText = (value: number | null) => (value === null ? '' : String(value))
 
 /** A new pension's figures: nothing known yet. */
@@ -72,7 +68,7 @@ const NO_FIGURES: PensionPlan = {
 function contributionText(contribution: PensionPlan['contribution']): string {
   if (contribution === null) return ''
   return contribution.kind === 'amount'
-    ? centsText(contribution.cents)
+    ? typedAmount(contribution.cents)
     : String(contribution.percent)
 }
 
@@ -82,13 +78,13 @@ export function planText(plan: PensionPlan | null): PlanText {
   return {
     contributionKind: figures.contribution?.kind ?? 'none',
     contribution: contributionText(figures.contribution),
-    grossPay: centsText(figures.grossPayCents),
+    grossPay: typedAmount(figures.grossPayCents),
     payCadence: figures.payCadence ?? '',
     employerPercent: numberText(figures.employerContributionPercent),
     serviceYears: numberText(figures.serviceYears),
-    salaryBasis: centsText(figures.salaryBasisMonthlyCents),
+    salaryBasis: typedAmount(figures.salaryBasisMonthlyCents),
     multiplier: numberText(figures.multiplierPercent),
-    statementBenefit: centsText(figures.statementBenefitMonthlyCents),
+    statementBenefit: typedAmount(figures.statementBenefitMonthlyCents),
     benefitAge: numberText(figures.benefitAge),
     checkedOn: figures.checkedOn ?? '',
   }
@@ -111,7 +107,7 @@ function convertedContribution(text: PlanText, next: ContributionKind): string {
   if (!gross || text.contribution.trim() === '') return ''
   if (text.contributionKind === 'percent' && next === 'amount') {
     const percent = Number(text.contribution)
-    return Number.isFinite(percent) ? centsText(Math.round((gross * percent) / 100)) : ''
+    return Number.isFinite(percent) ? typedAmount(Math.round((gross * percent) / 100)) : ''
   }
   if (text.contributionKind === 'amount' && next === 'percent') {
     const cents = parseMoney(text.contribution)
@@ -170,8 +166,8 @@ export function assumptionsText(assumptions: Assumptions): AssumptionsText {
     returnPercent: String(assumptions.returnPercent),
     inflationPercent: String(assumptions.inflationPercent),
     withdrawalPercent: String(assumptions.withdrawalPercent),
-    monthlyContribution: centsText(assumptions.monthlyContributionCents),
-    targetIncome: centsText(assumptions.targetMonthlyIncomeCents),
+    monthlyContribution: typedAmount(assumptions.monthlyContributionCents),
+    targetIncome: typedAmount(assumptions.targetMonthlyIncomeCents),
   }
 }
 

@@ -35,8 +35,7 @@ function startingPay(view: PayView): { amount: string; cadence: PayCadenceChoice
   const cadence = PAY_CADENCE_CHOICES.find((choice) => choice === pay?.cadence) ?? 'biweek'
   const cents = view.yours?.amountCents ?? view.pay?.paycheckCents
   return {
-    // As typed, to the cent: 2100.50, never 2100.5.
-    amount: cents ? typedAmount(cents) : '',
+    amount: typedAmount(cents || null),
     cadence,
     next: pay?.nextPayday ?? '',
   }

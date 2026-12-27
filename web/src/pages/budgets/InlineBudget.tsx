@@ -10,6 +10,7 @@ import { Money } from '../../components/design/Money'
 import { ErrorNote } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { typedAmount } from '../../lib/money'
 
 /** The amount to save from what was typed: cents, null for a blank box, undefined if unreadable. */
 function typedBudget(text: string): number | null | undefined {
@@ -40,7 +41,7 @@ export function InlineBudget({
 
   function open() {
     saving.current = false
-    setText(category.budgetCents === null ? '' : String(category.budgetCents / 100))
+    setText(typedAmount(category.budgetCents))
   }
 
   function save(event?: FormEvent) {

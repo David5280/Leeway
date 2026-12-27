@@ -280,7 +280,7 @@ describe('the monthly limit', () => {
   it('shows the limit as a plain amount and saves a new one in cents', async () => {
     const server = serve()
     renderSignedIn(<AiModelsSection />)
-    expect(await screen.findByDisplayValue('5.00')).toBe(limitInput())
+    expect(await screen.findByDisplayValue('5')).toBe(limitInput())
     await userEvent.clear(limitInput())
     await userEvent.type(limitInput(), '12.5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -301,21 +301,21 @@ describe('the monthly limit', () => {
       const server = serve(usage({ monthlyCapCents: 100_000 }))
       renderSignedIn(<AiModelsSection />, { settings: settingsWith({ locale, currency: 'EUR' }) })
       // A plain amount, which reads back the same in any number style.
-      expect(await screen.findByDisplayValue('1000.00')).toBe(limitInput())
+      expect(await screen.findByDisplayValue('1000')).toBe(limitInput())
       await userEvent.click(screen.getByRole('button', { name: 'Save' }))
       await waitFor(() =>
         expect(server.actions('set_ai_limit')).toEqual([{ monthlyCapCents: 100_000 }]),
       )
       expect(await screen.findByText('Limit saved.')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-      expect(limitInput()).toHaveValue('1000.00')
+      expect(limitInput()).toHaveValue('1000')
     },
   )
 
   it('shows a dollar sign beside the amount, for the eye only', async () => {
     serve()
     renderSignedIn(<AiModelsSection />)
-    await screen.findByDisplayValue('5.00')
+    await screen.findByDisplayValue('5')
     const sign = screen.getByText('$', { selector: '.ai-limit-unit' })
     expect(sign).toHaveAttribute('aria-hidden', 'true')
   })
@@ -323,7 +323,7 @@ describe('the monthly limit', () => {
   it('turns away a limit it cannot take, saying why, and sends nothing', async () => {
     const server = serve()
     renderSignedIn(<AiModelsSection />)
-    await screen.findByDisplayValue('5.00')
+    await screen.findByDisplayValue('5')
     await userEvent.clear(limitInput())
     await userEvent.type(limitInput(), '2000')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -338,7 +338,7 @@ describe('the monthly limit', () => {
       { '/api/actions/set_ai_limit': failing('Use $1,000 or less') },
     )
     renderSignedIn(<AiModelsSection />)
-    await screen.findByDisplayValue('5.00')
+    await screen.findByDisplayValue('5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Use $1,000 or less')).toBeInTheDocument()
   })

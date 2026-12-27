@@ -40,12 +40,9 @@ export interface FullText extends HeaderText {
   groups: { [G in LineGroup]: Record<LineOf<G>, LineText> }
 }
 
-/** Cents as the dollars a person types, to the cent: 384500 is "3845.00". */
-const centsText = (cents: number | null) => (cents === null ? '' : typedAmount(cents))
-
 const lineText = (line: CentsLine): LineText => ({
-  current: centsText(line.current),
-  yearToDate: centsText(line.yearToDate),
+  current: typedAmount(line.current),
+  yearToDate: typedAmount(line.yearToDate),
 })
 
 /** The review's text for what the AI read. */
@@ -62,8 +59,8 @@ export function fullText(extraction: Extraction): FullText {
       net: lineText(detail.pay.net),
       // Hours are not money: shown as the AI read them, like 86.67.
       hours: detail.pay.hours.value === null ? '' : String(detail.pay.hours.value),
-      hourlyRate: centsText(detail.pay.hourlyRate.value),
-      annualSalary: centsText(detail.pay.annualSalary.value),
+      hourlyRate: typedAmount(detail.pay.hourlyRate.value),
+      annualSalary: typedAmount(detail.pay.annualSalary.value),
     },
     groups: eachField(GROUP_NAMES, (group) =>
       eachField(LINE_GROUPS[group] as readonly string[], (line) =>

@@ -8,12 +8,8 @@ import { useState } from 'react'
 import { AmountNote, useAmountField } from '../../../components/AmountNote'
 import { useApp } from '../../../lib/app'
 import { parseMoney } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 import { LIMITS } from '../../../../../server/src/domain/notifications/settings'
-
-/** The amount as typed in the box: whole units, without a currency sign. */
-function asTyped(cents: number): string {
-  return String(cents / 100)
-}
 
 /** The cents to save from what was typed, or null when it can't be saved. */
 export function chargeCents(text: string): number | null {
@@ -31,7 +27,7 @@ export function LargeChargeField({
   save: (cents: number) => void
 }) {
   const { money } = useApp()
-  const [text, setText] = useState(asTyped(cents))
+  const [text, setText] = useState(typedAmount(cents))
   const { min, max } = LIMITS.largeTransactionCents
   const field = useAmountField(text, {
     min,
@@ -41,7 +37,7 @@ export function LargeChargeField({
 
   function commit() {
     field.reveal()
-    if (text.trim() === '') return setText(asTyped(cents))
+    if (text.trim() === '') return setText(typedAmount(cents))
     const next = chargeCents(text)
     if (next !== null && next !== cents) save(next)
   }

@@ -21,15 +21,15 @@ describe('fullText', () => {
       payCadence: 'semimonth',
     })
     expect(text.pay).toMatchObject({
-      gross: { current: '3845.00', yearToDate: '80745.00' },
+      gross: { current: '3845', yearToDate: '80745' },
       net: { current: '2611.42', yearToDate: '' },
       hours: '',
       hourlyRate: '',
-      annualSalary: '92280.00',
+      annualSalary: '92280',
     })
-    expect(text.groups.taxes.federalIncome).toEqual({ current: '350.00', yearToDate: '7350.00' })
+    expect(text.groups.taxes.federalIncome).toEqual({ current: '350', yearToDate: '7350' })
     expect(text.groups.taxes.socialSecurity).toEqual({ current: '', yearToDate: '' })
-    expect(text.groups.postTax.roth457).toEqual({ current: '50.00', yearToDate: '' })
+    expect(text.groups.postTax.roth457).toEqual({ current: '50', yearToDate: '' })
     expect(text.groups.employer.pension.current).toBe('822.83')
   })
 

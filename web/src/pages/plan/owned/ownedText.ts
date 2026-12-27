@@ -3,7 +3,7 @@
 
 import type { Output } from '../../../api/client'
 import { relativeDay } from '../../../lib/format'
-import { percentText } from '../../../lib/money'
+import { percentText, typedAmount } from '../../../lib/money'
 
 export type OwnedAndOwed = Output<'list_owned_and_owed'>
 export type OwnedItem = OwnedAndOwed['owned'][number]
@@ -74,15 +74,13 @@ export interface OwnedText {
   share: string
 }
 
-const centsText = (cents: number | null) => (cents === null ? '' : String(cents / 100))
-
 export function ownedText(item?: OwnedItem): OwnedText {
   return {
     name: item?.name ?? '',
-    amount: centsText(item?.amountCents ?? null),
+    amount: typedAmount(item?.amountCents ?? null),
     rate:
       item?.aprPercent === null || item?.aprPercent === undefined ? '' : String(item.aprPercent),
-    payment: centsText(item?.monthlyPaymentCents ?? null),
+    payment: typedAmount(item?.monthlyPaymentCents ?? null),
     loanId: item?.loanId ?? '',
     share: String(item?.ownedPercent ?? 100),
   }

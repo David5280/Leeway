@@ -117,7 +117,7 @@ describe('Your pay', () => {
     const { server, user } = show(payView())
     await user.click(await screen.findByRole('button', { name: 'Not quite' }))
     const form = screen.getByRole('form', { name: 'Enter your pay' })
-    expect(within(form).getByLabelText('One paycheck')).toHaveValue('2100.00')
+    expect(within(form).getByLabelText('One paycheck')).toHaveValue('2100')
     expect(within(form).getByLabelText('How often you are paid')).toHaveDisplayValue(
       'Every 2 weeks',
     )
