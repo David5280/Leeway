@@ -128,7 +128,7 @@ function Fun({
   const { money } = useApp()
   const label = useId()
   return (
-    <>
+    <div className="hz-for-fun">
       <label id={label}>
         Keep{' '}
         <strong>
@@ -146,7 +146,7 @@ function Fun({
         />
       </label>
       <p className="hz-hint">{children} An estimate, as if it came in today.</p>
-    </>
+    </div>
   )
 }
 

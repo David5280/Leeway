@@ -92,6 +92,13 @@
   margin: 14px 0 10px;
 }
 
+/* The slider for what is kept for fun, clear of the words under it. */
+.hz-for-fun {
+  display: grid;
+  gap: 8px;
+  --slide: var(--fun);
+}
+
 .hz-gap-said {
   margin-top: 16px;
 }
