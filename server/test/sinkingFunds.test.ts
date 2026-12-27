@@ -5,7 +5,6 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
-import { HOLIDAYS_KEY } from '../src/domain/sinkingFunds/detect.js'
 import { FUND_COLOR } from '../src/domain/sinkingFunds/setAsides.js'
 import { actionCaller } from './actionCaller.js'
 import { everyDays, insertPaychecks } from './fixtures/pay.js'
@@ -97,34 +96,6 @@ describe('list_sinking_funds', () => {
       matchPattern: 'acme auto',
     })
     expect((await call('list_sinking_funds')).suggestions).toEqual([])
-  })
-
-  it('suggests the holidays from a December well above usual', async () => {
-    const accountId = await checking()
-    // History reaches back 400 days, to October 2025, a partial month left out.
-    await insertBankTransaction(ctx.db, accountId, {
-      date: '2025-10-20',
-      name: 'GROCER',
-      amountCents: 500,
-    })
-    for (const month of ['2025-11', '2026-01', '2026-02', '2026-03', '2026-04']) {
-      await insertBankTransaction(ctx.db, accountId, {
-        date: `${month}-12`,
-        name: 'GROCER',
-        amountCents: 150_000,
-      })
-    }
-    await insertBankTransaction(ctx.db, accountId, {
-      date: '2025-12-12',
-      name: 'GROCER',
-      amountCents: 260_000,
-    })
-    const { suggestions } = await call('list_sinking_funds')
-    expect(suggestions.find((s) => s.key === HOLIDAYS_KEY)).toMatchObject({
-      name: 'Holidays',
-      amountCents: 110_000,
-      dueDate: '2026-12-01',
-    })
   })
 
   it('shares by the budget period, the very amount safe to spend holds, whatever the pay', async () => {

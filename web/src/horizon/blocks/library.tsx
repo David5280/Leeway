@@ -39,7 +39,7 @@ export const BLOCKS: Record<HomeBlock, Block> = {
   },
   unusual: {
     name: 'Holidays and one-offs',
-    draw: ({ horizon }) => <Unusual today={horizon.today} />,
+    draw: () => <Unusual />,
   },
   months: { name: 'What each month left you', draw: () => <KeptMonths /> },
   made_of: { name: 'What it’s made of', draw: () => <MadeOf /> },

@@ -29,7 +29,7 @@ export async function readSinkingFunds(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const period = cadenceOf(periodConfig(settings))
   const funds = await listFunds(db, today, period)
-  const suggestions = await findFundSuggestions(db, today)
+  const suggestions = await findFundSuggestions(db, settings, today)
   return {
     funds,
     suggestions: suggestions.map((one) => ({ ...one, perPeriodCents: shareOf(one, period) })),

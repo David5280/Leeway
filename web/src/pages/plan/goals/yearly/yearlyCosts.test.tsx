@@ -186,6 +186,6 @@ describe('fund words', () => {
   it('says why each cost was suggested', () => {
     expect(basisWords({ basis: 'bill' })).toBe('A bill you track')
     expect(basisWords({ basis: 'renewal' })).toBe('Looks like a yearly charge')
-    expect(basisWords({ basis: 'holidays' })).toBe('December ran above a usual month')
+    expect(basisWords({ basis: 'holidays' })).toBe('What the last holidays cost over usual')
   })
 })

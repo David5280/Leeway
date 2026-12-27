@@ -57,7 +57,7 @@ const partsOf = (month: UsualMonthData): Part[] =>
       name: 'Yearly costs',
       tone: 'bills' as const,
       cents: month.yearlyCents,
-      about: 'A month’s share of what comes round once a year.',
+      about: 'A month’s share of what comes once a year, like the holidays.',
     },
     {
       name: 'Big purchases',

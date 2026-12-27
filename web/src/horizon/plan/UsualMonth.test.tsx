@@ -33,7 +33,7 @@ describe('UsualMonth', () => {
       'Bills$1,500',
       'Everyday spending$3,140',
       'Moved to other accounts$270Sent from checking to an account that isn’t in Leeway.',
-      'Yearly costs$90A month’s share of what comes round once a year.',
+      'Yearly costs$90A month’s share of what comes once a year, like the holidays.',
       'Left$800',
     ])
     expect(scroll).not.toHaveBeenCalled()

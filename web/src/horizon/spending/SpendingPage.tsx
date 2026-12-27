@@ -117,7 +117,7 @@ function Spending({
             day={today ? null : standingOn(lately, spot).date}
             since={lately.stretches[running]!.start}
           />
-          <Unusual today={lately.today} />
+          <Unusual />
           <AvoidableFees />
           <Tags start={stretch.start} end={stretch.end} />
         </div>

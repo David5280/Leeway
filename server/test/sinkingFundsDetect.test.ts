@@ -175,40 +175,24 @@ describe('findRenewals', () => {
 })
 
 describe('holidayFund', () => {
-  /** A month of spending: one charge on its 10th. */
-  const month = (yearMonth: string, cents: number) => charge(`${yearMonth}-10`, 'SHOP', cents)
-  const usualYear = (december: number) => [
-    charge('2025-07-28', 'SHOP', 1_000),
-    month('2025-08', 200_000),
-    month('2025-09', 210_000),
-    month('2025-10', 190_000),
-    month('2025-11', 200_000),
-    month('2025-12', december),
-    month('2026-01', 205_000),
-    month('2026-11', 999_999),
-  ]
-
-  it('suggests saving for the holidays when December ran well above a usual month', () => {
-    expect(holidayFund(usualYear(290_000), TODAY)).toEqual({
+  it('saves what the last holidays cost over usual for the start of the next', () => {
+    expect(holidayFund({ extraCents: 87_500 }, TODAY)).toEqual({
       key: HOLIDAYS_KEY,
       billId: null,
       name: 'Holidays',
-      // $875 above a usual $2,025, rounded up to $50.
-      amountCents: 90_000,
+      amountCents: 87_500,
       cadence: 'year',
-      dueDate: '2026-12-01',
+      dueDate: '2026-11-20',
       basis: 'holidays',
     })
   })
 
-  it('looks to next December once this one has begun', () => {
-    expect(holidayFund(usualYear(290_000), '2026-12-05')?.dueDate).toBe('2027-12-01')
+  it('looks to next year once these have begun', () => {
+    expect(holidayFund({ extraCents: 87_500 }, '2026-11-21')?.dueDate).toBe('2027-11-20')
   })
 
-  it('says nothing for a December near usual, too little history, or none at all', () => {
-    expect(holidayFund(usualYear(210_000), TODAY)).toBeNull()
-    expect(holidayFund(usualYear(290_000).slice(3), TODAY)).toBeNull()
-    expect(holidayFund([], TODAY)).toBeNull()
+  it('says nothing when they cost no more than usual', () => {
+    expect(holidayFund(null, TODAY)).toBeNull()
   })
 })
 

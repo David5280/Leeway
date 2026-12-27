@@ -31,8 +31,8 @@ export function UsualMonth({
           <Said leftCents={month.monthlyCents} />
         </p>
         <p className="hz-hint">
-          Card interest and minimums come out of what is left. An estimate from your last few
-          months, holidays aside.
+          Card interest and minimums come out of what is left. An estimate from how you spend
+          lately, with the year’s big costs spread evenly.
         </p>
         <Gap month={month} plannedCents={plannedCents} />
         <MovedAway month={month} />
