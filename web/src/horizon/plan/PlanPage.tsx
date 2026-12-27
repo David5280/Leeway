@@ -24,6 +24,7 @@ import '../horizon.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem, useSectionsHere } from '../Page'
 import { DebtPlans } from './DebtPlans'
+import { ExtraMoney } from './ExtraMoney'
 import { Goals } from './Goals'
 import { LastPaycheck } from './LastPaycheck'
 import { NoPay } from './NoPay'
@@ -113,11 +114,21 @@ function Plan({
         <UsualMonth month={horizon.ahead.usual} plannedCents={horizon.ahead.facts.monthlyCents} />
       )}
       <PaycheckYear />
-      {horizon?.ahead && <NoPay today={horizon.today} ahead={horizon.ahead} />}
+      {horizon?.ahead && <WhatIf today={horizon.today} ahead={horizon.ahead} />}
       <div className="hz-low">
         {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}
         {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}
       </div>
+    </>
+  )
+}
+
+/** Good luck and bad: more money than the plan counts on, and none coming in. */
+function WhatIf(plan: { today: string; ahead: NonNullable<Horizon['ahead']> }) {
+  return (
+    <>
+      <ExtraMoney {...plan} />
+      <NoPay {...plan} />
     </>
   )
 }

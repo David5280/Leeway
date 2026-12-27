@@ -155,7 +155,7 @@ function leftoverWhenClear(plan: PayoffRun, budgetIn: (month: number) => number)
 }
 
 /** The goals once today's money for them is in, first to last, and how much of it they took. */
-function goalsAfter(goals: AheadGoal[], { order, toGoalsCents }: AheadChoice) {
+export function goalsAfter(goals: AheadGoal[], { order, toGoalsCents }: AheadChoice) {
   const purse = new Purse(Math.max(0, toGoalsCents))
   const place = (goal: AheadGoal) => order.indexOf(goal.id)
   const filled = [...goals]

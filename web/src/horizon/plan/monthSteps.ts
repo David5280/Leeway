@@ -1,23 +1,12 @@
 // A usual month as steps down from pay to what is left (UsualMonth.tsx). Pure.
 
 import type { Horizon } from '../outcome'
+import type { Stair } from './Stairs'
 
 /** Where the drawing stands on Plan, for a link to go straight to it. */
 export const USUAL_MONTH = '#usual-month'
 
 export type UsualMonthData = NonNullable<NonNullable<Horizon['ahead']>['usual']>
-
-export interface MonthStep {
-  name: string
-  /** The job its money has, which gives its color (look.css). */
-  tone: 'everyday' | 'bills' | 'goal' | 'owe' | 'save' | 'other'
-  cents: number
-  /** Where its bar starts and ends, as shares of the widest the drawing goes. */
-  from: number
-  to: number
-  /** What it is, when its name cannot say it all. */
-  about?: string
-}
 
 /** One reason a usual month leaves other than the budgets would. */
 export interface GapPart {
@@ -49,7 +38,7 @@ export function gapParts(month: UsualMonthData, plannedCents: number): GapPart[]
   ].filter((part) => part.cents !== 0)
 }
 
-type Part = Omit<MonthStep, 'from' | 'to'>
+type Part = Omit<Stair, 'from' | 'to'>
 
 /** Where the money goes, bills first; a part that holds nothing is left out. */
 const partsOf = (month: UsualMonthData): Part[] =>
@@ -76,7 +65,7 @@ const partsOf = (month: UsualMonthData): Part[] =>
  * left, then what is left. A month that costs more than it brings in runs
  * past zero, and what it lacks is drawn where pay would have to reach.
  */
-export function monthSteps(month: UsualMonthData): MonthStep[] {
+export function monthSteps(month: UsualMonthData): Stair[] {
   const parts = partsOf(month)
   const goesCents = parts.reduce((sum, part) => sum + part.cents, 0)
   const most = Math.max(month.payCents, goesCents)
@@ -87,13 +76,13 @@ export function monthSteps(month: UsualMonthData): MonthStep[] {
     left -= part.cents
     return { ...part, from: left / most, to }
   })
-  const pay: MonthStep = {
+  const pay: Stair = {
     ...{ name: 'Pay', tone: 'save', cents: month.payCents },
     ...{ from: short / most, to: 1 },
   }
-  const last: MonthStep =
+  const last: Pick<Stair, 'name' | 'tone' | 'cents' | 'to'> =
     short > 0
-      ? { name: 'Short', tone: 'owe', cents: short, from: 0, to: short / most }
-      : { name: 'Left', tone: 'save', cents: month.monthlyCents, from: 0, to: left / most }
-  return [pay, ...steps, last]
+      ? { name: 'Short', tone: 'owe', cents: short, to: short / most }
+      : { name: 'Left', tone: 'save', cents: month.monthlyCents, to: left / most }
+  return [pay, ...steps, { ...last, from: 0, endsAt: true }]
 }
