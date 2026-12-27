@@ -12,7 +12,7 @@ import {
   placedMarks,
   type GoalMark,
 } from './goalMarks'
-import { laterFan, pointAlong } from './later'
+import { laterFan, pointAlong, usualMiddle } from './later'
 import {
   drawnStretches,
   heldAt,
@@ -293,6 +293,15 @@ describe('laterFan', () => {
     expect(fan.at(-1)).toEqual({ month: facts.monthsToGo, ...facts.addedBand })
     expect(pointAlong(fan, 0)).toBe(fan[0])
     expect(pointAlong(fan, 7)).toBe(fan.at(-1))
+  })
+
+  it('has the usual pace beside it on the same months, starting once its own list is done', () => {
+    const fan = laterFan(facts, outcome.ahead!.now)!
+    const later = { cards: fan[8]!.month }
+    const middle = usualMiddle(facts, { monthlyCents: 40_000, ahead: { doneIn: later } }, fan)
+    expect(middle.slice(0, 9)).toEqual(Array(9).fill(0))
+    expect(middle[9]).toBeGreaterThan(0)
+    expect(middle.at(-1)).toBeLessThan(fan.at(-1)!.mid / 2)
   })
 
   it('has no such stretch when the list outlasts the years, or never ends', () => {

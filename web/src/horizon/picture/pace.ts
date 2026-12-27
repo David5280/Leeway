@@ -2,6 +2,7 @@
 // dates count on their budgets. Pure.
 
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import type { Band } from '../../../../server/src/domain/retirement/projection'
 import type { Outcome } from '../outcome'
 
 export interface PaceGap {
@@ -29,6 +30,19 @@ export function paceGap({ order, now, usual }: NonNullable<Outcome['ahead']>): P
     later: (usualMonth ?? Infinity) > (planMonth ?? Infinity),
     moreInterestCents: Math.max(0, usual.interestCents - now.interestCents),
   }
+}
+
+/** Closer than this share of the plan's, the two are the same guess. */
+const SAME_SHARE = 0.1
+
+/** What the usual pace adds by retirement, when that is not about what the plan's budgets do. */
+export function usualBy({
+  addedBand,
+  usualAddedBand,
+}: Pick<Outcome, 'addedBand' | 'usualAddedBand'>): Band | null {
+  if (!addedBand || !usualAddedBand) return null
+  const apart = Math.abs(usualAddedBand.mid - addedBand.mid)
+  return apart > addedBand.mid * SAME_SHARE ? usualAddedBand : null
 }
 
 /** What is owed each month at the usual pace, when it is worth drawing beside the plan's. */

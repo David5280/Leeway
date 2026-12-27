@@ -4,7 +4,7 @@ import { exampleHorizon, usualLeaving } from '../../test/horizon'
 import { renderSignedIn } from '../../test/fake'
 import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
-import { usualOwed } from './pace'
+import { usualBy, usualOwed } from './pace'
 import { moneyScale } from './scale'
 import { UsualPace } from './UsualPace'
 
@@ -36,6 +36,22 @@ function nameDrawn(horizon: Horizon, width: number) {
 }
 
 const owedAt = (horizon: Horizon) => usualOwed(outcomeOf(horizon, AS_PLANNED).ahead!)
+
+describe('usualBy', () => {
+  const by = (monthlyCents: number | null) => usualBy(outcomeOf(paced(monthlyCents), AS_PLANNED))
+
+  it('gives what the usual pace adds by retirement when it is another figure than the plan’s', () => {
+    const plan = outcomeOf(paced(null), AS_PLANNED).addedBand!
+    expect(by(50_000)!.mid).toBeLessThan(plan.mid / 2)
+    expect(by(200_000)!.mid).toBeGreaterThan(plan.mid)
+  })
+
+  it('says nothing when it is about the same, or there is nothing to put by', () => {
+    expect(by(108_000)).toBeNull()
+    expect(by(-20_000)).toBeNull()
+    expect(by(null)).toBeNull()
+  })
+})
 
 describe('UsualPace', () => {
   it('says when the debt is really gone at the usual pace, and what the wait costs', () => {

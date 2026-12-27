@@ -51,6 +51,7 @@ describe('outcomeOf', () => {
       spareCents: [],
       tightest: null,
       addedBand: null,
+      usualAddedBand: null,
     })
   })
 

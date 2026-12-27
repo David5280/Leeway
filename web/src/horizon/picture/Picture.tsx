@@ -18,8 +18,9 @@ import type { Moment } from '../moment'
 import type { Choice, Horizon, Outcome } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
 import { goalMarks, monthsShown } from './goalMarks'
-import { laterFan, pointAlong } from './later'
+import { laterFan, pointAlong, usualMiddle } from './later'
 import { startsWith, type DrawnStretch } from './layers'
+import { usualBy } from './pace'
 import { moneyScale, place, type MoneyScale } from './scale'
 import { Scrubber } from './Scrubber'
 import { SixWeeks, weeksAcross } from './SixWeeks'
@@ -29,7 +30,7 @@ import { UsualPace } from './UsualPace'
 import { WorkAChoice } from '../WorkAChoice'
 
 /** The height the words over and under the years take on a computer. */
-const LATER_WORDS = { range: 150, work: 125 } as const
+const LATER_WORDS = { range: 150, usual: 70, work: 125 } as const
 
 /** The slider steps along the years in this many places. */
 const LATER_STEPS = 100
@@ -177,6 +178,12 @@ function GoalsPart(props: PartProps) {
   )
 }
 
+/** The usual pace, for the years after its list is done; read only where usualBy found one. */
+const usualLater = (horizon: Horizon, outcome: Outcome) => ({
+  monthlyCents: horizon.ahead!.usual!.monthlyCents,
+  ahead: outcome.ahead!.usual!,
+})
+
 function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProps) {
   const { settings } = useApp()
   const facts = horizon.later!
@@ -184,7 +191,9 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
   const along = moment.part === 'later' ? moment.along : null
   const year = (month: number) => payoffMonth(horizon.today, month)!.slice(0, 4)
   // It ends level with the parts beside it, words included.
-  const words = LATER_WORDS.range + (facts.couldStop ? LATER_WORDS.work : 0)
+  const usual = usualBy(outcome)
+  const words =
+    LATER_WORDS.range + (usual ? LATER_WORDS.usual : 0) + (facts.couldStop ? LATER_WORDS.work : 0)
   const height = wide ? Math.max(170, scale.height - words) : 190
   return (
     <Part
@@ -210,6 +219,16 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
               {facts.returnPercent + RETURN_SPREAD}% a year. A range, not a promise.
             </span>
           </p>
+          {usual && (
+            <p className="hz-hint">
+              The way you usually spend, the dashed line, it’s{' '}
+              <strong>
+                <Money cents={usual.low} precision="compact" /> to{' '}
+                <Money cents={usual.high} precision="compact" />
+              </strong>
+              .
+            </p>
+          )}
           <Scrubber
             label="Year to look at"
             valueText={year(pointAlong(fan, along ?? 0).month)}
@@ -222,6 +241,7 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
             {(width) => (
               <UntilRetirement
                 fan={fan}
+                usual={usual && usualMiddle(facts, usualLater(horizon, outcome), fan)}
                 scale={{ ...scale, height }}
                 width={width}
                 along={along}
