@@ -1,5 +1,5 @@
-// The day a repeating charge is next expected: on its usual day, not simply one
-// step after the last. A payment made late once, or moved by a weekend or a
+// The day a repeating charge usually comes, and so when the next is expected:
+// on its usual day, not simply one step after the last. A payment made late once, or moved by a weekend or a
 // holiday, would otherwise move every date after it. Pure.
 
 import { daysBetween, type IsoDate } from '../lib/dates.js'
@@ -18,14 +18,36 @@ function nearestIn(series: IsoDate, cadence: Cadence, day: IsoDate): IsoDate {
   return daysBetween(before, day) < daysBetween(day, after) ? before : after
 }
 
+/** How far each of the latest days fell from a series, below 0 for before it: soonest first. */
+const daysOff = (days: IsoDate[], series: IsoDate, cadence: Cadence) =>
+  days
+    .slice(-LATEST)
+    .map((day) => ({ day, off: daysBetween(nearestIn(series, cadence, day), day) }))
+    .sort((a, b) => a.off - b.off)
+
+/** The middle one of a few: one odd day at either end never decides. */
+const middleOf = <T>(sorted: T[]): T => sorted[Math.floor(sorted.length / 2)]!
+
 /** When the next one is expected, from the days it came on before, oldest first. */
 export function nextUsual(days: IsoDate[], cadence: Cadence): IsoDate {
   const last = days.at(-1)!
   const next = addCadence(last, cadence)
   if (days.length < ENOUGH) return next
-  // Each day by how far it fell from the last one's series: the middle one is the usual.
-  const daysOff = (day: IsoDate) => daysBetween(nearestIn(last, cadence, day), day)
-  const latest = days.slice(-LATEST).sort((a, b) => daysOff(a) - daysOff(b))
-  const usual = latest[Math.floor(latest.length / 2)]!
-  return nearestIn(usual, cadence, next)
+  return nearestIn(middleOf(daysOff(days, last, cadence)).day, cadence, next)
+}
+
+/** Days this close to the usual one are the same day: a weekend, or a bank posting late. */
+const SAME_DAY = 2
+
+/**
+ * How many days off its due date something is usually paid, below 0 for
+ * before it. Null when that is about the day, when there are too few payments
+ * to tell, or when more than one of them came on some other day.
+ */
+export function usuallyOff(days: IsoDate[], due: IsoDate, cadence: Cadence): number | null {
+  if (days.length < ENOUGH) return null
+  const latest = daysOff(days, due, cadence)
+  const usual = middleOf(latest).off
+  const odd = latest.filter(({ off }) => Math.abs(off - usual) > SAME_DAY)
+  return Math.abs(usual) > SAME_DAY && odd.length <= 1 ? usual : null
 }

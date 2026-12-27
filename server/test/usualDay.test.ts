@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextUsual } from '../src/domain/usualDay.js'
+import { nextUsual, usuallyOff } from '../src/domain/usualDay.js'
 
 describe('nextUsual', () => {
   it('keeps to the usual day after one payment that came late', () => {
@@ -26,5 +26,21 @@ describe('nextUsual', () => {
 
   it('goes by the last one while there are too few to tell', () => {
     expect(nextUsual(['2026-08-09', '2026-09-09', '2026-10-14'], 'month')).toBe('2026-11-14')
+  })
+})
+
+describe('usuallyOff', () => {
+  const paid = ['2026-08-10', '2026-09-09', '2026-10-09', '2026-11-14', '2026-12-09']
+
+  it('says how far from its due date something is usually paid, one odd day aside', () => {
+    expect(usuallyOff(paid, '2026-12-14', 'month')).toBe(-5)
+    expect(usuallyOff(paid, '2026-12-05', 'month')).toBe(4)
+  })
+
+  it('says nothing when it is paid about then, now and then, or too seldom to tell', () => {
+    expect(usuallyOff(paid, '2026-12-08', 'month')).toBeNull()
+    const wandering = ['2026-08-02', '2026-09-09', '2026-10-20', '2026-11-14']
+    expect(usuallyOff(wandering, '2026-12-28', 'month')).toBeNull()
+    expect(usuallyOff(paid.slice(0, 3), '2026-12-14', 'month')).toBeNull()
   })
 })
