@@ -49,10 +49,16 @@ export interface UntrackedSeries extends Untracked {
   dismissed: boolean
 }
 
-/** A series found, with the keys a bill's pattern is looked for in. */
-interface Keyed<T extends PastTransaction> extends Untracked {
-  /** Its latest charge's merchant name and description together (bankTextKey). */
+/** The text a bill's pattern is looked for in. */
+export interface ChargeKeys {
+  /** The charge's merchant name and description together (bankTextKey). */
   bankKey: string
+  /** Every key made from a name it has been shown under. */
+  shownKeys: readonly string[]
+}
+
+/** A series found, read as a bill would by its latest charge. */
+interface Keyed<T extends PastTransaction> extends Untracked, ChargeKeys {
   charges: T[]
 }
 
@@ -66,20 +72,24 @@ function keyedSeries<T extends StoredTransaction>(
     series,
     charges,
     shownKey: textKey(shownNameOf(last, masks)),
-    shownKeys: shownKeysOf(last, masks),
-    bankKey: bankTextKey(last),
+    ...chargeKeys(last, masks),
   }))
 }
 
+export const chargeKeys = (charge: StoredTransaction, masks: AccountMasks): ChargeKeys => ({
+  shownKeys: shownKeysOf(charge, masks),
+  bankKey: bankTextKey(charge),
+})
+
 /**
- * Whether a bill tracks a series, judged as the bill finds its payments: its
- * pattern, read as a merchant key, is part of the series' latest charge. A
+ * Whether a bill's pattern finds a charge, judged as the bill finds its
+ * payments: read as a merchant key, it is part of the charge's text. A
  * bill that reads bank text looks in the merchant name and description
  * together, as its SQL does, so a pattern from the description ("spotify
  * usa") tracks too. A bill that reads shown names looks in the keys made from
  * the names it has been shown under, never the bank's text.
  */
-function tracks(bill: Bill, { bankKey, shownKeys }: Keyed<PastTransaction>): boolean {
+export function patternFinds(bill: Bill, { bankKey, shownKeys }: ChargeKeys): boolean {
   const pattern = bill.matchPattern ? textKey(bill.matchPattern) : ''
   if (!pattern) return false
   const keys = bill.reads === 'shown_name' ? shownKeys : [bankKey]
@@ -123,7 +133,7 @@ export async function untrackedSeries(
   ])
   const shops = shopsIn(history)
   return keyedSeries(history, today, masks)
-    .filter((found) => !bills.some((bill) => tracks(bill, found)))
+    .filter((found) => !bills.some((bill) => patternFinds(bill, found)))
     .map(({ series, shownKey, shownKeys, charges }) => ({
       series: labelled(series, charges.at(-1)!, shops),
       shownKey,

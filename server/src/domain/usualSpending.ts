@@ -1,7 +1,8 @@
 // What counts as usual spending: the one place that tells everyday spending
 // from a season that always costs more and from a one-off purchase. Every
-// typical month and every projection goes by it, so a December of gifts or
-// one new couch never reads as how the owner spends. Pure.
+// projection goes by it, so a December of gifts or one new couch never reads
+// as how the owner spends. A typical month as lived (profile/income.ts) keeps
+// its one-offs, as some big thing comes most months (bigThings.ts). Pure.
 //
 //   - Seasonal: the weeks of holiday shopping (seasonAt). They are left out
 //     of what is usual once there are enough other days to go by.

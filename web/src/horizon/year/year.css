@@ -78,7 +78,7 @@
   margin-top: 8px;
 }
 
-.hz-arrivals button {
+.hz-arrivals :is(button, a) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
@@ -88,6 +88,7 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   background: none;
   border: 0;
   cursor: pointer;

@@ -36,9 +36,23 @@ const KEPT = [
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-03-10T18:00:00Z'), toFake: ['Date'] }))
 afterEach(() => vi.useRealTimers())
 
+/** Two big things, the dearer one in March. */
+const BIG = {
+  leastCents: 20_000,
+  totalCents: 100_000,
+  aMonthCents: 45_000,
+  things: [
+    { id: 'tv', accountId: 'card', name: 'Big TV Store', date: '2026-01-20', amountCents: 25_000 },
+    { id: 'trip', accountId: 'card', name: 'Acme Air', date: '2026-03-02', amountCents: 75_000 },
+  ],
+}
+
 const NOTHING: OutsideMoney = { totalCents: 0, count: 0, biggest: [] }
 
-async function openYear(months: Month[], { horizon = exampleHorizon(), outside = NOTHING } = {}) {
+async function openYear(
+  months: Month[],
+  { horizon = exampleHorizon(), outside = NOTHING, big = BIG } = {},
+) {
   fakeServer({
     get_monthly_totals: () => ({
       firstTransactionDate: months[0]?.start ?? null,
@@ -48,6 +62,7 @@ async function openYear(months: Month[], { horizon = exampleHorizon(), outside =
     list_categories: () => [RENT],
     get_horizon: () => horizon,
     get_outside_money: () => outside,
+    get_big_things: () => big,
   })
   renderSignedIn(<YearPage />, { route: paths.year() })
   return screen.findByRole('heading', { level: 1 })
