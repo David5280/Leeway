@@ -17,11 +17,11 @@ import {
   WIDGET_LIBRARY,
   type Widget,
 } from '../../widgets/library'
+import { useLook } from '../../lib/useLook'
 import { Section, useSave } from './Section'
 
 export function LayoutSection() {
-  const { settings } = useApp()
-  return settings.appearance.theme === 'horizon' ? <ArrangedOnHome /> : <HomeCards />
+  return useLook() === 'horizon' ? <ArrangedOnHome /> : <HomeCards />
 }
 
 /** The new Home is arranged where it stands, on a phone too, so there is no second list here. */

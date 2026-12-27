@@ -17,12 +17,11 @@ import { YearlyCosts } from '../../pages/plan/goals/yearly/YearlyCosts'
 import { PayCard } from '../../pages/plan/payday/PayCard'
 import { PaystubCard } from '../../pages/plan/payday/PaystubCard'
 import { hasCloseOut } from '../../pages/plan/payday/playbookText'
-import { paths } from '../../routes'
 import { Cards } from '../Cards'
 import { PLAN_SECTIONS } from '../../pages/plan/sections'
 import '../horizon.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, useSectionsHere } from '../Page'
+import { Problem } from '../Page'
 import { DebtPlans } from './DebtPlans'
 import { ExtraMoney } from './ExtraMoney'
 import { Goals } from './Goals'
@@ -40,9 +39,8 @@ export function PlanPage() {
   const { data: moneyPlan } = useAction('get_money_plan')
   const { data: horizon } = useAction('get_horizon')
   const goals = useGoalEditing()
-  const sections = useSectionsHere(PLAN_SECTIONS)
   return (
-    <Shell sections={sections}>
+    <Shell sections={PLAN_SECTIONS}>
       <div className="hz">
         {playbook && (
           <Plan
@@ -70,7 +68,6 @@ export function PlanPage() {
           />
         </Cards>
       )}
-      <Foot to={paths.plan()} />
     </Shell>
   )
 }

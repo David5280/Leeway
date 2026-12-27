@@ -81,7 +81,7 @@ export function GoalList({
           Save for something new
         </button>
       ) : (
-        <Link to={paths.horizonPlan({ new: 'purchase' })} className="hz-link">
+        <Link to={paths.plan({ new: 'purchase' })} className="hz-link">
           Save for something new
         </Link>
       )}

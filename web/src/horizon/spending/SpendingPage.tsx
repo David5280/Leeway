@@ -14,7 +14,7 @@ import { paths } from '../../routes'
 import { useSpendingSections } from '../../pages/spending/sections'
 import '../horizon.css'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
+import { Problem, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
 import { AvoidableFees } from './AvoidableFees'
 import { Budgets } from './Budgets'
@@ -45,7 +45,7 @@ export function SpendingPage() {
   const budget = useAction('get_budget', { offset: 0 })
   const { data: horizon } = useAction('get_horizon')
   const error = lately.error ?? budget.error
-  const sections = useSectionsHere(useSpendingSections())
+  const sections = useSpendingSections()
   return (
     <Shell sections={sections}>
       <div className="hz">
@@ -57,7 +57,6 @@ export function SpendingPage() {
         )}
       </div>
       {lately.data && budget.data && <Budgets />}
-      <Foot to={paths.spending()} />
     </Shell>
   )
 }

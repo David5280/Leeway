@@ -7,7 +7,6 @@
 import { useMemo, useState } from 'react'
 import { useAction } from '../api/hooks'
 import { Shell } from '../components/Shell'
-import { paths } from '../routes'
 import { Blocks } from './blocks/Blocks'
 import { Headline } from './Headline'
 import './horizon.css'
@@ -15,7 +14,7 @@ import { JustFinished } from './JustFinished'
 import { TODAY, type Moment } from './moment'
 import { NeedsYou } from './NeedsYou'
 import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
-import { Foot, Problem } from './Page'
+import { Problem } from './Page'
 import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
 import { Readout } from './Readout'
@@ -32,7 +31,6 @@ export function HorizonPage() {
           <Problem>Leeway couldn’t work this out just now. {error.message}</Problem>
         )}
       </div>
-      <Foot to={paths.home()} />
     </Shell>
   )
 }

@@ -34,7 +34,7 @@ async function openHome(
     list_connections: () => connections,
     ...homeAlertHandlers(alertsFor(accounts)).handlers,
   })
-  renderSignedIn(<HorizonPage />, { route: '/horizon' })
+  renderSignedIn(<HorizonPage />)
   await screen.findByRole('heading', { level: 1 })
   return server
 }

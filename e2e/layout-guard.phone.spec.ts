@@ -10,7 +10,7 @@
 // screen here; a test below makes sure.
 
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { ROUTES, type RouteName } from '../web/src/routes'
+import { ROUTES, TRIAL, type RouteName } from '../web/src/routes'
 import { offerAsk } from './chat'
 import { SCREENS } from './guarded-screens'
 import type { Screen } from './screen'
@@ -308,7 +308,7 @@ test.describe('in the new look', () => {
   // are tried at wear it above already.
   const phone = GUARDED_PHONES.find(({ name }) => name === 'the first iPhone SE')!
   const screens = screensFor(phone).filter(
-    ({ route, inNewLook = true }) => inNewLook && !route.startsWith('horizon'),
+    ({ name, inNewLook = true }) => inNewLook && !name.startsWith(TRIAL),
   )
   guardWearing({ theme: 'horizon' }, phone, screens, (page) =>
     expect(page.locator('html')).toHaveCSS('--radius', '12px'),

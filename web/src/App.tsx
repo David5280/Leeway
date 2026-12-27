@@ -1,7 +1,7 @@
 // Decides what to show: first-run setup, sign-in, or the app and its screens.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, auth, setSignedOutHandler, UNREACHABLE } from './api/client'
 import { useAction } from './api/hooks'
@@ -23,6 +23,7 @@ import { TripPage } from './horizon/trip/TripPage'
 import { WealthPage } from './horizon/wealth/WealthPage'
 import { YearPage } from './horizon/year/YearPage'
 import { AppProvider, useAppearance } from './lib/app'
+import { useTrying } from './lib/useLook'
 import { useBuildCheck } from './lib/update/useBuildCheck'
 import { AccountDetail } from './pages/AccountDetail'
 import { BankReturn } from './pages/BankReturn'
@@ -41,7 +42,7 @@ import { RetirementPage as CurrentRetirement } from './pages/Retirement'
 import { SettingsPage } from './pages/Settings'
 import { Spending } from './pages/Spending'
 import { Setup } from './pages/Setup'
-import { TabPage, TriedPage } from './pages/TabPage'
+import { TabPage } from './pages/TabPage'
 import { Transactions } from './pages/Transactions'
 import { TripPage as CurrentTrip } from './pages/Trip'
 import { Wealth } from './pages/Wealth'
@@ -52,34 +53,6 @@ import { ResumeHostedLogin } from './components/bank/pendingHostedLogin'
 /** The old addresses by name, each sent on to its new home (pages/OldAddresses.tsx). */
 const OLD_NAMES = Object.keys(OLD_ROUTES) as (keyof typeof OLD_ROUTES)[]
 
-/** Each tab by its route, the page there now, the one rebuilt in the new look and the route that is tried at. */
-const TABS = [
-  {
-    tab: 'home',
-    tried: 'horizon',
-    current: <Overview />,
-    rebuilt: <HorizonPage />,
-  },
-  {
-    tab: 'spending',
-    tried: 'horizonSpending',
-    current: <Spending />,
-    rebuilt: <SpendingPage />,
-  },
-  {
-    tab: 'plan',
-    tried: 'horizonPlan',
-    current: <Plan />,
-    rebuilt: <PlanPage />,
-  },
-  {
-    tab: 'wealth',
-    tried: 'horizonWealth',
-    current: <Wealth />,
-    rebuilt: <WealthPage />,
-  },
-] as const
-
 function Centered({ children }: { children: ReactNode }) {
   return <div className="auth">{children}</div>
 }
@@ -88,18 +61,22 @@ function Centered({ children }: { children: ReactNode }) {
 function Screens() {
   return (
     <Routes>
-      {TABS.map(({ tab, tried, current, rebuilt }) => (
-        <Fragment key={tab}>
-          <Route
-            path={SCREEN_ROUTES[tab]}
-            element={<TabPage current={current} rebuilt={rebuilt} />}
-          />
-          <Route
-            path={SCREEN_ROUTES[tried]}
-            element={<TriedPage tab={SCREEN_ROUTES[tab]}>{rebuilt}</TriedPage>}
-          />
-        </Fragment>
-      ))}
+      <Route
+        path={SCREEN_ROUTES.home}
+        element={<TabPage current={<Overview />} rebuilt={<HorizonPage />} />}
+      />
+      <Route
+        path={SCREEN_ROUTES.spending}
+        element={<TabPage current={<Spending />} rebuilt={<SpendingPage />} />}
+      />
+      <Route
+        path={SCREEN_ROUTES.plan}
+        element={<TabPage current={<Plan />} rebuilt={<PlanPage />} />}
+      />
+      <Route
+        path={SCREEN_ROUTES.wealth}
+        element={<TabPage current={<Wealth />} rebuilt={<WealthPage />} />}
+      />
       <Route
         path={SCREEN_ROUTES.account}
         element={<TabPage current={<AccountDetail />} rebuilt={<AccountPage />} />}
@@ -170,7 +147,7 @@ export function App() {
   })
   const signedIn = me.isSuccess
   const settings = useAction('get_settings', undefined, { enabled: signedIn })
-  useAppearance(settings.data?.appearance)
+  useAppearance(settings.data?.appearance, useTrying())
   const [cover] = useState(createStartCover)
   const started = useSyncExternalStore(cover.subscribe, cover.done)
 

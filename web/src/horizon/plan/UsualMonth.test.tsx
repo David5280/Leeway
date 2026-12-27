@@ -5,7 +5,7 @@ import { renderSignedIn } from '../../test/fake'
 import type { UsualMonthData } from './monthSteps'
 import { UsualMonth } from './UsualMonth'
 
-function show(month: UsualMonthData, route = '/horizon/plan') {
+function show(month: UsualMonthData, route = '/plan') {
   const { today, ahead } = exampleHorizon()
   const { facts, choice } = ahead!
   const budgets = { choice, facts: { ...facts, monthlyCents: 110_000 } }
@@ -54,7 +54,7 @@ describe('UsualMonth', () => {
   })
 
   it('comes into view for a link that points at it', () => {
-    show(usualLeaving(80_000), '/horizon/plan#usual-month')
+    show(usualLeaving(80_000), '/plan#usual-month')
     expect(scroll).toHaveBeenCalledOnce()
   })
 })

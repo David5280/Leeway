@@ -36,6 +36,7 @@ import { useSlashKey } from './ask/keys'
 import { type Frame, useFrame } from './shell/frame'
 import { HeaderLinks, SidebarFoot } from './shell/HeaderLinks'
 import type { Sections } from './shell/sections'
+import { TrialFoot } from './shell/TrialFoot'
 import { SubTabs } from './shell/SubTabs'
 import { TabLinks } from './shell/TabLinks'
 import { tabFor } from './shell/tabs'
@@ -221,6 +222,7 @@ export function Shell({
         <PageTop frame={frame} actions={actions} />
         {!side && tabs}
         {children}
+        <TrialFoot />
       </div>
       {!ready && <PageWheel />}
       {frame === 'tabbar' && <TabBar ask={ask} />}

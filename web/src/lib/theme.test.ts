@@ -1,7 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, useNavigate } from 'react-router-dom'
-import { paths } from '../routes'
 import { settings } from '../test/fake'
 import { useAppearance } from './app'
 import { PLACE_IDS, PLACES, placeVariable } from './places'
@@ -114,7 +112,7 @@ function fakeDevice(dark: boolean) {
 describe('following the device', () => {
   it('repaints the page when the device switches between light and dark', () => {
     const device = fakeDevice(false)
-    renderHook(() => useAppearance({ ...base, mode: 'system' }), { wrapper: MemoryRouter })
+    renderHook(() => useAppearance({ ...base, mode: 'system' }, false))
     expect(document.documentElement.dataset.mode).toBe('light')
     device.switchTo(true)
     expect(document.documentElement.dataset.mode).toBe('dark')
@@ -122,27 +120,23 @@ describe('following the device', () => {
 
   it('stops listening to the device once the page is gone', () => {
     const device = fakeDevice(false)
-    const { unmount } = renderHook(() => useAppearance(base), { wrapper: MemoryRouter })
+    const { unmount } = renderHook(() => useAppearance(base, false))
     expect(device.listeners.size).toBe(1)
     unmount()
     expect(device.listeners.size).toBe(0)
   })
 })
 
-describe('following the address', () => {
-  it('draws a rebuilt page in Horizon, and the owner’s theme again after it', () => {
+describe('trying the new look', () => {
+  it('draws the app in Horizon while it is tried, and in the owner’s theme again after', () => {
     const ground = () => document.documentElement.style.getPropertyValue('--bg')
-    const { result } = renderHook(
-      () => {
-        useAppearance(base)
-        return useNavigate()
-      },
-      { wrapper: MemoryRouter },
-    )
+    const { rerender } = renderHook(({ trying }) => useAppearance(base, trying), {
+      initialProps: { trying: false },
+    })
     expect(ground()).toBe(THEMES.night.dark.bg)
-    act(() => void result.current(paths.horizonPlan()))
+    rerender({ trying: true })
     expect(ground()).toBe(THEMES.horizon.dark.bg)
-    act(() => void result.current(paths.plan()))
+    rerender({ trying: false })
     expect(ground()).toBe(THEMES.night.dark.bg)
   })
 })

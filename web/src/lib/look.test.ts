@@ -1,36 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { paths } from '../routes'
 import { settings } from '../test/fake'
-import { appearanceAt, HORIZON, isRebuilt, lookAt } from './look'
+import { appearanceIn, HORIZON, lookOf, routerBase } from './look'
 
 const chosen = { ...settings.appearance, theme: 'harbor', accent: 'pink', mode: 'light' } as const
 
-describe('the look a page wears', () => {
-  it('knows the rebuilt pages by their address', () => {
-    expect(isRebuilt(paths.horizon())).toBe(true)
-    expect(isRebuilt(paths.horizonPlan())).toBe(true)
-    expect(isRebuilt('/horizons')).toBe(false)
-    expect(isRebuilt(paths.plan())).toBe(false)
-  })
-
-  it('is the new one on a rebuilt page under any theme, and everywhere once Horizon is picked', () => {
-    expect(lookAt('harbor', paths.horizon())).toBe('horizon')
-    expect(lookAt('harbor', paths.home())).toBe('current')
-    expect(lookAt('horizon', paths.settings())).toBe('horizon')
+describe('where the router starts', () => {
+  it('is at the trial for any address in it, and at the app’s own start for the rest', () => {
+    expect(routerBase('/horizon')).toBe('/horizon')
+    expect(routerBase('/horizon/plan/cards')).toBe('/horizon')
+    expect(routerBase('/horizons')).toBe('/')
+    expect(routerBase('/plan')).toBe('/')
   })
 })
 
-describe('the appearance a page is drawn in', () => {
-  it('is the owner’s own on every page of theirs', () => {
-    expect(appearanceAt(chosen, paths.plan())).toBe(chosen)
+describe('the look the app wears', () => {
+  it('is the new one while it is tried, and for good once Horizon is picked', () => {
+    expect(lookOf('harbor', true)).toBe('horizon')
+    expect(lookOf('harbor', false)).toBe('current')
+    expect(lookOf('horizon', false)).toBe('horizon')
+  })
+})
+
+describe('the appearance the app is drawn in', () => {
+  it('is the owner’s own outside the trial', () => {
+    expect(appearanceIn(chosen, false)).toBe(chosen)
   })
 
-  it('is Horizon as designed on a page being tried, in the owner’s light or dark', () => {
-    expect(appearanceAt(chosen, paths.horizonPlan())).toEqual({ ...chosen, ...HORIZON })
+  it('is Horizon as designed while it is tried, in the owner’s light or dark', () => {
+    expect(appearanceIn(chosen, true)).toEqual({ ...chosen, ...HORIZON })
   })
 
-  it('keeps the owner’s accent on a rebuilt page once Horizon is their theme', () => {
+  it('keeps the owner’s accent once Horizon is their theme', () => {
     const own = { ...chosen, theme: 'horizon' } as const
-    expect(appearanceAt(own, paths.horizonPlan())).toBe(own)
+    expect(appearanceIn(own, true)).toBe(own)
   })
 })

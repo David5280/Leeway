@@ -2,7 +2,7 @@
 // presses switch tabs.
 
 import { describe, expect, it } from 'vitest'
-import { TABS, tabFor, tabHref, tabKey } from './tabs'
+import { TABS, tabFor, tabKey } from './tabs'
 
 /** A key press as the browser gives it, with nothing held and focus on the page. */
 function press(key: string, more: Partial<Parameters<typeof tabKey>[0]> = {}) {
@@ -34,9 +34,6 @@ describe('which tab a page lights', () => {
     ['/', 'Home'],
     ['/accounts/acct-1', 'Home'],
     ['/accounts/compare', 'Home'],
-    ['/horizon', 'Home'],
-    ['/horizon/spending', 'Spending'],
-    ['/horizon/plan', 'Plan'],
     ['/spending', 'Spending'],
     ['/spending/activity', 'Spending'],
     ['/spending/activity/import', 'Spending'],
@@ -64,23 +61,6 @@ describe('which tab a page lights', () => {
     expect(tabFor('/spendingmore')).toBeUndefined()
     expect(tabFor('/planner')).toBeUndefined()
     expect(tabFor('/accountsmore')).toBeUndefined()
-  })
-})
-
-describe('where a tab leads', () => {
-  const hrefs = (pathname: string) => TABS.map((tab) => tabHref(tab, pathname))
-
-  it('is its own page', () => {
-    expect(hrefs('/spending')).toEqual(['/', '/spending', '/plan', '/wealth'])
-  })
-
-  it('stays in the new look on a page rebuilt in it', () => {
-    expect(hrefs('/horizon')).toEqual([
-      '/horizon',
-      '/horizon/spending',
-      '/horizon/plan',
-      '/horizon/wealth',
-    ])
   })
 })
 

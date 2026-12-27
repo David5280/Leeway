@@ -27,7 +27,7 @@ import { HorizonPage } from './HorizonPage'
 
 async function openHorizon(changes: HorizonChanges = {}) {
   fakeServer({ get_horizon: () => exampleHorizon(changes), list_alerts: () => [] })
-  renderSignedIn(<HorizonPage />, { route: '/horizon' })
+  renderSignedIn(<HorizonPage />)
   return await screen.findByRole('heading', { level: 1 })
 }
 
@@ -362,7 +362,7 @@ describe('what the owner’s job adds', () => {
       list_alerts: () => [],
       ...settingsHandlers(settings),
     })
-    renderSignedIn(<HorizonPage />, { route: '/horizon', settings })
+    renderSignedIn(<HorizonPage />, { settings })
     await screen.findByRole('heading', { level: 1 })
     return server
   }
@@ -457,7 +457,7 @@ describe('with less to go on', () => {
       { list_alerts: () => [] },
       { '/api/actions/get_horizon': failing('Try again soon.') },
     )
-    renderSignedIn(<HorizonPage />, { route: '/horizon' })
+    renderSignedIn(<HorizonPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Leeway couldn’t work this out just now. Try again soon.',
     )
@@ -467,7 +467,9 @@ describe('with less to go on', () => {
 describe('on a wide screen', () => {
   it('keeps the tabs in a row across the top, on Home', async () => {
     windowOf(COMPUTER)
-    await openHorizon()
+    fakeServer({ get_horizon: () => exampleHorizon(), list_alerts: () => [] })
+    renderSignedIn(<HorizonPage />, { route: '/horizon' })
+    await screen.findByRole('heading', { level: 1 })
     const tabs = screen.getByRole('navigation', { name: 'Main' })
     expect(tabs).toHaveClass('row-tabs')
     expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')

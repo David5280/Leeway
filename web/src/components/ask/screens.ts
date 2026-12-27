@@ -10,10 +10,6 @@ type ScreenName = keyof typeof SCREEN_ROUTES
 /** Each screen as the owner knows it. A deeper page names its kind; the page itself can say which one. */
 const SCREEN_NAMES: Record<ScreenName, string> = {
   home: 'Home',
-  horizon: 'The new Home',
-  horizonSpending: 'The new Spending',
-  horizonPlan: 'The new Plan',
-  horizonWealth: 'The new Wealth',
   spending: 'Spending',
   activity: 'All activity',
   importTransactions: 'Import transactions',

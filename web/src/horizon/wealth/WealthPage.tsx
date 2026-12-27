@@ -13,7 +13,6 @@ import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { couldStop } from '../../../../server/src/domain/retirement/stopping'
 import { useMediaQuery } from '../../lib/useMediaQuery'
-import { paths } from '../../routes'
 import { IdleCashCard } from '../../pages/plan/IdleCash'
 import { OwnedCard } from '../../pages/plan/owned/OwnedCard'
 import { SavingsRateCard } from '../../pages/plan/SavingsRate'
@@ -23,7 +22,7 @@ import { WEALTH_SECTIONS } from '../../pages/wealth/sections'
 import '../horizon.css'
 import { Legend } from '../Legend'
 import type { Horizon } from '../outcome'
-import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
+import { Problem, WIDE } from '../Page'
 import { AheadOfYou } from './AheadOfYou'
 import { ALL_DAYS, behindOf, type Behind } from './behind'
 import { BehindYou } from './BehindYou'
@@ -49,9 +48,8 @@ export function WealthPage() {
   const { data: horizon } = useAction('get_horizon')
   const read = worth.data && retirement.data
   const error = worth.error ?? retirement.error
-  const sections = useSectionsHere(WEALTH_SECTIONS)
   return (
-    <Shell sections={sections}>
+    <Shell sections={WEALTH_SECTIONS}>
       <div className="hz">
         {read && (
           <Wealth
@@ -73,7 +71,6 @@ export function WealthPage() {
           <IdleCashCard />
         </Cards>
       )}
-      <Foot to={paths.wealth()} />
     </Shell>
   )
 }

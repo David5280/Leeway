@@ -37,7 +37,7 @@ async function openPlan(
     },
     overrides,
   )
-  renderSignedIn(<PlanPage />, { route: '/horizon/plan' })
+  renderSignedIn(<PlanPage />, { route: '/plan' })
   const heading = await screen.findByRole('heading', { level: 1 })
   return { server, heading }
 }
@@ -91,7 +91,7 @@ describe('the answer', () => {
       { list_goals: () => [] },
       { '/api/actions/get_payday_playbook': failing('No answer.') },
     )
-    renderSignedIn(<PlanPage />, { route: '/horizon/plan' })
+    renderSignedIn(<PlanPage />, { route: '/plan' })
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Leeway couldn’t read your plan just now. No answer.',
     )

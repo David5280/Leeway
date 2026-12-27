@@ -1,6 +1,6 @@
 // Saving settings with an instant preview, so look and layout change as you pick.
 
-import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { call, type Input, type Settings } from './client'
 
 export const SETTINGS_KEY = ['action', 'get_settings', {}]
@@ -45,6 +45,9 @@ export function useUpdateSettings() {
     },
   })
 }
+
+/** Whether a settings change is on its way to the server, from any part of the screen. */
+export const useSavingSettings = (): boolean => useIsMutating({ mutationKey: SAVE_KEY }) > 0
 
 /**
  * Why the latest settings save failed, from any part of the screen, or null once

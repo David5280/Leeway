@@ -33,6 +33,26 @@ test('the theme switch changes the look and sticks after a reload', async ({ pag
   await expect(html).toHaveAttribute('data-mode', 'dark')
 })
 
+test('trying the new look keeps every page in it, and stores nothing', async ({ page }) => {
+  // The new look has corners of its own, on every page (themes.ts).
+  const html = page.locator('html')
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Try the new Leeway' }).click()
+  await expect(page).toHaveURL(/\/horizon$/)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plan' }).click()
+  // A page past the tabs is the new one too, with the way out on it.
+  await page
+    .getByRole('navigation', { name: 'Plan sections' })
+    .getByRole('link', { name: 'Debts' })
+    .click()
+  await expect(page).toHaveURL(/\/horizon\/plan\/cards$/)
+  await expect(html).toHaveCSS('--radius', '12px')
+  await page.getByRole('link', { name: 'Open the current page' }).click()
+  await expect(page).toHaveURL((url) => url.pathname === '/plan/cards')
+  await expect(page.getByRole('navigation', { name: 'Plan sections' })).toBeVisible()
+  await expect(html).not.toHaveCSS('--radius', '12px')
+})
+
 test('one press makes the new pages the tabs, and Settings changes it back', async ({ page }) => {
   await page.goto('/horizon/plan')
   await saveBy(page, () => page.getByRole('button', { name: 'Make this my Leeway' }).click())

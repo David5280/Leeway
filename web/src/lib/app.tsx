@@ -9,9 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { useLocation } from 'react-router-dom'
 import type { Settings, Status } from '../api/client'
-import { appearanceAt } from './look'
+import { appearanceIn } from './look'
 import { money, signedAmount, type MoneyOptions } from './money'
 import { applyAppearance } from './theme'
 
@@ -71,13 +70,15 @@ export function usePrefersDark(): boolean {
 }
 
 /**
- * Keeps the page's look in step with the appearance settings and the address
- * (lib/look.ts), before each paint, so a page never flashes in another look.
+ * Keeps the page's look in step with the appearance settings, or with the look
+ * being tried (lib/look.ts), before each paint, so it never flashes in another.
  */
-export function useAppearance(appearance: Settings['appearance'] | undefined): void {
+export function useAppearance(
+  appearance: Settings['appearance'] | undefined,
+  trying: boolean,
+): void {
   const prefersDark = usePrefersDark()
-  const { pathname } = useLocation()
   useLayoutEffect(() => {
-    if (appearance) applyAppearance(appearanceAt(appearance, pathname), prefersDark)
-  }, [appearance, pathname, prefersDark])
+    if (appearance) applyAppearance(appearanceIn(appearance, trying), prefersDark)
+  }, [appearance, trying, prefersDark])
 }

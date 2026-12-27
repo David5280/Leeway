@@ -96,23 +96,25 @@ export const SCREENS: Screen[] = [
     before: ai.pretendSummaryModelGone,
     then: ai.seeSummaryModelGone,
   }),
-  at('horizon', '/horizon'),
-  at('horizon', '/horizon', {
+  // The new look as it is tried, at the same addresses with /horizon in front.
+  // Its pages past the tabs run in it as the owner's own look (layout-guard.phone.spec.ts).
+  at('home', '/horizon'),
+  at('home', '/horizon', {
     name: '/horizon with a splurge typed in and its price shown',
     then: async (page) => {
       await page.getByRole('textbox', { name: 'Want to buy something?' }).fill('1000000')
       await expect(page.getByRole('button', { name: 'Back to the plan' })).toBeVisible()
     },
   }),
-  at('horizon', '/horizon', {
+  at('home', '/horizon', {
     name: '/horizon arranging the blocks under the picture',
     then: async (page) => {
       await page.getByRole('button', { name: 'Arrange these' }).click()
       await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
     },
   }),
-  at('horizonSpending', '/horizon/spending'),
-  at('horizonSpending', '/horizon/spending', {
+  at('spending', '/horizon/spending'),
+  at('spending', '/horizon/spending', {
     name: '/horizon/spending with a category opened',
     then: async (page) => {
       const category = page.getByRole('region', { name: /^Where it went/ }).getByRole('button')
@@ -120,9 +122,9 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole('link', { name: /^Everything about/ })).toBeVisible()
     },
   }),
-  at('horizonPlan', '/horizon/plan'),
-  at('horizonWealth', '/horizon/wealth'),
-  at('horizonWealth', '/horizon/wealth', {
+  at('plan', '/horizon/plan'),
+  at('wealth', '/horizon/wealth'),
+  at('wealth', '/horizon/wealth', {
     name: '/horizon/wealth stopping work a year sooner',
     before: withBirthYear,
     then: async (page) => {
