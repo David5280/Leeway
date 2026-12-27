@@ -70,8 +70,8 @@ describe('readBigPace', () => {
 
   it('counts no yearly charge, and nothing under the size that makes one big', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
-    const buy = (date: string, name: string, amountCents: number) =>
-      insertBankTransaction(ctx.db, accountId, { date, name, amountCents })
+    const buy = (date: string, name: string, amountCents: number, detailed?: string) =>
+      insertBankTransaction(ctx.db, accountId, { date, name, amountCents, detailed })
     await buy('2025-11-01', 'CORNER SHOP', 2_000)
     const sofa = await buy('2026-03-03', 'SOFA HOUSE', 120_000)
     // With no category that is plainly essential, none is plainly fun.
@@ -79,13 +79,16 @@ describe('readBigPace', () => {
     const fun = await call('create_category', { name: 'Shopping', kind: 'expense' })
     await call('update_transaction', { id: sofa, categoryId: fun.id })
     const fee = await buy('2026-04-01', 'ANNUAL MEMBERSHIP FEE', 79_500)
+    const vet = await buy('2026-05-05', 'PET CLINIC', 60_000, 'MEDICAL_VETERINARY_SERVICES')
+    await call('update_transaction', { id: vet, categoryId: fun.id })
     await buy('2026-10-11', 'WAREHOUSE CLUB', 36_000)
     await buy('2026-10-12', 'WAREHOUSE CLUB', 19_900)
     const history = await historyBetween(ctx.db, LONG_AGO, TODAY)
     const yearly = history.filter((charge) => charge.id === fee)
     expect(await readPace(yearly)).toEqual({
-      monthlyCents: 13_000,
-      // What is not sorted yet may be no choice at all, so only the sofa is.
+      monthlyCents: 18_000,
+      // Nobody chooses a vet bill, whatever it is filed under, and what is not
+      // sorted yet may be no choice either, so only the sofa is for fun.
       funMonthlyCents: 10_000,
       landedCents: 36_000,
     })
