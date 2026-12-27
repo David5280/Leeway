@@ -6,13 +6,8 @@ import { useEffect, useId, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { MovedAway } from './MovedAway'
-import {
-  gapParts,
-  monthSteps,
-  USUAL_MONTH,
-  type MonthStep,
-  type UsualMonthData,
-} from './monthSteps'
+import { Stairs } from './Stairs'
+import { gapParts, monthSteps, USUAL_MONTH, type UsualMonthData } from './monthSteps'
 
 export function UsualMonth({
   month,
@@ -42,11 +37,7 @@ export function UsualMonth({
         <Gap month={month} plannedCents={plannedCents} />
         <MovedAway month={month} />
       </div>
-      <ol className="hz-stairs">
-        {monthSteps(month).map((step) => (
-          <Step key={step.name} step={step} />
-        ))}
-      </ol>
+      <Stairs steps={monthSteps(month)} />
     </section>
   )
 }
@@ -100,17 +91,5 @@ function Gap({ month, plannedCents }: { month: UsualMonthData; plannedCents: num
         </p>
       )}
     </>
-  )
-}
-
-function Step({ step: { name, tone, cents, from, to, about } }: { step: MonthStep }) {
-  const reach = { marginLeft: `${from * 100}%`, marginRight: `${(1 - to) * 100}%` }
-  return (
-    <li className={`hz-${tone}`}>
-      <span>{name}</span>
-      <Money cents={cents} />
-      <span className="hz-stair" style={reach} />
-      {about && <span className="hz-stair-about">{about}</span>}
-    </li>
   )
 }

@@ -87,6 +87,18 @@
   font-size: var(--text-lg);
 }
 
+/* Under a box to type in, as tall as a finger. */
+.hz-splurge + .hz-usual-said {
+  margin: 14px 0 10px;
+}
+
+/* The slider for what is kept for fun, clear of the words under it. */
+.hz-for-fun {
+  display: grid;
+  gap: 8px;
+  --slide: var(--fun);
+}
+
 .hz-gap-said {
   margin-top: 16px;
 }
@@ -109,6 +121,7 @@
 
 .hz-stairs {
   display: grid;
+  align-content: start;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
@@ -119,7 +132,8 @@
   gap: 4px 12px;
 }
 
-.hz-stairs li:last-child {
+/* What the steps come down to. */
+.hz-stairs .hz-ends-at {
   font-weight: 600;
 }
 
@@ -137,6 +151,7 @@
 
 .hz-stair-about {
   color: var(--muted);
+  font-weight: 400;
   font-size: var(--text-sm);
 }
 

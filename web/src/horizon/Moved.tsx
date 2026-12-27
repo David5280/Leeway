@@ -11,7 +11,8 @@ import { useDoneDate } from './picture/GoalsAhead'
 /** Under a dollar either way is the rounding of a month, not a cost. */
 const ROUNDING_CENTS = 100
 
-const monthsWords = (months: number) => (months === 1 ? 'a month' : `${months} months`)
+/** "a month" or "3 months". */
+export const monthsWords = (months: number) => (months === 1 ? 'a month' : `${months} months`)
 
 /** How the end of the whole list moves, in words; nothing while it stays put or was never in sight. */
 function listMoved(planned: number | null, now: number | null): string {
