@@ -34,9 +34,9 @@ test('the theme switch changes the look and sticks after a reload', async ({ pag
 })
 
 test('trying the new look keeps every page in it, and stores nothing', async ({ page }) => {
-  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  // The new look has corners of its own, on every page (themes.ts).
+  const html = page.locator('html')
   await page.goto('/')
-  const theirs = await ground()
   await page.getByRole('link', { name: 'Try the new Leeway' }).click()
   await expect(page).toHaveURL(/\/horizon$/)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plan' }).click()
@@ -46,10 +46,11 @@ test('trying the new look keeps every page in it, and stores nothing', async ({ 
     .getByRole('link', { name: 'Debts' })
     .click()
   await expect(page).toHaveURL(/\/horizon\/plan\/cards$/)
-  expect(await ground()).not.toBe(theirs)
+  await expect(html).toHaveCSS('--radius', '12px')
   await page.getByRole('link', { name: 'Open the current page' }).click()
   await expect(page).toHaveURL((url) => url.pathname === '/plan/cards')
-  expect(await ground()).toBe(theirs)
+  await expect(page.getByRole('navigation', { name: 'Plan sections' })).toBeVisible()
+  await expect(html).not.toHaveCSS('--radius', '12px')
 })
 
 test('one press makes the new pages the tabs, and Settings changes it back', async ({ page }) => {
