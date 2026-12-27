@@ -24,7 +24,7 @@ describe('leversOf', () => {
     const ahead = usually(60_000, { bigCents: 70_000, sentAwayCents: 27_000 })
     const levers = leversOf(ahead, { lately: exampleLately(), fees: feesOf(fee(24_000, true)) })
     expect(levers.map(({ id }) => id)).toEqual(['big', 'sent', EATING_OUT, CLOTHES, 'fees'])
-    expect(levers[0]).toMatchObject({ name: 'Half the big purchases', cents: 35_000 })
+    expect(levers[0]).toMatchObject({ name: 'Half the big fun purchases', cents: 35_000 })
     expect(levers[2]!.name).toBe('A quarter less on Eating out')
     expect(levers.at(-1)!.cents).toBe(2_000)
   })

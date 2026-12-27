@@ -26,6 +26,8 @@ export interface UsualPace extends LivingParts {
   sentAwayLast: SentAway['last']
   /** The part of yearlyCents already saved for, which the budgets hold too. */
   yearlySavedCents: number
+  /** The part of bigCents bought for fun. */
+  bigFunCents: number
   setAsideCents: number
   /** What is left for the cards and goals, below 0 when more goes out than comes in. */
   monthlyCents: number
@@ -44,9 +46,18 @@ export async function readUsualPace(
   const { ranges, days } = (await readUsualDays(db, pay.since, today))!
   const sentAway = await readSentAway(db, ranges, today, settings.transfersStoppedOn)
   const sentAwayCents = perMonth(sentAway.cents, days)
-  const { billsCents, everydayCents, yearlyCents, bigCents, yearlySavedCents, totalCents } = living
+  const { billsCents, everydayCents, yearlyCents, bigCents, totalCents } = living
+  const { yearlySavedCents, bigFunCents } = living
   return {
-    ...{ payCents, billsCents, everydayCents, yearlyCents, bigCents, yearlySavedCents },
+    ...{
+      payCents,
+      billsCents,
+      everydayCents,
+      yearlyCents,
+      yearlySavedCents,
+      bigCents,
+      bigFunCents,
+    },
     ...{ sentAwayCents, sentAwayLast: sentAway.last, setAsideCents },
     monthlyCents: payCents - totalCents - sentAwayCents - setAsideCents,
   }

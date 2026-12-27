@@ -10,8 +10,7 @@ import { bigThingsBetween } from './bigThings.js'
 import { listEveryBill } from './bills.js'
 import { budgetSummary, currentPeriod } from './budgetReport.js'
 import { listCategories, type Category } from './categories.js'
-import { currentEssentials } from './essentialSpending.js'
-import { essentialIdsOf } from './essentials.js'
+import { funTest } from './funMoney.js'
 import { UNSORTED } from './limitParts.js'
 import { readCurrentPay } from './pay/source.js'
 import { recentPeriods } from './playbook/history.js'
@@ -20,7 +19,6 @@ import { readPaySchedule } from './playbook/payPeriod.js'
 import { spendingMoneyOf } from './playbook/planSpending.js'
 import { planSpentByWindow } from './playbook/progressFacts.js'
 import type { PaycheckSplit } from './playbook/split.js'
-import { isEssential } from './playbook/splitSpending.js'
 import { windowsThrough, type Window } from './playbook/window.js'
 import { historyReader, type StoredTransaction } from './recurring.js'
 import type { Settings } from './settings.js'
@@ -155,14 +153,13 @@ function categoriesOf(
   const spentIds = new Set(
     stretches.flatMap((one) => one.days.flatMap((day) => day.spent.map((part) => part.categoryId))),
   )
-  const picked = currentEssentials(categories, settings.savingsPlan.essentialCategoryIds)
-  const essentialIds = essentialIdsOf(categories, picked)
+  const isFun = funTest(categories, settings)
   const sorted = categories
     .filter(({ id }) => spentIds.has(id))
     .map((category): SpendingCategory => ({
       categoryId: category.id,
       name: category.name,
-      job: isEssential(category, essentialIds) ? 'everyday' : 'fun',
+      job: isFun(category) ? 'fun' : 'everyday',
       ...usualOf(category.id),
     }))
   if (!spentIds.has(null)) return sorted

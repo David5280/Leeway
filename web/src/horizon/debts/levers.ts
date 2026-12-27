@@ -36,7 +36,7 @@ const LEAST_CENTS = 1_000
 /** How many kinds of fun are looked at, and the part of each to give up: some, never all. */
 const FUN_PLACES = 2
 const FUN_SHARE = 0.25
-/** The part of the big purchases to give up. */
+/** The part of the big purchases for fun to give up; a vet or a repair is no choice. */
 const BIG_SHARE = 0.5
 
 /** A quarter less in each of the places most of the fun money goes, big purchases aside: they are a change of their own. */
@@ -59,7 +59,7 @@ export function leversOf({ usual }: Months, { lately, fees }: LeverFacts): Lever
   const feesCents = stillCharged.reduce((sum, fee) => sum + fee.totalCents, 0)
   const levers: Lever[] = [
     { id: 'sent', name: 'Stop sending money to other accounts', cents: usual?.sentAwayCents ?? 0 },
-    { id: 'big', name: 'Half the big purchases', cents: (usual?.bigCents ?? 0) * BIG_SHARE },
+    { id: 'big', name: 'Half the big fun purchases', cents: (usual?.bigFunCents ?? 0) * BIG_SHARE },
     ...(lately ? funLevers(lately) : []),
     { id: 'fees', name: 'Skip the bank fees', cents: feesCents / 12 },
   ]

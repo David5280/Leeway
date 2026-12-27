@@ -49,7 +49,7 @@ export function kindReport(
 /** A usual month that takes this much to live on, all of it everyday spending. */
 export const livingOn = (totalCents: number): Living => ({
   ...{ billsCents: 0, everydayCents: totalCents, yearlyCents: 0, bigCents: 0 },
-  ...{ totalCents, interestCents: 0, yearlySavedCents: 0 },
+  ...{ totalCents, interestCents: 0, yearlySavedCents: 0, bigFunCents: 0 },
 })
 
 /** A savings report with these kinds, adding up their totals. */

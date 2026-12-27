@@ -44,6 +44,8 @@ export interface Living extends LivingParts {
   interestCents: number
   /** The part of yearlyCents already saved for, which the budgets hold too. */
   yearlySavedCents: number
+  /** The part of bigCents bought for fun, which the owner could choose to buy less of. */
+  bigFunCents: number
 }
 
 /** A cost that comes round, tracked as no bill. */
@@ -94,7 +96,7 @@ function landedIn(charges: StoredTransaction[], ranges: DateRange[]): number {
 }
 
 /** With too short a history, big purchases stay in everyday spending. */
-const NO_BIG_PACE: BigPace = { monthlyCents: 0, landedCents: 0 }
+const NO_BIG_PACE: BigPace = { monthlyCents: 0, funMonthlyCents: 0, landedCents: 0 }
 
 /** What a usual month takes to live on; null with too little history to call one usual. */
 export async function readLiving(
@@ -111,7 +113,7 @@ export async function readLiving(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const charges = await yearlyCharges(db, today)
   const landedCents = landedIn(charges, ranges)
-  const big = (await readBigPace(db, ranges, charges, today)) ?? NO_BIG_PACE
+  const big = (await readBigPace(db, settings, ranges, charges, today)) ?? NO_BIG_PACE
   const yearly = await readYearly(db, settings, today, ranges, landedCents)
   const parts: LivingParts = {
     billsCents: monthly.spendingCents! - everyday,
@@ -124,5 +126,6 @@ export async function readLiving(
     totalCents: Object.values(parts).reduce((sum, cents) => sum + cents, 0),
     interestCents,
     yearlySavedCents: yearly.yearlySavedCents,
+    bigFunCents: big.funMonthlyCents,
   }
 }
