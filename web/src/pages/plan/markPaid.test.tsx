@@ -9,7 +9,7 @@ import { bill, planServer, renderPlanning } from '../../test/planning'
 // on the 17th it is overdue: Leeway saw no payment for it.
 const loan = bill({
   name: 'Loan',
-  amountCents: 77753,
+  amountCents: 64025,
   anchorDate: '2026-11-05',
   trackedOn: '2026-11-01',
 })

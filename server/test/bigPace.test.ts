@@ -78,7 +78,7 @@ describe('readBigPace', () => {
     await call('create_category', { name: 'Groceries', kind: 'expense' })
     const fun = await call('create_category', { name: 'Shopping', kind: 'expense' })
     await call('update_transaction', { id: sofa, categoryId: fun.id })
-    const fee = await buy('2026-04-01', 'ANNUAL MEMBERSHIP FEE', 79_500)
+    const fee = await buy('2026-04-01', 'ANNUAL MEMBERSHIP FEE', 60_000)
     const vet = await buy('2026-05-05', 'PET CLINIC', 60_000, 'MEDICAL_VETERINARY_SERVICES')
     await call('update_transaction', { id: vet, categoryId: fun.id })
     await buy('2026-10-11', 'WAREHOUSE CLUB', 36_000)

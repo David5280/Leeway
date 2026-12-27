@@ -238,15 +238,15 @@ describe('Transactions filters', () => {
     renderTransactions()
     const user = userEvent.setup()
     await screen.findByText('Costco')
-    await user.type(screen.getByLabelText('Search transactions'), 'hyundai')
+    await user.type(screen.getByLabelText('Search transactions'), 'subaru')
     // An older charge is found: the search looks past this period, and the chip says so.
-    await waitFor(() => expect(lastList(server)).toMatchObject({ search: 'hyundai' }))
+    await waitFor(() => expect(lastList(server)).toMatchObject({ search: 'subaru' }))
     expect(lastList(server)?.start).toBeUndefined()
     await user.click(screen.getByRole('button', { name: 'Dates: All' }))
     await user.click(screen.getByRole('menuitemradio', { name: 'This period' }))
     expect(screen.getByText('Address: ?range=period')).toBeInTheDocument()
     await waitFor(() =>
-      expect(lastList(server)).toMatchObject({ search: 'hyundai', start: '2026-11-01' }),
+      expect(lastList(server)).toMatchObject({ search: 'subaru', start: '2026-11-01' }),
     )
     // Cleared, the list is back to this period.
     await user.clear(screen.getByLabelText('Search transactions'))

@@ -15,8 +15,8 @@ afterEach(() => vi.unstubAllGlobals())
 const BILLS = [
   bill({ name: 'Rent', amountCents: 150_000, anchorDate: '2026-11-20' }),
   bill({ name: 'Netflix', amountCents: 1_549, anchorDate: '2026-11-22', kind: 'subscription' }),
-  bill({ name: 'Comcast', amountCents: 8_900, anchorDate: '2026-11-25' }),
-  bill({ name: 'Car loan', amountCents: 42_565, anchorDate: '2026-11-28' }),
+  bill({ name: 'Comcast', amountCents: 7_900, anchorDate: '2026-11-25' }),
+  bill({ name: 'Car loan', amountCents: 41_035, anchorDate: '2026-11-28' }),
 ]
 
 const listed = {

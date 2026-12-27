@@ -140,8 +140,8 @@ describe('safeToSpend', () => {
     expect(flow).toMatchObject({ cashKnown: false, safeCents: 0, shortfallCents: 0 })
   })
   it('counts a deposit still pending, which can bring an overdrawn account back to zero', () => {
-    expect(accountCash({ ...everyday, pendingInCents: 310_725 })).toEqual({
-      cashCents: 328_525,
+    expect(accountCash({ ...everyday, pendingInCents: 300_500 })).toEqual({
+      cashCents: 318_300,
       overdraftCents: 0,
     })
     expect(accountCash({ availableCents: 0, balanceCents: -5_000, pendingInCents: 2_000 })).toEqual(

@@ -85,7 +85,7 @@ describe('a leak alert', () => {
     const bill: AccountAlert = {
       ...low,
       kind: 'bill_change',
-      bill: { id: 'bill-1', name: 'Comcast', usualCents: 8_900 },
+      bill: { id: 'bill-1', name: 'Comcast', usualCents: 7_900 },
     }
     expect(alertPath(low)).toBe('/accounts/chk')
     for (const alert of [twice, rise, unnamed, low, bill]) {

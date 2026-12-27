@@ -115,7 +115,7 @@ describe('rulePattern', () => {
 
   it.each([
     ['XFER 1234', 'XFER'],
-    ['ONLINE TRANSFER TO SAV XXXXXX4417 REF 31677300112', 'ONLINE TRANSFER TO SAV'],
+    ['ONLINE TRANSFER TO SAV XXXXXX4417 REF 20415500112', 'ONLINE TRANSFER TO SAV'],
     ['AMZN Mktp US*2K3AB1CD2', 'AMZN Mktp'],
     // Spacing is kept as the bank wrote it, so "contains" still finds it.
     ['#1234  CORNER  STORE 5', 'CORNER  STORE'],

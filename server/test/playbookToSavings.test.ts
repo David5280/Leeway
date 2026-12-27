@@ -27,24 +27,24 @@ const NO_PLAN = { billsCents: 0, setAsideCents: 0, everydayCents: null }
 /** toSavings from a split, with the jobs read from it as the playbook reads them. */
 const read = (split: TrackedSplit | null) => toSavings(split, paycheckJobs(split, NO_PLAN))
 
-const SAPPHIRE = tracked({
+const TRAVEL = tracked({
   kind: 'debt',
-  label: 'Sapphire Reserve',
-  accountId: 'card-sapphire',
-  amountCents: 222_185,
-  minimumCents: 13_700,
-  interestCents: 6_977,
+  label: 'Travel Card',
+  accountId: 'card-travel',
+  amountCents: 198_300,
+  minimumCents: 12_900,
+  interestCents: 6_230,
 })
-const PRIME = tracked({
+const STORE = tracked({
   kind: 'debt',
-  label: 'Prime Visa',
-  accountId: 'card-prime',
-  amountCents: 71_064,
+  label: 'Store Visa',
+  accountId: 'card-store',
+  amountCents: 64_250,
   minimumCents: 4_000,
 })
-const BILL = tracked({ kind: 'bill', amountCents: 77_753 })
-const ESSENTIALS = tracked({ kind: 'essentials', amountCents: 72_452 }, 10_000)
-const FUN = tracked({ kind: 'fun', amountCents: 112_412 })
+const BILL = tracked({ kind: 'bill', amountCents: 64_025 })
+const ESSENTIALS = tracked({ kind: 'essentials', amountCents: 70_600 }, 10_000)
+const FUN = tracked({ kind: 'fun', amountCents: 104_900 })
 
 describe('toSavings', () => {
   it("moves the saving job's amount, with how much the banks show moved", () => {
@@ -63,21 +63,21 @@ describe('toSavings', () => {
   })
 
   it('says cards come first when the plan sends what is left to them, naming the first', () => {
-    expect(read(splitOf([BILL, SAPPHIRE, PRIME, ESSENTIALS, FUN]))).toEqual({
+    expect(read(splitOf([BILL, TRAVEL, STORE, ESSENTIALS, FUN]))).toEqual({
       cents: 0,
       doneCents: 0,
       heldBy: 'cards',
-      firstCard: { accountId: 'card-sapphire', name: 'Sapphire Reserve', interestCents: 6_977 },
+      firstCard: { accountId: 'card-travel', name: 'Travel Card', interestCents: 6_230 },
     })
   })
 
   it('skips a card given only its minimum when naming the first', () => {
-    const minimumOnly = { ...SAPPHIRE, amountCents: 13_700 }
-    expect(read(splitOf([minimumOnly, PRIME, FUN])).firstCard?.name).toBe('Prime Visa')
+    const minimumOnly = { ...TRAVEL, amountCents: 12_900 }
+    expect(read(splitOf([minimumOnly, STORE, FUN])).firstCard?.name).toBe('Store Visa')
   })
 
   it('says the musts need more than the money when the split is short', () => {
-    const minimumOnly = { ...SAPPHIRE, amountCents: 13_700 }
+    const minimumOnly = { ...TRAVEL, amountCents: 12_900 }
     expect(read(splitOf([BILL, minimumOnly, ESSENTIALS], 25_000))).toMatchObject({
       cents: 0,
       heldBy: 'short',
@@ -86,7 +86,7 @@ describe('toSavings', () => {
   })
 
   it('says bills and spending money take it all when no card gets extra', () => {
-    const minimumOnly = { ...SAPPHIRE, amountCents: 13_700 }
+    const minimumOnly = { ...TRAVEL, amountCents: 12_900 }
     expect(read(splitOf([BILL, minimumOnly, ESSENTIALS, FUN]))).toMatchObject({
       cents: 0,
       heldBy: 'spending',

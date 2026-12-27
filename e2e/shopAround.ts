@@ -5,13 +5,13 @@ import { expect, type Page } from '@playwright/test'
 
 const payments = Array.from({ length: 13 }, (_, i) => ({
   date: `${i === 0 ? 2025 : 2026}-${`${i || 12}`.padStart(2, '0')}-03`,
-  amountCents: i < 6 ? 122_536 : 132_985,
+  amountCents: i < 6 ? 118_000 : 129_000,
 }))
 
 const insurance = {
   ...{ key: 'renters', name: 'Renters insurance with the extra coverage for bikes and cameras' },
-  ...{ kind: 'insurance', monthlyCents: 132_985, beforeMonthlyCents: 122_536 },
-  ...{ yearlyCents: 1_595_820, payments },
+  ...{ kind: 'insurance', monthlyCents: 129_000, beforeMonthlyCents: 118_000 },
+  ...{ yearlyCents: 1_548_000, payments },
 }
 
 export async function fakeShopAround(page: Page): Promise<void> {

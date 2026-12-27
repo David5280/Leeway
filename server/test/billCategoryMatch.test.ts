@@ -29,9 +29,9 @@ beforeEach(async () => {
   await resetData(ctx.db)
 })
 
-const LOAN_CENTS = 77753
+const LOAN_CENTS = 64025
 
-/** A $777.53 loan due the 5th, filed under Debt payments, tracked on Nov 1. */
+/** A $640.25 loan due the 5th, filed under Debt payments, tracked on Nov 1. */
 async function loan(matchPattern: string | null = null) {
   const category = await call('create_category', { name: 'Debt payments' })
   const bill = await call('create_bill', {

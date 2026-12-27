@@ -16,7 +16,7 @@ const UNGUARDED = { masks: [] }
 
 describe('transactionDisplayName', () => {
   const raw =
-    'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...2100 TRANSACTION#: 31677311100'
+    'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...4321 TRANSACTION#: 20415500937'
 
   it('names a paired transfer by its two accounts, money out first', () => {
     const transfer = { fromAccount: 'Chase Checking', toAccount: 'BOK Savings' }
@@ -236,7 +236,7 @@ describe('transactions as listed', () => {
     const checking = await insertBankAccount(ctx.db)
     await insertBankTransaction(ctx.db, checking.accountId, {
       date: '2026-11-10',
-      name: 'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...2100 TRANSACTION#: 316 11/19',
+      name: 'ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...4321 TRANSACTION#: 204 11/19',
       amountCents: 50000,
     })
     const [tx] = (await call('list_transactions', {})).transactions

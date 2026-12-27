@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals())
 const utilities = category('Utilities')
 const power = transaction({
   ...{ id: 't1', date: '2026-01-31', name: 'ACME POWER CO 8812', merchantName: 'Acme Power' },
-  ...{ displayName: 'Acme Power', amountCents: 38_235, categoryId: utilities.id },
+  ...{ displayName: 'Acme Power', amountCents: 36_180, categoryId: utilities.id },
 })
 
 /** Opens a transaction's sheet, on a server where it pays this bill. */
@@ -39,13 +39,13 @@ describe('a charge no bill tracks', () => {
     const server = open()
     await userEvent.click(await screen.findByRole('button', { name: /Track as a bill/ }))
     const form = within(screen.getByRole('form', { name: 'New bill' }))
-    expect(form.getByRole('textbox', { name: 'Amount' })).toHaveValue('382.35')
-    await userEvent.type(form.getByLabelText('Average over a year'), '245')
+    expect(form.getByRole('textbox', { name: 'Amount' })).toHaveValue('361.80')
+    await userEvent.type(form.getByLabelText('Average over a year'), '239')
     await userEvent.click(form.getByRole('button', { name: 'Add bill' }))
     await waitFor(() =>
       expect(server.actions('create_bill')).toMatchObject([
         {
-          ...{ name: 'Acme Power', amountCents: 38_235, averageCents: 24_500 },
+          ...{ name: 'Acme Power', amountCents: 36_180, averageCents: 23_900 },
           ...{ cadence: 'month', anchorDate: '2026-02-28', matchPattern: 'Acme Power' },
           categoryId: utilities.id,
         },

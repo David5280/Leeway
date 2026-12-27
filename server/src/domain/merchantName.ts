@@ -1,13 +1,13 @@
 // A readable merchant name from the raw text a bank sends, for when the bank
 // or Plaid gives no merchant name of its own. Pure.
 //
-// "ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...2100 TRANSACTION#:
-// 31677311100 11/19" reads "Transfer to BOK Financial", and "SQ *BLUE BOTTLE
+// "ONLINE TRANSFER TO BOK FINANCIAL, A DIVISION OF BOK ...4321 TRANSACTION#:
+// 20415500937 11/19" reads "Transfer to BOK Financial", and "SQ *BLUE BOTTLE
 // COFFEE #12 DENVER" reads "Blue Bottle Coffee".
 //
 // Two promises hold for every input:
 // - No account number, mask or long reference survives: no word with four or
-//   more digits, and no masked digits like "XXXX1234" or "...2100", is ever
+//   more digits, and no masked digits like "XXXX1234" or "...4321", is ever
 //   kept. Names leave the app (the weekly email, assistants, the AI writer).
 // - Nothing is invented: every word shown comes from the bank's own text,
 //   only re-cased, or is a spelled-out bank abbreviation like "CRD" (card).

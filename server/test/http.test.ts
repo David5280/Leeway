@@ -345,7 +345,7 @@ describe('MCP endpoint', () => {
     })
     await insertBankTransaction(ctx.db, checking, {
       date: day(1),
-      name: 'ONLINE TRANSFER TO SAV XXXXXX4417 REF 31677300112',
+      name: 'ONLINE TRANSFER TO SAV XXXXXX4417 REF 20415500112',
       amountCents: 50000,
       primary: 'TRANSFER_OUT',
     })
@@ -378,7 +378,7 @@ describe('MCP endpoint', () => {
       const result = response.json().result
       expect(result.isError, name).toBeFalsy()
       const text = result.content[0].text as string
-      expect(withoutUuids(text), name).not.toMatch(/9\D?8\D?7\D?6|4\D?4\D?1\D?7|31677300112/)
+      expect(withoutUuids(text), name).not.toMatch(/9\D?8\D?7\D?6|4\D?4\D?1\D?7|20415500112/)
       expect(text, name).not.toMatch(/ONLINE TRANSFER|GYM DUES/)
     }
     const people = await rpc(token, 'tools/call', { name: 'list_transactions', arguments: {} })

@@ -132,7 +132,7 @@ describe('Your leeway', () => {
       [...categories, loan],
       [
         { categoryId: groceries.id, amountCents: 90000 },
-        { categoryId: loan.id, amountCents: 77753 },
+        { categoryId: loan.id, amountCents: 64025 },
       ],
       { billCategories: new Set([loan.id]) },
     )

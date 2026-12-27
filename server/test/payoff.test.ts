@@ -117,21 +117,21 @@ describe('planPayoff', () => {
   })
 
   it("pays a card's stated minimum this month, then the usual formula as its balance changes", () => {
-    // $6,958.12 at 28.24% gathers $163.75 interest a month, more than the $137 minimum.
+    // $6,500 at 27.5% gathers $148.96 interest a month, more than the $120 minimum.
     const owing: Debt = {
       id: 'c',
       name: 'Travel card',
       type: 'credit',
-      balanceCents: 695812,
-      aprBps: 2824,
-      minimumCents: 13700,
+      balanceCents: 650000,
+      aprBps: 2750,
+      minimumCents: 12000,
     }
-    expect(startingMinimums([owing])).toBe(13700)
+    expect(startingMinimums([owing])).toBe(12000)
     const plan = planPayoff([owing], 0, 'minimums')
-    expect(plan.monthlyPaymentCents).toBe(13700)
-    // Held at $137 the card would never clear; at 1% plus interest it does, slowly.
-    expect(plan).toMatchObject({ months: 271, totalInterestCents: 1506395 })
-    // As a loan, the same $137 never beats the interest.
+    expect(plan.monthlyPaymentCents).toBe(12000)
+    // Held at $120 the card would never clear; at 1% plus interest it does, slowly.
+    expect(plan).toMatchObject({ months: 263, totalInterestCents: 1362922 })
+    // As a loan, the same $120 never beats the interest.
     expect(planPayoff([{ ...owing, type: 'loan' }], 0, 'minimums').months).toBeNull()
   })
 

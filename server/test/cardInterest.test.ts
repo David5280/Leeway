@@ -77,17 +77,17 @@ describe('cardInterest', () => {
         card({
           bankDetails: {
             ...NO_DETAILS,
-            lastStatementBalanceCents: 71_064,
+            lastStatementBalanceCents: 64_250,
             lastStatementDate: '2026-11-25',
             lastPaymentCents,
             lastPaymentDate,
           },
         }),
       )?.monthlyInterestCents
-    expect(paid(71_100)).toBe(0)
+    expect(paid(64_300)).toBe(0)
     expect(paid(50_000)).toBe(4_998)
     // A payment from before the statement went toward the one before.
-    expect(paid(71_100, '2026-11-20')).toBe(4_998)
+    expect(paid(64_300, '2026-11-20')).toBe(4_998)
   })
 
   it('has no figure until the card has an APR', () => {

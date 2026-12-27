@@ -11,7 +11,7 @@
 // 2. Every word that could be a number is dropped. Digits are read in any
 //    script and counted across the letters between them, since "441X7" or
 //    "4a4b1c7" still spells 4417 to a reader. A word goes when it holds four
-//    digits or more ("TRANSACTION#:3167"), or when its digits joined spell
+//    digits or more ("TRANSACTION#:2041"), or when its digits joined spell
 //    any account's mask or the mask's last two digits or more ("41X7").
 //    In a word that holds a digit, l and I are read as 1 and O and o as 0 for
 //    that check too, since "44l7" reads as 4417; a word with no digit, like
