@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Horizon } from '../../../server/src/domain/horizon/read'
@@ -18,6 +18,7 @@ import {
   move,
   shortPaycheckHorizon,
   type HorizonChanges,
+  usualLeaving,
 } from '../test/horizon'
 import { observerAt } from '../test/observer'
 import { COMPUTER, windowOf } from '../test/frames'
@@ -422,6 +423,19 @@ describe('with less to go on', () => {
     expect(screen.queryByRole('heading', { name: 'Then your goals' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /^Then until/ })).not.toBeInTheDocument()
     expect(screen.getByText('Done')).toBeInTheDocument()
+  })
+
+  it('shows where the usual pace ends up beside the plan by retirement', async () => {
+    const { ahead } = exampleHorizon()
+    await openHorizon({ ahead: { ...ahead!, usual: usualLeaving(50_000) } })
+    const part = document.querySelector('.hz-part-later')!
+    expect(part).toHaveTextContent(
+      /The way you usually spend, the dashed line, it’s \$[\d.]+K to \$[\d.]+K\./,
+    )
+    expect(part.querySelectorAll('.hz-usual-line')).toHaveLength(1)
+    cleanup()
+    await openHorizon()
+    expect(document.querySelector('.hz-part-later .hz-usual-line')).toBeNull()
   })
 
   it('says when work could be a choice, under the years it rests on', async () => {

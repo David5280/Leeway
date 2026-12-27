@@ -142,7 +142,7 @@ function UsualLine({ edge, width }: { edge: [number, number][]; width: number })
   const [, y] = edge.findLast(([x]) => x <= under)!
   return (
     <>
-      <path className="hz-debt-usual" d={linePath(edge)} />
+      <path className="hz-usual-line" d={linePath(edge)} />
       <text
         x={fits ? endX + USUAL_GAP : width}
         y={y + LINE_GAP}

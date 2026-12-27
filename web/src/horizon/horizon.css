@@ -374,7 +374,7 @@
 }
 
 /* The way the owner usually spends, beside the plan. */
-.hz-debt-usual {
+.hz-usual-line {
   fill: none;
   stroke: var(--job);
   stroke-width: 2;

@@ -55,6 +55,8 @@ export interface Outcome {
   finishes: LaterFinish[]
   /** What the free money adds by retirement; null until there is a birth year. */
   addedBand: Band | null
+  /** The same on what a usual month leaves; null too when that is nothing, or not known. */
+  usualAddedBand: Band | null
 }
 
 /** All that is owed on the debts worked with, whether it charges interest yet or not. */
@@ -91,6 +93,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
       paidOff: new Set(),
       ...planned,
       addedBand: null,
+      usualAddedBand: null,
     }
   }
   const order = choice.order ?? ahead.choice.order
@@ -116,6 +119,10 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     tightest: tightestPaycheck(stretches, spareCents),
     finishes: laterFinishes(ahead.facts, share.toCardsCents, stretches, spareCents),
     addedBand: later && addedLater(later, now),
+    usualAddedBand:
+      later && usual
+        ? addedLater({ ...later, monthlyCents: ahead.usual!.monthlyCents }, usual)
+        : null,
   }
 }
 

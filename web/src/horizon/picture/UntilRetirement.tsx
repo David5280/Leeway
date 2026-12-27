@@ -7,6 +7,7 @@ import { areaPath, linePath, place, type MoneyScale } from './scale'
 
 export function UntilRetirement({
   fan,
+  usual,
   scale,
   width,
   along,
@@ -14,6 +15,8 @@ export function UntilRetirement({
   endLabel,
 }: {
   fan: LaterPoint[]
+  /** The middle at the usual pace, a point for each of the fan's; null when it is about the same. */
+  usual: number[] | null
   scale: MoneyScale
   width: number
   /** The share of the way looked at, 0 to 1; null while the owner looks elsewhere. */
@@ -23,7 +26,8 @@ export function UntilRetirement({
 }) {
   const base = scale.height - 34
   const top = 12
-  const most = Math.max(1, fan.at(-1)!.high)
+  // The usual pace can beat the plan.
+  const most = Math.max(1, fan.at(-1)!.high, ...(usual ?? []))
   const point = (cents: number, index: number): [number, number] => [
     place(index, 0, fan.length - 1, 0, width),
     base - (cents / most) * (base - top),
@@ -40,6 +44,7 @@ export function UntilRetirement({
         )}
       />
       <path className="hz-saved-edge" d={linePath(middle)} />
+      {usual && <path className="hz-usual-line" d={linePath(usual.map(point))} />}
       <line x1={0} x2={width} y1={base} y2={base} className="hz-baseline" />
       <text x={0} y={base + 22}>
         {startLabel}

@@ -26,6 +26,16 @@ export function laterFan(facts: LaterFacts, ahead: Pick<Ahead, 'doneIn'>): Later
   })
 }
 
+/** The middle case at the usual pace, on the fan's own months: nothing until its list is done, later than the plan's. */
+export const usualMiddle = (
+  facts: LaterFacts,
+  usual: { monthlyCents: number; ahead: Pick<Ahead, 'doneIn'> },
+  fan: LaterPoint[],
+): number[] => {
+  const free = freeLater({ ...facts, monthlyCents: usual.monthlyCents }, usual.ahead)
+  return fan.map(({ month }) => freedBy(free, month, facts).mid)
+}
+
 /** The point a share of the way along the fan, 0 to 1. */
 export function pointAlong(fan: LaterPoint[], along: number): LaterPoint {
   const at = Math.round(Math.min(1, Math.max(0, along)) * (fan.length - 1))
