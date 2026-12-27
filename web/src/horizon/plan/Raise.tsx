@@ -4,7 +4,7 @@
 // be paid for later too, so that is said beside what keeping some of it
 // brings. Only a look: it changes nothing.
 
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { retirementPlan, type RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { uncountedIn } from '../../../../server/src/domain/retirement/stopping'
@@ -61,10 +61,9 @@ export function Raise({ horizon }: { horizon: Horizon }) {
                 <p className="hz-usual-said" role="status">
                   <Brings ways={ways} chosen={chosenOf(ways, livedCents)} today={horizon.today} />
                 </p>
-                <LivedOn {...{ cents, livedCents, step }} onLive={setLived} />
-                <p className="hz-hint">
+                <LivedOn {...{ cents, livedCents, step }} onLive={setLived}>
                   <AllLivedOn ways={ways} /> <RestsOn horizon={horizon} retirement={retirement} />
-                </p>
+                </LivedOn>
               </>
             )}
           </>
@@ -109,17 +108,19 @@ function Brings({ ways, chosen, today }: { ways: RaiseWay[]; chosen: RaiseWay; t
 
 const coveredWords = (way: RaiseWay) => `${Math.round(coveredShare(way) * 100)}%`
 
-/** The slider for how much of the raise is lived on. */
+/** The slider for how much of the raise is lived on, with what that means under it. */
 function LivedOn({
   cents,
   livedCents,
   step,
   onLive,
+  children,
 }: {
   cents: number
   livedCents: number
   step: number
   onLive: (cents: number) => void
+  children: ReactNode
 }) {
   const { money } = useApp()
   const label = useId()
@@ -144,6 +145,7 @@ function LivedOn({
           onChange={(event) => onLive(Number(event.target.value))}
         />
       </label>
+      <p className="hz-hint">{children}</p>
     </div>
   )
 }
