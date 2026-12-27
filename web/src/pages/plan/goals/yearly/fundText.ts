@@ -22,7 +22,7 @@ export function basisWords(suggestion: Pick<Suggestion, 'basis'>): string {
     case 'bill':
       return 'A bill you track'
     case 'renewal':
-      return 'Charged about a year ago'
+      return 'Looks like a yearly charge'
     default:
       return 'December ran above a usual month'
   }

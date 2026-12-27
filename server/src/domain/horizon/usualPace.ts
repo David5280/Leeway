@@ -7,9 +7,11 @@
 // - Money sent to accounts Leeway cannot see is no spending, but it is not
 //   there for the cards or a goal either (sentAway.ts).
 // - Costs that come once a year are in no usual month, so each gives its even
-//   share, whether or not the owner has started saving for it. One charged
-//   inside the usual days is in everyday spending already, and one a tracked
-//   bill covers is among the bills.
+//   share, whether or not the owner has started saving for it. A charge
+//   Leeway knows is yearly comes out of everyday spending when it fell in the
+//   usual days, so three months of them never read as three of it a year.
+//   Any other cost that fell in them is in everyday spending already, and one
+//   a tracked bill covers is among the bills.
 // - What the budget sets aside for goals reaches them on its own (ahead.ts).
 
 import type { Db } from '../../db/pool.js'
@@ -21,7 +23,7 @@ import { readUsualDays } from '../profile/income.js'
 import { readSentAway } from '../sentAway.js'
 import { listFunds } from '../sinkingFunds/funds.js'
 import { shareOf, type FundCadence } from '../sinkingFunds/math.js'
-import { findFundSuggestions } from '../sinkingFunds/suggest.js'
+import { findFundSuggestions, yearlyCharges } from '../sinkingFunds/suggest.js'
 import { usualMonth } from '../surplus.js'
 
 /** A usual month's money by where it goes; every part but the last is 0 or more. */
@@ -64,6 +66,14 @@ async function readRoundCosts(db: Db, today: IsoDate): Promise<RoundCost[]> {
   return [...funds.map((fund) => ({ ...fund, dueDate: fund.nextDueDate })), ...found]
 }
 
+/** What the charges known to be yearly came to inside the usual days, where they were counted as everyday. */
+async function readYearlyLanded(db: Db, today: IsoDate, ranges: DateRange[]): Promise<number> {
+  const charges = await yearlyCharges(db, today)
+  return charges
+    .filter(({ date }) => ranges.some(({ start, end }) => start <= date && date < end))
+    .reduce((sum, charge) => sum + charge.amountCents, 0)
+}
+
 /** The usual month in full; null with no pay or too little history to call one usual. */
 export async function readUsualPace(
   db: Db,
@@ -75,11 +85,14 @@ export async function readUsualPace(
   if (!usual) return null
   const { ranges, days } = (await readUsualDays(db, pay.since, today))!
   const everyday = monthly.everydaySpendingCents!
+  const landedCents = await readYearlyLanded(db, today, ranges)
   const parts = {
     billsCents: usual.spentCents - everyday,
-    everydayCents: everyday - monthly.interestCents!,
+    everydayCents: everyday - monthly.interestCents! - perMonth(landedCents, days),
     sentAwayCents: perMonth(await readSentAway(db, ranges), days),
-    yearlyCents: yearlyShare(await readRoundCosts(db, today), ranges),
+    yearlyCents:
+      yearlyShare(await readRoundCosts(db, today), ranges) +
+      shareOf({ amountCents: landedCents, cadence: 'year' }, 'month'),
     setAsideCents: goalSetAsideCents,
   }
   const goesCents = Object.values(parts).reduce((sum, cents) => sum + cents, 0)

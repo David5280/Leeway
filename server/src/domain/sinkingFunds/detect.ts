@@ -4,8 +4,10 @@
 //
 // Three signs, surest first:
 // - a bill the owner tracks that comes due yearly or quarterly;
-// - one large charge about a year ago whose words say it renews (insurance,
-//   a registration, a membership), the merchant's only charge, never refunded;
+// - one large charge whose words say it renews, the merchant's only charge,
+//   never refunded: words that mean once a year (an annual fee, the motor
+//   vehicle office) after a couple of months, and words that may mean monthly
+//   (insurance, a membership) only once it is about a year ago;
 // - December spending well above a usual month: the holidays.
 //
 // A charge repeating yearly that no bill tracks yet is left to the bill
@@ -52,12 +54,19 @@ export const HOLIDAYS_KEY = 'holidays'
 /** A renewal charge this large or more is worth saving for; smaller ones fit in a month. */
 export const RENEWAL_MIN_CENTS = 5_000
 
-/** Words a charge that renews once a year usually carries. */
-const RENEWAL_WORDS =
-  /\b(insurance|insur|premium|registration|dmv|motor vehicle|renewal|annual|membership|tuition|license|licence|property tax)\b/i
+/** Words that mean once a year by themselves. */
+const YEARLY_WORDS = /\b(annual|yearly|dmv|motor vehicles?|vehicle registration|property tax)\b/i
 
-/** A renewal looks yearly when it was this many days ago: about a year, give or take. */
-const RENEWAL_WINDOW = { least: 300, most: 400 }
+/** Words a charge that renews carries, which may be monthly or twice a year as well. */
+const RENEWAL_WORDS =
+  /\b(insurance|insur|premium|registration|renewal|membership|tuition|license|licence)\b/i
+
+/**
+ * How many days ago a lone charge must be to read as yearly: time enough for
+ * a monthly one to have come again with YEARLY_WORDS, and about a year with
+ * RENEWAL_WORDS. At most a year and a little, or it did not come back.
+ */
+const RENEWAL_DAYS = { yearly: 45, renewal: 300, most: 400 }
 
 /** December counts as a holiday spike when it beats a usual month by this much and this share. */
 export const HOLIDAY_MIN_CENTS = 15_000
@@ -129,10 +138,17 @@ export interface Renewal<T extends PastTransaction> {
   fund: FundSuggestion
 }
 
+/** The fewest days ago a charge with this text reads as yearly; null when nothing says it renews. */
+function yearlyAfter({ name, merchantName }: PastTransaction): number | null {
+  const words = `${name} ${merchantName ?? ''}`
+  if (YEARLY_WORDS.test(words)) return RENEWAL_DAYS.yearly
+  return RENEWAL_WORDS.test(words) ? RENEWAL_DAYS.renewal : null
+}
+
 /**
- * One large charge about a year ago that reads like a renewal, from a
+ * One large charge that reads like a yearly one (RENEWAL_DAYS), from a
  * merchant charged nowhere else in the history and never paid back: likely
- * due again around the same day. `shown` gives how the app shows a charge,
+ * due again around the same day a year on. `shown` gives how the app shows a charge,
  * or null for money sent to a person or moved between accounts, which is
  * never a cost to save for.
  */
@@ -143,9 +159,9 @@ export function findRenewals<T extends PastTransaction>(
 ): Renewal<T>[] {
   return loneCharges(history).flatMap((tx) => {
     const age = daysBetween(tx.date, today)
-    if (age < RENEWAL_WINDOW.least || age > RENEWAL_WINDOW.most) return []
-    const words = `${tx.name} ${tx.merchantName ?? ''}`
-    if (tx.amountCents < RENEWAL_MIN_CENTS || !RENEWAL_WORDS.test(words)) return []
+    const least = yearlyAfter(tx)
+    if (least === null || age < least || age > RENEWAL_DAYS.most) return []
+    if (tx.amountCents < RENEWAL_MIN_CENTS) return []
     const label = shown(tx)
     if (!label) return []
     let dueDate = addCadence(tx.date, 'year')

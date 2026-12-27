@@ -86,7 +86,7 @@ export function yearOf(
   }
 }
 
-/** The costs found a year ago with no bill and no savings for them; a tracked bill is due on its own. */
+/** The yearly costs found with no bill and no savings for them; a tracked bill is due on its own. */
 async function readExpected(db: Db, today: IsoDate): Promise<YearBill[]> {
   const found = await findFundSuggestions(db, today)
   return found

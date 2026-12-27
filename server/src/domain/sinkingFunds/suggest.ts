@@ -21,7 +21,7 @@ import {
   type Renewal,
   type ShownCharge,
 } from './detect.js'
-import { settledKeys } from './funds.js'
+import { dismissedFundKeys, settledKeys } from './funds.js'
 
 /** Whether a tracked bill already covers a cost, as its match pattern reads the shown name. */
 function billCovers(bills: Bill[], name: string): boolean {
@@ -67,6 +67,22 @@ export async function unplannedRenewals(
   return untrackedRenewals(history, today, bills, masks).filter(
     ({ fund }) => !settled.has(fund.key),
   )
+}
+
+/**
+ * The charges that come once a year, saved for or not, less those a tracked
+ * bill covers and those the owner said are no yearly cost: what a usual month
+ * spreads over the year instead of taking as a monthly habit.
+ */
+export async function yearlyCharges(db: Db, today: IsoDate): Promise<StoredTransaction[]> {
+  // One at a time: db may be a transaction's client, which runs one query at once.
+  const history = await recentHistory(db, today)
+  const bills = await listBills(db, today)
+  const masks = await accountMasks(db)
+  const dismissed = await dismissedFundKeys(db)
+  return untrackedRenewals(history, today, bills, masks)
+    .filter(({ fund }) => !dismissed.has(fund.key))
+    .map(({ charge }) => charge)
 }
 
 /** The costs worth a sinking fund that are not one yet, surest first. */

@@ -116,6 +116,14 @@ describe('findRenewals', () => {
     ])
   })
 
+  it('takes words that mean once a year at their word, once a monthly one would be back', () => {
+    const office = charge('2026-10-03', 'COLORADO MOTOR VEHICLES', 50_000)
+    expect(fundsOf([office], TODAY, shown)[0]).toMatchObject({ dueDate: '2027-10-03' })
+    expect(fundsOf([office], '2026-11-16', shown)).toEqual([])
+    const policy = charge('2026-06-03', 'ACME INSURANCE', 50_000)
+    expect(fundsOf([policy], TODAY, shown)).toEqual([])
+  })
+
   it('comes with the charge itself, so an alert can point at it', () => {
     const last = charge('2025-12-20', 'STATE FARM INSURANCE PREMIUM', 64_000)
     expect(findRenewals([last], TODAY, shown)[0]!.charge).toBe(last)
@@ -131,7 +139,7 @@ describe('findRenewals', () => {
     const history = [
       charge('2025-12-20', 'DMV REGISTRATION', 3_000),
       charge('2025-08-01', 'ANNUAL MEMBERSHIP', 20_000),
-      charge('2026-06-01', 'ANNUAL MEMBERSHIP CLUB', 20_000),
+      charge('2026-06-01', 'MEMBERSHIP CLUB', 20_000),
       charge('2025-12-20', 'BIG TV STORE', 90_000),
       charge('2025-12-21', 'HOME INSURANCE', -40_000),
       // No name to tell a merchant by.
