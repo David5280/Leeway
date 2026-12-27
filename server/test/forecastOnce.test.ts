@@ -263,6 +263,22 @@ describe('the months ahead', () => {
     expect(Math.abs(before.usual - after.usual - expected.usual)).toBeLessThan(CLOSE_CENTS)
   })
 
+  it('count a big purchase as its share of the year, whether or not the usual days hold it', async () => {
+    const buy = async (date: string, name: string, amountCents: number) =>
+      fileUnder(await insertBankTransaction(ctx.db, card, { date, name, amountCents }), ids.fun)
+    // A year of history, so there is a year of big purchases to go by.
+    await buy('2025-11-01', 'Kiosk', 100)
+    const before = await free()
+    await buy('2026-10-20', 'Sofa House', 12 * MORE)
+    const inUsualDays = await free()
+    await buy('2026-04-20', 'Bike Barn', 12 * MORE)
+    const earlier = await free()
+    expect(before.usual - inUsualDays.usual).toBe(MORE)
+    expect(inUsualDays.usual - earlier.usual).toBe(MORE)
+    // No budget holds them, so the plan does not move.
+    expect(earlier.plan).toBe(before.plan)
+  })
+
   it('count what the budget sets aside for a goal once, and give the usual month in parts', async () => {
     const before = await free()
     const trip = { name: 'Trip', targetCents: 60_000, targetDate: '2027-05-15', setAside: true }

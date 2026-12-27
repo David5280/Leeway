@@ -5,11 +5,14 @@ import { gapParts, monthSteps } from './monthSteps'
 describe('monthSteps', () => {
   it('steps down from pay to what is left, each part starting where the one before ended', () => {
     const steps = monthSteps(
-      usualLeaving(58_000, { sentAwayCents: 29_000, yearlyCents: 5_800, setAsideCents: 11_600 }),
+      usualLeaving(58_000, {
+        ...{ sentAwayCents: 29_000, yearlyCents: 5_800 },
+        ...{ bigCents: 20_000, setAsideCents: 11_600 },
+      }),
     )
     expect(steps.map((step) => step.name)).toEqual([
       ...['Pay', 'Bills', 'Everyday spending', 'Moved to other accounts'],
-      ...['Yearly costs', 'Set aside for goals', 'Left'],
+      ...['Yearly costs', 'Big purchases', 'Set aside for goals', 'Left'],
     ])
     expect(steps[0]).toMatchObject({ from: 0, to: 1 })
     expect(steps[1]!.to).toBe(1)
@@ -45,6 +48,15 @@ describe('gapParts', () => {
       { name: 'Bills and spending over your budgets', cents: -20_000 },
     ])
     expect(sum(parts)).toBe(-30_000)
+  })
+
+  it('sets big purchases apart from how the rest runs against the budgets', () => {
+    const parts = gapParts(usualLeaving(30_000, { bigCents: 70_000 }), 80_000)
+    expect(parts).toEqual([
+      { name: 'Big purchases', cents: -70_000 },
+      { name: 'Bills and spending under your budgets', cents: 20_000 },
+    ])
+    expect(sum(parts)).toBe(-50_000)
   })
 
   it('leaves out the yearly costs already saved for, which the budgets hold', () => {

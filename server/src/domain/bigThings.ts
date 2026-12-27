@@ -61,31 +61,42 @@ export function keptOf(history: StoredTransaction[]): StoredTransaction[] {
   return history.filter((one) => one.amountCents > 0 && !back.has(one))
 }
 
+/** The big charges among `history` dated up to `end` that were kept and pay no tracked bill. */
+async function bigIn(db: Db, history: StoredTransaction[], end: IsoDate, today: IsoDate) {
+  const bills = await listEveryBill(db, today)
+  const masks = await accountMasks(db)
+  return keptOf(history).filter(
+    (one) =>
+      one.date <= end &&
+      one.amountCents >= ONE_OFF_LEAST_CENTS &&
+      !NOT_BOUGHT.has(one.providerCategoryPrimary ?? '') &&
+      !paysBill(one, bills, masks),
+  )
+}
+
+/** The history from `start` past `end`, for what came back after it. */
+const historyFor = (db: Db, start: IsoDate, end: IsoDate, today: IsoDate) =>
+  historyBetween(db, start, minDate(addDays(end, GIVEN_BACK_DAYS), today))
+
+/** The big charges from `start` through `end`, in the order they came. */
+export const bigThingsBetween = async (db: Db, start: IsoDate, end: IsoDate, today: IsoDate) =>
+  bigIn(db, await historyFor(db, start, end, today), end, today)
+
 /** The big things of a calendar year, up to today when it is still running. */
 export async function readBigThings(db: Db, year: number, today: IsoDate): Promise<BigThings> {
   const start = makeDate(year, 1, 1)
   const end = minDate(makeDate(year, 12, 31), today)
-  // Read past the year's end, for what came back in the new one.
-  const history = await historyBetween(db, start, minDate(addDays(end, GIVEN_BACK_DAYS), today))
-  const bills = await listEveryBill(db, today)
+  const history = await historyFor(db, start, end, today)
   const masks = await accountMasks(db)
   const shops = shopsIn(history)
-  const things = keptOf(history)
-    .filter(
-      (one) =>
-        one.date <= end &&
-        one.amountCents >= ONE_OFF_LEAST_CENTS &&
-        !NOT_BOUGHT.has(one.providerCategoryPrimary ?? '') &&
-        !paysBill(one, bills, masks),
-    )
-    .map((one): BigThing => {
-      const modelLabel = neutralLabel(one, shops)?.label
-      const { id, date, amountCents } = one
-      const name = merchantDisplayName(one, { masks })
-      // Every stored transaction has an account; only detection's input type leaves it optional.
-      const accountId = one.accountId!
-      return { id, accountId, name, date, amountCents, ...(modelLabel && { modelLabel }) }
-    })
+  const things = (await bigIn(db, history, end, today)).map((one): BigThing => {
+    const modelLabel = neutralLabel(one, shops)?.label
+    const { id, date, amountCents } = one
+    const name = merchantDisplayName(one, { masks })
+    // Every stored transaction has an account; only detection's input type leaves it optional.
+    const accountId = one.accountId!
+    return { id, accountId, name, date, amountCents, ...(modelLabel && { modelLabel }) }
+  })
   const totalCents = things.reduce((sum, one) => sum + one.amountCents, 0)
   const first = (await firstTransactionDay(db)) ?? end
   const days = daysBetween(maxDate(start, first), end) + 1

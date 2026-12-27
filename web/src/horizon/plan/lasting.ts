@@ -56,7 +56,10 @@ export function noPay(
   const minimums = sum(facts.debts.map((debt) => debt.minimumCents))
   const needs = fund.essentials.cents + otherBillsCents(bills, fund.essentials.categoryIds)
   // Living as usual takes the musts at the least.
-  const lives = Math.max(needs, usual.billsCents + usual.everydayCents + usual.yearlyCents)
+  const lives = Math.max(
+    needs,
+    usual.billsCents + usual.everydayCents + usual.yearlyCents + usual.bigCents,
+  )
   const standing = (at: Standing['at'], cents: number, owedCents: number): Standing => {
     const lasts = (monthlyCents: number) =>
       Math.floor((cents / (monthlyCents + owedCents)) * DAYS_PER_MONTH)
