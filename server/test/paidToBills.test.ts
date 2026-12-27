@@ -22,6 +22,7 @@ const rent: MatchedBill = {
   id: 'rent',
   amountCents: 150_000,
   averageCents: null,
+  learnedAverageCents: null,
   cadence: 'month',
   anchorDate: '2026-12-01',
   lastDueOn: null,
@@ -104,6 +105,20 @@ describe('billPaidByRange', () => {
       payment('power', '2026-10-20', 1_500),
     ]
     expect(billPaidByRange(MONTHS, [seasonal], paid)).toEqual([16_000, 39_500, 0])
+  })
+
+  it('takes every payment of a bill whose average was worked out from them all', () => {
+    const water = { ...rent, id: 'water', amountCents: 12_000, learnedAverageCents: 9_000 }
+    const paid = [
+      payment('water', '2026-08-03', 14_000),
+      // Two in one cycle, as a sewer bill beside the water one is.
+      payment('water', '2026-10-03', 12_500),
+      payment('water', '2026-10-28', 2_600),
+    ]
+    expect(billPaidByRange(MONTHS, [water], paid)).toEqual([14_000, 0, 15_100])
+    // The owner's own average is for one payment each time it falls due.
+    const owned = { ...water, averageCents: 9_000 }
+    expect(billPaidByRange(MONTHS, [owned], paid)).toEqual([14_000, 0, 12_500])
   })
 
   it('lets each payment count toward one bill only', () => {

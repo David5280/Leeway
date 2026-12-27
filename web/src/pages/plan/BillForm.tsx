@@ -136,7 +136,7 @@ export function BillForm({
           <AmountNote id={amountField.id} text={amountField.shown} />
         </div>
       </Setting>
-      <AverageField text={average} onChange={setAverage} />
+      <AverageField text={average} learnedCents={bill?.learnedAverageCents} onChange={setAverage} />
       <Setting label="Next due" hint="Later dates repeat from this one">
         <input
           className="input"

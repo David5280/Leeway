@@ -127,7 +127,7 @@ export function Setting({
   children,
 }: {
   label: string
-  hint?: string
+  hint?: ReactNode
   /** The hint's id, for the control to name with aria-describedby so a screen reader reads it. */
   hintId?: string
   children: ReactNode

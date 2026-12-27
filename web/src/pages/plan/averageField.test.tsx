@@ -12,16 +12,16 @@ const power = bill({
   anchorDate: '2026-12-28',
 })
 
-/** Opens the power bill's form, and answers it with what the server was sent. */
-async function openPower() {
+/** Opens the form of the power bill (or `of`), and answers it with what the server was sent. */
+async function openPower(of = power) {
   const server = planServer({
     list_bills: () => ({
-      ...{ bills: [power], ended: [], cardPayments: [] },
+      ...{ bills: [of], ended: [], cardPayments: [] },
       ...{ monthlyCents: 24_000, subscriptionsMonthlyCents: 0 },
     }),
     list_categories: () => [],
     find_recurring: () => [],
-    update_bill: (input) => ({ ...power, ...input }),
+    update_bill: (input) => ({ ...of, ...input }),
   })
   renderPlanning(`/spending/bills?bill=${power.id}`)
   const form = within(await screen.findByRole('form', { name: 'Edit Power' }))
@@ -47,6 +47,19 @@ describe('a bill that swings with the season', () => {
     await waitFor(() =>
       expect(server.actions('update_bill')).toMatchObject([{ averageCents: null }]),
     )
+  })
+
+  it('says what Leeway worked out from its payments while none is typed', async () => {
+    const learned = { ...power, averageCents: null, learnedAverageCents: 23_150 }
+    const { form, average } = await openPower(learned)
+    expect(average).toHaveValue('')
+    expect(form.getByText(/Leeway counts/)).toHaveTextContent(
+      'Left empty, Leeway counts $231.50, from its last year of payments',
+    )
+    // The list behind it says it too, beside what the next one is likely to be.
+    expect(
+      screen.getByRole('button', { name: /Power.*averages \$231\.50.*\$380\.00/ }),
+    ).toBeVisible()
   })
 
   it('waits for an amount it can read', async () => {

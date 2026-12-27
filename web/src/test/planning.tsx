@@ -49,8 +49,9 @@ export const TODAY = '2026-11-17'
 export function bill(
   fields: Partial<Bill> & { name: string; amountCents: number; anchorDate: string },
 ): Bill {
-  const { id, lastPaidDate, lastPaidCents, reads, accountId, trackedOn, markedPaidOn, ...input } =
+  const { id, lastPaidDate, lastPaidCents, reads, accountId, trackedOn, markedPaidOn, ...rest } =
     fields
+  const { learnedAverageCents, ...input } = rest
   return scheduleOf(
     {
       // Test category ids are not UUIDs, so the category is checked apart from the schema.
@@ -62,6 +63,7 @@ export function bill(
       // Tracked today unless told otherwise, so earlier due dates count as paid.
       trackedOn: trackedOn ?? TODAY,
       markedPaidOn: markedPaidOn ?? null,
+      learnedAverageCents: learnedAverageCents ?? null,
       lastPaidDate: lastPaidDate ?? null,
       lastPaidCents: lastPaidCents ?? null,
     },

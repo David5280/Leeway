@@ -5,6 +5,7 @@ import type { AppContext } from '../../context.js'
 import { todayIn } from '../../lib/dates.js'
 import { SECOND_MS } from '../../lib/time.js'
 import { settleBillChanges } from '../billChangeSource.js'
+import { learnYearAverages } from '../billYears.js'
 import { leakReader } from '../leaks/leakSource.js'
 import { historyReader } from '../recurring.js'
 import { getSettings } from '../settings.js'
@@ -38,6 +39,7 @@ export async function refreshInbox(ctx: AppContext): Promise<NotificationSetting
   const { timeZone } = await getSettings(ctx.db)
   const today = todayIn(timeZone, now)
   await settleBillChanges(ctx.db, timeZone, today)
+  await learnYearAverages(ctx.db, today)
   // The candidates and every current alert both list alerts: they share one read of the leaks,
   // and the leaks and the budget's projection share one read of the history.
   const history = historyReader(ctx.db, today)
