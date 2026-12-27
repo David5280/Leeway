@@ -51,6 +51,26 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
 
 const billsCard = () => screen.findByRole('region', { name: 'Bills' })
 
+describe('a bill usually paid on another day', () => {
+  const water = bill({ name: 'Water', amountCents: 5000, anchorDate: '2026-12-01' })
+  const rent = bill({ name: 'Rent', amountCents: 90_000, anchorDate: '2026-12-01' })
+
+  it('says so on its row, before the date or after it, and nothing on the others', async () => {
+    const get_bill_days = () => [
+      { billId: phone.id, daysOff: -5 },
+      { billId: water.id, daysOff: 1 },
+    ]
+    serve([phone, water, rent], { get_bill_days })
+    renderPlanning('/spending/bills')
+    const row = async (name: RegExp) => within(await billsCard()).getByRole('button', { name })
+    await waitFor(async () =>
+      expect(await row(/^Phone/)).toHaveTextContent('Usually paid 5 days before this due date'),
+    )
+    expect(await row(/^Water/)).toHaveTextContent('Usually paid 1 day after this due date')
+    expect(await row(/^Rent/)).not.toHaveTextContent('Usually paid')
+  })
+})
+
 describe('a bill that ends', () => {
   const loan = bill({
     name: 'Car loan',

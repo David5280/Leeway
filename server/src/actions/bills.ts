@@ -12,6 +12,7 @@ import {
   updateBill,
 } from '../domain/bills.js'
 import { listAccounts } from '../domain/accounts.js'
+import { readBillDays } from '../domain/billDays.js'
 import { markBillPaid } from '../domain/billMarks.js'
 import { billOfTransaction } from '../domain/billPayments.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
@@ -46,6 +47,17 @@ export const listBillsAction = defineAction({
       cardPayments,
     }
   },
+})
+
+export const getBillDaysAction = defineAction({
+  name: 'get_bill_days',
+  title: 'Get bills paid on another day',
+  description:
+    'Bills whose latest payments (four or more, all about the same day) came on another day than they are due in list_bills: billId, and daysOff, how many days from the due date they are usually paid, below 0 for before it. The due date may be wrong here, which puts the money in the wrong paycheck, or the owner simply pays early. Above 0, look for late fees. Ask what the statement says before changing the date with update_bill. A bill that is not listed is paid about when it is due, or has too few payments to tell.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => readBillDays(ctx.db, await today(ctx)),
 })
 
 export const billOfTransactionAction = defineAction({
