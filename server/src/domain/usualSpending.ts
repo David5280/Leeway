@@ -13,7 +13,15 @@
 // The money is still counted wherever it was spent. Only what is expected of
 // the days ahead leaves it out.
 
-import { addDays, dateParts, daysBetween, makeDate, minDate, type IsoDate } from '../lib/dates.js'
+import {
+  addDays,
+  dateParts,
+  daysBetween,
+  makeDate,
+  maxDate,
+  minDate,
+  type IsoDate,
+} from '../lib/dates.js'
 import { median } from '../lib/money.js'
 import type { DateRange } from './categoryTotals.js'
 import type { PastTransaction } from './recurringSeries.js'
@@ -43,17 +51,11 @@ export function seasonAt(day: IsoDate): Season | null {
 export function outsideSeasons({ start, end }: DateRange): DateRange[] {
   const parts: DateRange[] = []
   let day = start
-  while (day < end) {
-    const season = seasonAt(day)
-    if (season) {
-      day = season.end
-      continue
-    }
-    // On to the next season's first day, or the end of the range.
-    let next = day
-    while (next < end && !seasonAt(next)) next = addDays(next, 1)
-    parts.push({ start: day, end: next })
-    day = next
+  for (let { year } = dateParts(start); day < end; year++) {
+    const season = holidaysOf(year)
+    const before = minDate(season.start, end)
+    if (day < before) parts.push({ start: day, end: before })
+    day = maxDate(day, season.end)
   }
   return parts
 }

@@ -17,7 +17,7 @@ import type { TrackedLine } from '../playbook/progress.js'
 import type { PaycheckSplit, SplitDebt } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
 import { splitGoals } from '../playbook/splitFacts.js'
-import { getFinancialProfile } from '../profile/profile.js'
+import { getFinancialProfile, type FinancialProfile } from '../profile/profile.js'
 import type { Band } from '../retirement/projection.js'
 import type { CouldStop } from '../retirement/stopping.js'
 import { readPlanBasis, type PlanBasis } from '../savings/moneyPlan.js'
@@ -120,10 +120,9 @@ async function readUsual(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  facts: AheadFacts,
-  choice: AheadChoice,
+  profile: FinancialProfile,
+  { facts, choice }: { facts: AheadFacts; choice: AheadChoice },
 ): Promise<NonNullable<Horizon['ahead']>['usual']> {
-  const profile = await getFinancialProfile(db, settings, today)
   const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
   const pace = await readUsualPace(db, settings, profile, setAside, today)
   return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
@@ -134,6 +133,7 @@ async function readAheadOf(
   db: Db,
   settings: Settings,
   today: IsoDate,
+  profile: FinancialProfile,
   { facts: split, choice: planned, free, share }: PlanBasis,
 ): Promise<NonNullable<Horizon['ahead']>> {
   const { goals, order } = ownersList(
@@ -154,7 +154,7 @@ async function readAheadOf(
     toCardsCents: share.toCardsCents,
     toGoalsCents: share.toSavingsCents,
   }
-  const usual = await readUsual(db, settings, today, facts, choice)
+  const usual = await readUsual(db, settings, today, profile, { facts, choice })
   return { facts, choice, plan: lookAhead(facts, choice), usual }
 }
 
@@ -211,11 +211,11 @@ export async function readHorizon(
     return { ...shared, nextDollar, paychecks: null, ahead: null, later: null }
   }
 
-  const ahead = await readAheadOf(db, settings, today, basis)
+  const profile = await getFinancialProfile(db, settings, today)
+  const ahead = await readAheadOf(db, settings, today, profile, basis)
   const plan = { lines: basis.shown?.lines ?? [], steady: basis.steady }
   const paychecks = await readPaychecks(db, settings, today, flow, plan, ahead)
-  const { retirement } = await getFinancialProfile(db, settings, today)
-  const later = laterFacts(retirement, basis.free)
+  const later = laterFacts(profile.retirement, basis.free)
   return {
     ...shared,
     nextDollar: readNextDollar(debts, settings, paychecks.finishes),
@@ -224,7 +224,7 @@ export async function readHorizon(
     later: later && {
       ...later,
       addedBand: addedLater(later, ahead.plan),
-      couldStop: couldStopWith(retirement, ahead),
+      couldStop: couldStopWith(profile.retirement, ahead),
     },
   }
 }
