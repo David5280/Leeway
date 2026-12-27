@@ -1,8 +1,10 @@
-// Stand-ins for the browser tests of "Are your cards going down?": only a card
-// a bank feeds has the history it reads, and no bank is linked in these tests.
+// Stand-ins for the browser tests of "Are your cards going down?" and "What to
+// pay with": only a card a bank feeds has the history and statement they read,
+// and no bank is linked in these tests.
 
 import { expect, type Page } from '@playwright/test'
 import type { CardDirection } from '../server/src/domain/cardDirection'
+import type { PayWith } from '../server/src/domain/payWith'
 
 /** A paycheck that is over, with what went on the cards in it and what was paid. */
 const period = (start: string, end: string, chargedCents: number, paidCents: number) => ({
@@ -35,14 +37,42 @@ const LONG_DIRECTION: CardDirection = {
   },
 }
 
-/** Answers the read with the long direction, so nothing is stored. */
+/** One card that charges on new purchases and one that does not, with names as long as a bank's. */
+const LONG_WAYS: PayWith = {
+  charging: [
+    {
+      accountId: 'charging',
+      name: 'Northwest Mountain Rewards Preferred Card',
+      aprPercent: 29.99,
+      perHundredCents: 250,
+      monthlyCents: 1_250_000,
+      yearlyCents: 187_440,
+    },
+  ],
+  free: [
+    {
+      accountId: 'free',
+      name: 'Everyday Unlimited Cash Back Signature Card',
+      monthlyCents: 640_000,
+      statementCents: 1_234_567,
+      payBy: '2026-12-14',
+    },
+  ],
+  checking: true,
+  yearlyCents: 187_440,
+}
+
+/** Answers both reads with the longest they hold, so nothing is stored. */
 export async function fakeCardDirection(page: Page): Promise<void> {
+  await page.route('**/api/actions/get_pay_with', (route) =>
+    route.fulfill({ json: { result: LONG_WAYS } }),
+  )
   await page.route('**/api/actions/get_card_direction', (route) =>
     route.fulfill({ json: { result: LONG_DIRECTION } }),
   )
 }
 
-/** Waits for the card, so the layout is never checked before it shows. */
+/** Waits for the answer, so the layout is never checked before it shows. */
 export async function seeCardDirection(page: Page): Promise<void> {
   const card = page.getByRole('region', { name: 'Are your cards going down?' })
   await expect(card).toContainText('What turns it around')

@@ -23,6 +23,7 @@ import {
 } from './bills.js'
 import { getBudgetAction, getSpendingLatelyAction, getSpendingLimitAction } from './budget.js'
 import { getCardDirectionAction } from './cardDirection.js'
+import { getPayWithAction } from './payWith.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
 import { horizonActions } from './horizon.js'
@@ -200,6 +201,7 @@ export const actionList = [
   createAccountAction,
   updateAccountAction,
   getCardDirectionAction,
+  getPayWithAction,
   getCardInterestAction,
   deleteAccountAction,
   summarizeSavingsAction,

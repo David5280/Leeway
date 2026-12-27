@@ -70,7 +70,7 @@ export function minimumDue(
 }
 
 /** Whether some of a card's balance sits at a 0% rate, as a promotion's does. */
-const hasZeroRate = (rates: BankRate[]) =>
+export const hasZeroRate = (rates: BankRate[]) =>
   rates.some((rate) => rate.aprPercent === 0 && rate.balanceCents !== 0)
 
 /** What a card or loan carries and owes this pay period; see the top of this file. */
