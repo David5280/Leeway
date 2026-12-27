@@ -210,6 +210,7 @@ export function usualLeaving(
     yearlyCents: 0,
     bigCents: 0,
     setAsideCents: 0,
+    onPlansCents: 0,
     ...rest,
   }
   const payCents = 580_000

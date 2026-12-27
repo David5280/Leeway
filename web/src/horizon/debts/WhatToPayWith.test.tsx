@@ -22,7 +22,7 @@ describe('WhatToPayWith', () => {
     expect(said).toHaveTextContent(
       'What you usually put there costs at least $168 a year, even if you pay',
     )
-    expect(said).toHaveTextContent('stays free only while you pay its whole statement')
+    expect(said).toHaveTextContent('stays free only while you pay the amount shown by its day')
   })
 
   it('draws the usual month card by card on one scale, with what each costs', async () => {

@@ -27,6 +27,7 @@ import { readFundHome } from './emergencyGoal.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
+import { planPaymentsDue } from './paymentPlans/ahead.js'
 import { readLatestPayday } from './playbook/payPeriod.js'
 import { readPlanState, type PlanHold } from './playbook/planHold.js'
 import type { Settings } from './settings.js'
@@ -34,7 +35,7 @@ import type { Settings } from './settings.js'
 export type { Payday, PaydaySource, PlanHold }
 
 export interface BillDue {
-  /** The bill, or null for a card's or loan's payment (accountId). */
+  /** The bill, or null for a card's or loan's payment (accountId) or a month of a 0% payment plan. */
   billId: string | null
   /** The card a payment is for; absent for a bill. */
   accountId?: string
@@ -44,6 +45,8 @@ export interface BillDue {
   amountCents: number
   /** For a card: what is still owed toward its statement balance, which leaves no interest. */
   statementCents?: number | null
+  /** For a card: the part of the minimum its 0% payment plans ask for (cardDue.ts). */
+  onPlansCents?: number
   overdue: boolean
 }
 
@@ -93,6 +96,9 @@ export interface CashFlow {
   perDayCents: number
 }
 
+const soonestFirst = (due: BillDue[]): BillDue[] =>
+  due.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
+
 /**
  * Every unpaid bill date up to and including payday, and every card
  * payment due by then, soonest first. A bill due on payday itself counts:
@@ -124,15 +130,14 @@ export function billsBefore(
       dueDate: payment.dueDate,
       amountCents: payment.minimumCents,
       statementCents: payment.statementCents,
+      ...(payment.onPlansCents && { onPlansCents: payment.onPlansCents }),
       overdue: payment.overdue,
     }))
-  return [...billDates, ...paymentDates].sort(
-    (a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name),
-  )
+  return soonestFirst([...billDates, ...paymentDates])
 }
 
 /**
- * Every bill and card payment to pay from cash through `through` (billsBefore),
+ * Every bill, card payment and month of a payment plan to pay from cash through `through` (billsBefore),
  * read fresh: the one list behind the bills before payday on every screen
  * and the weeks ahead (calendar/forecast.ts). A bill charged to a card leaves
  * checking as the card's payment, so it is counted there, once.
@@ -146,7 +151,12 @@ export async function readBillsAhead(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const bills = await readBillsFromCash(db, await listBills(db, today))
   const payments = await paymentsDue(db, accounts, today)
-  return billsBefore(bills, payments, through, today)
+  const onPlans = planPaymentsDue(accounts, through).map((payment) => ({
+    ...payment,
+    billId: null,
+    overdue: false,
+  }))
+  return soonestFirst([...billsBefore(bills, payments, through, today), ...onPlans])
 }
 
 type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'> & {

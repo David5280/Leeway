@@ -15,6 +15,8 @@ import {
 import { untieStaleLoans } from './loanLinks.js'
 import { possibleReturns } from './unshared.js'
 import { OWNED_PERCENT_COLUMN, OWNED_PERCENT_JOIN } from './ownedShare.js'
+import type { PaymentPlan } from './paymentPlans/plan.js'
+import { PAYMENT_PLANS_COLUMN } from './paymentPlans/store.js'
 import {
   ACCOUNT_KINDS,
   choiceThatFits,
@@ -104,6 +106,8 @@ export interface Account {
    * else; a loan tied to that thing shares its percent (ownedShare.ts).
    */
   ownedPercent: number
+  /** Purchases on it paid off in monthly parts at 0%, as the owner entered them. */
+  paymentPlans: PaymentPlan[]
 }
 
 const SELECT = `
@@ -122,7 +126,8 @@ const SELECT = `
       AS "minimumFromBank",
     ${BANK_DETAILS_COLUMN} AS "bankDetails",
     a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt",
-    ${OWNED_PERCENT_COLUMN} AS "ownedPercent"
+    ${OWNED_PERCENT_COLUMN} AS "ownedPercent",
+    ${PAYMENT_PLANS_COLUMN} AS "paymentPlans"
   FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id
     LEFT JOIN account_liabilities l ON l.account_id = a.id
     ${OWNED_PERCENT_JOIN}`

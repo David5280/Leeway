@@ -88,12 +88,13 @@ const REPEAT_MONTHS = [1, 2, 3]
 export function dueAhead(bills: BillDue[], end: IsoDate): DueItem[] {
   return bills
     .flatMap((bill): DueItem[] => {
-      const { billId, name, dueDate, amountCents, accountId = null } = bill
+      const { billId, name, dueDate, amountCents, accountId = null, onPlansCents = 0 } = bill
       const first = { billId, name, date: dueDate, amountCents, accountId, estimated: false }
-      // A bill's later dates are in the list already; a payment's are not.
+      // A bill's later dates are in the list already, as a payment plan's are; a card payment's are not.
       if (accountId === null) return [first]
       const later = REPEAT_MONTHS.map((months) => ({
         ...first,
+        amountCents: amountCents - onPlansCents,
         date: addMonths(dueDate, months),
         estimated: true,
       }))

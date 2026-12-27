@@ -13,6 +13,7 @@ import { setAsides } from '../budgetReport.js'
 import { getCashFlow, type CashFlow } from '../cashFlow.js'
 import { goalReading } from '../goalProgress.js'
 import { listGoals } from '../goals.js'
+import type { OnPlans } from '../paymentPlans/ahead.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { PaycheckSplit, SplitDebt } from '../playbook/split.js'
 import { splitDebts } from '../playbook/splitDebts.js'
@@ -121,10 +122,11 @@ async function readUsual(
   settings: Settings,
   today: IsoDate,
   profile: FinancialProfile,
-  { facts, choice }: { facts: AheadFacts; choice: AheadChoice },
+  { facts, choice, plans }: { facts: AheadFacts; choice: AheadChoice; plans: OnPlans },
 ): Promise<NonNullable<Horizon['ahead']>['usual']> {
   const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
-  const pace = await readUsualPace(db, settings, profile, setAside, today)
+  const held = { setAsideCents: setAside, onPlansCents: plans.monthlyCents }
+  const pace = await readUsualPace(db, settings, profile, held, today)
   return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
 }
 
@@ -134,7 +136,7 @@ async function readAheadOf(
   settings: Settings,
   today: IsoDate,
   profile: FinancialProfile,
-  { facts: split, choice: planned, free, share }: PlanBasis,
+  { facts: split, choice: planned, free, share, plans }: PlanBasis,
 ): Promise<NonNullable<Horizon['ahead']>> {
   const { goals, order } = ownersList(
     split.emergency,
@@ -154,7 +156,7 @@ async function readAheadOf(
     toCardsCents: share.toCardsCents,
     toGoalsCents: share.toSavingsCents,
   }
-  const usual = await readUsual(db, settings, today, profile, { facts, choice })
+  const usual = await readUsual(db, settings, today, profile, { facts, choice, plans })
   return { facts, choice, plan: lookAhead(facts, choice), usual }
 }
 

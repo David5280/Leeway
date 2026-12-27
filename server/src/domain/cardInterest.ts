@@ -10,6 +10,7 @@ import type { AccountKind } from './accountKinds.js'
 import { isCounted, isShared, type SharingFacts } from './accountSharing.js'
 import type { BankDetails } from './liabilities/details.js'
 import { statementLeft } from './liabilities/statement.js'
+import { balanceBesidePlans, type PaymentPlan } from './paymentPlans/plan.js'
 
 /** What the interest figure reads from an account. */
 export interface InterestAccount extends SharingFacts {
@@ -27,6 +28,8 @@ export interface InterestAccount extends SharingFacts {
   aprPercent: number | null
   /** What the bank says of its latest statement; null when it sends nothing. */
   bankDetails: BankDetails | null
+  /** What it carries at 0%, which its rate never touches. */
+  paymentPlans: PaymentPlan[]
 }
 
 /**
@@ -86,9 +89,10 @@ export function carriesBalance(account: InterestAccount): boolean {
  * stand: its latest statement is paid, or the bank charged no interest on it
  * (paid in full each month, or a 0% promotion). False when the bank says neither.
  */
-export function chargesNoInterest({ bankDetails }: Pick<InterestAccount, 'bankDetails'>): boolean {
-  if (!bankDetails) return false
-  return bankDetails.interestChargedCents === 0 || statementLeft(bankDetails) === 0
+export function chargesNoInterest(
+  card: Pick<InterestAccount, 'bankDetails' | 'paymentPlans'>,
+): boolean {
+  return card.bankDetails?.interestChargedCents === 0 || statementLeft(card) === 0
 }
 
 /** One card's interest, or null when it carries none (paid off, overpaid, unshared or not a card). */
@@ -102,7 +106,7 @@ export function cardInterest(account: InterestAccount): CardInterest | null {
     aprPercent,
     monthlyInterestCents: chargesNoInterest(account)
       ? 0
-      : monthlyInterest(card.balanceCents, aprPercent),
+      : monthlyInterest(balanceBesidePlans(account), aprPercent),
   }
 }
 

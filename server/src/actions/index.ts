@@ -76,6 +76,7 @@ import {
   getPaycheckHistoryAction,
   getPaydayPlaybookAction,
 } from './playbook.js'
+import { paymentPlanActions } from './paymentPlans.js'
 import { sinkingFundActions } from './sinkingFunds.js'
 import { addOwnedOrOwedAction, listOwnedAndOwedAction, updateOwnedOrOwedAction } from './owned.js'
 import { getIdleCashAction } from './idleCash.js'
@@ -260,6 +261,7 @@ export const actionList = [
   confirmPayAction,
   setPayAction,
   ...sinkingFundActions,
+  ...paymentPlanActions,
   getIdleCashAction,
   calendarStatusAction,
   connectCalendarAction,

@@ -72,7 +72,8 @@ export function payCards(
   }
   if (facts.cardPlan === 'minimums') return { extras, cushionCents: purse.take(cushionNeedCents) }
   const ordered = inOrder(facts.debts, facts.payoffOrder)
-  const need = (debt: SplitDebt) => debt.statementCents - debt.minimumDueCents
+  // A minimum can ask for more than the statement needs to cost no interest.
+  const need = (debt: SplitDebt) => Math.max(0, debt.statementCents - debt.minimumDueCents)
   // Whole statements first, in the payoff order: every one, or those still free of interest.
   const whole =
     facts.cardPlan === 'statement' ? ordered : ordered.filter((debt) => debt.startsCharging)
@@ -125,9 +126,14 @@ export const PART_OF_STATEMENT =
 /** Said of a payment that clears one. */
 export const CLEARS_STATEMENT = 'Pays off the statement, so it costs no interest.'
 
+/** The same with a purchase on a 0% payment plan on it. */
+export const CLEARS_ALL_BUT_PLANS = 'Pays all but your 0% plan, so it costs no interest.'
+
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
 function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPlan): string {
-  if (amountCents >= debt.statementCents) return CLEARS_STATEMENT
+  if (amountCents >= debt.statementCents) {
+    return debt.laterCents ? CLEARS_ALL_BUT_PLANS : CLEARS_STATEMENT
+  }
   return cardPlan === 'statement'
     ? "All that's left goes here. The unpaid part is charged interest."
     : PART_OF_STATEMENT

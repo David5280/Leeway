@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import type { Account } from '../../api/client'
 import { Card } from '../../components/design/Card'
 import { statementLeft } from '../../../../server/src/domain/liabilities/statement'
+import { laterOnStatement } from '../../../../server/src/domain/paymentPlans/plan'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
@@ -127,15 +128,17 @@ function factRows(details: BankDetails, locale: string): ReactNode[] {
 }
 
 /**
- * Paying the statement balance by the due date leaves a card no interest to
- * charge. Said only while it still can be: not once the bank shows it paid,
+ * Paying the statement balance by the due date, or all of it but what is on a
+ * 0% payment plan, leaves a card no interest to charge. Said only while it still can be: not once the bank shows it paid,
  * and not after the due date, until the next statement.
  */
-function StatementNote({ details }: { details: BankDetails }) {
+function StatementNote({ account, details }: { account: Account; details: BankDetails }) {
   const { settings } = useApp()
   // Null for a loan or with no statement balance, and 0 once a payment covers it.
-  const left = statementLeft(details)
+  const left = statementLeft(account)
   if (!left) return null
+  const onPlansCents = laterOnStatement(account)
+  const asked = details.lastStatementBalanceCents! - onPlansCents
   const today = isoDaysAgo(0, settings.timeZone)
   if (details.nextPaymentDueDate && details.nextPaymentDueDate < today) return null
   const by = details.nextPaymentDueDate
@@ -143,7 +146,8 @@ function StatementNote({ details }: { details: BankDetails }) {
     : ''
   return (
     <span className="small muted">
-      Pay {left < details.lastStatementBalanceCents! && 'the rest of '}the statement balance,{' '}
+      Pay {left < asked && 'the rest of '}
+      {onPlansCents > 0 ? 'everything but your 0% plan' : 'the statement balance'},{' '}
       <Money cents={left} precision="cents" />
       {by}, to avoid interest.
     </span>
@@ -159,7 +163,7 @@ export function BankDetailsCard({ account }: { account: Account }) {
     <Card static="list" label="From your bank" className="stack-sm">
       <SectionHead icon={kindIcon(account.kind)} title="From your bank" />
       <NextPayment details={details} />
-      <StatementNote details={details} />
+      <StatementNote account={account} details={details} />
       {rows.length > 0 && <dl className="facts">{rows}</dl>}
     </Card>
   )

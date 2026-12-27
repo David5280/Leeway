@@ -6,6 +6,7 @@
 import { expect, type Page } from '@playwright/test'
 import { CARDS, lookAhead, type AheadFacts } from '../server/src/domain/horizon/ahead'
 import { sellToPay } from '../server/src/domain/horizon/sellToPay'
+import type { PaymentPlans } from '../server/src/domain/paymentPlans/view'
 import { fakeCardDirection } from './cardDirection'
 import { patchAnswer } from './patchAnswer'
 
@@ -27,6 +28,25 @@ const INVESTED = {
   paid: sellToPay(AHEAD, 4_567_800, 6),
 }
 
+const PURCHASE = {
+  ...{ transactionId: 'standIn', accountId: 'standIn', date: '2026-11-28' },
+  ...{ name: 'Extraordinary Restaurants And Furniture', amountCents: 9_876_500 },
+  cardName: 'Extraordinary Rewards Preferred Reserve Card',
+}
+
+/** A payment plan part way through, one to ask about, and a purchase to mark. */
+const PLANS: PaymentPlans = {
+  plans: [
+    {
+      ...{ id: 'plan', accountId: 'standIn', name: PURCHASE.name, cardName: PURCHASE.cardName },
+      ...{ amountCents: 9_876_500, months: 60, startedOn: '2026-11-28', monthlyCents: 164_609 },
+      ...{ paymentsLeft: 48, laterCents: 7_901_232, lastDueOn: '2030-12-28' },
+    },
+  ],
+  asking: { ...PURCHASE, months: 24 },
+  purchases: [PURCHASE],
+}
+
 /** Answers every read with the longest it holds, so nothing is stored. */
 export async function fakeDebtsInFull(page: Page): Promise<void> {
   await fakeCardDirection(page)
@@ -34,6 +54,9 @@ export async function fakeDebtsInFull(page: Page): Promise<void> {
     ...answer,
     result: { ...(answer.result as object), ahead: AHEAD },
   }))
+  await page.route('**/api/actions/list_payment_plans', (route) =>
+    route.fulfill({ json: { result: PLANS } }),
+  )
   await page.route('**/api/actions/get_invested_beside_debt', (route) =>
     route.fulfill({ json: { result: INVESTED } }),
   )
@@ -42,6 +65,10 @@ export async function fakeDebtsInFull(page: Page): Promise<void> {
 /** Waits for the parts that come last, so the layout is never checked before they show. */
 export async function seeDebtsInFull(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: /worth its fee/ })).toContainText('The next fee')
+  const plans = page.getByRole('region', { name: '0% payment plans' })
+  // Opened, so the boxes to mark a purchase are laid out too.
+  await plans.getByRole('button', { name: 'Mark a purchase as on one' }).click()
+  await expect(plans.getByRole('button', { name: 'Mark it' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'What a lower rate would save' })).toBeVisible()
   const invested = page.getByRole('region', { name: 'Your investments beside your debt' })
   await expect(invested).toContainText('Left invested')
