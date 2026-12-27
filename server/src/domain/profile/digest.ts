@@ -5,7 +5,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { longDate, plural, shortDate } from '../../lib/words.js'
-import type { AssetClass, Gain, MixPart } from '../investments/summary.js'
+import { beyondHoldings, type AssetClass, type Gain, type MixPart } from '../investments/summary.js'
 import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
 import { countsPayroll, payNoun, RATE_GUARD_FOR_AI } from '../savings/rate.js'
@@ -92,6 +92,12 @@ function mixWords(mix: MixPart[]): string | null {
     .join(', ')
 }
 
+/** Which figure to go by when holdings and balances are apart, or nothing when they agree. */
+function balanceWords(inv: NonNullable<FinancialProfile['investments']>, money: Money) {
+  if (beyondHoldings(inv) === 0) return ''
+  return ` The accounts' balances come to ${money(inv.balanceCents)}: go by those, since a bank's prices for holdings can be days older.`
+}
+
 /**
  * What investments hold and earned, from their banks. None of it is spending
  * or income; the balances already count under Accounts.
@@ -103,7 +109,7 @@ function investmentsLine({ investments: inv }: FinancialProfile, money: Money): 
   const { incomeCents, addedCents, feesCents } = inv.year
   const added = `${money(Math.abs(addedCents))} ${addedCents < 0 ? 'taken out' : 'put in'}`
   return [
-    `Investments (${plural(inv.accounts, 'account')} with holdings): ${money(inv.valueCents)} held${gainWords(inv.gain, money)}.`,
+    `Investments (${plural(inv.accounts, 'account')} with holdings): ${money(inv.valueCents)} held${gainWords(inv.gain, money)}.${balanceWords(inv, money)}`,
     largest ? `Largest: ${largest}.` : null,
     mix ? `Mix: ${mix} (funds sorted by what their names say they track).` : null,
     `Last 12 months: ${money(incomeCents)} dividends and interest, ${added}, ${money(feesCents)} fees.`,

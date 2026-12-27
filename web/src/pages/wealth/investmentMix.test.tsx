@@ -24,7 +24,8 @@ function part(assetClass: MixPart['assetClass'], percent: number, gainPercent?: 
 function totals(mix: MixPart[]) {
   return {
     accounts: 1,
-    valueCents: mix.reduce((sum, one) => sum + one.valueCents, 0),
+    valueCents: mix.reduce((sum, one) => sum + one.valueCents, 0) - 5_000,
+    balanceCents: mix.reduce((sum, one) => sum + one.valueCents, 0),
     gain: null,
     year: { incomeCents: 0, addedCents: 0, feesCents: 0 },
     largest: [],

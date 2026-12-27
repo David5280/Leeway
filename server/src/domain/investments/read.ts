@@ -48,12 +48,16 @@ export async function loadInvestments(
      ORDER BY t.date DESC, t.id`,
     [accountId, addDays(today, -365)],
   )
+  const { rows: balances } = await db.query<{ id: string; balanceCents: number | null }>(
+    'SELECT id, balance_cents AS "balanceCents" FROM accounts',
+  )
+  const balanceOf = new Map(balances.map((one) => [one.id, one.balanceCents]))
   const masks = await accountMasks(db)
   // Accounts with holdings, in a steady order; one with trades alone has nothing to show.
   const ids = [...new Set(holdings.rows.map((h) => h.accountId))].sort()
   return ids.map((id) =>
     accountInvestments(
-      id,
+      { accountId: id, balanceCents: balanceOf.get(id)! },
       holdings.rows
         .filter((h) => h.accountId === id)
         .map((h) => ({

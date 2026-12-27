@@ -59,7 +59,10 @@ export interface AccountInvestments {
   accountId: string
   /** Largest first. */
   holdings: Holding[]
+  /** What the holdings add up to, at the prices the bank lists them at. */
   valueCents: number
+  /** What the account itself holds, as every other screen counts it. */
+  balanceCents: number
   /** Null when no holding has a known cost. */
   gain: Gain | null
   year: YearActivity
@@ -82,6 +85,22 @@ export function gainOf(holdings: Pick<Holding, 'valueCents' | 'costBasisCents'>[
     percent: costBasisCents > 0 ? Math.round((gainCents / costBasisCents) * 1000) / 10 : null,
     unknownCost: holdings.length - known.length,
   }
+}
+
+/** Less than this apart is rounding. */
+const SAME_CENTS = 100
+
+/**
+ * How much more a balance is than its holdings add up to, below 0 when it is
+ * less, and 0 when they agree. Banks list holdings at prices that can be days
+ * older than the balance, so the balance is the one to go by.
+ */
+export function beyondHoldings({
+  balanceCents,
+  valueCents,
+}: Pick<AccountInvestments, 'balanceCents' | 'valueCents'>): number {
+  const more = balanceCents - valueCents
+  return Math.abs(more) < SAME_CENTS ? 0 : more
 }
 
 /** Money crossing into an account or out of it, as nothing the market does is. */
@@ -107,7 +126,7 @@ export function yearActivity(activity: InvestmentActivity[], today: IsoDate): Ye
 
 /** One account's summary from its holdings and its activity, newest first. */
 export function accountInvestments(
-  accountId: string,
+  { accountId, balanceCents }: { accountId: string; balanceCents: number | null },
   holdings: Omit<Holding, 'gainCents'>[],
   activity: InvestmentActivity[],
   today: IsoDate,
@@ -118,10 +137,12 @@ export function accountInvestments(
       gainCents: h.costBasisCents === null ? null : h.valueCents - h.costBasisCents,
     }))
     .sort((a, b) => b.valueCents - a.valueCents)
+  const valueCents = withGains.reduce((sum, h) => sum + h.valueCents, 0)
   return {
     accountId,
     holdings: withGains,
-    valueCents: withGains.reduce((sum, h) => sum + h.valueCents, 0),
+    valueCents,
+    balanceCents: balanceCents ?? valueCents,
     gain: gainOf(withGains),
     year: yearActivity(activity, today),
     recent: activity.slice(0, RECENT_ACTIVITY),
@@ -139,7 +160,9 @@ export interface LargestHolding {
 /** Every account's investments added together, for the profile and Ask Leeway. */
 export interface InvestmentsTotals {
   accounts: number
+  /** What the holdings add up to, and the balances of the accounts they are in. */
   valueCents: number
+  balanceCents: number
   gain: Gain | null
   year: YearActivity
   /** The biggest holdings, largest first, so too much in one place shows. */
@@ -160,6 +183,7 @@ export function investmentsTotals(accounts: AccountInvestments[]): InvestmentsTo
   return {
     accounts: accounts.length,
     valueCents,
+    balanceCents: sum((a) => a.balanceCents),
     gain: gainOf(holdings),
     year: {
       incomeCents: sum((a) => a.year.incomeCents),

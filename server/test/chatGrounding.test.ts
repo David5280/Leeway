@@ -4,11 +4,12 @@
 // goes to a fake provider.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CHECKIN_UNKNOWN } from '../src/chat/snapshot.js'
+import { AHEAD_UNKNOWN, CHECKIN_UNKNOWN } from '../src/chat/snapshot.js'
 import { CHAT_SYSTEM, SNAPSHOT_UNAVAILABLE } from '../src/chat/prompt.js'
 import { openTurn, type ChatEvent } from '../src/chat/turn.js'
 import * as checkinModule from '../src/domain/checkin.js'
 import * as fingerprintModule from '../src/domain/dataFingerprint.js'
+import * as horizonModule from '../src/domain/horizon/read.js'
 import { actionCaller } from './actionCaller.js'
 import { calls, gatewayFor, says, type FakeProvider } from './fixtures/ai.js'
 import { seedFinances } from './fixtures/finances.js'
@@ -17,6 +18,7 @@ import { createTestContext, resetData } from './helpers.js'
 // The real reads, spied on, so a test can make one fail.
 vi.mock('../src/domain/checkin.js', { spy: true })
 vi.mock('../src/domain/dataFingerprint.js', { spy: true })
+vi.mock('../src/domain/horizon/read.js', { spy: true })
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>
 let provider: FakeProvider
@@ -136,6 +138,16 @@ describe('when the snapshot can not be read', () => {
     expect(events.at(-1)).toMatchObject({ type: 'done' })
     expect(contextOf(0)).toContain(CHECKIN_UNKNOWN)
     expect(contextOf(0)).toContain('Pay: every 2 weeks')
+    expect(logged).toEqual([failure])
+  })
+
+  it('says when the months ahead could not be read', async () => {
+    const failure = new Error('horizon failed')
+    vi.mocked(horizonModule.readHorizon).mockRejectedValueOnce(failure)
+    await ask('When am I out of debt?')
+
+    expect(contextOf(0)).toContain(AHEAD_UNKNOWN)
+    expect(contextOf(0)).toContain('Can spend now')
     expect(logged).toEqual([failure])
   })
 })

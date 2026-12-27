@@ -5,6 +5,7 @@
 // asks for the one reconnect that does.
 
 import { useState } from 'react'
+import { beyondHoldings } from '../../../../server/src/domain/investments/summary'
 import type { Account, Output } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { ShareDetailsPrompt } from '../../components/bank/ShareDetailsPrompt'
@@ -74,6 +75,18 @@ function GainLine({ gain }: { gain: Investments['gain'] }) {
   )
 }
 
+/** Why the holdings and the balance above them are apart; nothing while they agree. */
+function OlderPrices({ held }: { held: Investments }) {
+  const beyondCents = beyondHoldings(held)
+  if (beyondCents === 0) return null
+  return (
+    <p className="small muted">
+      These add up to <Money cents={Math.abs(beyondCents)} /> {beyondCents > 0 ? 'less' : 'more'}{' '}
+      than the balance. A bank’s prices for each can be a few days older, so go by the balance.
+    </p>
+  )
+}
+
 function HoldingsCard({ held }: { held: Investments }) {
   const [showingAll, setShowingAll] = useState(false)
   const shown = showingAll ? held.holdings : held.holdings.slice(0, HOLDINGS_SHOWN)
@@ -95,6 +108,7 @@ function HoldingsCard({ held }: { held: Investments }) {
           {showingAll ? 'Show fewer' : `Show ${more} more`}
         </button>
       )}
+      <OlderPrices held={held} />
     </Card>
   )
 }
