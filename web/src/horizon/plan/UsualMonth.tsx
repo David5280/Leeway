@@ -2,14 +2,14 @@
 // piece off what the one before left, so what is left at the bottom can be seen
 // to be what the parts did not take. It is what the usual pace on Home runs on.
 
-import { useEffect, useId, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useId } from 'react'
 import { Money } from '../../components/design/Money'
 import type { Horizon } from '../outcome'
+import { PARTS, useArrival } from '../useArrival'
 import { MovedAway } from './MovedAway'
 import { SaveYearly } from './SaveYearly'
 import { Stairs } from './Stairs'
-import { gapParts, monthSteps, USUAL_MONTH, type UsualMonthData } from './monthSteps'
+import { gapParts, monthSteps, type UsualMonthData } from './monthSteps'
 
 type Ahead = NonNullable<Horizon['ahead']>
 
@@ -23,14 +23,9 @@ export function UsualMonth({
   ahead: Pick<Ahead, 'facts' | 'choice'>
 }) {
   const title = useId()
-  const section = useRef<HTMLElement>(null)
-  const { hash } = useLocation()
-  // Home links straight here, and the page is drawn only once its answers are in.
-  useEffect(() => {
-    if (hash === USUAL_MONTH) section.current!.scrollIntoView()
-  }, [hash])
+  const arrival = useArrival(PARTS.usualMonth)
   return (
-    <section className="hz-usual-month" ref={section} aria-labelledby={title}>
+    <section className="hz-usual-month hz-arrive" ref={arrival} aria-labelledby={title}>
       <div>
         <h2 id={title}>Where a usual month goes</h2>
         <p className="hz-usual-said">

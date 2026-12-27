@@ -2,28 +2,31 @@
 // that would move their debt free date the most. Each says what it does on its
 // own; picking several adds them up. Only a look: nothing here is saved.
 
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { plural } from '../../../../server/src/lib/words'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import type { Horizon } from '../outcome'
 import { Legend } from '../Legend'
+import { PARTS, useArrival } from '../useArrival'
 import { closerWith, leversOf, monthsWith, type Closer as Moved, type Lever } from './levers'
 import { TwoWays, type Way } from './TwoWays'
 
 export function Closer({ horizon }: { horizon: Horizon }) {
   const lately = useAction('get_spending_lately').data
   const fees = useAction('get_avoidable_fees').data
+  const title = useId()
   const [picked, setPicked] = useState<string[]>([])
+  const arrival = useArrival(PARTS.closer)
   const ahead = horizon.ahead!
   const levers = useMemo(() => leversOf(ahead, { lately, fees }), [ahead, lately, fees])
   if (levers.length === 0) return null
   const toggle = (id: string) =>
     setPicked(picked.includes(id) ? picked.filter((one) => one !== id) : [...picked, id])
   return (
-    <section className="hz-wide hz-lately" aria-labelledby="closer">
+    <section className="hz-wide hz-lately hz-arrive" ref={arrival} aria-labelledby={title}>
       <div>
-        <h2 id="closer">What would bring it closer</h2>
+        <h2 id={title}>What would bring it closer</h2>
         <p className="hz-hint">From how you spend now, biggest first. Pick any to add them up.</p>
         <ul className="hz-tries hz-closer">
           {levers.map((lever) => (

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { exampleHorizon, usualLeaving } from '../../test/horizon'
 import { exampleLately } from '../../test/spendingLately'
@@ -14,12 +14,12 @@ function livedOn(monthlyCents: number): Horizon {
   return { ...horizon, ahead: { ...horizon.ahead!, usual } }
 }
 
-function show(horizon: Horizon, lately = exampleLately()) {
+function show(horizon: Horizon, lately = exampleLately(), route = '/plan/cards') {
   const server = fakeServer({
     get_spending_lately: () => lately,
     get_avoidable_fees: () => ({ since: '2025-03-10', totalCents: 0, fees: [] }),
   })
-  renderSignedIn(<Closer horizon={horizon} />)
+  renderSignedIn(<Closer horizon={horizon} />, { route })
   return { server, user: userEvent.setup() }
 }
 
@@ -40,6 +40,13 @@ describe('Closer', () => {
     )
     expect(await legend()).toEqual(expect.arrayContaining(['As you spend now', 'With all 4']))
     expect(await section()).toHaveTextContent(/That frees \$\d+ a month and saves \$[\d,]+ of/)
+  })
+
+  it('comes into view for a link that points at it', async () => {
+    const scroll = (Element.prototype.scrollIntoView = vi.fn())
+    show(livedOn(60_000), exampleLately(), '/plan/cards#closer')
+    await section()
+    expect(scroll).toHaveBeenCalledOnce()
   })
 
   it('adds up the ones picked, and lets go of one pressed again', async () => {

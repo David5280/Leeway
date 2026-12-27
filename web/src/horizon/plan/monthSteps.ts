@@ -3,9 +3,6 @@
 import type { Horizon } from '../outcome'
 import type { Stair } from './Stairs'
 
-/** Where the drawing stands on Plan, for a link to go straight to it. */
-export const USUAL_MONTH = '#usual-month'
-
 export type UsualMonthData = NonNullable<NonNullable<Horizon['ahead']>['usual']>
 
 /** One reason a usual month leaves other than the budgets would. */
