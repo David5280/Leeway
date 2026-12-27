@@ -8,12 +8,8 @@ import { ErrorNote } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { useApp } from '../../lib/app'
 import { parseMoney } from '../../lib/format'
+import { typedAmount } from '../../lib/money'
 import { lowBalanceThreshold } from '../../../../server/src/domain/accountAlerts'
-
-/** The amount as typed in the box: whole units, without a currency sign. */
-function asTyped(cents: number | null): string {
-  return cents === null ? '' : String(cents / 100)
-}
 
 /**
  * What the empty box falls back to, as its placeholder: the default amount for
@@ -27,7 +23,7 @@ function defaultWords(account: Account, money: (cents: number) => string): strin
 export function LowBalanceField({ account }: { account: Account }) {
   const { money } = useApp()
   const update = useActionMutation('update_account')
-  const [text, setText] = useState(asTyped(account.lowBalanceCents))
+  const [text, setText] = useState(typedAmount(account.lowBalanceCents))
   const field = useAmountField(text, { min: 0 })
 
   function save() {

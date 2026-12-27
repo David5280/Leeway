@@ -83,7 +83,7 @@ describe('the form text', () => {
     })
     expect(ownedText(loan)).toEqual({
       name: 'House',
-      amount: '12500.5',
+      amount: '12500.50',
       rate: '6.5',
       payment: '350',
       loanId: '',

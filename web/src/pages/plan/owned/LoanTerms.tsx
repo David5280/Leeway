@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { Segmented, Setting } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { monthYear, parseRate } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 import { parseMoney } from '../../../lib/typedMoney'
 import { todayIn } from '../../../../../server/src/lib/dates'
 import type { OwnedText } from './ownedText'
@@ -68,7 +69,7 @@ export function LoanTerms({ text, onChange }: { text: OwnedText; onChange: Chang
 
   // The payment an end month needs, filled in whenever it changes: picking the
   // month, or changing what is owed or the rate after.
-  const fill = planBy === 'end' && end.repayment ? String(end.repayment.paymentCents / 100) : null
+  const fill = planBy === 'end' && end.repayment ? typedAmount(end.repayment.paymentCents) : null
   useEffect(() => {
     if (fill !== null && text.payment !== fill) onChange({ payment: fill })
   }, [fill, text.payment, onChange])

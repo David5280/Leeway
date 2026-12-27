@@ -242,10 +242,10 @@ describe('the review screen', () => {
     expect(form.getByText(/Nothing is saved until you choose Save/)).toBeVisible()
 
     const gross = form.getByRole('textbox', { name: 'This paycheck: Gross pay' })
-    expect(gross).toHaveValue('3845.00')
+    expect(gross).toHaveValue('3845')
     expect(gross).toHaveAccessibleDescription('From the line “Gross Pay 3,845.00”')
-    expect(form.getByRole('textbox', { name: 'This paycheck: 457' })).toHaveValue('200.00')
-    expect(form.getByRole('textbox', { name: 'Year to date: Gross pay' })).toHaveValue('80745.00')
+    expect(form.getByRole('textbox', { name: 'This paycheck: 457' })).toHaveValue('200')
+    expect(form.getByRole('textbox', { name: 'Year to date: Gross pay' })).toHaveValue('80745')
 
     // The hard-to-read figure stands out; the others say how sure Claude was.
     const employer = form.getByText('Pension, paid by your employer').closest('.review-figure')!

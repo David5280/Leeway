@@ -348,7 +348,7 @@ describe('Accounts', () => {
       fakeServer({ list_accounts: () => [{ ...checking, lowBalanceCents: 25050 }] })
       renderSignedIn(<AccountSection />)
       expect(await screen.findByRole('textbox', { name: /Low balance warning/ })).toHaveValue(
-        '250.5',
+        '250.50',
       )
     })
 

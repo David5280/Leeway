@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import type { Category, Input } from '../api/client'
 import { useApp } from '../lib/app'
 import { parseMoney } from '../lib/format'
+import { typedAmount } from '../lib/money'
 import { CATEGORY_COLORS } from '../lib/theme'
 import { BANK_CATEGORIES, bankCategoryLabel } from './bankCategories'
 import { ColorPicker } from './ColorPicker'
@@ -89,7 +90,7 @@ export function CategoryForm({
   const [fields, setFields] = useState(() => fieldsOf(category))
   const [amount, setAmount] = useState(
     // A $0 budget is a real budget, so only null means none.
-    category && category.budgetCents !== null ? String(category.budgetCents / 100) : '',
+    typedAmount(category?.budgetCents ?? null),
   )
   const [bankCode, setBankCode] = useState('')
   const set = (change: Partial<CategoryFields>) => setFields((f) => ({ ...f, ...change }))

@@ -73,17 +73,15 @@ describe('the full paystub review', () => {
       expect(form.getByRole('group', { name: legend })).toBeVisible()
     }
     const gross = form.getByRole('textbox', { name: 'Pay: Gross pay, this paycheck' })
-    expect(gross).toHaveValue('3845.00')
+    expect(gross).toHaveValue('3845')
     expect(gross).toHaveAccessibleDescription('From the line “Gross Pay 3,845.00”')
     expect(form.getByText('Gross pay')).toHaveClass('strong')
-    expect(form.getByRole('textbox', { name: 'Pay: Gross pay, year to date' })).toHaveValue(
-      '80745.00',
-    )
+    expect(form.getByRole('textbox', { name: 'Pay: Gross pay, year to date' })).toHaveValue('80745')
     expect(form.getByRole('textbox', { name: 'Taxes: Medicare, year to date' })).toHaveValue(
       '1170.75',
     )
     expect(form.getByRole('textbox', { name: 'After tax: Roth 457, this paycheck' })).toHaveValue(
-      '50.00',
+      '50',
     )
     // The same name reads apart by the heading it sits under.
     expect(
@@ -92,7 +90,7 @@ describe('the full paystub review', () => {
     expect(form.getByRole('textbox', { name: 'Before tax: Pension, this paycheck' })).toHaveValue(
       '422.95',
     )
-    expect(form.getByLabelText('Yearly salary')).toHaveValue('92280.00')
+    expect(form.getByLabelText('Yearly salary')).toHaveValue('92280')
   })
 
   it('marks only the figures worth a second look, and folds away lines Claude missed', async () => {

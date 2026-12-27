@@ -94,17 +94,12 @@ export interface ReviewText {
   yearToDate: Record<YearToDateField, string>
 }
 
-/** Cents as the dollars a person types, to the cent: 384500 is "3845.00". */
-function centsText(cents: number | null): string {
-  return cents === null ? '' : typedAmount(cents)
-}
-
 function figuresText<F extends string>(
   fields: readonly F[],
   figures: Record<F, { cents: number | null }>,
 ): Record<F, string> {
   return Object.fromEntries(
-    fields.map((field) => [field, centsText(figures[field].cents)]),
+    fields.map((field) => [field, typedAmount(figures[field].cents)]),
   ) as Record<F, string>
 }
 

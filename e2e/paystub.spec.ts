@@ -54,7 +54,7 @@ test('reads a paystub, lets each figure be checked, and saves it to the pension'
 
   const review = page.getByRole('form', { name: 'Review the paystub' })
   const gross = review.getByRole('textbox', { name: 'This paycheck: Gross pay' })
-  await expect(gross).toHaveValue('3845.00')
+  await expect(gross).toHaveValue('3845')
   await expect(gross).toHaveAccessibleDescription('From the line “Gross Pay 3,845.00”')
   await expect(review.getByText('Check closely')).toBeVisible()
   await expect(review.getByText('Check this')).toBeVisible()

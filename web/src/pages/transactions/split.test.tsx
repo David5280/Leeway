@@ -127,7 +127,7 @@ describe('splitting from the sheet', () => {
 
     await user.click(sheet.getByRole('button', { name: 'Change the split' }))
     const editor = within(sheet.getByRole('region', { name: 'Split across categories' }))
-    expect(editor.getByRole('textbox', { name: 'Amount for part 1' })).toHaveValue('15.00')
+    expect(editor.getByRole('textbox', { name: 'Amount for part 1' })).toHaveValue('15')
     expect(editor.getByRole('combobox', { name: 'Category for part 1' })).toHaveValue(household.id)
 
     await user.click(editor.getByRole('button', { name: 'Remove part 1' }))

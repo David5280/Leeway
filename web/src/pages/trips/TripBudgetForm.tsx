@@ -12,6 +12,7 @@ import { ErrorNote } from '../../components/ui'
 import { amountNote, type AmountRules } from '../../lib/amountNote'
 import { SAVE_FOR_NAMES } from '../../lib/calendar'
 import { parseMoney } from '../../lib/format'
+import { typedAmount } from '../../lib/money'
 
 const PARTS = [
   { key: 'travelCents', label: 'Getting there' },
@@ -31,7 +32,7 @@ const centsOf = (text: string) => Math.max(0, parseMoney(text) ?? 0)
 
 /** The fields to start from: blank for a new budget, its parts for one planned. */
 function startingAmounts(budget: TripDetail['budget']): Amounts {
-  const typed = (cents: number | undefined) => (cents ? String(cents / 100) : '')
+  const typed = (cents: number | undefined) => typedAmount(cents || null)
   return {
     travelCents: typed(budget?.travelCents),
     stayCents: typed(budget?.stayCents),

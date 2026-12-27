@@ -6,6 +6,7 @@ import { CategorySelect } from '../../components/CategorySelect'
 import { ErrorNote, Segmented, Setting, Switch } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { parseMoney } from '../../lib/format'
+import { typedAmount } from '../../lib/money'
 import { AverageField, averageOf, averageReads } from './AverageField'
 import { EndsField } from './EndsField'
 import { MatchField } from './MatchField'
@@ -39,9 +40,6 @@ export function billFields(bill: Partial<BillFields> = {}, today: string): BillF
   }
 }
 
-/** An amount as its field opens with it, empty for none. */
-const asTyped = (cents: number | null) => (cents ? String(cents / 100) : '')
-
 export function BillForm({
   bill,
   initial,
@@ -62,8 +60,8 @@ export function BillForm({
   onDelete?: () => void
 }) {
   const [fields, setFields] = useState(initial)
-  const [amount, setAmount] = useState(asTyped(initial.amountCents))
-  const [average, setAverage] = useState(asTyped(initial.averageCents))
+  const [amount, setAmount] = useState(typedAmount(initial.amountCents || null))
+  const [average, setAverage] = useState(typedAmount(initial.averageCents))
   const set = (change: Partial<BillFields>) => setFields((f) => ({ ...f, ...change }))
   const amountCents = parseMoney(amount)
   // A bill is never negative, and Save waits for an amount above zero.

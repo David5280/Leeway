@@ -230,7 +230,7 @@ describe('CategoryForm', () => {
     const { onSubmit, user } = renderForm({ category: existing, submitLabel: 'Save' })
     expect(screen.getByRole('form', { name: 'Category settings' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Groceries')
-    expect(screen.getByLabelText('Budget amount')).toHaveValue('600.5')
+    expect(screen.getByLabelText('Budget amount')).toHaveValue('600.50')
     expect(screen.getByLabelText('Budget cadence')).toHaveValue('week')
     expect(screen.getByRole('switch', { name: 'Track pace' })).not.toBeChecked()
     // Colors match whatever their case.

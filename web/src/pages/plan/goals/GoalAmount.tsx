@@ -8,6 +8,7 @@ import { AmountNote, useAmountField } from '../../../components/AmountNote'
 import { Money } from '../../../components/design/Money'
 import { ErrorNote } from '../../../components/ui'
 import { parseMoney } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 import type { GoalOrder } from './orderText'
 
 /** The question the amount's field answers, which is also the field's name. */
@@ -29,7 +30,7 @@ function AmountForm({
 }) {
   const fieldId = useId()
   const save = useActionMutation('update_settings')
-  const [text, setText] = useState(start === null ? '' : String(start / 100))
+  const [text, setText] = useState(typedAmount(start))
   const cents = parseMoney(text)
   // Never negative: one that can't be read, or a negative one, keeps Save off with a note.
   const field = useAmountField(text, { min: 0 })

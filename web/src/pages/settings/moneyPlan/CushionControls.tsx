@@ -7,6 +7,7 @@ import { AmountNote, useAmountField } from '../../../components/AmountNote'
 import { Setting } from '../../../components/ui'
 import { useApp } from '../../../lib/app'
 import { parseMoney } from '../../../lib/format'
+import { typedAmount } from '../../../lib/money'
 import { useSave } from '../Section'
 import { shareWords } from '../../plan/cards/planText'
 
@@ -17,7 +18,7 @@ const MAX_CUSHION_CENTS = 10_000_000
 function CushionAmount({ cents }: { cents: number }) {
   const save = useSave()
   const fieldId = useId()
-  const [text, setText] = useState(String(cents / 100))
+  const [text, setText] = useState(typedAmount(cents))
   const typed = parseMoney(text)
   const field = useAmountField(text, {
     min: 0,

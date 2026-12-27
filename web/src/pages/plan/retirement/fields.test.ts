@@ -4,7 +4,6 @@ import { pension } from '../../../test/profile'
 import { retirementOf } from '../../../test/planning'
 import {
   assumptionsText,
-  centsText,
   firstError,
   pensionCandidates,
   planText,
@@ -33,15 +32,6 @@ const FULL_PLAN = pension({
 /** Every plan field blank, as a new pension's form starts. */
 const BLANK = planText(null)
 
-describe('centsText', () => {
-  it('shows cents as the dollars a person types, and nothing for not known', () => {
-    expect(centsText(42_300)).toBe('423')
-    expect(centsText(42_350)).toBe('423.5')
-    expect(centsText(0)).toBe('0')
-    expect(centsText(null)).toBe('')
-  })
-})
-
 describe('planText', () => {
   it('starts a new pension with every field blank and no contribution', () => {
     expect(BLANK).toEqual({
@@ -63,7 +53,7 @@ describe('planText', () => {
     const text = planText(FULL_PLAN)
     expect(text).toEqual({
       contributionKind: 'amount',
-      contribution: '275.5',
+      contribution: '275.50',
       grossPay: '2500',
       payCadence: 'biweek',
       employerPercent: '21.4',

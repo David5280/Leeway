@@ -29,7 +29,7 @@ describe('saving never changes an amount quietly', () => {
     const server = serve(withChecking)
     renderPlanning(paths.wealth())
     const { user, form } = await openRow(/^Second checking/, 'Edit Second checking')
-    expect(form.getByRole('textbox', { name: 'Worth about' })).toHaveValue('-142.1')
+    expect(form.getByRole('textbox', { name: 'Worth about' })).toHaveValue('-142.10')
     // Cash carries no loan, so the form offers none.
     expect(form.queryByRole('combobox', { name: 'Loan on it' })).toBeNull()
     const name = form.getByRole('textbox', { name: 'Name' })

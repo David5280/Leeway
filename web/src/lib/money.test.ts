@@ -80,12 +80,14 @@ describe('the shorthand formatters', () => {
 })
 
 describe('typedAmount', () => {
-  it('writes cents as a person types them, to the cent, in whole-cent math', () => {
-    expect(typedAmount(384_500)).toBe('3845.00')
+  it('writes cents as a person types them, in whole-cent math', () => {
+    expect(typedAmount(384_500)).toBe('3845')
+    expect(typedAmount(4_250)).toBe('42.50')
     expect(typedAmount(1_005)).toBe('10.05')
     expect(typedAmount(7)).toBe('0.07')
-    expect(typedAmount(0)).toBe('0.00')
+    expect(typedAmount(0)).toBe('0')
     expect(typedAmount(-5)).toBe('-0.05')
+    expect(typedAmount(null)).toBe('')
   })
 })
 
