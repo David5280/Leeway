@@ -87,6 +87,18 @@ describe('what the owner’s job adds', () => {
   })
 })
 
+describe('transfers the owner stopped sending', () => {
+  it('go on until they say, and can be taken back', async () => {
+    const stoppedOn = async () => (await getSettings(ctx.db)).transfersStoppedOn
+    expect(await stoppedOn()).toBeNull()
+    await call('update_settings', { transfersStoppedOn: '2026-11-30' })
+    expect(await stoppedOn()).toBe('2026-11-30')
+    await call('update_settings', { transfersStoppedOn: null })
+    expect(await stoppedOn()).toBeNull()
+    await expect(call('update_settings', { transfersStoppedOn: '2026-11-31' })).rejects.toThrow()
+  })
+})
+
 describe('the blocks on Home', () => {
   it('opens with the usual ones, and keeps the owner’s own in their order', async () => {
     expect((await getSettings(ctx.db)).homeBlocks).toEqual(DEFAULT_HOME_BLOCKS)

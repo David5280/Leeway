@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { MovedAway } from './MovedAway'
 import {
   gapParts,
   monthSteps,
@@ -39,6 +40,7 @@ export function UsualMonth({
           months, holidays aside.
         </p>
         <Gap month={month} plannedCents={plannedCents} />
+        <MovedAway month={month} />
       </div>
       <ol className="hz-stairs">
         {monthSteps(month).map((step) => (

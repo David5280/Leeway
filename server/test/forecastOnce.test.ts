@@ -264,6 +264,77 @@ describe('the months ahead', () => {
     expect(payCents - billsCents - everydayCents - setAsideCents).toBe(usual!.monthlyCents)
   })
 
+  describe('once money sent out of sight stops', () => {
+    const LAST = '2026-11-08'
+    const usual = async () => (await call('get_horizon')).ahead!.usual!
+    const say = (transfersStoppedOn: string | null) =>
+      call('update_settings', { transfersStoppedOn })
+    const send = async (date: string, amountCents: number) =>
+      fileUnder(
+        await insertBankTransaction(ctx.db, checking, {
+          ...{ date, name: 'Online Transfer', amountCents },
+          ...{ primary: 'TRANSFER_OUT', detailed: 'TRANSFER_OUT_ACCOUNT_TRANSFER' },
+        }),
+        ids.moved,
+      )
+
+    it('leave it out on the owner’s word, and count it again when they take that back', async () => {
+      const before = await free()
+      await moveMonthly(MORE, { back: 0 })
+      const going = await usual()
+      expect(going.sentAwayLast).toEqual({ on: LAST, stopped: null })
+      await say(LAST)
+      expect(await free()).toEqual(before)
+      expect(await usual()).toMatchObject({
+        sentAwayCents: 0,
+        sentAwayLast: { on: LAST, stopped: 'said' },
+      })
+      await say(null)
+      expect(await usual()).toEqual(going)
+    })
+
+    it('count only what is sent after they said so', async () => {
+      await moveMonthly(MORE, { back: 0 })
+      await say(LAST)
+      await send('2026-11-12', MORE)
+      const { sentAwayCents, sentAwayLast } = await usual()
+      expect(sentAwayCents).toBe(Math.round((MORE * DAYS_PER_MONTH) / USUAL_DAYS))
+      expect(sentAwayLast).toEqual({ on: '2026-11-12', stopped: null })
+    })
+
+    it('leave it out by itself after far longer than usual, holidays or not', async () => {
+      const before = await free()
+      for (const day of ['04', '11', '18', '25']) await send(`2026-09-${day}`, MORE)
+      expect(await usual()).toMatchObject({
+        sentAwayCents: 0,
+        sentAwayLast: { on: '2026-09-25', stopped: 'quiet' },
+      })
+      expect(await free()).toEqual(before)
+    })
+
+    it('go by the holidays to tell whether it goes on, though they are in no usual month', async () => {
+      ctx.setNow(new Date('2026-11-27T18:00:00Z'))
+      for (const date of ['2026-10-02', '2026-10-09', '2026-10-16']) await send(date, MORE)
+      expect((await usual()).sentAwayLast).toMatchObject({ stopped: 'quiet' })
+      await send('2026-11-26', MORE)
+      const { sentAwayCents, sentAwayLast } = await usual()
+      expect(sentAwayLast).toEqual({ on: '2026-11-26', stopped: null })
+      expect(sentAwayCents).toBeGreaterThan(0)
+    })
+
+    it('count a bill it used to pay once that is paid from checking, and only once', async () => {
+      const before = await free()
+      await moveMonthly(MORE, { back: 0 })
+      await say(LAST)
+      await bill('Power', MORE, ids.insurance, checking)
+      const tracked = await free()
+      expect(before.usual - tracked.usual).toBe(MORE)
+      const paid = { date: '2026-11-16', name: 'POWER', amountCents: MORE }
+      await fileUnder(await insertBankTransaction(ctx.db, checking, paid), ids.insurance)
+      expect(await free()).toEqual(tracked)
+    })
+  })
+
   it('say how much of the yearly costs is saved for, which is all the budgets hold of them', async () => {
     const { key, name, amountCents, cadence, dueDate } = await annualFee()
     const yearly = async () => {

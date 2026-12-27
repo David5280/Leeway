@@ -60,7 +60,7 @@ const partsOf = (month: UsualMonthData): Part[] =>
       name: 'Moved to other accounts',
       tone: 'other' as const,
       cents: month.sentAwayCents,
-      about: 'Sent from checking to an account that isn’t in Leeway. Connect it to count it.',
+      about: 'Sent from checking to an account that isn’t in Leeway.',
     },
     {
       name: 'Yearly costs',

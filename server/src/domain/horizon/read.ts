@@ -125,7 +125,7 @@ async function readUsual(
 ): Promise<NonNullable<Horizon['ahead']>['usual']> {
   const profile = await getFinancialProfile(db, settings, today)
   const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
-  const pace = await readUsualPace(db, profile, setAside, today)
+  const pace = await readUsualPace(db, profile, setAside, today, settings.transfersStoppedOn)
   return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
 }
 

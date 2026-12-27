@@ -5,7 +5,8 @@
 // - Bills and everyday spending are the typical month's (profile/income.ts),
 //   less card interest: the months ahead charge that themselves.
 // - Money sent to accounts Leeway cannot see is no spending, but it is not
-//   there for the cards or a goal either (sentAway.ts).
+//   there for the cards or a goal either, for as long as it goes on
+//   (sentAway.ts).
 // - Costs that come once a year are in no usual month, so each gives its even
 //   share, whether or not the owner has started saving for it. A charge
 //   Leeway knows is yearly comes out of everyday spending when it fell in the
@@ -20,7 +21,7 @@ import { addCadence, perMonth } from '../../lib/periods.js'
 import type { DateRange } from '../categoryTotals.js'
 import type { FinancialProfile } from '../profile/profile.js'
 import { readUsualDays } from '../profile/income.js'
-import { readSentAway } from '../sentAway.js'
+import { readSentAway, type SentAway } from '../sentAway.js'
 import { listFunds } from '../sinkingFunds/funds.js'
 import { shareOf, type FundCadence } from '../sinkingFunds/math.js'
 import { findFundSuggestions, yearlyCharges } from '../sinkingFunds/suggest.js'
@@ -32,6 +33,8 @@ export interface UsualPace {
   billsCents: number
   everydayCents: number
   sentAwayCents: number
+  /** When money was last sent away, and how Leeway knows it stopped, which leaves sentAwayCents 0. */
+  sentAwayLast: SentAway['last']
   yearlyCents: number
   /** The part of yearlyCents already saved for, which the budgets hold too. */
   yearlySavedCents: number
@@ -88,6 +91,7 @@ export async function readUsualPace(
   { pay, monthly }: Pick<FinancialProfile, 'pay' | 'monthly'>,
   goalSetAsideCents: number,
   today: IsoDate,
+  transfersStoppedOn: IsoDate | null,
 ): Promise<UsualPace | null> {
   const usual = usualMonth(monthly)
   if (!usual) return null
@@ -95,16 +99,17 @@ export async function readUsualPace(
   const everyday = monthly.everydaySpendingCents!
   const landedCents = await readYearlyLanded(db, today, ranges)
   const { yearlyCents, yearlySavedCents } = await readYearly(db, today, ranges, landedCents)
+  const sentAway = await readSentAway(db, ranges, today, transfersStoppedOn)
   const parts = {
     billsCents: usual.spentCents - everyday,
     everydayCents: everyday - monthly.interestCents! - perMonth(landedCents, days),
-    sentAwayCents: perMonth(await readSentAway(db, ranges), days),
+    sentAwayCents: perMonth(sentAway.cents, days),
     yearlyCents,
     setAsideCents: goalSetAsideCents,
   }
   const goesCents = Object.values(parts).reduce((sum, cents) => sum + cents, 0)
   return {
-    ...{ payCents: usual.payCents, ...parts, yearlySavedCents },
+    ...{ payCents: usual.payCents, ...parts, yearlySavedCents, sentAwayLast: sentAway.last },
     monthlyCents: usual.payCents - goesCents,
   }
 }
