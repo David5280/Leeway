@@ -220,6 +220,12 @@
   white-space: normal;
 }
 
+/* A slider clear of the words under it. */
+.hz-slide {
+  display: grid;
+  gap: 8px;
+}
+
 /* A slider in a sentence: as wide as its words, and tall enough for a thumb. */
 .hz label input[type='range'] {
   display: block;

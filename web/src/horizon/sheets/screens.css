@@ -94,6 +94,14 @@
   }
 }
 
+/* The shortest phones have no room to keep it in sight: with a long name in it,
+   it would cover the very controls it answers. */
+@media (max-width: 1079px) and (max-height: 600px) and (orientation: portrait) {
+  .hz-readout {
+    position: static;
+  }
+}
+
 /* A phone on its side is too short for that: how things stand sits beside the picture. */
 @media (max-width: 1079px) and (max-height: 520px) and (orientation: landscape) {
   .hz-view {

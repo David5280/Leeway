@@ -1,12 +1,14 @@
 // The actions behind the Horizon: today's best money move and what it leads
 // to, what was out of the ordinary lately, what a debt would cost elsewhere,
-// and what a raise could do.
+// what a raise could do, and investments beside the debt.
 
 import { z } from 'zod'
 import { moveDebt } from '../domain/horizon/moveDebt.js'
 import { readPaycheckYear } from '../domain/horizon/paycheckYear.js'
 import { raiseWays } from '../domain/horizon/raise.js'
 import { readHorizon } from '../domain/horizon/read.js'
+import { sellToPay } from '../domain/horizon/sellToPay.js'
+import { readOutsideRetirement } from '../domain/investments/outsideRetirement.js'
 import { getFinancialProfile } from '../domain/profile/profile.js'
 import { uncountedIn } from '../domain/retirement/stopping.js'
 import { readUnusualSpending } from '../domain/unusualSpending.js'
@@ -114,6 +116,26 @@ export const tryRaiseAction = defineAction({
   },
 })
 
+export const getInvestedBesideDebtAction = defineAction({
+  name: 'get_invested_beside_debt',
+  title: 'Compare investments with the debt',
+  description:
+    'Whether money invested outside retirement would do more paid to the debt. investedCents is what those accounts hold (retirement, health and college accounts are left out: taking money out of them early costs tax and often a penalty) and gainCents how far up or down it is on what was paid, null when the bank gives no cost. paid is null with nothing invested, nothing owed or no end to the debt in sight; otherwise it compares paying paidCents of it to the debt today: savesCents of interest, for certain, over months until the debt is gone as things are (monthsPaid with it paid), beside grows, what the same money might earn if left invested for those months (low, mid, high: a range, never a promise). Tax on a sale is not in it: a gain sold may be taxed, and a loss may lower taxes, so say so. Say what it shows and that keeping some for the fun of it is fine; the choice is theirs. Never name which holding to sell. An estimate at their usual pace. Read only. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    const outside = await readOutsideRetirement(ctx.db, today)
+    const { returnPercent } = settings.retirement
+    const { ahead } = await readHorizon(ctx.db, settings, today, ctx.now())
+    return {
+      ...{ ...outside, returnPercent },
+      paid: ahead && sellToPay(ahead, outside.investedCents, returnPercent),
+    }
+  },
+})
+
 export const getPaycheckYearAction = defineAction({
   name: 'get_paycheck_year',
   title: 'See the next year of paychecks',
@@ -133,5 +155,6 @@ export const horizonActions = [
   getUnusualSpendingAction,
   tryLowerRateAction,
   tryRaiseAction,
+  getInvestedBesideDebtAction,
   getPaycheckYearAction,
 ]

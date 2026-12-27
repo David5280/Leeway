@@ -25,6 +25,7 @@ import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
 import { PayMore } from './PayMore'
+import { InvestedBeside } from './InvestedBeside'
 import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
 import { WhatToPayWith } from './WhatToPayWith'
 import { WhenGone } from './WhenGone'
@@ -113,6 +114,7 @@ function UntilGone({
         {lately}
         <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
         <CheaperRate horizon={horizon} />
+        <InvestedBeside horizon={horizon} />
         <BillLoans />
       </div>
     </>

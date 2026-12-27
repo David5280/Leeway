@@ -10,8 +10,9 @@ import { pretendCalendar } from './calendar'
 import { CALENDAR_SCREENS } from './calendar-screens'
 import { CHAT_SCREENS } from './chat-screens'
 import { CONNECT_SCREEN } from './connect-screen'
-import { fakeCardDirection, seeCardDirection, seeCardFee } from './cardDirection'
+import { fakeCardDirection, seeCardDirection } from './cardDirection'
 import { fakeCardShares, seeCardShares } from './cardShares'
+import { fakeDebtsInFull, seeDebtsInFull } from './debtsInFull'
 import { fakeIdleCash } from './idleCash'
 import { mockReader } from './paystub'
 import { PAYSTUB_SCREENS } from './paystub-screens'
@@ -126,9 +127,9 @@ export const SCREENS: Screen[] = [
   }),
   at('plan', '/horizon/plan'),
   at('cardPayoff', '/horizon/plan/cards', {
-    name: '/horizon/plan/cards with what a card costs to hold',
-    before: fakeCardDirection,
-    then: seeCardFee,
+    name: '/horizon/plan/cards with a plan to be debt free',
+    before: fakeDebtsInFull,
+    then: seeDebtsInFull,
   }),
   at('bills', '/horizon/spending/bills', {
     name: '/horizon/spending/bills with costs worth a quote',
