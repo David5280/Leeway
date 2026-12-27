@@ -111,7 +111,7 @@ const BILL_CODES = /^(LOAN_PAYMENTS|RENT_AND_UTILITIES|GENERAL_SERVICES_INSURANC
 const SUBSCRIPTION_CODES = /^(ENTERTAINMENT_TV_AND_MOVIES|ENTERTAINMENT_MUSIC_AND_AUDIO)/
 
 /** The bank's category most of a series' charges carry, finest first; '' with none. */
-function seriesCodeOf(charges: PastTransaction[]): string {
+export function seriesCodeOf(charges: PastTransaction[]): string {
   return mostCommon(charges.map((charge) => bankCodeOf(charge) || null)) ?? ''
 }
 
