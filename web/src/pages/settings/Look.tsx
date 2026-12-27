@@ -5,16 +5,22 @@ import { Segmented, Setting } from '../../components/ui'
 import { useApp, usePrefersDark } from '../../lib/app'
 import { ACCENTS, CORNERS, FONTS, themeVariables } from '../../lib/theme'
 import { THEMES, type ThemeId } from '../../lib/themes'
+import { useTrying } from '../../lib/useLook'
 import { Section, useSave } from './Section'
+
+/** Why a pick changes nothing yet: the trial is always drawn as it was designed (lib/look.ts). */
+const TRYING =
+  'You are trying Horizon, so a theme, color, font or corners picked here show once you leave it.'
 
 export function LookSection() {
   const { settings } = useApp()
   const prefersDark = usePrefersDark()
+  const trying = useTrying()
   const save = useSave()
   const a = settings.appearance
 
   return (
-    <Section id="look" title="Look">
+    <Section id="look" title="Look" hint={trying ? TRYING : undefined}>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         {(Object.keys(THEMES) as ThemeId[]).map((id) => {
           const preview = themeVariables({ ...a, theme: id }, prefersDark).vars

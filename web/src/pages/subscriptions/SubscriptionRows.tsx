@@ -1,7 +1,8 @@
 // Every subscription, biggest first: its color from the strip above, when it
 // next renews, what it costs a month and a year, and a bar against the
 // biggest so the order reads at a glance. One last charged more than tracked
-// says by how much, in amber: a price that went up. Each row opens its form
+// says by how much, in amber: a price that went up. One usually paid
+// on another day than it renews says so too (plan/UsualDay.tsx). Each row opens its form
 // right here, and Add a subscription starts a new one.
 
 import { Link } from 'react-router-dom'
@@ -15,6 +16,7 @@ import { isoDaysAgo } from '../../lib/dates'
 import { relativeDay } from '../../lib/format'
 import { paths } from '../../routes'
 import { BILL_CADENCES } from '../plan/text'
+import { UsualDay } from '../plan/UsualDay'
 import type { Subscription, Subscriptions } from './summary'
 
 export function SubscriptionRows({ subs, onAdd }: { subs: Subscriptions; onAdd: () => void }) {
@@ -66,6 +68,7 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
             , {overdue ? 'overdue since' : 'renews'}{' '}
             {relativeDay(bill.nextDueDate, today, settings.locale)}
           </span>
+          <UsualDay billId={bill.id} />
           {one.raisedCents !== null && (
             <span className="small warn">
               Last charge was <Money cents={one.raisedCents} precision="cents" /> more
