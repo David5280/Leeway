@@ -1,15 +1,19 @@
 // What was out of the ordinary lately: what the holidays cost over a usual
 // stretch as long, and the one-off purchases. Both are left out of every
 // typical month (usualSpending.ts); here they are shown, with what setting a
-// little aside from each paycheck would make of the next holidays.
+// little aside from each paycheck would make of the next holidays. A tracked
+// bill is neither, however new or big it is.
 
 import type { Db } from '../db/pool.js'
 import { addDays, dateParts, daysBetween, minDate, type IsoDate } from '../lib/dates.js'
 import { cadenceOf, convertCadence, DAYS_PER_MONTH, type Cadence } from '../lib/periods.js'
+import { listEveryBill } from './bills.js'
 import type { CategoryTotal } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange, type DateRange } from './categoryTotals.js'
+import { paysBill } from './paysBill.js'
 import { recentOf } from './projection.js'
+import type { StoredTransaction } from './recurring.js'
 import { periodConfig, type Settings } from './settings.js'
 import { readSpendingHistory } from './spendingHistory.js'
 import { merchantDisplayName } from './transactionName.js'
@@ -125,7 +129,12 @@ export async function readUnusualSpending(
 ): Promise<UnusualSpending> {
   const past = await readSpendingHistory(db, settings, today)
   if (past === null) return { holidays: null, oneOffs: [] }
-  const { found, oneOffs, masks } = past
+  const { found, masks } = past
+  const tracked = await listEveryBill(db, today)
+  const isBill = (one: StoredTransaction) => paysBill(one, tracked, masks)
+  // The repeating charges already found hold the rest of the bills' payments.
+  const bills = [...past.oneOffs, ...past.everyday].filter(isBill)
+  const oneOffs = past.oneOffs.filter((one) => !bills.includes(one))
   const since = addDays(today, -ONE_OFF_SHOWN_DAYS)
   const listed = oneOffs
     .filter((one) => one.date >= since)
@@ -151,9 +160,9 @@ export async function readUnusualSpending(
     season,
     today,
     categories: await listCategories(db),
-    // Repeating charges are owed whatever the season; a big gift counts toward it.
-    spent: recentOf([spent], found, [], [seasonRange]).totals,
-    usual: recentOf(usual, found, oneOffs, usualRanges),
+    // Bills and repeating charges are owed whatever the season; a big gift counts toward it.
+    spent: recentOf([spent], found, bills, [seasonRange]).totals,
+    usual: recentOf(usual, found, [...bills, ...oneOffs], usualRanges),
     cadence: cadenceOf(periodConfig(settings)),
   })
   return { holidays, oneOffs: listed }

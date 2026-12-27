@@ -144,6 +144,32 @@ describe('get_unusual_spending', () => {
     expect(holidays!.next.start).toBe('2027-11-20')
   })
 
+  it('counts no tracked bill as holiday or one-off spending, even its first payment', async () => {
+    const shopping = await call('create_category', { name: 'Shopping' })
+    const loans = await call('create_category', { name: 'Loans' })
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await everydayShops(accountId, '2026-09-01', 20)
+    await everydayShops(accountId, '2026-11-20', 9, 12_000)
+    await call('create_rule', { pattern: 'acme', field: 'description', categoryId: shopping.id })
+    const before = (await call('get_unusual_spending')).holidays!
+    const id = await insertBankTransaction(ctx.db, accountId, {
+      date: '2026-12-17',
+      name: 'PAYMENT TO A FRIEND',
+      amountCents: 77_700,
+    })
+    await call('update_transaction', { id, categoryId: loans.id })
+    // Not tracked yet, it is out of the ordinary.
+    const untracked = await call('get_unusual_spending')
+    expect(untracked.oneOffs).toMatchObject([{ date: '2026-12-17' }])
+    expect(untracked.holidays!.extraCents).toBe(before.extraCents + 77_700)
+    // A bill with no pattern finds its payment by its category and exact amount.
+    await call('create_bill', {
+      ...{ name: 'Loan', amountCents: 77_700, cadence: 'month' },
+      ...{ anchorDate: '2026-12-05', categoryId: loans.id },
+    })
+    expect(await call('get_unusual_spending')).toEqual({ holidays: before, oneOffs: [] })
+  })
+
   it('compares nothing with too few usual days before the holidays', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
     await everydayShops(accountId, '2026-11-01', 14, 12_000)
