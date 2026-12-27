@@ -176,7 +176,7 @@ describe('get_checkin', () => {
   it('waits calmly on an overdue bill Leeway can only find by category, or not at all', async () => {
     const bill = await call('create_bill', {
       name: 'Loan',
-      amountCents: 77753,
+      amountCents: 64025,
       cadence: 'month',
       anchorDate: '2026-11-05',
     })
@@ -189,7 +189,7 @@ describe('get_checkin', () => {
       expect.objectContaining({
         priority: 'soon',
         message:
-          'Leeway has not seen a payment for Loan ($777.53), due 2026-11-05. If it went out some other way, it can be marked paid.',
+          'Leeway has not seen a payment for Loan ($640.25), due 2026-11-05. If it went out some other way, it can be marked paid.',
       }),
     ])
   })

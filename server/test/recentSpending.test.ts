@@ -72,7 +72,7 @@ describe('projections from recent spending', () => {
       const id = await insertBankTransaction(ctx.db, accountId, {
         date,
         name: 'Hyundai Motor Finance',
-        amountCents: 42565,
+        amountCents: 41035,
       })
       await call('categorize_transactions', { ids: [id], categoryId: car.id })
     }
@@ -80,11 +80,11 @@ describe('projections from recent spending', () => {
     const budget = await call('get_budget')
     const row = budget.categories.find((c: { categoryId: string }) => c.categoryId === car.id)
     // Nothing paid yet this month, one payment to come; no daily rate from the October one.
-    expect(row.projectedCents).toBe(42565)
+    expect(row.projectedCents).toBe(41035)
     // Food runs at $5 a day (its $140 over 28 days) for the 13 days left.
-    expect(budget.totals.projectedCents).toBe(14000 + 6500 + 42565)
+    expect(budget.totals.projectedCents).toBe(14000 + 6500 + 41035)
     // The pace chart follows both budgeted categories the same way.
-    expect((await call('get_spending_pace')).projectedCents).toBe(14000 + 6500 + 42565)
+    expect((await call('get_spending_pace')).projectedCents).toBe(14000 + 6500 + 41035)
   })
 
   it('use the days there are when the history is shorter', async () => {

@@ -25,11 +25,11 @@ beforeEach(async () => {
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
 
-/** A $777.53 loan due the 5th with no match text, tracked on Nov 1. */
+/** A $640.25 loan due the 5th with no match text, tracked on Nov 1. */
 async function loan(matchPattern: string | null = null) {
   const bill = await call('create_bill', {
     name: 'Loan',
-    amountCents: 77753,
+    amountCents: 64025,
     cadence: 'month',
     anchorDate: '2026-11-05',
     matchPattern,
@@ -53,7 +53,7 @@ describe('a bill Leeway cannot see payments for', () => {
       nextDueDate: '2026-12-05',
       markedPaidOn: '2026-11-17',
       lastPaidDate: '2026-11-17',
-      lastPaidCents: 77753,
+      lastPaidCents: 64025,
     })
   })
 

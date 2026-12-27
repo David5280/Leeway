@@ -11,14 +11,14 @@ import { bankTextKey } from '../../../../server/src/domain/merchantKey'
 import { matchSuggestions, MAX_SUGGESTIONS, searchWord } from './billMatch'
 
 const payments = [
-  transaction({ id: 't1', date: '2026-11-14', name: 'HYUNDAI MOTOR FINANCE', amountCents: 42565 }),
-  transaction({ id: 't2', date: '2026-10-14', name: 'Hyundai  Motor Finance', amountCents: 42565 }),
-  transaction({ id: 't3', date: '2026-10-02', name: 'Hyundai Service Center', amountCents: 8900 }),
+  transaction({ id: 't1', date: '2026-11-14', name: 'SUBARU MOTOR FINANCE', amountCents: 41035 }),
+  transaction({ id: 't2', date: '2026-10-14', name: 'Subaru  Motor Finance', amountCents: 41035 }),
+  transaction({ id: 't3', date: '2026-10-02', name: 'Subaru Service Center', amountCents: 8900 }),
 ]
 
 describe('searchWord', () => {
   it('takes the first word of three letters or more that is not too common', () => {
-    expect(searchWord('Hyundai Motor Finance')).toBe('hyundai')
+    expect(searchWord('Subaru Motor Finance')).toBe('subaru')
     expect(searchWord('MSE Loan Payment')).toBe('mse')
     expect(searchWord('The Home Depot')).toBe('home')
     expect(searchWord('Car payment to Ally')).toBe('ally')
@@ -32,20 +32,20 @@ describe('searchWord', () => {
 
 describe('matchSuggestions', () => {
   it('offers each name once, as the matching reads it, newest first', () => {
-    expect(matchSuggestions(payments, 'hyundai')).toEqual([
-      'hyundai motor finance',
-      'hyundai service center',
+    expect(matchSuggestions(payments, 'subaru')).toEqual([
+      'subaru motor finance',
+      'subaru service center',
     ])
   })
 
   it('offers only words the bank text holds, so each matches the payment it came from', () => {
-    // Shown as "Hyundai Motor Fin Autopay", which this bank text does not hold in a row.
+    // Shown as "Subaru Motor Fin Autopay", which this bank text does not hold in a row.
     const ach = transaction({
       id: 'ach',
       date: '2026-11-14',
-      name: 'HYUNDAI MOTOR FIN DES:AUTOPAY ID:XXXXX123',
+      name: 'SUBARU MOTOR FIN DES:AUTOPAY ID:XXXXX123',
     })
-    const [offered] = matchSuggestions([ach], 'hyundai')
+    const [offered] = matchSuggestions([ach], 'subaru')
     expect(offered).toBeDefined()
     expect(bankTextKey(ach)).toContain(offered)
   })
@@ -55,18 +55,18 @@ describe('matchSuggestions', () => {
       transaction({
         id: 'move',
         date: '2026-11-01',
-        name: 'Hyundai savings',
+        name: 'Subaru savings',
         transfer: { id: 'x', accountId: 'sav', accountName: 'Savings', date: '2026-11-01' },
       }),
       transaction({
         id: 'jo',
         date: '2026-11-02',
-        name: 'Zelle payment to Hyundai Jo',
-        person: { app: 'Zelle', direction: 'out', counterparty: 'Hyundai Jo' },
+        name: 'Zelle payment to Subaru Jo',
+        person: { app: 'Zelle', direction: 'out', counterparty: 'Subaru Jo' },
       }),
-      transaction({ id: 'note', date: '2026-11-03', name: 'Corner Garage', note: 'hyundai oil' }),
+      transaction({ id: 'note', date: '2026-11-03', name: 'Corner Garage', note: 'subaru oil' }),
     ]
-    expect(matchSuggestions(others, 'hyundai')).toEqual([])
+    expect(matchSuggestions(others, 'subaru')).toEqual([])
   })
 
   it('offers a few at most', () => {
@@ -108,26 +108,26 @@ describe('Match payments by', () => {
 
   it('offers recent payments like the bill, and saves the one picked', async () => {
     const { server, user, form } = await openNewBill()
-    await user.type(form.getByLabelText('Name'), 'Hyundai Motor Finance')
-    await user.type(form.getByRole('textbox', { name: 'Amount' }), '425.65')
+    await user.type(form.getByLabelText('Name'), 'Subaru Motor Finance')
+    await user.type(form.getByRole('textbox', { name: 'Amount' }), '410.35')
     const picks = within(await screen.findByRole('group', { name: 'From your recent payments' }))
     // Searched once the name settled, for its first word, among money out only.
     expect(server.actions('list_transactions')).toEqual([
-      { search: 'hyundai', minAmountCents: 1, limit: 25 },
+      { search: 'subaru', minAmountCents: 1, limit: 25 },
     ])
-    const pick = picks.getByRole('button', { name: 'hyundai motor finance' })
+    const pick = picks.getByRole('button', { name: 'subaru motor finance' })
     await user.click(pick)
-    expect(form.getByLabelText('Match payments by')).toHaveValue('hyundai motor finance')
+    expect(form.getByLabelText('Match payments by')).toHaveValue('subaru motor finance')
     expect(pick).toHaveAttribute('aria-pressed', 'true')
     expect(pick).toHaveClass('on')
-    expect(picks.getByRole('button', { name: 'hyundai service center' })).toHaveAttribute(
+    expect(picks.getByRole('button', { name: 'subaru service center' })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
     await user.click(form.getByRole('button', { name: 'Add bill' }))
     await waitFor(() =>
       expect(server.actions('create_bill')[0]).toMatchObject({
-        matchPattern: 'hyundai motor finance',
+        matchPattern: 'subaru motor finance',
       }),
     )
   })

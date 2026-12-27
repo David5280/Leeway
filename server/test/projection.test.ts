@@ -65,9 +65,9 @@ describe('projectSpending', () => {
 
   it('adds the repeating charges still to come on top of the steady rate', () => {
     const input = { spentCents: 6000, daysElapsed: 10, periodDays: 30, recentDays: 28 }
-    // $10 a day for 20 days, and a $425.65 car payment due before the end.
-    expect(projectSpending({ ...input, recentCents: 28000, scheduledCents: 42565 })).toBe(
-      6000 + 20000 + 42565,
+    // $10 a day for 20 days, and a $410.35 car payment due before the end.
+    expect(projectSpending({ ...input, recentCents: 28000, scheduledCents: 41035 })).toBe(
+      6000 + 20000 + 41035,
     )
   })
 })
@@ -103,16 +103,16 @@ function found(
 describe('recentOf', () => {
   it('takes repeating charges out of the recent totals and keeps them on their schedule', () => {
     const totals = [
-      { categoryId: 'car', amountCents: 85130, count: 2 },
+      { categoryId: 'car', amountCents: 82070, count: 2 },
       { categoryId: 'groceries', amountCents: 56000, count: 20 },
-      { categoryId: 'pay', amountCents: -622026, count: 2 },
+      { categoryId: 'pay', amountCents: -601000, count: 2 },
     ]
     // Two car payments fall inside the four weeks, and one before them; two paychecks too.
     const recent = recentOf(
       [totals],
       [
-        found('car', ['2026-10-09', '2026-11-09', '2026-12-08'], 42565),
-        found('pay', ['2026-11-13', '2026-11-27'], -311013, {
+        found('car', ['2026-10-09', '2026-11-09', '2026-12-08'], 41035),
+        found('pay', ['2026-11-13', '2026-11-27'], -300500, {
           cadence: 'biweek',
           nextDate: '2026-12-11',
         }),
@@ -123,10 +123,10 @@ describe('recentOf', () => {
     // The October payment was never in the totals, so only the two inside come out.
     expect(recent).toEqual({
       days: 28,
-      totals: [{ categoryId: 'car', amountCents: 42565, count: 1 }, totals[1]],
+      totals: [{ categoryId: 'car', amountCents: 41035, count: 1 }, totals[1]],
       scheduled: [
-        { categoryId: 'car', cadence: 'month', nextDate: '2026-12-09', amountCents: 42565 },
-        { categoryId: 'pay', cadence: 'biweek', nextDate: '2026-12-11', amountCents: -311013 },
+        { categoryId: 'car', cadence: 'month', nextDate: '2026-12-09', amountCents: 41035 },
+        { categoryId: 'pay', cadence: 'biweek', nextDate: '2026-12-11', amountCents: -300500 },
       ],
     })
   })
@@ -137,7 +137,7 @@ describe('scheduledBefore', () => {
     categoryId: 'car',
     cadence: 'month',
     nextDate: '2026-12-14',
-    amountCents: 42565,
+    amountCents: 41035,
     ...fields,
   })
 
@@ -146,22 +146,22 @@ describe('scheduledBefore', () => {
       [
         charge({}),
         // Two days late, still to come.
-        charge({ categoryId: 'insurance', nextDate: '2026-12-07', amountCents: 32986 }),
+        charge({ categoryId: 'insurance', nextDate: '2026-12-07', amountCents: 31540 }),
         charge({ categoryId: 'gym', cadence: 'week', nextDate: '2026-12-10', amountCents: 1500 }),
         charge({
           categoryId: 'pay',
           cadence: 'biweek',
           nextDate: '2026-12-11',
-          amountCents: -311013,
+          amountCents: -300500,
         }),
       ],
       '2026-12-25',
     )
     expect([...byCategory]).toEqual([
-      ['car', 42565],
-      ['insurance', 32986],
+      ['car', 41035],
+      ['insurance', 31540],
       ['gym', 3 * 1500],
-      ['pay', -311013],
+      ['pay', -300500],
     ])
   })
 
@@ -242,17 +242,17 @@ describe('computeBudget with recent spending', () => {
         // The paychecks repeat, so they are on their schedule and out of the totals.
         totals: recent.totals.filter((t) => t.categoryId !== 'pay'),
         scheduled: [
-          { categoryId: 'car', cadence: 'month', nextDate: '2026-12-14', amountCents: 42565 },
-          { categoryId: 'pay', cadence: 'biweek', nextDate: '2026-12-11', amountCents: -311013 },
+          { categoryId: 'car', cadence: 'month', nextDate: '2026-12-14', amountCents: 41035 },
+          { categoryId: 'pay', cadence: 'biweek', nextDate: '2026-12-11', amountCents: -300500 },
         ],
       },
     })
     const row = (id: string) => summary.categories.find((c) => c.categoryId === id)!
-    expect(row('car').projectedCents).toBe(42565)
+    expect(row('car').projectedCents).toBe(41035)
     // Two paydays fall in December, received as positive amounts.
-    expect(row('pay').projectedCents).toBe(2 * 311013)
+    expect(row('pay').projectedCents).toBe(2 * 300500)
     // All spending: groceries and uncategorized at their rate, plus the car payment; never pay.
-    expect(summary.totals.projectedCents).toBe(30 * 2500 + 42565)
+    expect(summary.totals.projectedCents).toBe(30 * 2500 + 41035)
   })
 
   it('shows a past period as what it came to', () => {

@@ -34,7 +34,7 @@ describe('helpOf', () => {
 
 describe('expectedCosts', () => {
   it('names each once with all it comes to, though several paychecks share it', () => {
-    const club = { name: 'Club', date: '2026-07-01', amountCents: 79_500, expected: true as const }
+    const club = { name: 'Club', date: '2026-07-01', amountCents: 60_000, expected: true as const }
     const holidays = {
       ...{ name: 'Holidays', date: '2026-11-20', through: '2026-12-25', amountCents: 200_000 },
       expected: true as const,

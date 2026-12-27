@@ -154,7 +154,7 @@ describe('detectRecurring', () => {
           'ENTERTAINMENT_TV_AND_MOVIES',
         ),
         // Only the main code known: a steady insurance premium is a bill.
-        ...charges('Acme Insurance', MONTHS, 32_986).map((tx) => ({
+        ...charges('Acme Insurance', MONTHS, 31_540).map((tx) => ({
           ...tx,
           providerCategoryPrimary: 'GENERAL_SERVICES_INSURANCE',
           providerCategoryDetailed: null,
@@ -188,13 +188,13 @@ describe('detectRecurring', () => {
       charges(
         'Car Loan',
         [...dates, '2026-09-12', '2026-10-14', '2026-11-12'],
-        [65286, 65286, 65286, 42565, 42565, 42565, 42565, 42565],
+        [58200, 58200, 58200, 41035, 41035, 41035, 41035, 41035],
       ),
       TODAY,
       NO_MASKS,
     )
     expect(loan).toMatchObject({
-      typicalAmountCents: 42565,
+      typicalAmountCents: 41035,
       amountVaries: true,
       suggestedKind: 'bill',
       // Between the 12th and the 14th of late, so the 13th.
@@ -204,7 +204,7 @@ describe('detectRecurring', () => {
 
   it('files a bill under the account its latest payments came from', () => {
     const dates = ['2026-06-14', '2026-07-14', '2026-08-13', '2026-09-12', '2026-10-14']
-    const paid = charges('Car Loan', [...dates, '2026-11-12'], 42565).map((charge, i) => ({
+    const paid = charges('Car Loan', [...dates, '2026-11-12'], 41035).map((charge, i) => ({
       ...charge,
       // Paid from savings for most of its history, from checking since September.
       accountId: i < 3 ? 'savings' : 'checking',
@@ -213,8 +213,8 @@ describe('detectRecurring', () => {
   })
 
   it('keeps the usual price after a new one has shown only twice', () => {
-    expect(currentAmount([9000, 9000, 9000, 9000, 12656, 12656])).toBe(9000)
-    expect(currentAmount([9000, 9000, 12656, 12656, 12656])).toBe(12656)
+    expect(currentAmount([9000, 9000, 9000, 9000, 11840, 11840])).toBe(9000)
+    expect(currentAmount([9000, 9000, 11840, 11840, 11840])).toBe(11840)
     // Close enough to the newest counts as the same price.
     expect(currentAmount([5000, 5000, 7000, 7100, 7050])).toBe(7050)
     // Never changed: the median of them all.

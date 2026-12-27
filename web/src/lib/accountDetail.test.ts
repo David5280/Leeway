@@ -52,9 +52,9 @@ describe('billMatches', () => {
   })
 
   it('takes a charge in its category at its exact amount for a bill with no pattern', () => {
-    const loan = { ...rent, matchPattern: null, categoryId: 'debt', amountCents: 77753 }
+    const loan = { ...rent, matchPattern: null, categoryId: 'debt', amountCents: 64025 }
     const venmo = (fields: Partial<Transaction>) =>
-      charge('VENMO', { categoryId: 'debt', amountCents: 77753, ...fields })
+      charge('VENMO', { categoryId: 'debt', amountCents: 64025, ...fields })
     expect(billMatches(loan, venmo({}))).toBe(true)
     expect(billMatches(loan, venmo({ amountCents: 77752 }))).toBe(false)
     expect(billMatches(loan, venmo({ categoryId: 'people' }))).toBe(false)

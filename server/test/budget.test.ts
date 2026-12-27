@@ -128,7 +128,7 @@ describe('computeBudget', () => {
       ],
       totals: [
         { categoryId: 'groceries', amountCents: 25000, count: 5 },
-        { categoryId: 'car', amountCents: 42565, count: 1 },
+        { categoryId: 'car', amountCents: 41035, count: 1 },
         { categoryId: 'fun', amountCents: 2000, count: 1 },
         { categoryId: 'gifts', amountCents: 3000, count: 1 },
       ],
@@ -137,12 +137,12 @@ describe('computeBudget', () => {
     })
     const car = withBills.categories.find((c) => c.categoryId === 'car')!
     const fun = withBills.categories.find((c) => c.categoryId === 'fun')!
-    expect(car).toMatchObject({ status: 'bills', budgetCents: null, spentCents: 42565 })
+    expect(car).toMatchObject({ status: 'bills', budgetCents: null, spentCents: 41035 })
     expect(fun.status).toBe('ok')
     expect(withBills.totals).toMatchObject({
-      spentCents: 25000 + 42565 + 2000 + 3000,
+      spentCents: 25000 + 41035 + 2000 + 3000,
       unbudgetedSpentCents: 3000,
-      billsSpentCents: 42565,
+      billsSpentCents: 41035,
       leftCents: 70000 - 27000 - 3000,
     })
   })

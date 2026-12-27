@@ -175,9 +175,9 @@ describe('Paycheck by paycheck', () => {
   })
 
   it("leads a card's payment with its statement, its minimum under the name", async () => {
-    show([visa(71064), payday('2026-11-20')])
+    show([visa(64250), payday('2026-11-20')])
     expect(dueRows(await loaded())).toEqual([
-      'Nov 19Visa payment$710.64Full statement, or $35.00 minimum',
+      'Nov 19Visa payment$642.50Full statement, or $35.00 minimum',
     ])
   })
 

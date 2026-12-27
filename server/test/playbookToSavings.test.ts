@@ -42,7 +42,7 @@ const PRIME = tracked({
   amountCents: 71_064,
   minimumCents: 4_000,
 })
-const BILL = tracked({ kind: 'bill', amountCents: 77_753 })
+const BILL = tracked({ kind: 'bill', amountCents: 64_025 })
 const ESSENTIALS = tracked({ kind: 'essentials', amountCents: 72_452 }, 10_000)
 const FUN = tracked({ kind: 'fun', amountCents: 112_412 })
 

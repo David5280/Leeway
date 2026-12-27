@@ -290,7 +290,7 @@ describe('bill change alerts for a bill whose amount varies', () => {
   })
 
   it('alerts when a bill flagged as varying for one old price change goes up', async () => {
-    // Tracked at $89 between charges, after $75 then months of $89, then $126.56.
+    // Tracked at $89 between charges, after $75 then months of $89, then $118.40.
     const billId = await trackedBill(
       { name: 'Cable', amountCents: 8900, trackedAt: '2026-10-25' },
       [
@@ -299,12 +299,12 @@ describe('bill change alerts for a bill whose amount varies', () => {
         ['2026-08-17', 8900],
         ['2026-09-16', 8900],
         ['2026-10-16', 8900],
-        ['2026-11-16', 12656],
+        ['2026-11-16', 11840],
       ],
     )
     await ctx.db.query('UPDATE bills SET amount_varies = true WHERE id = $1', [billId])
     expect(await changes()).toMatchObject([
-      { severity: 'warning', message: 'Cable was $126.56, usually $89.' },
+      { severity: 'warning', message: 'Cable was $118.40, usually $89.' },
     ])
   })
 
