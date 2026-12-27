@@ -26,7 +26,7 @@ export interface Candidate {
   link: string
 }
 
-type PushAlert = Pick<AccountAlert, 'accountName' | 'amountCents' | 'bill'>
+type PushAlert = Pick<AccountAlert, 'accountName' | 'amountCents' | 'bill' | 'date'>
 
 const ALERT_WORDS: Record<
   AccountAlert['kind'],
@@ -41,7 +41,8 @@ const ALERT_WORDS: Record<
   overdraft_fee: { title: 'Overdraft fee', push: (a) => `${a.accountName} was charged a fee.` },
   low_balance: {
     title: 'Low balance',
-    push: (a) => `${a.accountName} is below your warning amount.`,
+    push: (a) =>
+      `${a.accountName} is ${a.date ? 'too low for its next monthly charge' : 'below your warning amount'}.`,
   },
   // Named by the bill alone, so no account shows on a locked screen.
   bill_change: {
@@ -86,7 +87,8 @@ function priceRiseSubject({
 
 /**
  * What an account alert is about, as its notification and its hide on the
- * home screen both key it. A fee is news once per latest fee date, a bill's
+ * home screen both key it. A fee is news once per latest fee date, a low
+ * account once more for each monthly charge that would overdraw it, a bill's
  * change once per bill and charge date, a charge made twice or due again in a
  * year once per charge, and a price rise once per day and price
  * (priceRiseSubject); the others are conditions, kept once per account while they last.
@@ -97,7 +99,8 @@ export function accountAlertSubject(
   if (alert.kind === 'bill_change') return `${alert.bill?.id}:${alert.date}`
   if (alert.kind === 'price_rise') return priceRiseSubject(alert)
   if (alert.charge) return `charge:${alert.charge.id}`
-  return alert.kind === 'overdraft_fee' ? `${alert.accountId}:${alert.date}` : alert.accountId
+  const dated = alert.kind === 'overdraft_fee' || (alert.kind === 'low_balance' && alert.date)
+  return dated ? `${alert.accountId}:${alert.date}` : alert.accountId
 }
 
 /**

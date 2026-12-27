@@ -11,7 +11,6 @@ import {
   fullPayNote,
   fullPayShort,
   balanceShares,
-  interestWords,
   paidOffWords,
   paycheckWords,
   payoffShares,
@@ -60,19 +59,6 @@ describe('debtFreeWords', () => {
     const never = planOption('minimums')
     never.outlook = { ...never.outlook, months: null, debtFreeDate: null }
     expect(debtFreeWords(never, 'en-US')).toBe('Not debt free in 50 years')
-  })
-})
-
-describe('interestWords', () => {
-  it('says what a plan costs and saves against minimum payments', () => {
-    expect(interestWords(planOption('split'), money)).toBe(
-      '$310 interest in all, $1,200 less than minimum payments',
-    )
-    const even = planOption('split')
-    even.outlook = { ...even.outlook, interestSavedCents: 0 }
-    expect(interestWords(even, money)).toBe('$310 interest in all')
-    // Minimum payments is what the others are measured against.
-    expect(interestWords(planOption('minimums'), money)).toBe('$310 interest in all')
   })
 })
 

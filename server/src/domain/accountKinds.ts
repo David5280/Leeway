@@ -192,11 +192,6 @@ export function kindFitsType(kind: AccountKind, type: string): boolean {
   return side === 'either' || side === sideOfType(type)
 }
 
-/** The kinds an owner may pick for an account of this type. */
-export function kindsForType(type: string): AccountKind[] {
-  return ACCOUNT_KINDS.filter((kind) => kindFitsType(kind, type))
-}
-
 /** The owner's pick of kind if it fits an account of this type, otherwise none. */
 export function choiceThatFits(choice: AccountKind | null, type: string): AccountKind | null {
   return choice && kindFitsType(choice, type) ? choice : null

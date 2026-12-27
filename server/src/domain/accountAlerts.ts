@@ -9,6 +9,7 @@
 
 import type { IsoDate } from '../lib/dates.js'
 import type { Account } from './accounts.js'
+import type { NextFee } from './monthlyFees.js'
 
 /** Below this, a checking account gets a low-balance warning unless the owner sets another. */
 export const DEFAULT_LOW_BALANCE_CENTS = 10_000
@@ -59,8 +60,8 @@ export interface AccountAlert {
   count: number
   /**
    * The latest fee's date, the changed or leaking charge's, an overdue
-   * payment's due date, or about when a yearly charge is due again; null for
-   * every other kind.
+   * payment's due date, about when a yearly charge is due again, or about
+   * when a monthly bank charge would overdraw a low account; null otherwise.
    */
   date: IsoDate | null
   /** The alert in a sentence, for the app and assistants. */
@@ -169,7 +170,12 @@ function warnsByDefault(account: Pick<AlertAccount, 'subtype' | 'kind' | 'kindCh
 }
 
 /** The balance alerts for one account: overdrawn, over its limit, or low. At most one. */
-function balanceAlert(account: AlertAccount, { money }: AlertFormat): AccountAlert | null {
+function balanceAlert(
+  account: AlertAccount,
+  format: AlertFormat,
+  nextFee: NextFee | undefined,
+): AccountAlert | null {
+  const { money } = format
   const base = { accountId: account.id, accountName: account.name, count: 1, date: null }
 
   if (account.type === 'credit') {
@@ -210,13 +216,32 @@ function balanceAlert(account: AlertAccount, { money }: AlertFormat): AccountAle
   const spendable = account.availableCents ?? account.balanceCents
   const threshold = lowBalanceThreshold(account)
   if (spendable === null || threshold === null || spendable >= threshold) return null
+  const low = { ...base, kind: 'low_balance', severity: 'warning', amountCents: spendable } as const
+  if (nextFee && nextFee.cents > spendable) {
+    return {
+      ...low,
+      date: nextFee.date,
+      ...overdrawnByFee(account.name, spendable, nextFee, format),
+    }
+  }
   return {
-    ...base,
-    kind: 'low_balance',
-    severity: 'warning',
-    amountCents: spendable,
+    ...low,
     message: `${account.name} is down to ${money(spendable)}, below your ${money(threshold)} warning.`,
     summary: `${account.name} is down to ${money(spendable)}.`,
+  }
+}
+
+/** What to say of a low account whose bank's own monthly charge would take it below zero. */
+function overdrawnByFee(
+  name: string,
+  spendableCents: number,
+  fee: NextFee,
+  { money, date }: AlertFormat,
+): Pick<AccountAlert, 'message' | 'summary'> {
+  const charge = `its bank's ${money(fee.cents)} monthly charge, next around ${date(fee.date)}`
+  return {
+    message: `${name} is down to ${money(spendableCents)}, too little for ${charge}. Add money or close the account before then.`,
+    summary: `${name} is down to ${money(spendableCents)}, too little for ${charge}.`,
   }
 }
 
@@ -276,17 +301,19 @@ function feeAlert(
 /**
  * Every alert for these accounts, most serious first: overdrawn, over a limit,
  * fees, then low balances; the same kind keeps the accounts' order. Fees on
- * accounts not listed are ignored.
+ * accounts not listed are ignored. `nextFees` holds the monthly charge each
+ * account is likely to get next.
  */
 export function accountAlerts(
   accounts: AlertAccount[],
   charges: FeeCandidate[],
   format: AlertFormat,
+  nextFees: ReadonlyMap<string, NextFee> = new Map(),
 ): AccountAlert[] {
   const fees = charges.filter(isOverdraftFee)
   const alerts: AccountAlert[] = []
   for (const account of accounts) {
-    const balance = balanceAlert(account, format)
+    const balance = balanceAlert(account, format, nextFees.get(account.id))
     if (balance) alerts.push(balance)
     const overdue = overdueAlert(account, format)
     if (overdue) alerts.push(overdue)

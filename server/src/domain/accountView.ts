@@ -19,7 +19,7 @@ import {
   type CombinedBalances,
   type PeriodFlow,
 } from './accountViewText.js'
-import { alertsFor, recentCharges, selectAccounts } from './alerts.js'
+import { alertsFor, readNextFees, recentCharges, selectAccounts } from './alerts.js'
 import { currentPeriod, payWindows } from './budgetReport.js'
 import { categoryTotalsByRange } from './categoryTotals.js'
 import { listCategories } from './categories.js'
@@ -81,7 +81,7 @@ export async function getAccountsView(
   const ranges = periods.map((p, index) => ({ start: p.start, end: p.end, pay: pay[index]! }))
 
   // With no accounts there is nothing to read; ANY of an empty list matches nothing anyway.
-  const [flows, [totals], categories, recent, charges] = await Promise.all([
+  const [flows, [totals], categories, recent, charges, nextFees] = await Promise.all([
     moneyInAndOut(db, ranges, settings.includePending, {
       ids,
       every,
@@ -95,6 +95,7 @@ export async function getAccountsView(
         )
       : { transactions: [] },
     recentCharges(db, today),
+    readNextFees(db, today),
   ])
 
   const money = (cents: number) => formatCents(cents, settings.currency, settings.locale)
@@ -104,7 +105,7 @@ export async function getAccountsView(
   const unshared = accounts.filter((account) => !isShared(account))
   const balances = combineBalances(shared)
   const spending = spendingByCategory(totals!, categories)
-  const alerts = alertsFor(accounts, charges, settings)
+  const alerts = alertsFor(accounts, charges, settings, nextFees)
   const periodFlows = periods.map((p, index) => ({
     start: p.start,
     end: addDays(p.end, -1),

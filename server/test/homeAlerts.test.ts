@@ -136,7 +136,10 @@ describe('the subject an alert is kept under', () => {
   it('is the account for a condition, and the account and latest date for a fee', () => {
     expect(accountAlertSubject(alert({ kind: 'overdrawn' }))).toBe('acct-1')
     expect(accountAlertSubject(alert({ kind: 'over_limit' }))).toBe('acct-1')
-    expect(accountAlertSubject(alert({ kind: 'low_balance' }))).toBe('acct-1')
+    expect(accountAlertSubject(alert({ kind: 'low_balance', date: null }))).toBe('acct-1')
+    // A monthly charge that would overdraw it is news of its own, once a month.
+    const beforeFee = alert({ kind: 'low_balance', date: '2026-12-22' })
+    expect(accountAlertSubject(beforeFee)).toBe('acct-1:2026-12-22')
     expect(accountAlertSubject(alert({ kind: 'overdraft_fee', date: '2026-11-16' }))).toBe(
       'acct-1:2026-11-16',
     )

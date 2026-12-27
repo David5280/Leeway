@@ -68,14 +68,6 @@ export function debtFreeWords(option: PlanOption, locale: string): string {
   return debtFreeDate ? `Debt free ${monthYear(debtFreeDate, locale)}` : 'Not debt free in 50 years'
 }
 
-/** What a plan costs in interest, and what it saves against minimum payments when it saves any. */
-export function interestWords(option: PlanOption, money: Money): string {
-  const { totalInterestCents, interestSavedCents } = option.outlook
-  const cost = `${money(totalInterestCents)} interest in all`
-  if (option.cardPlan === 'minimums' || interestSavedCents === 0) return cost
-  return `${cost}, ${money(interestSavedCents)} less than minimum payments`
-}
-
 /** Whether paying each statement in full is out of reach from this paycheck. */
 export const fullPayShort = (option: PlanOption): boolean =>
   option.cardPlan === 'statement' && option.statementsLeftCents > 0
