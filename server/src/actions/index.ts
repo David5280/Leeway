@@ -65,6 +65,7 @@ import { notificationActions } from './notifications.js'
 import {
   getCashFlowAction,
   getNetWorthAction,
+  getWorthMovesAction,
   getAccountHistoryAction,
   listRecentBalancesAction,
   planDebtPayoffAction,
@@ -240,6 +241,7 @@ export const actionList = [
   startEmergencyFundAction,
   changeEmergencyFundAction,
   getNetWorthAction,
+  getWorthMovesAction,
   getInvestmentsAction,
   listOwnedAndOwedAction,
   addOwnedOrOwedAction,

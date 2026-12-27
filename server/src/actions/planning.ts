@@ -6,6 +6,7 @@ import { cashPath, lowestPoint } from '../domain/cashPath.js'
 import { budgetSummaryWithRoom } from '../domain/budgetRoom.js'
 import { debtPayoff } from '../domain/debtPayoff.js'
 import { getNetWorth } from '../domain/netWorth.js'
+import { readWorthMoves } from '../domain/netWorthMoves.js'
 import { getAccountHistory } from '../domain/accountHistory.js'
 import { recentBalances } from '../domain/recentBalances.js'
 import { defineAction } from './action.js'
@@ -20,6 +21,17 @@ export const getNetWorthAction = defineAction({
   scope: 'read',
   surface: 'all',
   run: async (ctx, { days }) => getNetWorth(ctx.db, await today(ctx), days, { estimate: true }),
+})
+
+export const getWorthMovesAction = defineAction({
+  name: 'get_worth_moves',
+  title: 'What moved net worth',
+  description:
+    'Why net worth changed over the last year, or since investments were first seen when that is later (since): how much of it the market did, and how much came from the money of the owner. beforeCents plus marketCents (growth and dividends, beyond what was put in), addedCents (put into investments, less taken out), cashCents (bank accounts), owedCents (cards and loans, below 0 when more is owed) and otherCents (a home, a car, anything kept by hand) is nowCents: each is its effect on net worth. unseenDeposits is true when an investment account does not share what is put in, so marketCents may hold some of that: say so. Null with no investments, or fewer than two weeks of them. A rising market can hide debt that grows, so say what the change is without marketCents. Never present past growth as a promise. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => readWorthMoves(ctx.db, await today(ctx)),
 })
 
 export const getAccountHistoryAction = defineAction({

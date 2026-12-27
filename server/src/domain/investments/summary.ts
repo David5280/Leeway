@@ -84,11 +84,14 @@ export function gainOf(holdings: Pick<Holding, 'valueCents' | 'costBasisCents'>[
   }
 }
 
+/** Money crossing into an account or out of it, as nothing the market does is. */
+export const PUT_IN_KINDS: readonly InvestmentKind[] = ['contribution', 'withdrawal']
+
 /** Adds up the year to `today`. Amounts flip sign so money in reads as positive. */
 export function yearActivity(activity: InvestmentActivity[], today: IsoDate): YearActivity {
   const from = addDays(today, -365)
   const year = activity.filter((a) => a.date > from && a.date <= today)
-  const total = (kinds: InvestmentKind[]) =>
+  const total = (kinds: readonly InvestmentKind[]) =>
     year.filter((a) => kinds.includes(a.kind)).reduce((sum, a) => sum - a.amountCents, 0)
   // A fee entry's amount is the fee already; only a trade's own fees add to it.
   const tradeFees = year
@@ -96,7 +99,7 @@ export function yearActivity(activity: InvestmentActivity[], today: IsoDate): Ye
     .reduce((sum, a) => sum + (a.feesCents ?? 0), 0)
   return {
     incomeCents: total(['dividend', 'interest']),
-    addedCents: total(['contribution', 'withdrawal']),
+    addedCents: total(PUT_IN_KINDS),
     // A fee entry is cash out (positive), so its flipped total is negative.
     feesCents: -total(['fee']) + tradeFees,
   }
