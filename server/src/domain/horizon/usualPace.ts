@@ -13,6 +13,8 @@
 //   usual days, so three months of them never read as three of it a year.
 //   Any other cost that fell in them is in everyday spending already, and one
 //   a tracked bill covers is among the bills.
+// - Big purchases count at the past year's rate, not at the usual days' own
+//   (bigPace.ts), so a quiet stretch never reads as a quiet year.
 // - What the budget sets aside for goals reaches them on its own (ahead.ts).
 
 import type { Db } from '../../db/pool.js'
@@ -21,11 +23,13 @@ import { addCadence, perMonth } from '../../lib/periods.js'
 import type { DateRange } from '../categoryTotals.js'
 import type { FinancialProfile } from '../profile/profile.js'
 import { readUsualDays } from '../profile/income.js'
+import type { StoredTransaction } from '../recurring.js'
 import { readSentAway, type SentAway } from '../sentAway.js'
 import { listFunds } from '../sinkingFunds/funds.js'
 import { shareOf, type FundCadence } from '../sinkingFunds/math.js'
 import { findFundSuggestions, yearlyCharges } from '../sinkingFunds/suggest.js'
 import { usualMonth } from '../surplus.js'
+import { readBigPace, type BigPace } from './bigPace.js'
 
 /** A usual month's money by where it goes; every part but what is left is 0 or more. */
 export interface UsualPace {
@@ -38,6 +42,8 @@ export interface UsualPace {
   yearlyCents: number
   /** The part of yearlyCents already saved for, which the budgets hold too. */
   yearlySavedCents: number
+  /** Big single purchases, a month's share of the past year's; 0 with too short a history to say. */
+  bigCents: number
   setAsideCents: number
   /** What is left for the cards and goals, below 0 when more goes out than comes in. */
   monthlyCents: number
@@ -78,12 +84,14 @@ async function readYearly(db: Db, today: IsoDate, ranges: DateRange[], landedCen
 }
 
 /** What the charges known to be yearly came to inside the usual days, where they were counted as everyday. */
-async function readYearlyLanded(db: Db, today: IsoDate, ranges: DateRange[]): Promise<number> {
-  const charges = await yearlyCharges(db, today)
+function landedIn(charges: StoredTransaction[], ranges: DateRange[]): number {
   return charges
     .filter(({ date }) => ranges.some(({ start, end }) => start <= date && date < end))
     .reduce((sum, charge) => sum + charge.amountCents, 0)
 }
+
+/** With too short a history, big purchases stay in everyday spending. */
+const NO_BIG_PACE: BigPace = { monthlyCents: 0, landedCents: 0 }
 
 /** The usual month in full; null with no pay or too little history to call one usual. */
 export async function readUsualPace(
@@ -97,14 +105,18 @@ export async function readUsualPace(
   if (!usual) return null
   const { ranges, days } = (await readUsualDays(db, pay.since, today))!
   const everyday = monthly.everydaySpendingCents!
-  const landedCents = await readYearlyLanded(db, today, ranges)
+  const yearly = await yearlyCharges(db, today)
+  const landedCents = landedIn(yearly, ranges)
+  const big = (await readBigPace(db, ranges, yearly, today)) ?? NO_BIG_PACE
   const { yearlyCents, yearlySavedCents } = await readYearly(db, today, ranges, landedCents)
   const sentAway = await readSentAway(db, ranges, today, transfersStoppedOn)
   const parts = {
     billsCents: usual.spentCents - everyday,
-    everydayCents: everyday - monthly.interestCents! - perMonth(landedCents, days),
+    everydayCents:
+      everyday - monthly.interestCents! - perMonth(landedCents + big.landedCents, days),
     sentAwayCents: perMonth(sentAway.cents, days),
     yearlyCents,
+    bigCents: big.monthlyCents,
     setAsideCents: goalSetAsideCents,
   }
   const goesCents = Object.values(parts).reduce((sum, cents) => sum + cents, 0)

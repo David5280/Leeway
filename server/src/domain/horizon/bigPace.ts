@@ -1,0 +1,73 @@
+// What big purchases (bigThings.ts) come to in a usual month. A few weeks
+// hold too few of them to say: none in a quiet stretch, a trip and a repair
+// in a dear one. So they count at the rate of the past year instead, and
+// what of them fell in the usual days comes out of everyday spending, so
+// each is counted once. Two kinds are counted elsewhere: what is known to
+// come once a year (usualPace.ts), and what the holidays brought, which no
+// usual month holds (usualSpending.ts).
+
+import type { Db } from '../../db/pool.js'
+import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
+import { bigThingsBetween } from '../bigThings.js'
+import type { DateRange } from '../categoryTotals.js'
+import { firstTransactionDay } from '../monthlyTotals.js'
+import type { StoredTransaction } from '../recurring.js'
+import { daysIn, outsideSeasons } from '../usualSpending.js'
+
+const YEAR_DAYS = 365
+
+/** Fewer ordinary days than this, about half a year, say too little about a year of them. */
+const LEAST_DAYS = 160
+
+export interface BigPace {
+  /** A month's share of a year of them. */
+  monthlyCents: number
+  /** What came in the usual days, where everyday spending holds it. */
+  landedCents: number
+}
+
+type Dated = Pick<StoredTransaction, 'date' | 'amountCents'>
+
+const centsIn = (things: Dated[], ranges: DateRange[]) =>
+  things
+    .filter(({ date }) => ranges.some(({ start, end }) => start <= date && date < end))
+    .reduce((sum, one) => sum + one.amountCents, 0)
+
+/**
+ * The pace of the big `things` seen from `first` through the day before
+ * `today`. Null with too few ordinary days to go by. Pure.
+ */
+export function bigPace(
+  things: Dated[],
+  usualDays: DateRange[],
+  first: IsoDate,
+  today: IsoDate,
+): BigPace | null {
+  const yearStart = addDays(today, -YEAR_DAYS)
+  const seen = outsideSeasons({ start: maxDate(first, yearStart), end: today })
+  if (daysIn(seen) < LEAST_DAYS) return null
+  // A history shorter than a year is scaled up to one, holidays aside.
+  const ofYear = daysIn(outsideSeasons({ start: yearStart, end: today })) / daysIn(seen)
+  return {
+    monthlyCents: Math.round((centsIn(things, seen) * ofYear) / 12),
+    landedCents: centsIn(things, usualDays),
+  }
+}
+
+/** The pace of big purchases, less the `yearly` charges counted on their own. */
+export async function readBigPace(
+  db: Db,
+  usualDays: DateRange[],
+  yearly: StoredTransaction[],
+  today: IsoDate,
+): Promise<BigPace | null> {
+  const first = (await firstTransactionDay(db)) ?? today
+  const things = await bigThingsBetween(db, addDays(today, -YEAR_DAYS), today, today)
+  const counted = new Set(yearly.map((charge) => charge.id))
+  return bigPace(
+    things.filter((one) => !counted.has(one.id)),
+    usualDays,
+    first,
+    today,
+  )
+}

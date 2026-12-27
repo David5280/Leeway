@@ -1,0 +1,82 @@
+// What big purchases come to in a usual month (horizon/bigPace.ts): the rate
+// of the past year, not of the few usual weeks everyday spending is read from.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { bigPace, readBigPace } from '../src/domain/horizon/bigPace.js'
+import { historyBetween } from '../src/domain/recurring.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
+
+const TODAY = '2026-12-27'
+const LONG_AGO = '2025-01-01'
+/** The usual days: the eight weeks before the holidays. */
+const USUAL = [{ start: '2026-09-25', end: '2026-11-20' }]
+const bought = (date: string, amountCents: number) => ({ date, amountCents })
+
+describe('bigPace', () => {
+  it('spreads a year of them over its months, and says what the usual days held', () => {
+    const things = [
+      bought('2026-02-10', 60_000),
+      bought('2026-06-26', 90_000),
+      bought('2026-10-11', 30_000),
+    ]
+    expect(bigPace(things, USUAL, LONG_AGO, TODAY)).toEqual({
+      monthlyCents: 15_000,
+      landedCents: 30_000,
+    })
+  })
+
+  it('leaves out what the holidays brought, and what is over a year old', () => {
+    const things = [
+      bought('2025-12-26', 500_000),
+      bought('2025-12-27', 12_000),
+      bought('2026-12-10', 108_000),
+      bought('2026-12-26', 24_000),
+    ]
+    expect(bigPace(things, USUAL, LONG_AGO, TODAY)).toEqual({ monthlyCents: 3_000, landedCents: 0 })
+  })
+
+  it('scales a shorter history up to a year, holidays aside', () => {
+    // From May 24th there are 181 ordinary days, of the 329 in the year.
+    const things = [bought('2026-06-26', 181_000)]
+    expect(bigPace(things, USUAL, '2026-05-24', TODAY)?.monthlyCents).toBe(Math.round(329_000 / 12))
+  })
+
+  it('says nothing with less than about half a year to go by', () => {
+    expect(bigPace([bought('2026-10-11', 30_000)], USUAL, '2026-08-01', TODAY)).toBeNull()
+  })
+})
+
+describe('readBigPace', () => {
+  let ctx: Awaited<ReturnType<typeof createTestContext>>
+  beforeAll(async () => {
+    ctx = await createTestContext()
+  })
+  afterAll(() => ctx.db.end())
+  beforeEach(() => resetData(ctx.db))
+
+  it('counts no yearly charge, and nothing under the size that makes one big', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    const buy = (date: string, name: string, amountCents: number) =>
+      insertBankTransaction(ctx.db, accountId, { date, name, amountCents })
+    await buy('2025-11-01', 'CORNER SHOP', 2_000)
+    await buy('2026-03-03', 'SOFA HOUSE', 120_000)
+    const fee = await buy('2026-04-01', 'ANNUAL MEMBERSHIP FEE', 79_500)
+    await buy('2026-10-11', 'WAREHOUSE CLUB', 36_000)
+    await buy('2026-10-12', 'WAREHOUSE CLUB', 19_900)
+    const history = await historyBetween(ctx.db, LONG_AGO, TODAY)
+    const yearly = history.filter((charge) => charge.id === fee)
+    expect(await readBigPace(ctx.db, USUAL, yearly, TODAY)).toEqual({
+      monthlyCents: 13_000,
+      landedCents: 36_000,
+    })
+  })
+
+  it('says nothing before the first transaction', async () => {
+    expect(await readBigPace(ctx.db, USUAL, [], TODAY)).toBeNull()
+  })
+})
