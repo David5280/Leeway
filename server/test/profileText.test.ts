@@ -10,6 +10,7 @@ import {
   dollars,
   emptyProfile,
   kindReport,
+  livingOn,
   profileGoal,
   savingsReport,
 } from './fixtures/profile.js'
@@ -202,6 +203,7 @@ describe('profileDigest', () => {
         spendingSince: '2026-08-20',
         spendingDays: 91,
       },
+      living: { ...livingOn(410_000), everydayCents: 350_000, bigCents: 60_000 },
       bills: { count: 9, monthlyCents: 215_000 },
       accounts: [
         { kind: 'checking', label: 'Checking', accounts: 1, totalCents: 300_000, notCounted: 0 },
@@ -261,7 +263,7 @@ describe('profileDigest', () => {
       'Pay: every 2 weeks from Acme Payroll since Jun 5, about $2,400 each, next on Dec 4.',
       // New Year's Day moves the Jan 1 payday to Dec 31, a third in December.
       'Paychecks a month: most months bring 2, but Dec 2026, Jul 2027 each bring 3, about $2,400 beyond what monthly bills need, worth planning for cards, saving or a yearly cost.',
-      'Typical month (spending since Aug 20, pay from paychecks only): $5,200 take-home pay in from the current employer, $4,100 spent.',
+      "Typical month (spending since Aug 20, pay from paychecks only): $5,200 take-home pay in from the current employer, $4,100 spent, $600 of it a month's share of the year's big costs.",
       'Bills: 9 tracked bills, $2,150 a month.',
       'Accounts: Checking $3,000 (1 account); Credit cards $1,200 owed (2 accounts, 1 without a usable balance).',
       'Saved and invested: $58,000 (savings $8,000, retirement $50,000), up $1,200 since Nov 1. Balance history starts Nov 19, 2026.',
@@ -320,6 +322,7 @@ describe('profileDigest', () => {
         spendingSince: '2026-09-24',
         spendingDays: 56,
       },
+      living: livingOn(300_000),
       savings: savingsReport([kindReport('savings', 300_000)], {
         historyStartsOn: null,
         changes: {
@@ -410,6 +413,7 @@ describe('profileDigest', () => {
         spendingSince: '2026-09-25',
         spendingDays: 55,
       },
+      living: livingOn(300_000),
     })
     const lines = profileDigest(profile, dollars).split('\n')
     expect(lines).toContain(
@@ -492,6 +496,7 @@ describe('profileDigest', () => {
         spendingSince: '2026-08-20',
         spendingDays: 91,
       },
+      living: livingOn(300_000),
       savings: savingsReport([kindReport('savings', 300_000)], { historyStartsOn: null }),
       emergencyFund: null,
     })

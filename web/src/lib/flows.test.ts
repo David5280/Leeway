@@ -120,7 +120,7 @@ describe('flowsDrill', () => {
       'Kept a month $500 = Pay a month $4,200 minus spending a month $3,700',
     )
     expect(drill.math.note).toBe(
-      'Pay is your paychecks alone; the bars count every dollar in. Transfers between your own accounts count as neither.',
+      'Pay is your paychecks alone; the bars count every dollar in. Spending holds a month’s share of the year’s big purchases, yearly costs and holidays. Transfers between your own accounts count as neither.',
     )
     expect(drill.items!.rows.map((row) => [row.label, row.detail, row.value])).toEqual([
       ['2026-11, so far', 'Short', { cents: 50000, tone: undefined }],

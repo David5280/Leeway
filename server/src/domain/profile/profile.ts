@@ -39,6 +39,7 @@ import { goalReading, type Goal } from '../goalProgress.js'
 import { loadInvestments } from '../investments/read.js'
 import { investmentsTotals, type InvestmentsTotals } from '../investments/summary.js'
 import { listGoals } from '../goals.js'
+import { readLiving, type Living } from '../living.js'
 import { readPaystubPayroll, type PaystubFigures } from '../paystubs/applied.js'
 import { pensionMonthlyTotals, type PensionMonthlyTotals } from '../retirement/pensions.js'
 import { pensionsOf } from '../retirement/pensionStore.js'
@@ -90,6 +91,8 @@ export interface FinancialProfile {
   pay: PaySchedule
   /** A typical month: pay from the current employer, and recent spending (see income.ts). */
   monthly: MonthlyAverages
+  /** What a usual month takes to live on, the whole year counted; null with too little history. */
+  living: Living | null
   bills: { count: number; monthlyCents: number }
   /** Every kind the owner has an account of, in the standard order. */
   accounts: KindSummary[]
@@ -233,7 +236,9 @@ export async function getFinancialProfile(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const accounts = await listAccounts(db, false)
   const savings = await getSavingsReport(db, settings, today, accounts)
-  const { monthly, pay } = await typicalMonth(db, settings, today)
+  const month = await typicalMonth(db, settings, today)
+  const { monthly, pay } = month
+  const living = await readLiving(db, settings, month, today)
   const bills = await listBills(db, today)
   const reading = goalReading(settings, today)
   const goals = await listGoals(db, reading)
@@ -266,9 +271,8 @@ export async function getFinancialProfile(
     cashCents: cashSaved(savings),
     emergencyTargetCents: measures.emergencyFund?.targetCents ?? null,
     foundMonthlyContributionCents: savings.contributions?.monthlyCents?.invested ?? null,
-    // Card interest ends with the debt, long before then.
-    recentMonthlySpendingCents:
-      monthly.spendingCents && monthly.spendingCents - (monthly.interestCents ?? 0),
+    // Card interest is left out: it ends with the debt, long before then.
+    usualMonthlySpendingCents: living && living.totalCents,
     endings: await readEndings(db, bills, today),
     pensions,
     payCadence: pay.cadence,
@@ -280,6 +284,7 @@ export async function getFinancialProfile(
     locale: settings.locale,
     pay,
     monthly,
+    living,
     bills: { count: bills.length, monthlyCents: billsMonthlyCents },
     accounts: kindSummaries(accounts, settings.currency),
     savings,

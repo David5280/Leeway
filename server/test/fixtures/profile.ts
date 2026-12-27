@@ -1,6 +1,7 @@
 // Financial profiles built by hand, for tests of the pure code that words
 // them: the insights, the per-kind views and the assistant's digest.
 
+import type { Living } from '../../src/domain/living.js'
 import type { FinancialProfile, ProfileGoal } from '../../src/domain/profile/profile.js'
 import { retirementSchema, type RetirementPatch } from '../../src/domain/retirement/assumptions.js'
 import { EMPTY_PLAN, type Pension, type PensionPlan } from '../../src/domain/retirement/pensions.js'
@@ -44,6 +45,12 @@ export function kindReport(
     ...fields,
   }
 }
+
+/** A usual month that takes this much to live on, all of it everyday spending. */
+export const livingOn = (totalCents: number): Living => ({
+  ...{ billsCents: 0, everydayCents: totalCents, yearlyCents: 0, bigCents: 0 },
+  ...{ totalCents, interestCents: 0, yearlySavedCents: 0 },
+})
 
 /** A savings report with these kinds, adding up their totals. */
 export function savingsReport(
@@ -91,6 +98,7 @@ export function emptyProfile(fields: Partial<FinancialProfile> = {}): FinancialP
       spendingSince: null,
       spendingDays: 0,
     },
+    living: null,
     bills: { count: 0, monthlyCents: 0 },
     accounts: [],
     savings: savingsReport([]),
@@ -140,7 +148,7 @@ export function retirement(
     cashCents: null,
     emergencyTargetCents: null,
     foundMonthlyContributionCents: null,
-    recentMonthlySpendingCents: null,
+    usualMonthlySpendingCents: null,
     endings: [],
     pensions: [],
     payCadence: null,

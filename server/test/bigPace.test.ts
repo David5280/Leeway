@@ -1,8 +1,8 @@
-// What big purchases come to in a usual month (horizon/bigPace.ts): the rate
+// What big purchases come to in a usual month (bigPace.ts): the rate
 // of the past year, not of the few usual weeks everyday spending is read from.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { bigPace, readBigPace } from '../src/domain/horizon/bigPace.js'
+import { bigPace, readBigPace } from '../src/domain/bigPace.js'
 import { historyBetween } from '../src/domain/recurring.js'
 import {
   createTestContext,

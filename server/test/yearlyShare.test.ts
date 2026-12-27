@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { yearlyShare } from '../src/domain/horizon/usualPace.js'
+import { yearlyShare } from '../src/domain/living.js'
 
 const USUAL_DAYS = [{ start: '2026-08-20', end: '2026-11-20' }]
 const club = { billId: null, amountCents: 120_000, cadence: 'year' as const, dueDate: '2027-06-01' }

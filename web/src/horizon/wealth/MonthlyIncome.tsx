@@ -90,7 +90,7 @@ function Against({ target }: { target: NonNullable<Future['target']> }) {
   }
   return (
     <>
-      You spend about <Money cents={nowMonthlyCents} /> a month now
+      You live on about <Money cents={nowMonthlyCents} /> a month now
       {monthlyCents < nowMonthlyCents && (
         <>
           , and would need <Money cents={monthlyCents} /> once your loans are paid off

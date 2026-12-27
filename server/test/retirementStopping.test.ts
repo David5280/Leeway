@@ -33,7 +33,7 @@ const factsOf = (
     {
       retirementCents: 10_000_000,
       foundMonthlyContributionCents: 50_000,
-      recentMonthlySpendingCents: 400_000,
+      usualMonthlySpendingCents: 400_000,
       pensions: [],
       paystubKnown: true,
       ...fields,
@@ -116,7 +116,7 @@ describe('stopYears', () => {
 
 describe('firstStop', () => {
   it('is the first age that covers it: strong markets sooner, slow ones later', () => {
-    const facts = factsOf({ recentMonthlySpendingCents: 250_000 })
+    const facts = factsOf({ usualMonthlySpendingCents: 250_000 })
     const years = stopYears(facts, NOTHING_MORE, LAST_STOP_AGE)
     const { low, mid, high } = firstStop(years)
     expect(high!).toBeLessThan(mid!)
@@ -127,7 +127,7 @@ describe('firstStop', () => {
   })
 
   it('is null where no age covers it', () => {
-    const facts = factsOf({ recentMonthlySpendingCents: 90_000_000 })
+    const facts = factsOf({ usualMonthlySpendingCents: 90_000_000 })
     expect(firstStop(stopYears(facts, NOTHING_MORE, LAST_STOP_AGE))).toEqual({
       low: null,
       mid: null,
@@ -174,7 +174,7 @@ describe('couldStop', () => {
 
   it('is null with no birth year, or nothing known to live on', () => {
     expect(couldStop(factsOf({}, { birthYear: null }), NOTHING_MORE)).toBeNull()
-    expect(couldStop(factsOf({ recentMonthlySpendingCents: null }), NOTHING_MORE)).toBeNull()
+    expect(couldStop(factsOf({ usualMonthlySpendingCents: null }), NOTHING_MORE)).toBeNull()
   })
 
   it('puts by what a usual month leaves, as what is lived on is usual spending too', () => {
@@ -249,7 +249,7 @@ describe('a loan that ends', () => {
 
   it('judges the planned age by what is lived on then', () => {
     const { projection } = retirement(
-      { recentMonthlySpendingCents: 400_000, endings: [car], paystubKnown: true },
+      { usualMonthlySpendingCents: 400_000, endings: [car], paystubKnown: true },
       { birthYear: 1986, retirementAge: 65 },
     )
     expect(projection!.target).toEqual({

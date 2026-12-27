@@ -257,7 +257,7 @@ describe('the retirement lens', () => {
   it('asks for a pension or paystub, not a verdict, while pay saving is unknown', () => {
     const unknown = emptyProfile({
       retirement: retirement(
-        { retirementCents: 7_000_000, recentMonthlySpendingCents: 300_000 },
+        { retirementCents: 7_000_000, usualMonthlySpendingCents: 300_000 },
         owner,
       ),
     })
@@ -280,7 +280,7 @@ describe('the retirement lens', () => {
   it('names recent spending as the target when the owner set none', () => {
     const spending = emptyProfile({
       retirement: retirement(
-        { recentMonthlySpendingCents: 300_000, paystubKnown: true },
+        { usualMonthlySpendingCents: 300_000, paystubKnown: true },
         { birthYear: 1950, retirementAge: 65 },
       ),
     })

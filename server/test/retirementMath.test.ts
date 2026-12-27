@@ -277,7 +277,7 @@ describe('retirementPlan', () => {
 
   it('uses the owner’s contribution, else what was found, else none; and spending as the target', () => {
     const entered = retirement(
-      { foundMonthlyContributionCents: 10_000, recentMonthlySpendingCents: 300_000 },
+      { foundMonthlyContributionCents: 10_000, usualMonthlySpendingCents: 300_000 },
       { birthYear: 1990, monthlyContributionCents: 0 },
     ).projection!
     expect(entered.contribution).toEqual({ monthlyCents: 0, source: 'entered' })

@@ -90,8 +90,8 @@ export interface RetirementInput {
   emergencyTargetCents: number | null
   /** Monthly transfers found going to investment and retirement accounts, if any. */
   foundMonthlyContributionCents: number | null
-  /** Average monthly spending lately, if Leeway has a whole month of it. */
-  recentMonthlySpendingCents: number | null
+  /** What a usual month takes to live on (living.ts); null with too little history. */
+  usualMonthlySpendingCents: number | null
   /** Payments that end, whose money is theirs again from then on. */
   endings: Ending[]
   pensions: Pension[]
@@ -225,7 +225,7 @@ export function targetIn(input: RetirementInput, years: number): Projection['tar
   if (entered !== null) {
     return { monthlyCents: entered, nowMonthlyCents: entered, source: 'entered' }
   }
-  const spending = input.recentMonthlySpendingCents
+  const spending = input.usualMonthlySpendingCents
   if (!spending || spending <= 0) return null
   const monthlyCents = spendingIn(spending, input.endings, years * 12)
   return { monthlyCents, nowMonthlyCents: spending, source: 'spending' }
