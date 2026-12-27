@@ -7,7 +7,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { REACH, textWidth, type MoneyScale } from './scale'
 
-/** One job in the stack; `tone` names its color in horizon.css. */
+/** One job in the stack; `tone` names its color in look.css. */
 export interface StackPart {
   tone: 'owe' | 'save' | 'bills' | 'everyday' | 'fun' | 'free'
   label: string

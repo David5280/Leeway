@@ -3,7 +3,7 @@
 
 import type { ReactNode } from 'react'
 
-/** A computer, where a picture's parts sit side by side (horizon.css). */
+/** A computer, where a picture's parts sit side by side (sheets/screens.css). */
 export const WIDE = '(min-width: 1080px)'
 
 export const Problem = ({ children }: { children: ReactNode }) => (
