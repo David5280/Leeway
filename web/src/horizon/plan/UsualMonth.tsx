@@ -4,11 +4,10 @@
 
 import { useEffect, useId, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { CARDS, lookAhead } from '../../../../server/src/domain/horizon/ahead'
 import { Money } from '../../components/design/Money'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
 import { MovedAway } from './MovedAway'
+import { SaveYearly } from './SaveYearly'
 import { Stairs } from './Stairs'
 import { gapParts, monthSteps, USUAL_MONTH, type UsualMonthData } from './monthSteps'
 
@@ -80,6 +79,7 @@ function Gap({
 }) {
   const plannedCents = ahead.facts.monthlyCents
   const parts = gapParts(month, plannedCents)
+  const unsavedCents = month.yearlyCents - month.yearlySavedCents
   return (
     <>
       <p className="hz-gap-said">
@@ -101,38 +101,7 @@ function Gap({
           ))}
         </ul>
       )}
-      {parts.length > 0 && <SaveYearly {...{ today, month, ahead }} />}
+      {parts.length > 0 && unsavedCents > 0 && <SaveYearly {...{ today, unsavedCents, ahead }} />}
     </>
-  )
-}
-
-/** What saving for the yearly costs makes of the plan's payoff date: later, and one that already holds them. */
-function SaveYearly({
-  today,
-  month,
-  ahead: { facts, choice },
-}: {
-  today: string
-  month: UsualMonthData
-  ahead: Pick<Ahead, 'facts' | 'choice'>
-}) {
-  const doneDate = useDoneDate(today)
-  const unsavedCents = month.yearlyCents - month.yearlySavedCents
-  if (unsavedCents <= 0) return null
-  const roomCents = facts.monthlyCents - unsavedCents
-  // Nothing to say with no debt, or with no room for them in the budgets.
-  const done =
-    roomCents > 0 && lookAhead({ ...facts, monthlyCents: roomCents }, choice).doneIn[CARDS]
-  return (
-    <p className="hz-hint">
-      Saving <Money cents={unsavedCents} /> a month for the yearly costs, further down, puts them in
-      your plan.
-      {done ? (
-        <>
-          {' '}
-          Your debt is then paid off in <strong>{doneDate(done)}</strong>.
-        </>
-      ) : null}
-    </p>
   )
 }
