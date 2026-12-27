@@ -9,6 +9,7 @@
 // model never relies on this rule: it hides any line it cannot vouch for as
 // a merchant (modelLabels.ts).
 
+import { bankCodeOf } from './bankCode.js'
 import { isKnownShop, NO_SHOPS, type KnownShops } from './knownShops.js'
 import { tidyMerchantName } from './merchantName.js'
 import { isMovementWord, namesSomeone } from './movementWords.js'
@@ -45,11 +46,6 @@ const MORE_APPS: { app: string; pattern: RegExp }[] = [
 
 // A name that starts with a payment app's own name.
 const STARTS_WITH_APP = /^(?:zelle|zel|venmo|cash ?app|paypal|apple cash)\b/i
-
-/** The most specific code the bank gave, or an empty string. */
-function codeOf(tx: Movement): string {
-  return tx.providerCategoryDetailed ?? tx.providerCategoryPrimary ?? ''
-}
 
 /** The payment app a text names, short forms ("ZEL", "SENT MONEY") included. */
 export function appIn(text: string): string | null {
@@ -128,7 +124,7 @@ function paysSomeoneThroughPayPal(tx: Movement, shops: KnownShops): boolean {
  */
 function unnamedAppPayment(tx: Movement, app: string, shops: KnownShops): boolean {
   if (isAppTransfer(tx)) return true
-  const code = codeOf(tx)
+  const code = bankCodeOf(tx)
   const loose = LOOSE_CODES.has(code)
   if (!code.startsWith('TRANSFER') && !loose) return false
   if (app === 'PayPal') return paysSomeoneThroughPayPal(tx, shops)
@@ -145,7 +141,7 @@ function unnamedAppPayment(tx: Movement, app: string, shops: KnownShops): boolea
  */
 export function betweenPeople(tx: Movement, context: PeopleContext): PersonPayment | null {
   const app = paymentAppOf(tx)
-  if (!app || tx.amountCents === 0 || paysNoPerson(app, codeOf(tx))) return null
+  if (!app || tx.amountCents === 0 || paysNoPerson(app, bankCodeOf(tx))) return null
   const named = nameAfterToOrFrom(tx.name)
   if (named !== null && namesOwnAppAccount(named)) return null
   const counterparty = (named && personWords(named)) || null

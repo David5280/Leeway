@@ -17,7 +17,7 @@ describe('isChoice', () => {
     'GENERAL_MERCHANDISE_PET_SUPPLIES',
     'GOVERNMENT_AND_NON_PROFIT_DONATIONS',
     'HOME_IMPROVEMENT_FURNITURE',
-    null,
+    '',
   ])('takes %s for a choice', (code) => {
     expect(isChoice(code)).toBe(true)
   })

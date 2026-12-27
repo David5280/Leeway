@@ -7,6 +7,7 @@
 // cannot see all read as pay (see profile/income.ts). Each of those has its
 // own kind here, so it is named, tested and left out on purpose.
 
+import { bankCodeOf } from '../bankCode.js'
 import type { IsoDate } from '../../lib/dates.js'
 import type { CountedKind } from '../counted.js'
 import { cleanMerchantName } from '../merchantName.js'
@@ -63,9 +64,6 @@ const TAX_REFUND_WORDS = /\btax\s+refund\b/i
 const INTEREST_WORDS = /\b(interest|dividend)\b/i
 /** A line that says who sent it, "From Jane Doe" or "Transfer from Jane Doe", and the sender. */
 const FROM_SOMEONE = /^\s*(?:transfer\s+)?from\s+(?<sender>\S.*)$/i
-
-/** A line's code, most specific first, or '' without one. */
-const codeOf = (tx: Movement) => tx.providerCategoryDetailed ?? tx.providerCategoryPrimary ?? ''
 
 /** Whether a line says who sent it: "From Jane Doe". */
 const namesSender = (tx: Deposit) => FROM_SOMEONE.test(tx.name)
@@ -192,7 +190,7 @@ export function depositKind(tx: Deposit): DepositKind {
   // Anything paid into a card or loan pays it down, even from an account Leeway cannot see.
   if (tx.accountType === 'credit' || tx.accountType === 'loan') return 'card_funding'
   if (personToPersonApp(tx)) return 'person'
-  const code = codeOf(tx)
+  const code = bankCodeOf(tx)
   if (PAYROLL_CODES.has(code)) return 'payroll'
   if (CONTRACTOR_CODES.has(code)) return 'contractor'
   if (code === 'INCOME_TAX_REFUND') return 'tax_refund'

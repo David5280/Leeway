@@ -16,6 +16,7 @@
 // owner still finds the charges by tapping through to their own activity.
 // Pure.
 
+import { bankCodeOf, isUnder } from '../bankCode.js'
 import type { AccountMasks } from '../safeName.js'
 import { merchantDisplayName } from '../transactionName.js'
 import { personToPersonApp } from '../transfers.js'
@@ -45,8 +46,8 @@ const RARELY_PEOPLE = [
 
 /** Whether the bank's code puts the line among RARELY_PEOPLE (rent aside: leakName leaves rent out first). */
 function rarelyAPerson(line: CodedLine): boolean {
-  const code = line.providerCategoryDetailed ?? line.providerCategoryPrimary ?? ''
-  return RARELY_PEOPLE.some((kind) => code === kind || code.startsWith(`${kind}_`))
+  const code = bankCodeOf(line)
+  return RARELY_PEOPLE.some((kind) => isUnder(code, kind))
 }
 
 /**

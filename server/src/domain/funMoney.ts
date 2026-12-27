@@ -3,13 +3,14 @@
 // one like Pets holds toys and vet bills alike, so for a single purchase the
 // bank's own code has a say too: some costs nobody chooses.
 
+import { isUnder } from './bankCode.js'
 import type { Category } from './categories.js'
 import { currentEssentials } from './essentialSpending.js'
 import { essentialIdsOf } from './essentials.js'
 import { isEssential } from './playbook/splitSpending.js'
 import type { Settings } from './settings.js'
 
-/** How the bank codes of costs nobody chooses begin: care, a vet, taxes and permits, a repair. */
+/** The bank's codes for costs nobody chooses: care, a vet, taxes and permits, a repair. */
 const NO_CHOICE = [
   'MEDICAL',
   'RENT_AND_UTILITIES',
@@ -21,8 +22,8 @@ const NO_CHOICE = [
 ]
 
 /** Whether a purchase with this bank code is one its owner could have passed on. */
-export const isChoice = (bankCode: string | null): boolean =>
-  !NO_CHOICE.some((start) => bankCode?.startsWith(start))
+export const isChoice = (bankCode: string): boolean =>
+  !NO_CHOICE.some((code) => isUnder(bankCode, code))
 
 /** Tells a category that holds fun money from one that holds essentials. */
 export function funTest(

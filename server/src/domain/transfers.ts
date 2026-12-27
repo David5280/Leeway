@@ -7,6 +7,8 @@
 // the payment again would count them twice. Paid to a card Leeway cannot see,
 // the payment is the only trace of that spending, so it must count.
 
+import { bankCodeOf } from './bankCode.js'
+
 /** The owner's accounts, as far as deciding transfers needs them. */
 export interface OwnAccounts {
   /**
@@ -57,14 +59,9 @@ const APP_TRANSFER_CODES = new Set([
   'TRANSFER_OUT_TRANSFER_OUT_FROM_APPS',
 ])
 
-/** The most specific code the bank gave, or an empty string. */
-function codeOf(tx: Movement): string {
-  return tx.providerCategoryDetailed ?? tx.providerCategoryPrimary ?? ''
-}
-
 /** Whether Plaid filed a transaction as money sent or received through an app. */
 export function isAppTransfer(tx: Movement): boolean {
-  return APP_TRANSFER_CODES.has(codeOf(tx))
+  return APP_TRANSFER_CODES.has(bankCodeOf(tx))
 }
 
 /** The payment app a text names, if any: "Zelle" for "Zelle payment to JANE DOE". */
@@ -110,7 +107,7 @@ export function paysTrackedCard(tx: Movement, accounts: OwnAccounts): boolean {
  *   is taken as a transfer.
  */
 export function isTransfer(tx: Movement, accounts: OwnAccounts): boolean {
-  const code = codeOf(tx)
+  const code = bankCodeOf(tx)
   if (code.startsWith('LOAN_PAYMENTS')) {
     if (tx.accountType === 'credit' || tx.accountType === 'loan') return true
     return code === CARD_PAYMENT_CODE && paysTrackedCard(tx, accounts)

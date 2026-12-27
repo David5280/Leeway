@@ -20,6 +20,7 @@
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
+import { bankCodeOf } from './bankCode.js'
 import { saysCardPayment } from './cardPaymentWords.js'
 import { CARD_PAYMENT_CODE, type Movement } from './transfers.js'
 import {
@@ -51,8 +52,7 @@ export const looseLeg: HintTest<StoredLeg> = (hint, leg) =>
 
 /** Whether a leg shows it pays a credit card: Plaid's card payment code, or its words. */
 export function paysCard(leg: Movement): boolean {
-  const code = leg.providerCategoryDetailed ?? leg.providerCategoryPrimary
-  return code === CARD_PAYMENT_CODE || saysCardPayment(leg.name, leg.merchantName)
+  return bankCodeOf(leg) === CARD_PAYMENT_CODE || saysCardPayment(leg.name, leg.merchantName)
 }
 
 /** Whether a leg is on a credit card hidden from budgets, whose purchases this view counts. */

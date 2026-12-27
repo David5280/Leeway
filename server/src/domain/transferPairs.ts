@@ -27,6 +27,7 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
+import { bankCodeOf } from './bankCode.js'
 import { accountMasks } from './accounts.js'
 import type { Category } from './categories.js'
 import { withShownNames } from './ruleText.js'
@@ -56,11 +57,11 @@ export interface PairCandidate extends Movement {
  */
 export function transferHint(tx: Movement): TransferHint {
   if (personToPersonApp(tx)) return 'other'
-  const code = tx.providerCategoryDetailed ?? tx.providerCategoryPrimary
+  const code = bankCodeOf(tx)
   if (code === CASH_WITHDRAWAL_CODE) return 'other'
-  if (code?.startsWith('TRANSFER_') || code === CARD_PAYMENT_CODE) return 'transfer'
+  if (code.startsWith('TRANSFER_') || code === CARD_PAYMENT_CODE) return 'transfer'
   // A card or loan account's own side of a payment, whatever the payment's code.
-  if (code?.startsWith('LOAN_PAYMENTS')) {
+  if (code.startsWith('LOAN_PAYMENTS')) {
     return tx.accountType === 'credit' || tx.accountType === 'loan' ? 'transfer' : 'other'
   }
   return code ? 'other' : wordsHint(tx)

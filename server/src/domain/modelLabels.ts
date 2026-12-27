@@ -34,6 +34,7 @@
 // in everyday words ("Rent", "House cleaner"); a line like "Jane Doe
 // babysitting" is labelled, and its names hidden.
 
+import { bankCodeOf } from './bankCode.js'
 import { appIn, merchantOf, paymentAppOf } from './betweenPeople.js'
 import { isKnownShop, NO_SHOPS, restAfterAShop, type KnownShops } from './knownShops.js'
 import { withoutKnownBrands } from './leaks/knownBrands.js'
@@ -113,11 +114,6 @@ const MOVED = [
   /\bpmt\s+\p{L}/iu,
 ]
 
-/** The most specific code the bank gave, or an empty string. */
-function codeOf(tx: Movement): string {
-  return tx.providerCategoryDetailed ?? tx.providerCategoryPrimary ?? ''
-}
-
 /** Whether a line, or the name cleaned from it, reads as a transfer or payment to or from someone. */
 function readsAsMoved(line: string): boolean {
   const cleaned = cleanMerchantName(line)
@@ -161,7 +157,7 @@ const LABELS: { fits: (tx: Movement, moved: boolean) => boolean; out: string; in
 
 /** A test of a row's code, for LABELS. */
 function byCode(code: RegExp): (tx: Movement) => boolean {
-  return (tx) => code.test(codeOf(tx))
+  return (tx) => code.test(bankCodeOf(tx))
 }
 
 /** A labelled row's label, by the first of LABELS it fits, and its direction. */
@@ -191,7 +187,7 @@ function holdsANameBeyondBrands(name: string): boolean {
  * (see the top of this file).
  */
 function showsItsName(tx: LabelSubject): boolean {
-  const code = codeOf(tx)
+  const code = bankCodeOf(tx)
   if (!SHOWN_CODES.test(code) || readsAsMoved(tx.name)) return false
   const vouched = Boolean(tx.merchantEntityId)
   // A clinician is a person even when Plaid knows their practice.
@@ -235,12 +231,12 @@ function paysAShopThroughPayPal(tx: LabelSubject): boolean {
   const merchant = merchantOf(tx)
   if (nameAfterToOrFrom(tx.name) !== null || !merchant || appIn(merchant) !== null) return false
   // Plaid files paying a person through PayPal as general goods too.
-  return !codeOf(tx).startsWith('GENERAL_MERCHANDISE') && showsItsName(tx)
+  return !bankCodeOf(tx).startsWith('GENERAL_MERCHANDISE') && showsItsName(tx)
 }
 
 /** A payment app's label: a card or loan payment by its code, otherwise the app and direction. */
 function appLabel(tx: Movement, app: string): string {
-  if (codeOf(tx).startsWith('LOAN_PAYMENTS')) return labelOf(tx, true)
+  if (bankCodeOf(tx).startsWith('LOAN_PAYMENTS')) return labelOf(tx, true)
   const name = app === 'a payment app' ? 'Payment app' : `${app} payment`
   return `${name} (${isIn(tx) ? 'received' : 'sent'})`
 }
@@ -267,7 +263,7 @@ export function neutralLabel(tx: LabelSubject, shops: KnownShops = NO_SHOPS): Ro
     return { label: appLabel(tx, app), kind: 'app' }
   }
   if (tx.typedOrImported ? typedOrImportedShows(tx, shops) : showsItsName(tx)) return null
-  const moved = codeOf(tx).startsWith('TRANSFER') || readsAsMoved(tx.name)
+  const moved = bankCodeOf(tx).startsWith('TRANSFER') || readsAsMoved(tx.name)
   return { label: labelOf(tx, moved), kind: moved ? 'transfer' : 'unknown' }
 }
 
