@@ -203,7 +203,7 @@ export function usualLeaving(
   monthlyCents: number,
   parts: Partial<UsualPace> = {},
 ): UsualPace & { plan: null } {
-  const { yearlySavedCents = 0, sentAwayLast = null, ...rest } = parts
+  const { yearlySavedCents = 0, sentAwayLast = null, bigFunCents, ...rest } = parts
   const held = {
     billsCents: 150_000,
     sentAwayCents: 0,
@@ -218,6 +218,8 @@ export function usualLeaving(
     payCents,
     ...held,
     yearlySavedCents,
+    // Every big purchase was for fun unless a test says otherwise.
+    bigFunCents: bigFunCents ?? held.bigCents,
     sentAwayLast,
     everydayCents: payCents - taken - monthlyCents,
     monthlyCents,

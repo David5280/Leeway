@@ -3,7 +3,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bigPace, readBigPace } from '../src/domain/bigPace.js'
-import { historyBetween } from '../src/domain/recurring.js'
+import { historyBetween, type StoredTransaction } from '../src/domain/recurring.js'
+import { getSettings } from '../src/domain/settings.js'
+import { actionCaller } from './actionCaller.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -15,17 +17,18 @@ const TODAY = '2026-12-27'
 const LONG_AGO = '2025-01-01'
 /** The usual days: the eight weeks before the holidays. */
 const USUAL = [{ start: '2026-09-25', end: '2026-11-20' }]
-const bought = (date: string, amountCents: number) => ({ date, amountCents })
+const bought = (date: string, amountCents: number, fun = true) => ({ date, amountCents, fun })
 
 describe('bigPace', () => {
   it('spreads a year of them over its months, and says what the usual days held', () => {
     const things = [
       bought('2026-02-10', 60_000),
-      bought('2026-06-26', 90_000),
+      bought('2026-06-26', 90_000, false),
       bought('2026-10-11', 30_000),
     ]
     expect(bigPace(things, USUAL, LONG_AGO, TODAY)).toEqual({
       monthlyCents: 15_000,
+      funMonthlyCents: 7_500,
       landedCents: 30_000,
     })
   })
@@ -37,7 +40,10 @@ describe('bigPace', () => {
       bought('2026-12-10', 108_000),
       bought('2026-12-26', 24_000),
     ]
-    expect(bigPace(things, USUAL, LONG_AGO, TODAY)).toEqual({ monthlyCents: 3_000, landedCents: 0 })
+    expect(bigPace(things, USUAL, LONG_AGO, TODAY)).toMatchObject({
+      monthlyCents: 3_000,
+      landedCents: 0,
+    })
   })
 
   it('scales a shorter history up to a year, holidays aside', () => {
@@ -53,6 +59,9 @@ describe('bigPace', () => {
 
 describe('readBigPace', () => {
   let ctx: Awaited<ReturnType<typeof createTestContext>>
+  const { call } = actionCaller(() => ctx)
+  const readPace = async (yearly: StoredTransaction[] = []) =>
+    readBigPace(ctx.db, await getSettings(ctx.db), USUAL, yearly, TODAY)
   beforeAll(async () => {
     ctx = await createTestContext()
   })
@@ -64,14 +73,20 @@ describe('readBigPace', () => {
     const buy = (date: string, name: string, amountCents: number) =>
       insertBankTransaction(ctx.db, accountId, { date, name, amountCents })
     await buy('2025-11-01', 'CORNER SHOP', 2_000)
-    await buy('2026-03-03', 'SOFA HOUSE', 120_000)
+    const sofa = await buy('2026-03-03', 'SOFA HOUSE', 120_000)
+    // With no category that is plainly essential, none is plainly fun.
+    await call('create_category', { name: 'Groceries', kind: 'expense' })
+    const fun = await call('create_category', { name: 'Shopping', kind: 'expense' })
+    await call('update_transaction', { id: sofa, categoryId: fun.id })
     const fee = await buy('2026-04-01', 'ANNUAL MEMBERSHIP FEE', 79_500)
     await buy('2026-10-11', 'WAREHOUSE CLUB', 36_000)
     await buy('2026-10-12', 'WAREHOUSE CLUB', 19_900)
     const history = await historyBetween(ctx.db, LONG_AGO, TODAY)
     const yearly = history.filter((charge) => charge.id === fee)
-    expect(await readBigPace(ctx.db, USUAL, yearly, TODAY)).toEqual({
+    expect(await readPace(yearly)).toEqual({
       monthlyCents: 13_000,
+      // What is not sorted yet may be no choice at all, so only the sofa is.
+      funMonthlyCents: 10_000,
       landedCents: 36_000,
     })
   })
@@ -86,10 +101,13 @@ describe('readBigPace', () => {
       await insertBankTransaction(ctx.db, accountId, {
         ...{ date, name: 'ELM STREET RENT', amountCents: 150_000 },
       })
-    expect(await readBigPace(ctx.db, USUAL, [], TODAY)).toEqual({ monthlyCents: 0, landedCents: 0 })
+    expect(await readPace()).toMatchObject({
+      monthlyCents: 0,
+      landedCents: 0,
+    })
   })
 
   it('says nothing before the first transaction', async () => {
-    expect(await readBigPace(ctx.db, USUAL, [], TODAY)).toBeNull()
+    expect(await readPace()).toBeNull()
   })
 })

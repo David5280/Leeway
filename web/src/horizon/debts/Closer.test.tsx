@@ -35,7 +35,7 @@ describe('Closer', () => {
   it('lists each change with what it frees and does, and starts with all of them', async () => {
     show(livedOn(60_000))
     expect(await press(/^A quarter less on Eating out/)).toHaveAttribute('aria-pressed', 'false')
-    expect(await press(/^Half the big purchases/)).toHaveTextContent(
+    expect(await press(/^Half the big fun purchases/)).toHaveTextContent(
       /\$300 a month, \d+ months sooner, saves \$\d+/,
     )
     expect(await legend()).toEqual(expect.arrayContaining(['As you spend now', 'With all 4']))
@@ -51,13 +51,13 @@ describe('Closer', () => {
 
   it('adds up the ones picked, and lets go of one pressed again', async () => {
     const { user } = show(livedOn(60_000))
-    await user.click(await press(/^Half the big purchases/))
+    await user.click(await press(/^Half the big fun purchases/))
     expect(await legend()).toContain('With the one you picked')
     expect(await section()).toHaveTextContent('That frees $300 a month')
     await user.click(await press(/^Stop sending money/))
     expect(await legend()).toContain('With the 2 you picked')
     expect(await section()).toHaveTextContent('That frees $570 a month')
-    await user.click(await press(/^Half the big purchases/))
+    await user.click(await press(/^Half the big fun purchases/))
     expect(await section()).toHaveTextContent('That frees $270 a month')
   })
 
@@ -75,7 +75,7 @@ describe('Closer', () => {
 
   it('says what is enough to get there when the usual pace never does', async () => {
     show(livedOn(-10_000))
-    expect(await press(/^Half the big purchases/)).toHaveTextContent('enough to get there')
+    expect(await press(/^Half the big fun purchases/)).toHaveTextContent('enough to get there')
     expect(await press(/^A quarter less on Clothes/)).toHaveTextContent('not enough on its own')
     expect(drawing()).toHaveAccessibleName(/As you spend now: Not at this pace/)
     expect(drawing().querySelectorAll('circle')).toHaveLength(1)
@@ -83,7 +83,7 @@ describe('Closer', () => {
 
   it('draws neither ending when no change is enough', async () => {
     show(livedOn(-900_000))
-    expect(await press(/^Half the big purchases/)).toHaveTextContent('not enough on its own')
+    expect(await press(/^Half the big fun purchases/)).toHaveTextContent('not enough on its own')
     expect(drawing().querySelectorAll('circle')).toHaveLength(0)
     expect(await section()).toHaveTextContent(/That frees \$\d+ a month\./)
   })

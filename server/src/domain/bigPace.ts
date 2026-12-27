@@ -12,9 +12,12 @@ import { addDays, maxDate, type IsoDate } from '../lib/dates.js'
 import { PER_YEAR } from '../lib/periods.js'
 import { accountMasks } from './accounts.js'
 import { bigThingsBetween } from './bigThings.js'
+import { listCategories } from './categories.js'
 import type { DateRange } from './categoryTotals.js'
+import { funTest } from './funMoney.js'
 import { firstTransactionDay } from './monthlyTotals.js'
 import { findSeries, recentHistory, type StoredTransaction } from './recurring.js'
+import type { Settings } from './settings.js'
 import { daysIn, outsideSeasons } from './usualSpending.js'
 
 const YEAR_DAYS = 365
@@ -25,13 +28,16 @@ const LEAST_DAYS = 160
 export interface BigPace {
   /** A month's share of a year of them. */
   monthlyCents: number
+  /** The part of it bought for fun, which the owner could choose to buy less of. */
+  funMonthlyCents: number
   /** What came in the usual days, where everyday spending holds it. */
   landedCents: number
 }
 
-type Dated = Pick<StoredTransaction, 'date' | 'amountCents'>
+/** A big purchase, and whether it was for fun. */
+type Bought = Pick<StoredTransaction, 'date' | 'amountCents'> & { fun: boolean }
 
-const centsIn = (things: Dated[], ranges: DateRange[]) =>
+const centsIn = (things: Bought[], ranges: DateRange[]) =>
   things
     .filter(({ date }) => ranges.some(({ start, end }) => start <= date && date < end))
     .reduce((sum, one) => sum + one.amountCents, 0)
@@ -41,7 +47,7 @@ const centsIn = (things: Dated[], ranges: DateRange[]) =>
  * `today`. Null with too few ordinary days to go by. Pure.
  */
 export function bigPace(
-  things: Dated[],
+  things: Bought[],
   usualDays: DateRange[],
   first: IsoDate,
   today: IsoDate,
@@ -51,8 +57,10 @@ export function bigPace(
   if (daysIn(seen) < LEAST_DAYS) return null
   // A history shorter than a year is scaled up to one, holidays aside.
   const ofYear = daysIn(outsideSeasons({ start: yearStart, end: today })) / daysIn(seen)
+  const aMonth = (some: Bought[]) => Math.round((centsIn(some, seen) * ofYear) / 12)
   return {
-    monthlyCents: Math.round((centsIn(things, seen) * ofYear) / 12),
+    monthlyCents: aMonth(things),
+    funMonthlyCents: aMonth(things.filter((one) => one.fun)),
     landedCents: centsIn(things, usualDays),
   }
 }
@@ -66,9 +74,16 @@ async function steadyCharges(db: Db, today: IsoDate): Promise<Set<string>> {
   return new Set(steady.flatMap(({ charges }) => charges.map((charge) => charge.id)))
 }
 
+/** The ids of the categories that hold fun money. */
+async function funCategories(db: Db, settings: Settings): Promise<Set<string>> {
+  const categories = await listCategories(db)
+  return new Set(categories.filter(funTest(categories, settings)).map(({ id }) => id))
+}
+
 /** The pace of big purchases, less the `yearly` charges counted on their own. */
 export async function readBigPace(
   db: Db,
+  settings: Settings,
   usualDays: DateRange[],
   yearly: StoredTransaction[],
   today: IsoDate,
@@ -76,9 +91,14 @@ export async function readBigPace(
   const first = (await firstTransactionDay(db)) ?? today
   const things = await bigThingsBetween(db, addDays(today, -YEAR_DAYS), today, today)
   const steady = await steadyCharges(db, today)
+  const fun = await funCategories(db, settings)
   const yearlyIds = new Set(yearly.map((charge) => charge.id))
+  const bought = things.filter((one) => !yearlyIds.has(one.id) && !steady.has(one.id))
   return bigPace(
-    things.filter((one) => !yearlyIds.has(one.id) && !steady.has(one.id)),
+    bought.map(({ date, amountCents, categoryId }) => ({
+      ...{ date, amountCents },
+      fun: categoryId !== null && fun.has(categoryId),
+    })),
     usualDays,
     first,
     today,
