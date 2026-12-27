@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { paths } from '../../routes'
 import type { Horizon, Outcome } from '../outcome'
-import { USUAL_MONTH } from '../plan/monthSteps'
+import { PARTS } from '../useArrival'
 import { useDoneDate } from './GoalsAhead'
 import { entryName } from './goalMarks'
 import { paceGap } from './pace'
@@ -36,13 +36,20 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
           )}
         </>
       )}
-      . <SeeMonth />
+      . {later && id === CARDS ? <SeeCloser /> : <SeeMonth />}
     </p>
   )
 }
 
+/** Debt that is gone later than the plan has it: what in their own spending would change that. */
+const SeeCloser = () => (
+  <Link to={{ pathname: paths.cardPayoff(), hash: PARTS.closer }}>
+    See what would bring it closer
+  </Link>
+)
+
 const SeeMonth = () => (
-  <Link to={{ pathname: paths.plan(), hash: USUAL_MONTH }}>See where a usual month goes</Link>
+  <Link to={{ pathname: paths.plan(), hash: PARTS.usualMonth }}>See where a usual month goes</Link>
 )
 
 /** A usual month that spends all it brings in, or more: none of the dates come true on it. */

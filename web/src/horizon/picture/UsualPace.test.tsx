@@ -19,7 +19,7 @@ function paced(monthlyCents: number | null, debts?: []): Horizon {
 function said(horizon: Horizon): string | null {
   const outcome = outcomeOf(horizon, AS_PLANNED)
   const { container } = renderSignedIn(<UsualPace horizon={horizon} outcome={outcome} />)
-  return container.textContent.replace(' See where a usual month goes', '')
+  return container.textContent.replace(/ See w[^.]+$/, '')
 }
 
 /** The dashed line's name as drawn at a width: where it stands, and which way it reads from there. */
@@ -75,6 +75,15 @@ describe('UsualPace', () => {
     expect(said(paced(200_000))).toMatch(
       /^The way you usually spend, your debt is paid off sooner, in \w+ 2026\.$/,
     )
+  })
+
+  it.each([
+    ['later, to what would bring it closer', 60_000, undefined, '/plan/cards#closer'],
+    ['sooner, to where a usual month goes', 200_000, undefined, '/plan#usual-month'],
+    ['later and it is a goal, to the month too', 60_000, [], '/plan#usual-month'],
+  ] as const)('leads, when it is %s', (_when, monthlyCents, debts, href) => {
+    said(paced(monthlyCents, debts && []))
+    expect(screen.getByRole('link')).toHaveAttribute('href', href)
   })
 
   it('says so when a usual month leaves nothing for any of it', () => {

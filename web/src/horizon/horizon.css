@@ -847,6 +847,11 @@ button.hz-link {
   line-height: 1.15;
 }
 
+/* A part a link opens the page at (useArrival.ts), with some air above it. */
+.hz-arrive {
+  scroll-margin-top: 24px;
+}
+
 .hz-foot {
   display: flex;
   flex-wrap: wrap;
@@ -914,6 +919,11 @@ button.hz-link {
   .page:has(> .subtabs:not(.subtabs-side)) .hz-readout {
     top: calc(var(--sat) + var(--strip-h));
     padding-top: 8px;
+  }
+
+  /* Clear of the strip and the readout, two lines and its padding, that stick above it. */
+  .hz-arrive {
+    scroll-margin-top: calc(var(--sat) + var(--strip-h, 0px) + 80px);
   }
 
   .hz-readout p {
