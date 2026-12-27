@@ -28,6 +28,7 @@ import { PayMore } from './PayMore'
 import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
 import { WhatToPayWith } from './WhatToPayWith'
 import { WhenGone } from './WhenGone'
+import { WorthItsFee } from './WorthItsFee'
 
 export function DebtsPage() {
   const horizon = useAction('get_horizon')
@@ -39,6 +40,7 @@ export function DebtsPage() {
     <>
       <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
       <WhatToPayWith />
+      <WorthItsFee />
     </>
   )
   return (
@@ -71,7 +73,7 @@ function UntilGone({
   horizon: Horizon
   planned: DebtsAhead
   plans: DebtPlans | undefined
-  /** What the cards really did over the last few paychecks, and what to pay with now. */
+  /** What the cards really did over the last few paychecks, what to pay with now, and what holding one costs. */
   lately: ReactNode
 }) {
   const wide = useMediaQuery(WIDE)

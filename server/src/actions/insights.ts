@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { readAvoidableFees } from '../domain/avoidableFees.js'
+import { readCardYearFees } from '../domain/cardYearFees.js'
 import { readBigThings } from '../domain/bigThings.js'
 import { budgetSummary } from '../domain/budgetReport.js'
 import { categoryInputSchema } from '../domain/categories.js'
@@ -143,6 +144,20 @@ export const getAvoidableFeesAction = defineAction({
   },
 })
 
+export const getCardYearFeesAction = defineAction({
+  name: 'get_card_year_fees',
+  title: 'What a card with a yearly fee costs',
+  description:
+    'Each credit card with a yearly fee, the one that costs the most first: feeCents and paidOn are the last one, beforeCents the one a year earlier (null when not seen), nextOn about when the next comes, credits what the card gave back since by name (a travel or dining credit), creditsCents their sum, and costCents the fee less them, below 0 when they came to more. Points, lounges and perks used without a charge never show, so ask what those are worth to the owner before calling a card not worth it. When it is not, suggest asking the bank, before nextOn, about changing to one of its cards with no yearly fee, which most often keeps the account open. A credit not used yet is worth using only on something they would buy anyway. Empty with no such card. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { today } = await settingsAndToday(ctx)
+    return readCardYearFees(ctx.db, today)
+  },
+})
+
 export const getSpendingDriversAction = defineAction({
   name: 'get_spending_drivers',
   title: 'Why spending changed',
@@ -177,6 +192,7 @@ export const insightsActions = [
   getMonthlyTotalsAction,
   getOutsideMoneyAction,
   getAvoidableFeesAction,
+  getCardYearFeesAction,
   getSpendingDriversAction,
   getSavingsRatesAction,
   getSpendingPaceAction,

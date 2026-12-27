@@ -4,6 +4,7 @@
 
 import { expect, type Page } from '@playwright/test'
 import type { CardDirection } from '../server/src/domain/cardDirection'
+import type { CardYearFee } from '../server/src/domain/cardYearFees'
 import type { ForecastDay } from '../server/src/domain/horizon/forecast'
 import type { PayWith } from '../server/src/domain/payWith'
 
@@ -63,6 +64,21 @@ const LONG_WAYS: PayWith = {
   yearlyCents: 187_440,
 }
 
+/** A yearly fee and credits as long as they come. */
+const LONG_FEE: CardYearFee[] = [
+  {
+    ...{ accountId: '1', accountName: 'Extraordinary Rewards Preferred Reserve Card' },
+    ...{ feeCents: 1_234_500, beforeCents: 987_600, creditsCents: 1_111_100, costCents: 123_400 },
+    ...{ paidOn: '2026-09-28', nextOn: '2027-09-28' },
+    credits: [
+      {
+        name: 'Extraordinary Restaurants And Hotels Credit',
+        ...{ totalCents: 1_111_100, count: 128, lastOn: '2026-12-28' },
+      },
+    ],
+  },
+]
+
 /** What was expected this many days ago, with dates and amounts as wide as they come. */
 function expectedDaysAgo(days: number): ForecastDay {
   const day = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
@@ -84,6 +100,9 @@ export async function fakeCardDirection(page: Page): Promise<void> {
   await page.route('**/api/actions/get_pay_with', (route) =>
     route.fulfill({ json: { result: LONG_WAYS } }),
   )
+  await page.route('**/api/actions/get_card_year_fees', (route) =>
+    route.fulfill({ json: { result: LONG_FEE } }),
+  )
   await page.route('**/api/actions/get_card_direction', (route) =>
     route.fulfill({ json: { result: LONG_DIRECTION } }),
   )
@@ -93,4 +112,9 @@ export async function fakeCardDirection(page: Page): Promise<void> {
 export async function seeCardDirection(page: Page): Promise<void> {
   const card = page.getByRole('region', { name: 'Are your cards going down?' })
   await expect(card).toContainText('What turns it around')
+}
+
+/** The same for a card's yearly fee, which only the new look shows. */
+export async function seeCardFee(page: Page): Promise<void> {
+  await expect(page.getByRole('region', { name: /worth its fee/ })).toContainText('The next fee')
 }
