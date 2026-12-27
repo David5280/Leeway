@@ -27,6 +27,7 @@ import { Repeating } from './Repeating'
 import { SpendingHeadline } from './SpendingHeadline'
 import { Tags } from './Tags'
 import './spending.css'
+import { WhyChanged } from './WhyChanged'
 import {
   categoryRows,
   isToday,
@@ -108,6 +109,7 @@ function Spending({
       <div className="hz-low hz-low-spending">
         <div className="hz-beside">
           <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
+          <WhyChanged />
           <Repeating horizon={horizon} />
         </div>
         <div className="hz-beside">

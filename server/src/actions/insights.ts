@@ -16,6 +16,7 @@ import { readOutsideMoney } from '../domain/outsideMoney.js'
 import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import { savingsRates } from '../domain/savingsRates.js'
 import { getSettings } from '../domain/settings.js'
+import { readSpendingDrivers } from '../domain/spendingDrivers.js'
 import { typicalUsualMonth } from '../domain/surplus.js'
 import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
@@ -141,11 +142,26 @@ export const getAvoidableFeesAction = defineAction({
   },
 })
 
+export const getSpendingDriversAction = defineAction({
+  name: 'get_spending_drivers',
+  title: 'Why spending changed',
+  description:
+    'Whether everyday spending changed because the owner buys more often or pays more each time: the last days ordinary days (since.now) beside as many before them (since.before), with bills, the holidays and one-off purchases left out. changeCents is the whole change, and each of drivers one category, the biggest change first, up or down: its changeCents is oftenCents (buying more or less often) plus priceCents (each purchase costing more or less), with count purchases at eachCents in now and before. All changes are per month, below 0 for less. Use it for "why am I spending more?": more often is a habit to choose about, a higher price is a reason to shop around, and a drop deserves credit. drivers is empty when nothing moved much, and change is null until the history holds both stretches. Never shame. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return { change: await readSpendingDrivers(ctx.db, settings, today) }
+  },
+})
+
 export const insightsActions = [
   getTrendsAction,
   getMonthlyTotalsAction,
   getOutsideMoneyAction,
   getAvoidableFeesAction,
+  getSpendingDriversAction,
   getSavingsRatesAction,
   getSpendingPaceAction,
   topMerchantsAction,
