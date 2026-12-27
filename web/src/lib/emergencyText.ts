@@ -2,6 +2,7 @@
 // months, which accounts it counts and why any is left out. Pure, so each
 // wording is tested alone.
 
+import { listed } from '../../../server/src/lib/words'
 import type { Output } from '../api/client'
 
 export type EmergencyView = NonNullable<Output<'get_emergency_fund'>>
@@ -10,12 +11,6 @@ export type FundChoice = EmergencyView['accounts'][number]
 /** "1 month", "3 months", "0.5 months". */
 export function monthsWord(months: number): string {
   return months === 1 ? '1 month' : `${months} months`
-}
-
-/** Names in a sentence: "A", "A and B", "A, B and C". */
-function listed(names: string[]): string {
-  if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 
 /** How many category names to say before "and 3 more". */

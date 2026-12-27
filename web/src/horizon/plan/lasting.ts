@@ -4,6 +4,7 @@
 // to be paid. Pure.
 
 import { CUSHION, FUND } from '../../../../server/src/domain/horizon/ownersList'
+import { sum } from '../../../../server/src/lib/money'
 import { DAYS_PER_MONTH } from '../../../../server/src/lib/periods'
 import { plural } from '../../../../server/src/lib/words'
 import type { Bill } from '../../api/client'
@@ -27,8 +28,6 @@ export interface NoPay {
   /** The month from now the fund is full; null when the plan never gets there. */
   fullIn: number | null
 }
-
-const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
 /** The bills that have to be paid and essential spending leaves out, a loan filed under debt among them. */
 function otherBillsCents(bills: Bill[], essentialIds: string[] | null): number {

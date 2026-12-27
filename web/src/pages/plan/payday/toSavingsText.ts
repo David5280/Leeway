@@ -2,6 +2,7 @@
 // toSavings): where it goes, and when it is $0, why and when that changes.
 // Pure, so each wording is tested alone.
 
+import { listed } from '../../../../../server/src/lib/words'
 import type { Playbook } from '../../../api/client'
 import { countedAccounts, type EmergencyView } from '../../../lib/emergencyText'
 
@@ -22,12 +23,6 @@ export function savingsHome(view: EmergencyView | null): SavingsHome {
   const names = view ? countedAccounts(view).map((account) => account.name) : []
   if (names.length > 0) return { kind: 'accounts', names }
   return view?.counts === 'hand' ? { kind: 'hand' } : { kind: 'link' }
-}
-
-/** Names in a sentence: "A", "A and B", "A, B and C". */
-function listed(names: string[]): string {
-  if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 
 /** Where to move it, as a sentence, for a home with somewhere to go. */

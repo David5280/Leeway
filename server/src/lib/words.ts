@@ -40,6 +40,6 @@ export function listed(parts: string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`
 }
 
-/** A count with its word: "1 month", "3 months". */
-export const plural = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? '' : 's'}`
+/** A count with its word: "1 month", "3 months", or with `many` where an s is not enough: "2 things need". */
+export const plural = (count: number, one: string, many = `${one}s`): string =>
+  `${count} ${count === 1 ? one : many}`

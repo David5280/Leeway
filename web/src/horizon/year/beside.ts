@@ -2,6 +2,7 @@
 // still running, or a history that starts partway through one, is never set
 // against more months than it has. Pure.
 
+import { sum } from '../../../../server/src/lib/money'
 import type { Category } from '../../api/client'
 import { flowsFrom, type MonthlyTotals } from '../../lib/flows'
 import { spentBy, yearIn } from './year'
@@ -32,8 +33,6 @@ const MOST_LISTED = 6
 const LEAST_MOVE_CENTS = 1_000
 
 export const moveOf = ({ nowCents, beforeCents }: Changed): number => nowCents - beforeCents
-
-const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
 /** The year beside the one before; null with too few finished months in both. */
 export function yearBeside(

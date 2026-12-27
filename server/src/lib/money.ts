@@ -32,6 +32,9 @@ export function formatWholeCents(cents: number, currency = 'USD', locale = 'en-U
   }).format(Math.round(cents / 100))
 }
 
+/** The amounts added up. */
+export const sum = (cents: number[]): number => cents.reduce((all, one) => all + one, 0)
+
 /** The middle amount, rounded; the average of the two middles for an even count. */
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)

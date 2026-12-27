@@ -3,6 +3,7 @@
 // out in budgetCategory.ts.
 
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
+import { sum } from '../lib/money.js'
 import type { Period } from '../lib/periods.js'
 import {
   alertFor,
@@ -282,5 +283,3 @@ function spendingIn(byCategory: Map<string | null, number>, rows: CategoryBudget
       .map(([, cents]) => cents),
   )
 }
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)

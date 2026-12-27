@@ -28,7 +28,7 @@ export const businessDayOnOrAfter: Roll = (date) => {
 }
 
 /** 0 = Sunday through 6 = Saturday, for a day number (1970-01-01, day 0, was a Thursday). */
-const weekdayOf = (day: number) => (((day + 4) % 7) + 7) % 7
+export const weekdayOf = (day: number) => (((day + 4) % 7) + 7) % 7
 
 /** Weekdays after day number `from` up to and including `to`, for `from` <= `to`. */
 function weekdaysAfter(from: number, to: number): number {
