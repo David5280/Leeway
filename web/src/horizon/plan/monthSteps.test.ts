@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { usualLeaving } from '../../test/horizon'
-import { monthSteps } from './monthSteps'
+import { gapParts, monthSteps } from './monthSteps'
 
 describe('monthSteps', () => {
   it('steps down from pay to what is left, each part starting where the one before ended', () => {
@@ -31,5 +31,30 @@ describe('monthSteps', () => {
     expect(steps.at(-1)).toMatchObject({ name: 'Short', tone: 'owe', cents: 145_000, from: 0 })
     expect(steps.at(-1)!.to).toBeCloseTo(0.2, 9)
     expect(steps.at(-2)!.from).toBeCloseTo(0, 9)
+  })
+})
+
+describe('gapParts', () => {
+  const sum = (parts: ReturnType<typeof gapParts>) => parts.reduce((all, one) => all + one.cents, 0)
+
+  it('gives reasons that add up to the difference, spending over the budgets among them', () => {
+    const month = usualLeaving(50_000, { sentAwayCents: 10_000 })
+    const parts = gapParts(month, 80_000)
+    expect(parts).toEqual([
+      { name: 'Moved to other accounts', cents: -10_000 },
+      { name: 'Bills and spending over your budgets', cents: -20_000 },
+    ])
+    expect(sum(parts)).toBe(-30_000)
+  })
+
+  it('leaves out the yearly costs already saved for, which the budgets hold', () => {
+    const month = usualLeaving(60_000, { yearlyCents: 30_000, yearlySavedCents: 10_000 })
+    expect(gapParts(month, 80_000)).toEqual([
+      { name: 'Yearly costs with nothing saved', cents: -20_000 },
+    ])
+  })
+
+  it('has none when the two about agree', () => {
+    expect(gapParts(usualLeaving(80_000, { sentAwayCents: 10_000 }), 81_999)).toEqual([])
   })
 })

@@ -264,6 +264,19 @@ describe('the months ahead', () => {
     expect(payCents - billsCents - everydayCents - setAsideCents).toBe(usual!.monthlyCents)
   })
 
+  it('say how much of the yearly costs is saved for, which is all the budgets hold of them', async () => {
+    const { key, name, amountCents, cadence, dueDate } = await annualFee()
+    const yearly = async () => {
+      const { yearlyCents, yearlySavedCents } = (await call('get_horizon')).ahead!.usual!
+      return { yearlyCents, yearlySavedCents }
+    }
+    expect(await yearly()).toEqual({ yearlyCents: MORE, yearlySavedCents: 0 })
+    await call('add_sinking_fund', { name: 'Gym', amountCents, cadence, dueDate: '2027-06-01' })
+    expect(await yearly()).toEqual({ yearlyCents: 2 * MORE, yearlySavedCents: MORE })
+    await call('add_sinking_fund', { name, amountCents, cadence, dueDate, sourceKey: key })
+    expect(await yearly()).toEqual({ yearlyCents: 2 * MORE, yearlySavedCents: 2 * MORE })
+  })
+
   it('count a bill once however many times it has been paid', async () => {
     await bill('Gym', MORE, ids.fun)
     const tracked = await free()

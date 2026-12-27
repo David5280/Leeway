@@ -19,6 +19,36 @@ export interface MonthStep {
   about?: string
 }
 
+/** One reason a usual month leaves other than the budgets would. */
+export interface GapPart {
+  name: string
+  /** What it changes in what is left: below 0 takes from it. */
+  cents: number
+}
+
+/** Under this much, a usual month and the budgets agree. */
+const SAME_CENTS = 2_000
+
+/**
+ * Why a usual month leaves less or more than the budgets would, the reasons
+ * always adding up to the difference; none when the two about agree. The
+ * budgets hold no money moved out of sight, and no yearly cost until it is
+ * saved for. What is left of the difference is how spending and bills run
+ * against the budgets.
+ */
+export function gapParts(month: UsualMonthData, plannedCents: number): GapPart[] {
+  const gapCents = month.monthlyCents - plannedCents
+  if (Math.abs(gapCents) < SAME_CENTS) return []
+  const moved = -month.sentAwayCents
+  const yearly = month.yearlySavedCents - month.yearlyCents
+  const spending = gapCents - moved - yearly
+  return [
+    { name: 'Moved to other accounts', cents: moved },
+    { name: 'Yearly costs with nothing saved', cents: yearly },
+    { name: `Bills and spending ${spending < 0 ? 'over' : 'under'} your budgets`, cents: spending },
+  ].filter((part) => part.cents !== 0)
+}
+
 type Part = Omit<MonthStep, 'from' | 'to'>
 
 /** Where the money goes, bills first; a part that holds nothing is left out. */

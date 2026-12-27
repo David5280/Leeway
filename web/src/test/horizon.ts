@@ -203,12 +203,14 @@ export function usualLeaving(
   monthlyCents: number,
   parts: Partial<UsualPace> = {},
 ): UsualPace & { plan: null } {
-  const held = { billsCents: 150_000, sentAwayCents: 0, yearlyCents: 0, setAsideCents: 0, ...parts }
+  const { yearlySavedCents = 0, ...rest } = parts
+  const held = { billsCents: 150_000, sentAwayCents: 0, yearlyCents: 0, setAsideCents: 0, ...rest }
   const payCents = 580_000
   const taken = Object.values(held).reduce((sum, cents) => sum + cents, 0)
   return {
     payCents,
     ...held,
+    yearlySavedCents,
     everydayCents: payCents - taken - monthlyCents,
     monthlyCents,
     plan: null,
