@@ -205,3 +205,102 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* A purchase on a 0% payment plan (PaymentPlans.tsx): a part for each month, filled once asked for. */
+.hz-plan-months {
+  flex: 1 1 20em;
+  display: grid;
+  gap: 8px;
+}
+
+.hz-months {
+  display: flex;
+  gap: 3px;
+}
+
+.hz-months > span {
+  flex: 1;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.hz-months > .hz-asked {
+  background: var(--job);
+}
+
+/* The question a card's minimum raises, its answers beside it where there is room. */
+.hz-ask-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+
+.hz-ask-plan > p {
+  flex: 1 1 22em;
+}
+
+.hz-ask-plan strong,
+.hz-plan-months strong {
+  color: var(--ink);
+}
+
+.hz-ask-plan-answers {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hz-loans .hz-mark-plan {
+  justify-content: flex-start;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.hz-loans .hz-mark-plan label {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The purchases take the width, so a long name wraps rather than being cut. */
+.hz-mark-plan fieldset {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* They scroll in a box of their own: months of them can be here. */
+.hz-purchases {
+  max-height: 18em;
+  margin-top: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* Padded past the round choice, so a tap around it lands on its row. */
+.hz-loans .hz-mark-plan fieldset label {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* A round choice, not a box to type in. */
+.hz-loans .hz-mark-plan input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--job);
+}

@@ -7,12 +7,12 @@ describe('monthSteps', () => {
     const steps = monthSteps(
       usualLeaving(58_000, {
         ...{ sentAwayCents: 29_000, yearlyCents: 5_800 },
-        ...{ bigCents: 20_000, setAsideCents: 11_600 },
+        ...{ bigCents: 20_000, setAsideCents: 11_600, onPlansCents: 7_500 },
       }),
     )
     expect(steps.map((step) => step.name)).toEqual([
       ...['Pay', 'Bills', 'Everyday spending', 'Moved to other accounts'],
-      ...['Yearly costs', 'Big purchases', 'Set aside for goals', 'Left'],
+      ...['Yearly costs', 'Big purchases', '0% payment plans', 'Set aside for goals', 'Left'],
     ])
     expect(steps[0]).toMatchObject({ from: 0, to: 1 })
     expect(steps[1]!.to).toBe(1)

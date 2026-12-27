@@ -114,8 +114,10 @@ export interface SplitDebt {
   name: string
   /** What is worth paying down early: the debt carried, never new charges (splitDebts.ts). */
   paydownCents: number
-  /** What is left of the latest statement balance; 0 without one. */
+  /** What is left of the latest statement for it to cost no interest (liabilities/statement.ts); 0 without one. */
   statementCents: number
+  /** Owed besides, on 0% payment plans no statement has asked for yet; left out with none. */
+  laterCents?: number
   /** The latest statement's date; null without one, left out by splits kept before it was recorded. */
   statementDate?: IsoDate | null
   /**

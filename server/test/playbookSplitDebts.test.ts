@@ -6,9 +6,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Account } from '../src/domain/accounts.js'
 import type { BankDetails } from '../src/domain/liabilities/details.js'
+import type { PaymentPlan } from '../src/domain/paymentPlans/plan.js'
 import { billedSince } from '../src/domain/playbook/newStatements.js'
 import type { SplitDebt } from '../src/domain/playbook/split.js'
-import { debtTerms, minimumDue, splitDebts } from '../src/domain/playbook/splitDebts.js'
+import {
+  debtTerms,
+  hasUnknownOffer,
+  minimumDue,
+  splitDebts,
+} from '../src/domain/playbook/splitDebts.js'
 import { NO_DETAILS } from './bankDetails.js'
 import {
   createTestContext,
@@ -21,12 +27,13 @@ import {
 const START = '2026-11-13'
 const PAYDAY = '2026-11-27'
 
-type Card = Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents'>
+type Card = Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents' | 'paymentPlans'>
 
 /** A card owing $1,000 with a $35 minimum due on the date given, and its bank's other details. */
 const card = (dueDate: string | null, details: Partial<BankDetails> = {}): Card => ({
   balanceCents: 100_000,
   minimumPaymentCents: 3_500,
+  paymentPlans: [],
   bankDetails: { ...NO_DETAILS, nextPaymentDueDate: dueDate, ...details },
 })
 
@@ -139,9 +146,39 @@ describe('debtTerms', () => {
     expect(terms(card('2026-11-20', { ...statement, ...free })).startsCharging).toBe(expected)
   })
 
+  /** A $900 purchase on Oct 20 over 9 months, one payment asked for by the Nov 1 statement. */
+  const bike: PaymentPlan = {
+    ...{ id: 'bike', accountId: 'card', name: 'Bike', amountCents: 90_000, months: 9 },
+    startedOn: '2026-10-20',
+  }
+
+  it('leaves the later payments of a 0% plan out of what is owed at a rate', () => {
+    const planned = { ...card('2026-11-20', statement), paymentPlans: [bike] }
+    // The $800 statement needs only what the plan asks for by then: nothing beyond its minimum.
+    const whole = { lastStatementBalanceCents: 100_000, interestChargedCents: 0 }
+    const free = card('2026-11-20', { ...statement, ...whole })
+    expect(terms({ ...free, paymentPlans: [bike] })).toMatchObject({
+      ...{ paydownCents: 0, statementCents: 20_000, startsCharging: true, minimumCents: 3_500 },
+    })
+    expect(terms(planned).paydownCents).toBe(0)
+  })
+
+  it('knows a 0% rate the owner’s own plan explains from an offer it knows nothing of', () => {
+    const rates = [
+      { type: 'special' as const, aprPercent: 0, balanceCents: null, interestCents: null },
+    ]
+    const offered = card('2026-11-20', { ...statement, rates })
+    expect(hasUnknownOffer(offered)).toBe(true)
+    expect(hasUnknownOffer({ ...offered, paymentPlans: [bike] })).toBe(false)
+    expect(hasUnknownOffer({ ...offered, bankDetails: null })).toBe(false)
+  })
+
   it('pays down the whole balance without a statement', () => {
     expect(terms(card('2026-11-20')).paydownCents).toBe(100_000)
-    const manual = { balanceCents: 250_000, minimumPaymentCents: 20_000, bankDetails: null }
+    const manual = {
+      ...{ balanceCents: 250_000, minimumPaymentCents: 20_000 },
+      ...{ bankDetails: null, paymentPlans: [] },
+    }
     expect(terms(manual)).toEqual({
       paydownCents: 250_000,
       statementCents: 0,
@@ -253,6 +290,14 @@ describe('billedSince', () => {
     ['less owed than a plan kept without dates knew', debt(100), debt(50, '2026-11-20'), false],
   ])('%s', (_case, planned, now, expected) => {
     expect(billedSince([planned], [now])).toBe(expected)
+  })
+
+  it('counts a 0% payment plan entered or taken off since', () => {
+    const one = debt(100, '2026-10-20')
+    const planned = { ...one, laterCents: 5_000 }
+    expect(billedSince([one], [planned])).toBe(true)
+    expect(billedSince([planned], [one])).toBe(true)
+    expect(billedSince([planned], [{ ...planned, statementCents: 40 }])).toBe(false)
   })
 
   it('counts a card the plan never saw, once it has a statement', () => {

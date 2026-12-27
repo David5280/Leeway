@@ -47,8 +47,8 @@ function Answer({ ways }: { ways: PayWith }) {
       </p>
       {ways.free.length > 0 && (
         <p className="hz-lately-next">
-          A free card stays free only while you pay its whole statement, so put on it what you can
-          cover.
+          A free card stays free only while you pay the amount shown by its day, so put on it what
+          you can cover.
         </p>
       )}
     </>

@@ -18,7 +18,7 @@ import { interestOnBalance } from './cardInterest.js'
 import type { DateRange } from './categoryTotals.js'
 import { paidSinceStatements } from './liabilities/cardDue.js'
 import { firstTransactionDay } from './monthlyTotals.js'
-import { debtTerms, hasZeroRate } from './playbook/splitDebts.js'
+import { debtTerms, hasUnknownOffer } from './playbook/splitDebts.js'
 import { usualDaysOf } from './profile/usualDays.js'
 import { CARD_PAYMENT_CODE } from './transfers.js'
 
@@ -61,7 +61,13 @@ export interface PayWith {
 /** A card as its bank and the usual month show it. */
 type CardFacts = Pick<
   Account,
-  'id' | 'name' | 'aprPercent' | 'balanceCents' | 'bankDetails' | 'minimumPaymentCents'
+  | 'id'
+  | 'name'
+  | 'aprPercent'
+  | 'balanceCents'
+  | 'bankDetails'
+  | 'minimumPaymentCents'
+  | 'paymentPlans'
 > & { paidCents: number; monthlyCents: number }
 
 /**
@@ -80,7 +86,7 @@ export function payWith(cards: CardFacts[], checking: boolean, today: IsoDate): 
     const terms = debtTerms(card, card.paidCents, today, today)
     if (terms.paydownCents === 0 && !bankDetails?.isOverdue) {
       // New purchases may not share a 0% offer's rate, and the bank does not say.
-      if (hasZeroRate(bankDetails?.rates ?? [])) continue
+      if (hasUnknownOffer(card)) continue
       const { statementCents } = terms
       const payBy = statementCents > 0 ? (bankDetails?.nextPaymentDueDate ?? null) : null
       free.push({ accountId, name, monthlyCents, statementCents, payBy })

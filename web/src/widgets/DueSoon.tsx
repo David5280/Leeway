@@ -54,7 +54,7 @@ function DueRow({ bill }: { bill: Bill }) {
       <Money cents={leads ? statement : bill.amountCents} precision="cents" className="strong" />
       {leads && (
         <span className="small muted due-soon-detail">
-          Full statement, or <Money cents={bill.amountCents} precision="cents" /> minimum
+          Costs no interest, or <Money cents={bill.amountCents} precision="cents" /> minimum
         </span>
       )}
     </span>

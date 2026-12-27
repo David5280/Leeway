@@ -4,7 +4,12 @@
 // savings. Every name and amount is made up.
 
 import { describe, expect, it } from 'vitest'
-import { splitPaycheck, SPLIT_VERSION, type SplitFacts } from '../src/domain/playbook/split.js'
+import {
+  splitPaycheck,
+  SPLIT_VERSION,
+  type SplitDebt,
+  type SplitFacts,
+} from '../src/domain/playbook/split.js'
 import { BASE, CARD, STORE_CARD } from './fixtures/split.js'
 
 /** Each line as [kind, label, amount], in order. */
@@ -57,6 +62,16 @@ describe('splitPaycheck', () => {
     // Too little to clear it whole, so it waits its turn like any other debt.
     const less = shape({ ...facts, paycheckCents: 290_000 })
     expect(less).toContainEqual(['next_bills', 'Kept for a later paycheck', 50_000])
+  })
+
+  it('pays a minimum that asks for more than a 0% plan leaves the statement needing', () => {
+    const planned: SplitDebt = {
+      ...{ ...CARD, paydownCents: 0, startsCharging: true, laterCents: 90_000 },
+      ...{ statementCents: 4_000, minimumCents: 5_000, minimumDueCents: 5_000 },
+    }
+    const facts: SplitFacts = { ...BASE, debts: [planned] }
+    expect(shape(facts)).toContainEqual(['debt', 'Acme Card', 5_000])
+    expect(sum(facts)).toBe(300_000)
   })
 
   it('keeps no more for it than this paycheck leaves, and nothing when it is short itself', () => {

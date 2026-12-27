@@ -173,6 +173,7 @@ describe('interestNow', () => {
     hidden: false,
     unsharedAt: null,
     bankDetails: null,
+    paymentPlans: [],
   })
 
   it('keeps the planned interest of a card with no rate now, or one since removed', () => {

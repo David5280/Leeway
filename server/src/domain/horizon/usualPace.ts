@@ -7,6 +7,8 @@
 // - Money sent to accounts Leeway cannot see is no spending, but it is not
 //   there for the cards or a goal either, for as long as it goes on
 //   (sentAway.ts).
+// - A purchase on a 0% payment plan was spending on the day it was made, so
+//   its months still to pay are taken out on their own (paymentPlans/ahead.ts).
 // - What the budget sets aside for goals reaches them on its own (ahead.ts).
 
 import type { Db } from '../../db/pool.js'
@@ -29,6 +31,8 @@ export interface UsualPace extends LivingParts {
   /** The part of bigCents bought for fun. */
   bigFunCents: number
   setAsideCents: number
+  /** What 0% payment plans on the cards take each month, until each ends. */
+  onPlansCents: number
   /** What is left for the cards and goals, below 0 when more goes out than comes in. */
   monthlyCents: number
 }
@@ -38,7 +42,7 @@ export async function readUsualPace(
   db: Db,
   settings: Settings,
   { pay, monthly, living }: Pick<FinancialProfile, 'pay' | 'monthly' | 'living'>,
-  setAsideCents: number,
+  { setAsideCents, onPlansCents }: Pick<UsualPace, 'setAsideCents' | 'onPlansCents'>,
   today: IsoDate,
 ): Promise<UsualPace | null> {
   const { incomeCents: payCents } = monthly
@@ -58,7 +62,7 @@ export async function readUsualPace(
       bigCents,
       bigFunCents,
     },
-    ...{ sentAwayCents, sentAwayLast: sentAway.last, setAsideCents },
-    monthlyCents: payCents - totalCents - sentAwayCents - setAsideCents,
+    ...{ sentAwayCents, sentAwayLast: sentAway.last, setAsideCents, onPlansCents },
+    monthlyCents: payCents - totalCents - sentAwayCents - setAsideCents - onPlansCents,
   }
 }

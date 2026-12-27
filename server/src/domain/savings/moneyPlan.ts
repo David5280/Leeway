@@ -7,12 +7,14 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { cadenceOf, convertCadence } from '../../lib/periods.js'
+import { listAccounts } from '../accounts.js'
 import { listBills } from '../bills.js'
 import { setAsides } from '../budgetReport.js'
 import { budgetSummaryWithRoom } from '../budgetRoom.js'
 import { cashLeft, getCashFlow, type CashFlow } from '../cashFlow.js'
 import { movesToday } from '../horizon/moves.js'
 import { shareOut } from '../horizon/share.js'
+import { besidePlans, onPlans } from '../paymentPlans/ahead.js'
 import { startingMinimums } from '../payoff.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
 import { planHolds } from '../playbook/planHold.js'
@@ -216,11 +218,13 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
     today,
   })
   // What an ordinary month leaves for cards, goals and savings, whichever bills this paycheck pays.
-  const free: FreeMoney = {
+  const lived: FreeMoney = {
     monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     // Their payments are lines of the plan until they end, then free as well.
     endings: await readEndings(db, await listBills(db, today), today),
   }
+  const plans = onPlans(await listAccounts(db, false))
+  const free = besidePlans(lived, plans)
   const splits = Object.fromEntries(
     CARD_PLANS.map((cardPlan) => [
       cardPlan,
@@ -252,7 +256,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   })
   return {
     ...{ plan, facts, choice, shown, current, steady, splits },
-    ...{ flow, moves, share, outlooks, free },
+    ...{ flow, moves, share, outlooks, free, plans },
   }
 }
 

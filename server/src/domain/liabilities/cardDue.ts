@@ -13,6 +13,7 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import type { Account } from '../accounts.js'
+import { askedForPlans } from '../paymentPlans/plan.js'
 import { CARD_PAYMENT_CODE } from '../transfers.js'
 import { bankPaidSinceStatement, statementLeft } from './statement.js'
 
@@ -23,8 +24,10 @@ export interface PaymentDue {
   dueDate: IsoDate
   /** What is still owed toward the statement's minimum. */
   minimumCents: number
-  /** What is still owed toward the statement's balance, which leaves no interest; null when unknown. */
+  /** What is still owed for the statement to cost no interest (statement.ts); null when unknown. */
   statementCents: number | null
+  /** The part of the minimum a 0% payment plan asks for, whose later months are counted on their own; left out with none. */
+  onPlansCents?: number
   /** Past its due date, or flagged overdue by the bank. */
   overdue: boolean
 }
@@ -32,7 +35,10 @@ export interface PaymentDue {
 /** In SQL, whether money into a card or loan (`t`) is coded as a payment or a transfer in, not a refund. */
 export const PAID_IN_CODES = `t.provider_category_primary IN ('LOAN_PAYMENTS', 'TRANSFER_IN')`
 
-export type DueAccount = Pick<Account, 'id' | 'name' | 'bankDetails' | 'balanceCents'>
+export type DueAccount = Pick<
+  Account,
+  'id' | 'name' | 'bankDetails' | 'balanceCents' | 'paymentPlans'
+>
 
 /**
  * The payment an account still owes, or null when nothing is: no due date or
@@ -55,12 +61,14 @@ export function paymentDue(
   const paid = Math.max(paidCents, bankPaidSinceStatement(details))
   const minimumCents = Math.max(0, minimum - paid)
   if (minimumCents === 0) return null
+  const onPlansCents = Math.min(minimumCents, askedForPlans(account))
   return {
     accountId: account.id,
     name: account.name,
     dueDate,
     minimumCents,
-    statementCents: statementLeft(details, paidCents),
+    statementCents: statementLeft(account, paidCents),
+    ...(onPlansCents > 0 && { onPlansCents }),
     overdue: details.isOverdue === true || dueDate < today,
   }
 }

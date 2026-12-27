@@ -28,6 +28,7 @@ const card = (fields: Partial<InterestAccount> = {}): InterestAccount => ({
   hidden: false,
   unsharedAt: null,
   bankDetails: null,
+  paymentPlans: [],
   ...fields,
 })
 

@@ -14,6 +14,8 @@
 //     unpaid past its due date (startsCharging);
 //   - without a statement (a loan, or a card the bank sends no details for)
 //     the whole balance is the debt.
+// What is on a 0% payment plan and not asked for yet (paymentPlans/plan.ts) is
+// in none of these: no rate applies to it, and the minimum asks for its part.
 // What is left of the statement balance is kept too, for an owner who pays
 // each statement in full (splitCards.ts), and each card's minimum and due
 // date whenever one is owed, so the plan shows every card, due or not.
@@ -30,6 +32,7 @@ import { listDebts } from '../debts.js'
 import { paidSinceStatements } from '../liabilities/cardDue.js'
 import type { BankRate } from '../liabilities/details.js'
 import { bankPaidSinceStatement, statementLeft } from '../liabilities/statement.js'
+import { balanceBesidePlans, laterOnPlans } from '../paymentPlans/plan.js'
 import type { SplitDebt } from './split.js'
 
 type DebtTerms = Pick<
@@ -69,29 +72,34 @@ export function minimumDue(
   return { minimumCents: left, minimumDueCents: dueNow ? left : 0, dueDate }
 }
 
-/** Whether some of a card's balance sits at a 0% rate, as a promotion's does. */
-export const hasZeroRate = (rates: BankRate[]) =>
-  rates.some((rate) => rate.aprPercent === 0 && rate.balanceCents !== 0)
+const isZeroRate = (rate: BankRate) => rate.aprPercent === 0 && rate.balanceCents !== 0
+
+/**
+ * Whether some of a card's balance sits at a 0% rate, as a promotion's does,
+ * that no payment plan the owner entered explains.
+ */
+export const hasUnknownOffer = (card: Pick<Account, 'bankDetails' | 'paymentPlans'>): boolean =>
+  (card.bankDetails?.rates ?? []).some(isZeroRate) && laterOnPlans(card) === 0
 
 /** What a card or loan carries and owes this pay period; see the top of this file. */
 export function debtTerms(
-  account: Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents'>,
+  account: Pick<Account, 'balanceCents' | 'bankDetails' | 'minimumPaymentCents' | 'paymentPlans'>,
   paidSinceStatementCents: number,
   start: IsoDate,
   payday: IsoDate,
 ): DebtTerms {
-  const balance = Math.max(0, account.balanceCents ?? 0)
+  const balance = balanceBesidePlans(account)
   const details = account.bankDetails
   if (balance === 0 || !details) return { paydownCents: balance, statementCents: 0, ...NO_MINIMUM }
   // Paid toward the latest statement, by this app's count or the bank's.
   const paid = Math.max(paidSinceStatementCents, bankPaidSinceStatement(details))
   const minimum = minimumDue(account, paid, start, payday)
-  const left = statementLeft(details, paid)
+  const left = statementLeft(account, paid)
   if (left === null) return { paydownCents: balance, statementCents: 0, ...minimum }
   // What is left of the statement: paid by its due date, a card charges no interest.
   const statementCents = Math.min(balance, left)
   if (details.interestChargedCents === 0) {
-    const startsCharging = statementCents > 0 && !hasZeroRate(details.rates)
+    const startsCharging = statementCents > 0 && !hasUnknownOffer(account)
     return { paydownCents: 0, statementCents, startsCharging, ...minimum }
   }
   return { paydownCents: statementCents, statementCents, ...minimum }
@@ -112,10 +120,12 @@ export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promi
   return accounts.map((account) => {
     const aprBps = rates.get(account.id) ?? null
     const terms = debtTerms(account, paid.get(account.id) ?? 0, start, payday)
-    const balance = Math.max(0, account.balanceCents ?? 0)
-    const interestCents = terms.paydownCents > 0 ? interestOnBalance(balance, aprBps) : 0
+    const laterCents = laterOnPlans(account)
+    const interestCents =
+      terms.paydownCents > 0 ? interestOnBalance(balanceBesidePlans(account), aprBps) : 0
     const statementDate = account.bankDetails?.lastStatementDate ?? null
     const { id: accountId, name } = account
-    return { accountId, name, aprBps, interestCents, statementDate, ...terms }
+    const onPlans = laterCents > 0 && { laterCents }
+    return { accountId, name, aprBps, interestCents, statementDate, ...terms, ...onPlans }
   })
 }

@@ -304,6 +304,7 @@ describe('a payment still owed', () => {
     id: 'card-1',
     name: 'Sapphire',
     balanceCents,
+    paymentPlans: [],
     bankDetails: {
       ...NO_DETAILS,
       nextPaymentDueDate: '2026-12-05',

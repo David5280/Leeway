@@ -61,6 +61,12 @@ const partsOf = (month: UsualMonthData): Part[] =>
       cents: month.bigCents,
       about: 'Anything of $200 or more that is no bill, averaged over the past year.',
     },
+    {
+      name: '0% payment plans',
+      tone: 'owe' as const,
+      cents: month.onPlansCents,
+      about: 'What your cards ask for each month until these are paid off.',
+    },
     { name: 'Set aside for goals', tone: 'goal' as const, cents: month.setAsideCents },
   ].filter((part) => part.cents > 0)
 

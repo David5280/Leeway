@@ -20,6 +20,8 @@ export function billedSince(planned: SplitDebt[], now: SplitDebt[]): boolean {
   const before = new Map(planned.map((debt) => [debt.accountId, debt]))
   return now.some((debt) => {
     const was = before.get(debt.accountId)
+    // A payment plan entered or taken off since changes what the statement needs.
+    if (was && (was.laterCents ?? 0) !== (debt.laterCents ?? 0)) return true
     if (was?.statementDate === undefined) return debt.statementCents > (was?.statementCents ?? 0)
     return (debt.statementDate ?? '') > (was.statementDate ?? '')
   })

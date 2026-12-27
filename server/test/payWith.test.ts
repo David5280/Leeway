@@ -4,6 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { BankDetails } from '../src/domain/liabilities/details.js'
+import type { PaymentPlan } from '../src/domain/paymentPlans/plan.js'
 import { payWith } from '../src/domain/payWith.js'
 import { actionCaller } from './actionCaller.js'
 import { NO_DETAILS } from './bankDetails.js'
@@ -24,6 +25,7 @@ describe('payWith', () => {
     aprPercent: 24,
     balanceCents: 100_000,
     minimumPaymentCents: null,
+    paymentPlans: [] as PaymentPlan[],
     bankDetails: { ...NO_DETAILS, kind: 'credit' as const, ...details },
     paidCents: 0,
     monthlyCents: 60_000,

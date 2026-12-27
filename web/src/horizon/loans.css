@@ -38,7 +38,7 @@
   gap: 10px 20px;
 }
 
-.hz-loans input {
+.hz-loans :is(input, select) {
   min-height: 48px;
   padding: 0 14px;
   border: 1.5px solid var(--line);
