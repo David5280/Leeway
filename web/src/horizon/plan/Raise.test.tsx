@@ -32,7 +32,7 @@ function show({
   const server = fakeServer({
     project_retirement: () => retirementOf({ ...SAVED, ...fields }, { birthYear }),
   })
-  renderSignedIn(<Raise horizon={{ ...horizon, ahead: change({ ...horizon.ahead!, usual }) }} />)
+  renderSignedIn(<Raise today={horizon.today} ahead={change({ ...horizon.ahead!, usual })} />)
   return server
 }
 
@@ -135,8 +135,9 @@ describe('Raise', () => {
   })
 
   it('is not there until the retirement facts are', async () => {
+    const { today, ahead } = exampleHorizon()
     const server = fakeServer({ project_retirement: () => new Promise(() => {}) })
-    renderSignedIn(<Raise horizon={exampleHorizon()} />)
+    renderSignedIn(<Raise today={today} ahead={ahead!} />)
     await waitFor(() => expect(server.actions('project_retirement')).toHaveLength(1))
     expect(screen.queryByRole('region')).toBeNull()
   })

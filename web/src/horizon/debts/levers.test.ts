@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { monthsWith } from '../../../../server/src/domain/horizon/changedMonth'
 import type { AvoidableFee } from '../../../../server/src/domain/avoidableFees'
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
 import { exampleHorizon, usualLeaving } from '../../test/horizon'
 import { CLOTHES, EATING_OUT, exampleLately } from '../../test/spendingLately'
-import { closerWith, leversOf, monthsWith } from './levers'
+import { closerWith, leversOf } from './levers'
 
 const AHEAD = exampleHorizon().ahead!
 

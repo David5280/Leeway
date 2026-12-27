@@ -1,10 +1,14 @@
 // The actions behind the Horizon: today's best money move and what it leads
-// to, what was out of the ordinary lately, and what a debt would cost elsewhere.
+// to, what was out of the ordinary lately, what a debt would cost elsewhere,
+// and what a raise could do.
 
 import { z } from 'zod'
 import { moveDebt } from '../domain/horizon/moveDebt.js'
 import { readPaycheckYear } from '../domain/horizon/paycheckYear.js'
+import { raiseWays } from '../domain/horizon/raise.js'
 import { readHorizon } from '../domain/horizon/read.js'
+import { getFinancialProfile } from '../domain/profile/profile.js'
+import { uncountedIn } from '../domain/retirement/stopping.js'
 import { readUnusualSpending } from '../domain/unusualSpending.js'
 import { defineAction } from './action.js'
 import { settingsAndToday } from './today.js'
@@ -82,6 +86,34 @@ export const tryLowerRateAction = defineAction({
   },
 })
 
+export const tryRaiseAction = defineAction({
+  name: 'try_raise',
+  title: 'See what a raise could do',
+  description:
+    'What a raise could do, for how much of it is lived on: raiseCents is what it adds to a month of pay after tax, and livedCents the part spent (half when left out); the rest goes to the debts and goals first, then to savings. ways are none (no raise), all (all of it lived on), some (the part given) and keep (none of it lived on), each with debtsGoneIn (months until every debt is gone, 0 when none is owed, null for never at this pace) and, at atAge, the age they plan to stop at, paysCents (what savings and pensions could pay a month, the middle case) beside needCents (what life would cost a month by then), and workAge, the first age that covers it (null when not by 85). Living on all of it can come out behind no raise, since life costs more and nothing more is saved: say so plainly when it does, and never scold, as some of it is theirs to enjoy. uncounted names what Leeway cannot see and would raise paysCents (payroll, what their job takes from pay for retirement; pension_benefit, a pension with no benefit entered), so ask for it; Social Security, and what a raise adds to a pension, are never counted. ways is null without a plan, a birth year or known spending. An estimate at their usual pace, in dollars of today: say so. Nothing is changed.',
+  input: z
+    .object({
+      raiseCents: z.number().int().min(1).max(10_000_000),
+      livedCents: z.number().int().min(0).optional(),
+    })
+    .refine(({ raiseCents, livedCents = 0 }) => livedCents <= raiseCents, {
+      message: 'livedCents cannot be more than the raise',
+      path: ['livedCents'],
+    }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, { raiseCents, livedCents = Math.round(raiseCents / 2) }) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    const { ahead } = await readHorizon(ctx.db, settings, today, ctx.now())
+    const { retirement } = await getFinancialProfile(ctx.db, settings, today)
+    const facts = ahead && { ahead, retirement: retirement.facts }
+    return {
+      ways: facts && raiseWays(facts, raiseCents, livedCents),
+      uncounted: uncountedIn(retirement),
+    }
+  },
+})
+
 export const getPaycheckYearAction = defineAction({
   name: 'get_paycheck_year',
   title: 'See the next year of paychecks',
@@ -100,5 +132,6 @@ export const horizonActions = [
   getHorizonAction,
   getUnusualSpendingAction,
   tryLowerRateAction,
+  tryRaiseAction,
   getPaycheckYearAction,
 ]

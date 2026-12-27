@@ -1,17 +1,17 @@
-// What a raise could do, for how much of it is lived on. What is kept goes
-// where any spare dollar does: the debts and goals first, then savings. What
-// is lived on counts against the owner too, since a life that costs more
-// takes more savings to keep up without work. Everything is at their usual
-// pace, by the same look ahead as Debts and Retirement. Pure.
+// What a raise could do, for how much of it is lived on. What is kept goes to
+// the debts and goals first, then savings. What is lived on counts against
+// the owner too, since a life that costs more takes more savings to keep up
+// without work. Everything is at their usual pace (changedMonth.ts). The
+// server and the web app both work it out here. Pure.
 
-import { CARDS } from '../../../../server/src/domain/horizon/ahead'
-import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
-import { monthsWith } from '../debts/levers'
-import type { Horizon } from '../outcome'
-import { paysAt, plannedAgeOf, stoppingIf } from '../retirement/stop'
+import { projectedAge, type RetirementInput } from '../retirement/plan.js'
+import { firstStop, paysAt } from '../retirement/stopping.js'
+import { CARDS } from './ahead.js'
+import { monthsWith, stopYearsIf, type MonthsAhead } from './changedMonth.js'
 
 /** Where the owner gets to one way of using a raise. */
 export interface RaiseWay {
+  /** No raise, all of it lived on, some of it, or all of it kept. */
   id: 'none' | 'all' | 'some' | 'keep'
   /** Lived on each month out of the raise. */
   livedCents: number
@@ -28,28 +28,27 @@ export interface RaiseWay {
 }
 
 export interface RaiseFacts {
-  horizon: Horizon
+  ahead: MonthsAhead
   retirement: RetirementInput
 }
 
 /** One way; null while Leeway cannot tell what the owner lives on, or how old they are. */
 function wayOf(
-  { horizon, retirement }: RaiseFacts,
+  { ahead, retirement }: RaiseFacts,
   id: RaiseWay['id'],
   { livedCents, keptCents }: { livedCents: number; keptCents: number },
 ): RaiseWay | null {
-  const change = { freedCents: keptCents, lessCents: -livedCents }
-  const stopping = stoppingIf(retirement, horizon, change)
-  if (!horizon.ahead || !stopping) return null
-  const atAge = plannedAgeOf(stopping)
-  const then = stopping.years.find((year) => year.age === atAge)!
+  const years = stopYearsIf(retirement, ahead, { freedCents: keptCents, lessCents: -livedCents })
+  if (years.length === 0) return null
+  const atAge = projectedAge(years[0]!.age, retirement.assumptions.retirementAge)
+  const then = years.find((year) => year.age === atAge)!
   if (then.needCents === null) return null
   return {
     ...{ id, livedCents, atAge },
-    debtsGoneIn: monthsWith(horizon.ahead, keptCents)?.doneIn[CARDS] ?? null,
+    debtsGoneIn: monthsWith(ahead, keptCents)?.doneIn[CARDS] ?? null,
     paysCents: paysAt(then),
     needCents: then.needCents,
-    workAge: stopping.ages.mid,
+    workAge: firstStop(years).mid,
   }
 }
 
@@ -70,10 +69,6 @@ export function raiseWays(
   ].filter((way) => way !== null)
   return ways.length > 0 ? ways : null
 }
-
-/** The way the owner chose, among those drawn. */
-export const chosenOf = (ways: RaiseWay[], livedCents: number): RaiseWay =>
-  ways.find((way) => way.id !== 'none' && way.livedCents === livedCents)!
 
 /** The share of what life would cost that is covered: 1 for all of it, never more. */
 export const coveredShare = ({ paysCents, needCents }: RaiseWay): number =>

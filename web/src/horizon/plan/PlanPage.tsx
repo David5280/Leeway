@@ -112,7 +112,7 @@ function Plan({
         <UsualMonth today={horizon.today} month={horizon.ahead.usual} ahead={horizon.ahead} />
       )}
       <PaycheckYear />
-      {horizon?.ahead && <WhatIf horizon={horizon} ahead={horizon.ahead} />}
+      {horizon?.ahead && <WhatIf today={horizon.today} ahead={horizon.ahead} />}
       <div className="hz-low">
         {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}
         {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}
@@ -122,12 +122,11 @@ function Plan({
 }
 
 /** Good luck and bad: more money than the plan counts on, once or every month, and none coming in. */
-function WhatIf({ horizon, ahead }: { horizon: Horizon; ahead: NonNullable<Horizon['ahead']> }) {
-  const plan = { today: horizon.today, ahead }
+function WhatIf(plan: { today: string; ahead: NonNullable<Horizon['ahead']> }) {
   return (
     <>
       <ExtraMoney {...plan} />
-      <Raise horizon={horizon} />
+      <Raise {...plan} />
       <NoPay {...plan} />
     </>
   )

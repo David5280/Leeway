@@ -1,9 +1,9 @@
 // What the Retirement page draws, worked out in the browser as the owner
 // tries an age or living on less, with the very functions the server uses
-// (retirement/stopping.ts). Money they live without goes where the plan sends
+// (horizon/changedMonth.ts). Money they live without goes where the plan sends
 // any spare dollar: to the cards and goals first, and to savings after. Pure.
 
-import { freeAsLived } from '../../../../server/src/domain/horizon/later'
+import { livingOnLess, stopYearsIf } from '../../../../server/src/domain/horizon/changedMonth'
 import {
   projectedAge,
   retirementPlan,
@@ -16,14 +16,11 @@ import {
   LAST_STOP_AGE,
   pensionStillToCome,
   spentDown,
-  stopYears,
   type CaseAges,
-  type GoingIn,
   type StopYear,
 } from '../../../../server/src/domain/retirement/stopping'
 import type { BandPoint } from '../../../../server/src/domain/retirement/projection'
-import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
-import { withFreed } from '../spending/freedMonth'
+import type { Horizon } from '../outcome'
 
 /** Every age the owner could stop at, for what they live on. */
 export interface Stopping {
@@ -36,49 +33,16 @@ export interface Stopping {
   ages: CaseAges
 }
 
-/** What goes into savings when a month frees this much more. */
-function goingInWith(horizon: Horizon | undefined, freedCents: number): GoingIn {
-  if (!horizon?.ahead) return { extraMonthlyCents: freedCents, free: [] }
-  const freed = withFreed(horizon, freedCents)
-  const { facts, usual } = freed.ahead!
-  const { now, usual: usualPlan } = outcomeOf(freed, AS_PLANNED).ahead!
-  const paces = { facts, plan: now, usual: usual && { ...usual, plan: usualPlan } }
-  return { extraMonthlyCents: 0, free: freeAsLived(paces) }
-}
-
-/** The same facts for someone spending this much less a month. */
-const livingOnLess = (facts: RetirementInput, lessCents: number): RetirementInput => ({
-  ...facts,
-  usualMonthlySpendingCents:
-    facts.usualMonthlySpendingCents && facts.usualMonthlySpendingCents - lessCents,
-})
-
-/** How a month would differ from now. */
-export interface MonthChange {
-  /** More that is free each month, for the cards and goals and then savings. */
-  freedCents: number
-  /** Less that is lived on; below 0 when it is more. */
-  lessCents: number
-}
-
 /** The ages ahead when the owner lives on this much less a month, which frees the same. */
-export const stoppingWith = (
+export function stoppingWith(
   given: RetirementInput,
   horizon: Horizon | undefined,
   lessCents: number,
-): Stopping | null => stoppingIf(given, horizon, { freedCents: lessCents, lessCents })
-
-/** The ages ahead when every month changes this way. */
-export function stoppingIf(
-  given: RetirementInput,
-  horizon: Horizon | undefined,
-  { freedCents, lessCents }: MonthChange,
 ): Stopping | null {
-  // An income the owner chose stays as they chose it, however they live now.
   const facts = livingOnLess(given, lessCents)
   const { projection } = retirementPlan(facts)
   if (!projection) return null
-  const years = stopYears(facts, goingInWith(horizon, freedCents), LAST_STOP_AGE)
+  const years = stopYearsIf(given, horizon?.ahead ?? null, { freedCents: lessCents, lessCents })
   return {
     facts,
     years,
@@ -134,9 +98,6 @@ export function wholeWay({ facts, years }: Stopping, atAge: number): WholeWay {
     pensionLater: pensionStillToCome(facts, atAge),
   }
 }
-
-/** The middle case's income at an age, savings and pensions together. */
-export const paysAt = ({ pays }: StopYear): number => pays.savings.mid + pays.pension.mid
 
 /** Room past the age that covers it, or past the plan, so what comes after shows too. */
 const PAST_ANSWER = 6

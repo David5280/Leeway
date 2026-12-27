@@ -2,6 +2,7 @@
 // that would move their debt free date the most. Each says what it does on its
 // own; picking several adds them up. Only a look: nothing here is saved.
 
+import { monthsWith } from '../../../../server/src/domain/horizon/changedMonth'
 import { Fragment, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { joint, plural } from '../../../../server/src/lib/words'
@@ -10,7 +11,7 @@ import { Money } from '../../components/design/Money'
 import type { Horizon } from '../outcome'
 import { Legend } from '../Legend'
 import { PARTS, useArrival } from '../useArrival'
-import { closerWith, leversOf, monthsWith, type Closer as Moved, type Lever } from './levers'
+import { closerWith, leversOf, type Closer as Moved, type Lever } from './levers'
 import { TwoWays, type Way } from './TwoWays'
 
 export function Closer({ horizon }: { horizon: Horizon }) {

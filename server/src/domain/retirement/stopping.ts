@@ -95,6 +95,9 @@ export function stopYears(input: RetirementInput, goingIn: GoingIn, until: numbe
   })
 }
 
+/** The middle case's income at an age, savings and pensions together. */
+export const paysAt = ({ pays }: StopYear): number => pays.savings.mid + pays.pension.mid
+
 /** An age in each case: low is slow markets, so the latest. Null when it never comes. */
 export type CaseAges = Record<keyof Band, number | null>
 

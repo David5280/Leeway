@@ -4,12 +4,12 @@
 
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
-import type { StopYear } from '../../../../server/src/domain/retirement/stopping'
+import { paysAt, type StopYear } from '../../../../server/src/domain/retirement/stopping'
 import { Legend } from '../Legend'
 import { AgeNames } from '../picture/AgeNames'
 import { areaPath, linePath, place, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
-import { paysAt, type Stopping } from './stop'
+import type { Stopping } from './stop'
 
 const HEIGHT = { wide: 330, narrow: 260 }
 const TOP = 26

@@ -6,6 +6,7 @@
 
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { coveredShare, raiseWays, type RaiseWay } from '../../../../server/src/domain/horizon/raise'
 import { retirementPlan, type RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { uncountedIn } from '../../../../server/src/domain/retirement/stopping'
 import { useAction } from '../../api/hooks'
@@ -17,7 +18,6 @@ import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
 import { useDoneDate } from '../picture/GoalsAhead'
 import { uncountedWords } from '../WorkAChoice'
-import { chosenOf, coveredShare, raiseWays, type RaiseWay } from './raiseWays'
 
 /** Shown first, so there is something to look at before anything is typed. */
 const EXAMPLE = '300'
@@ -27,7 +27,7 @@ const LIVED_SHARE = 0.5
 const STEP_CENTS = 1_000
 const SMALL_CENTS = 20_000
 
-export function Raise({ horizon }: { horizon: Horizon }) {
+export function Raise({ today, ahead }: { today: string; ahead: NonNullable<Horizon['ahead']> }) {
   const retirement = useAction('project_retirement').data?.plan.facts
   const id = useId()
   const [typed, setTyped] = useState(EXAMPLE)
@@ -37,8 +37,8 @@ export function Raise({ horizon }: { horizon: Horizon }) {
   // Lived on is what the slider was last left at, never more than the raise.
   const livedCents = Math.min(lived ?? Math.round((cents * LIVED_SHARE) / step) * step, cents)
   const ways = useMemo(
-    () => (retirement ? raiseWays({ horizon, retirement }, cents, livedCents) : null),
-    [horizon, retirement, cents, livedCents],
+    () => (retirement ? raiseWays({ ahead, retirement }, cents, livedCents) : null),
+    [ahead, retirement, cents, livedCents],
   )
   if (!retirement) return null
   return (
@@ -59,10 +59,11 @@ export function Raise({ horizon }: { horizon: Horizon }) {
             {cents > 0 && (
               <>
                 <p className="hz-usual-said" role="status">
-                  <Brings ways={ways} chosen={chosenOf(ways, livedCents)} today={horizon.today} />
+                  <Brings ways={ways} chosen={chosenOf(ways, livedCents)} today={today} />
                 </p>
                 <LivedOn {...{ cents, livedCents, step }} onLive={setLived}>
-                  <AllLivedOn ways={ways} /> <RestsOn horizon={horizon} retirement={retirement} />
+                  <AllLivedOn ways={ways} />{' '}
+                  <RestsOn usual={ahead.usual !== null} retirement={retirement} />
                 </LivedOn>
               </>
             )}
@@ -77,10 +78,14 @@ export function Raise({ horizon }: { horizon: Horizon }) {
           </p>
         )}
       </div>
-      {ways && cents > 0 && <Ways ways={ways} today={horizon.today} />}
+      {ways && cents > 0 && <Ways ways={ways} today={today} />}
     </section>
   )
 }
+
+/** The way the owner chose, among those drawn. */
+const chosenOf = (ways: RaiseWay[], livedCents: number): RaiseWay =>
+  ways.find((way) => way.id !== 'none' && way.livedCents === livedCents)!
 
 /** What the way chosen brings, against no raise at all. */
 function Brings({ ways, chosen, today }: { ways: RaiseWay[]; chosen: RaiseWay; today: string }) {
@@ -163,11 +168,11 @@ function AllLivedOn({ ways }: { ways: RaiseWay[] }) {
   )
 }
 
-function RestsOn({ horizon, retirement }: { horizon: Horizon; retirement: RetirementInput }) {
+function RestsOn({ usual, retirement }: { usual: boolean; retirement: RetirementInput }) {
   return (
     <>
-      An estimate {horizon.ahead?.usual ? 'at your usual pace' : 'on your budgets'}, in today’s
-      dollars, not counting {uncountedWords(uncountedIn(retirementPlan(retirement)))}
+      An estimate {usual ? 'at your usual pace' : 'on your budgets'}, in today’s dollars, not
+      counting {uncountedWords(uncountedIn(retirementPlan(retirement)))}
       {retirement.pensions.length > 0 && ', or what a raise adds to your pension'}.
     </>
   )
