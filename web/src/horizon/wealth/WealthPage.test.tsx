@@ -81,7 +81,7 @@ async function openWealth(handlers: Handlers = {}, overrides = {}) {
     },
     overrides,
   )
-  renderSignedIn(<WealthPage />, { route: '/horizon/wealth' })
+  renderSignedIn(<WealthPage />, { route: '/wealth' })
   const heading = await screen.findByRole('heading', { level: 1 })
   return { server, heading }
 }
@@ -141,7 +141,7 @@ describe('the answer', () => {
         },
         { [`/api/actions/${read}`]: failing('No answer.') },
       )
-      renderSignedIn(<WealthPage />, { route: '/horizon/wealth' })
+      renderSignedIn(<WealthPage />, { route: '/wealth' })
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Leeway couldn’t read what you’re worth just now. No answer.',
       )

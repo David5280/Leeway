@@ -42,9 +42,7 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
 }
 
 const SeeMonth = () => (
-  <Link to={{ pathname: paths.horizonPlan(), hash: USUAL_MONTH }}>
-    See where a usual month goes
-  </Link>
+  <Link to={{ pathname: paths.plan(), hash: USUAL_MONTH }}>See where a usual month goes</Link>
 )
 
 /** A usual month that spends all it brings in, or more: none of the dates come true on it. */

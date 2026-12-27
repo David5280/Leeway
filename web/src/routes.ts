@@ -5,18 +5,16 @@
 // but "*", so a new screen cannot reach the app without being checked on a
 // phone. It imports nothing, so the browser tests can read it without the app.
 
+/**
+ * Where the whole app can be tried in the new look before the owner picks it:
+ * every address below, with this in front (lib/look.ts).
+ */
+export const TRIAL = '/horizon'
+
 /** The screens of an app that is set up, in the router's order. */
 export const SCREEN_ROUTES = {
   /** Home: am I OK right now? Every account is listed there. */
   home: '/',
-  /** The new Home, open to try beside the current one until it takes its place. */
-  horizon: '/horizon',
-  /** The new Spending, beside the current one the same way. */
-  horizonSpending: '/horizon/spending',
-  /** The new Plan. */
-  horizonPlan: '/horizon/plan',
-  /** Wealth in the new look, beside the current one until it does everything that one does. */
-  horizonWealth: '/horizon/wealth',
   /** One account's own page, opened from Home's accounts. */
   account: '/accounts/:id',
   /** Pick accounts to add up, with their money in and out together. Static, so it wins over :id. */
@@ -157,11 +155,6 @@ const segment = (value: string) => encodeURIComponent(value)
  */
 export const paths = {
   home: () => SCREEN_ROUTES.home,
-  horizon: () => SCREEN_ROUTES.horizon,
-  horizonSpending: () => SCREEN_ROUTES.horizonSpending,
-  /** The new Plan, with the queries plan() takes. */
-  horizonPlan: (query?: Query) => withQuery(SCREEN_ROUTES.horizonPlan, query),
-  horizonWealth: () => SCREEN_ROUTES.horizonWealth,
   account: (id: string) => `/accounts/${segment(id)}`,
   compareAccounts: () => SCREEN_ROUTES.compareAccounts,
   /** Spending, on an earlier budget period when given one (-1 is the last). */

@@ -9,13 +9,12 @@
 // looking back at an earlier period is Spending's job.
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
 import { useUpdateSettings } from '../api/settings'
 import { Shell } from '../components/Shell'
 import { ErrorNote, Icon, Loading } from '../components/ui'
 import { useApp } from '../lib/app'
-import { paths } from '../routes'
+import { TRIAL } from '../routes'
 import { AlertsWidget } from '../widgets/Alerts'
 import { Board } from '../widgets/Board'
 import { LeewayWidget } from '../widgets/Leeway'
@@ -68,9 +67,10 @@ export function Overview() {
           {!editing && <PaydayNotice />}
           {!editing && <HomePlan />}
           {!editing && (
-            <Link to={paths.horizon()} className="linkbtn small tap">
-              Try the new Home
-            </Link>
+            // A plain link, as the trial starts the router anew (lib/look.ts).
+            <a href={TRIAL} className="linkbtn small tap">
+              Try the new Leeway
+            </a>
           )}
           {editing && <EditingNote reset={() => saveWidgets(DEFAULT_LAYOUT)} />}
           <Board

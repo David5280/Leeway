@@ -5,6 +5,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
+import { routerBase } from './lib/look'
 import './fonts'
 import './styles.css'
 import './styles/tokens.css'
@@ -41,7 +42,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBase(window.location.pathname)}>
         <App />
       </BrowserRouter>
     </QueryClientProvider>

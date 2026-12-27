@@ -50,7 +50,7 @@ async function openSpending({
     suggest_budgets: () => ({ from: '2026-08-01', to: '2026-10-31', suggestions: [] }),
     list_alerts: () => [],
   })
-  const page = renderSignedIn(<SpendingPage />, { route: '/horizon/spending' })
+  const page = renderSignedIn(<SpendingPage />, { route: '/spending' })
   const heading = await screen.findByRole('heading', { level: 1 })
   return { ...page, server, heading }
 }
@@ -153,13 +153,9 @@ describe('the answer', () => {
       { get_budget: () => planLeft(0), list_alerts: () => [] },
       { '/api/actions/get_spending_lately': failing('No answer.') },
     )
-    renderSignedIn(<SpendingPage />, { route: '/horizon/spending' })
+    renderSignedIn(<SpendingPage />, { route: '/spending' })
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Leeway couldn’t read your spending just now. No answer.',
-    )
-    expect(screen.getByRole('link', { name: 'Open the current page' })).toHaveAttribute(
-      'href',
-      '/spending',
     )
   })
 })
@@ -413,16 +409,6 @@ describe('what was bought', () => {
       .actions('list_transactions')
       .map((input) => (input as { start: string }).start)
     expect(days).toEqual(['2026-08-21', '2026-08-02'])
-  })
-})
-
-describe('the tabs in the new look', () => {
-  it('stay in it', async () => {
-    await openSpending()
-    const tab = (name: string) => screen.getAllByRole('link', { name })[0]
-    expect(tab('Home')).toHaveAttribute('href', '/horizon')
-    expect(tab('Spending')).toHaveAttribute('aria-current', 'page')
-    expect(tab('Wealth')).toHaveAttribute('href', '/horizon/wealth')
   })
 })
 

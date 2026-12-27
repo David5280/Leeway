@@ -2,7 +2,6 @@
 // the sidebar and the number keys share. Everything here is plain data and
 // pure functions, so the shell's pieces and their tests read the same list.
 
-import { isRebuilt } from '../../lib/look'
 import { TAB_PLACES, type PlaceId } from '../../lib/places'
 import { paths, SCREEN_ROUTES } from '../../routes'
 import type { IconName } from '../ui'
@@ -10,8 +9,6 @@ import type { IconName } from '../ui'
 export interface Tab {
   /** Where the tab opens; its deeper pages share this start (see tabFor). */
   to: string
-  /** Its page rebuilt in the new look (web/src/horizon). */
-  rebuilt: string
   label: string
   icon: IconName
   /** The tab's color, on its link when active and across its pages (lib/places.ts). */
@@ -21,28 +18,24 @@ export interface Tab {
 export const TABS: readonly Tab[] = [
   {
     to: paths.home(),
-    rebuilt: paths.horizon(),
     label: 'Home',
     icon: 'overview',
     place: TAB_PLACES.home,
   },
   {
     to: paths.spending(),
-    rebuilt: paths.horizonSpending(),
     label: 'Spending',
     icon: 'budgets',
     place: TAB_PLACES.spending,
   },
   {
     to: paths.plan(),
-    rebuilt: paths.horizonPlan(),
     label: 'Plan',
     icon: 'wallet',
     place: TAB_PLACES.plan,
   },
   {
     to: paths.wealth(),
-    rebuilt: paths.horizonWealth(),
     label: 'Wealth',
     icon: 'growth',
     place: TAB_PLACES.wealth,
@@ -62,18 +55,11 @@ const HOME_DEEPER = SCREEN_ROUTES.account.replace(':id', '')
  * and its accounts' pages, so the Inbox, Settings and Chat light no tab.
  */
 export function tabFor(pathname: string): Tab | undefined {
-  return TABS.find(
-    (tab) =>
-      pathname === tab.rebuilt ||
-      (tab.to === '/'
-        ? pathname === '/' || pathname.startsWith(HOME_DEEPER)
-        : pathname === tab.to || pathname.startsWith(`${tab.to}/`)),
+  return TABS.find((tab) =>
+    tab.to === '/'
+      ? pathname === '/' || pathname.startsWith(HOME_DEEPER)
+      : pathname === tab.to || pathname.startsWith(`${tab.to}/`),
   )
-}
-
-/** Where a tab leads from a page: on one rebuilt in the new look, to its own rebuilt page. */
-export function tabHref(tab: Tab, pathname: string): string {
-  return isRebuilt(pathname) ? tab.rebuilt : tab.to
 }
 
 /** Where focus means typing, so a key is the person's, never a shortcut. */

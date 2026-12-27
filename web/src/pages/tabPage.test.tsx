@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, renderSignedIn, settingsWith } from '../test/fake'
-import { TabPage, TriedPage } from './TabPage'
+import { TabPage } from './TabPage'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -17,7 +17,6 @@ function open(route: string, theme: 'night' | 'horizon') {
   renderSignedIn(
     <Routes>
       <Route path="/plan" element={<TabPage current="The current page" rebuilt="The new page" />} />
-      <Route path="/horizon/plan" element={<TriedPage tab="/plan">Trying it</TriedPage>} />
       <Route path="*" element={<Elsewhere />} />
     </Routes>,
     { route, settings: settingsWith({ appearance: { theme } }) },
@@ -41,14 +40,9 @@ describe('a tab’s address', () => {
   })
 })
 
-describe('the address a new page is tried at', () => {
-  it('shows it under any other theme', () => {
+describe('the trial', () => {
+  it('opens the new page at the tab’s address there, under any other theme', () => {
     open('/horizon/plan', 'night')
-    expect(screen.getByText('Trying it')).toBeVisible()
-  })
-
-  it('leads to the tab once that is the page there, with what the link asked for', () => {
-    open('/horizon/plan?new=purchase', 'horizon')
     expect(screen.getByText('The new page')).toBeVisible()
   })
 })

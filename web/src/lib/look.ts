@@ -1,23 +1,23 @@
-// Which look a page wears. Horizon is the new one: the owner can pick it for
-// the whole app in Settings, like any theme, and then the tabs open the pages
-// rebuilt in it (pages/TabPage.tsx). Those pages always wear it, so they can
-// be tried beside the current ones, at addresses of their own (/horizon).
-// Everything that asks (the frame, the colors on the page) asks here.
+// Which look the app wears. Horizon is the new one: the owner can pick it for
+// good in Settings, like any theme, or try the whole app in it first at the
+// same addresses with /horizon in front (TRIAL). There the router itself
+// starts at /horizon (main.tsx), so every link keeps to the trial and nothing
+// is stored. Everything that asks (the pages, the frame, the colors) asks here.
 
-import { paths } from '../routes'
+import { TRIAL } from '../routes'
 import type { Appearance } from './themes'
 
 /** The app's look; `horizon` is the new one. */
 export type Look = 'current' | 'horizon'
 
-/** Whether an address is one of the pages rebuilt in the new look. */
-export function isRebuilt(pathname: string): boolean {
-  return pathname === paths.horizon() || pathname.startsWith(`${paths.horizon()}/`)
+/** Where the router starts for an address the app is opened at: in the trial, or not. */
+export function routerBase(pathname: string): string {
+  return pathname === TRIAL || pathname.startsWith(`${TRIAL}/`) ? TRIAL : '/'
 }
 
-/** The look a page wears, from the owner's theme and the page's address. */
-export function lookAt(theme: Appearance['theme'], pathname: string): Look {
-  return theme === 'horizon' || isRebuilt(pathname) ? 'horizon' : 'current'
+/** The look worn, from the owner's theme and whether they are trying the new one. */
+export function lookOf(theme: Appearance['theme'], trying: boolean): Look {
+  return theme === 'horizon' || trying ? 'horizon' : 'current'
 }
 
 /** Horizon as it was designed, without what the owner chose to go with another theme. */
@@ -28,8 +28,7 @@ export const HORIZON: Pick<Appearance, 'theme' | 'accent' | 'font' | 'corners'> 
   corners: 'theme',
 }
 
-/** The appearance to draw a page in: the owner's own, or Horizon's on a page only tried in it. */
-export function appearanceAt(appearance: Appearance, pathname: string): Appearance {
-  const trying = appearance.theme !== 'horizon' && isRebuilt(pathname)
-  return trying ? { ...appearance, ...HORIZON } : appearance
+/** The appearance to draw the app in: the owner's own, or Horizon's while it is only tried. */
+export function appearanceIn(appearance: Appearance, trying: boolean): Appearance {
+  return trying && appearance.theme !== 'horizon' ? { ...appearance, ...HORIZON } : appearance
 }

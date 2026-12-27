@@ -27,7 +27,7 @@ async function openHome(homeBlocks: HomeBlock[] = DEFAULT_HOME_BLOCKS, overrides
     },
     overrides,
   )
-  renderSignedIn(<HorizonPage />, { route: '/horizon', settings })
+  renderSignedIn(<HorizonPage />, { settings })
   await screen.findByRole('heading', { level: 1 })
   return server
 }

@@ -1,8 +1,11 @@
-// The look the page on screen wears (look.ts), for what is drawn on any of them.
+// The look the app wears now (look.ts), for what is drawn on any page.
 
-import { useLocation } from 'react-router-dom'
+import { useHref } from 'react-router-dom'
+import { TRIAL } from '../routes'
 import { useApp } from './app'
-import { lookAt, type Look } from './look'
+import { lookOf, type Look } from './look'
 
-export const useLook = (): Look =>
-  lookAt(useApp().settings.appearance.theme, useLocation().pathname)
+/** Whether the app is open at the trial's addresses. The router knows: its own "/" is the trial's start. */
+export const useTrying = (): boolean => useHref('/') === TRIAL
+
+export const useLook = (): Look => lookOf(useApp().settings.appearance.theme, useTrying())

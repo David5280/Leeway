@@ -13,7 +13,7 @@ async function buy(price: string, ways: PayWith) {
     list_alerts: () => [],
     get_pay_with: () => ways,
   })
-  renderSignedIn(<HorizonPage />, { route: '/horizon' })
+  renderSignedIn(<HorizonPage />)
   fireEvent.change(await screen.findByRole('textbox', { name: 'Want to buy something?' }), {
     target: { value: price },
   })

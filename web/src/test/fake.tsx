@@ -34,6 +34,7 @@ import { useAction } from '../api/hooks'
 import { SETTINGS_KEY } from '../api/settings'
 import { AskProvider } from '../components/ask/AskProvider'
 import { AppProvider } from '../lib/app'
+import { routerBase } from '../lib/look'
 import type { WeeklyEmailView } from '../pages/settings/email/emailText'
 import { WIDGET_LIBRARY, type WidgetType } from '../widgets/library'
 
@@ -373,18 +374,20 @@ function LiveSettings({ server, children }: { server: Status; children: ReactNod
 
 /**
  * Renders inside the same providers the app uses, signed in. `status`
- * overrides parts of the server status (bank keys, public address). Returns
+ * overrides parts of the server status (bank keys, public address). A route
+ * under /horizon is in the trial of the new look, as in the app. Returns
  * the render result plus the query client, for tests that look at the cache.
  */
 export function renderSignedIn(
   ui: ReactNode,
   options: { settings?: Settings; route?: string; status?: Partial<Status> } = {},
 ) {
+  const { route = '/' } = options
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(SETTINGS_KEY, options.settings ?? settings)
   const result = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[options.route ?? '/']}>
+      <MemoryRouter initialEntries={[route]} basename={routerBase(route.split(/[?#]/)[0]!)}>
         <LiveSettings server={{ ...status, ...options.status }}>{ui}</LiveSettings>
       </MemoryRouter>
     </QueryClientProvider>,
