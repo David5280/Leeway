@@ -8,6 +8,7 @@ import { Money } from '../components/design/Money'
 import { useApp } from '../lib/app'
 import { parseMoney, shortDate } from '../lib/format'
 import { Moved } from './Moved'
+import { WayToPay } from './WayToPay'
 import { paysDifferently, type Choice, type Horizon, type Outcome } from './outcome'
 
 export function Splurge({
@@ -50,6 +51,7 @@ export function Splurge({
       {choice.splurgeCents > 0 && (
         <p role="status" className="hz-price">
           <Price horizon={horizon} outcome={outcome} />
+          {outcome.share.splurge.beyondCents === 0 && <WayToPay cents={choice.splurgeCents} />}
         </p>
       )}
     </div>

@@ -24,6 +24,7 @@ import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
 import { PayMore } from './PayMore'
 import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
+import { WhatToPayWith } from './WhatToPayWith'
 import { WhenGone } from './WhenGone'
 
 export function DebtsPage() {
@@ -32,7 +33,12 @@ export function DebtsPage() {
   const error = horizon.error ?? plans.error
   const planned = useMemo(() => horizon.data && payoffOf(horizon.data, 0), [horizon.data])
   const owing = planned && planned.debts.length > 0
-  const lately = <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
+  const lately = (
+    <>
+      <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
+      <WhatToPayWith />
+    </>
+  )
   return (
     <Shell sections={PLAN_SECTIONS}>
       <div className="hz">
@@ -63,7 +69,7 @@ function UntilGone({
   horizon: Horizon
   planned: DebtsAhead
   plans: DebtPlans | undefined
-  /** What the cards really did over the last few paychecks. */
+  /** What the cards really did over the last few paychecks, and what to pay with now. */
   lately: ReactNode
 }) {
   const wide = useMediaQuery(WIDE)
