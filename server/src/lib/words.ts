@@ -34,11 +34,15 @@ export function longDate(date: IsoDate, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`))
 }
 
-/** "bills", "bills and savings" or "bills, cards and savings". */
-export function listed(parts: string[]): string {
-  if (parts.length < 2) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`
+/** What comes before the part at `index` of a list of `count` in a sentence, for parts that are not plain text. */
+export function joint(index: number, count: number): string {
+  if (index === 0) return ''
+  return index === count - 1 ? ' and ' : ', '
 }
+
+/** "bills", "bills and savings" or "bills, cards and savings". */
+export const listed = (parts: string[]): string =>
+  parts.map((part, index) => joint(index, parts.length) + part).join('')
 
 /** A count with its word: "1 month", "3 months", or with `many` where an s is not enough: "2 things need". */
 export const plural = (count: number, one: string, many = `${one}s`): string =>

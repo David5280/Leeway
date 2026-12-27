@@ -2,8 +2,9 @@
 // that would move their debt free date the most. Each says what it does on its
 // own; picking several adds them up. Only a look: nothing here is saved.
 
-import { useId, useMemo, useState } from 'react'
-import { plural } from '../../../../server/src/lib/words'
+import { Fragment, useId, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { joint, plural } from '../../../../server/src/lib/words'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import type { Horizon } from '../outcome'
@@ -107,9 +108,27 @@ function Together({
             and saves <Money cents={savedCents} /> of interest
           </>
         )}
-        .
+        . <Behind levers={chosen} />
       </p>
     </div>
+  )
+}
+
+/** The pages behind the changes shown: "See where it comes from: Eating out and Clothing." */
+function Behind({ levers }: { levers: Lever[] }) {
+  const pages = levers.flatMap(({ see }) => see ?? [])
+  if (pages.length === 0) return null
+  return (
+    <>
+      See where it comes from:{' '}
+      {pages.map(({ to, name }, i) => (
+        <Fragment key={to}>
+          {joint(i, pages.length)}
+          <Link to={to}>{name}</Link>
+        </Fragment>
+      ))}
+      .
+    </>
   )
 }
 
