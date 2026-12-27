@@ -976,7 +976,7 @@ button.hz-link {
     grid-column: 1;
   }
 
-  .hz-picture {
+  .hz-view > .hz-readout + * {
     grid-column: 2;
   }
 

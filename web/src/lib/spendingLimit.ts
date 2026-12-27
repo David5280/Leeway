@@ -48,7 +48,8 @@ export interface LimitSplit {
 }
 
 export function limitSplit({ parts, spentCents, limitCents }: SpendingLimit): LimitSplit {
-  const [first] = parts
+  // One below zero got more back than it spent, so it is no place money went.
+  const first = parts.find(({ cents }) => cents > 0)
   // A refund elsewhere can leave less spent in all than in the top category alone.
   const top = first ? { name: first.name, cents: Math.min(first.cents, spentCents) } : null
   const restCents = spentCents - (top?.cents ?? 0)

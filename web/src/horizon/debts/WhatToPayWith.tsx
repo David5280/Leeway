@@ -4,12 +4,12 @@
 // costs in a year, and draws that month card by card. Not there while every
 // card is free, as then it makes no difference.
 
-import type { ReactNode } from 'react'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { freeWays, type PayWith } from '../payWith'
+import { SideRow } from './SideRow'
 
 export function WhatToPayWith() {
   const ways = useAction('get_pay_with').data
@@ -63,7 +63,13 @@ function UsualMonth({ ways: { charging, free } }: { ways: PayWith }) {
       <p className="hz-hint">What a usual month puts on each, the holidays aside.</p>
       <ul className="hz-side">
         {charging.map((card) => (
-          <Card key={card.accountId} card={card} most={most} tone="hz-owe">
+          <SideRow
+            key={card.accountId}
+            name={card.name}
+            cents={card.monthlyCents}
+            most={most}
+            tone="hz-owe"
+          >
             {card.perHundredCents === null ? (
               'Charges from day one. Add its rate below to see what that costs.'
             ) : (
@@ -72,43 +78,22 @@ function UsualMonth({ ways: { charging, free } }: { ways: PayWith }) {
                 month on each $100
               </>
             )}
-          </Card>
+          </SideRow>
         ))}
         {free.map((card) => (
-          <Card key={card.accountId} card={card} most={most} tone="hz-save">
+          <SideRow
+            key={card.accountId}
+            name={card.name}
+            cents={card.monthlyCents}
+            most={most}
+            tone="hz-save"
+          >
             <FreeWhile card={card} />
-          </Card>
+          </SideRow>
         ))}
       </ul>
       <p className="hz-hint">Most cards work this way. Points aren’t counted.</p>
     </div>
-  )
-}
-
-function Card({
-  card: { name, monthlyCents },
-  most,
-  tone,
-  children,
-}: {
-  card: PayWith['charging'][number] | PayWith['free'][number]
-  most: number
-  tone: string
-  children: ReactNode
-}) {
-  return (
-    <li>
-      <span>{name}</span>
-      <strong>
-        <Money cents={monthlyCents} />
-      </strong>
-      <span
-        className={`hz-bar ${tone}`}
-        style={{ width: `${(monthlyCents / most) * 100}%` }}
-        aria-hidden="true"
-      />
-      <small>{children}</small>
-    </li>
   )
 }
 

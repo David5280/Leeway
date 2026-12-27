@@ -28,6 +28,7 @@ import { PayMore } from './PayMore'
 import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
 import { WhatToPayWith } from './WhatToPayWith'
 import { WhenGone } from './WhenGone'
+import { WorthItsFee } from './WorthItsFee'
 
 export function DebtsPage() {
   const horizon = useAction('get_horizon')
@@ -39,6 +40,7 @@ export function DebtsPage() {
     <>
       <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
       <WhatToPayWith />
+      <WorthItsFee />
     </>
   )
   return (
@@ -71,7 +73,7 @@ function UntilGone({
   horizon: Horizon
   planned: DebtsAhead
   plans: DebtPlans | undefined
-  /** What the cards really did over the last few paychecks, and what to pay with now. */
+  /** What the cards really did over the last few paychecks, what to pay with now, and what holding one costs. */
   lately: ReactNode
 }) {
   const wide = useMediaQuery(WIDE)
@@ -83,32 +85,37 @@ function UntilGone({
   const rows = plans ? rowsOf(horizon.today, now, plans) : []
   const pace = { horizon, planned, now, moreCents, gain: gainOf(planned, now) }
   return (
-    <div className="hz-view">
-      <DebtsHeadline
-        today={horizon.today}
-        now={now}
-        rows={rows}
-        joining={joiningOf(horizon, now)}
-      />
-      <DebtsReadout today={horizon.today} now={now} month={looked} />
-      <section className="hz-wide" aria-labelledby="falling">
-        <h2 id="falling">What you owe, month by month</h2>
-        <p className="hz-hint">
-          {moreCents === 0
-            ? 'Move along it to see any month ahead.'
-            : 'The dashed line is your plan.'}
-        </p>
-        <FallingDebts {...pace} span={span} month={looked} wide={wide} onMonth={setMonth} />
-        {/* Right under the drawing, so a phone shows both while it is dragged. */}
-        <PayMore {...pace} onMore={setMore} />
-      </section>
-      <Closer horizon={horizon} />
-      <DateMoves horizon={horizon} />
-      {lately}
-      <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
-      <CheaperRate horizon={horizon} />
-      <BillLoans />
-    </div>
+    <>
+      {/* The readout stays in sight down to the end of this part, so what it does not read is in the next. */}
+      <div className="hz-view">
+        <DebtsHeadline
+          today={horizon.today}
+          now={now}
+          rows={rows}
+          joining={joiningOf(horizon, now)}
+        />
+        <DebtsReadout today={horizon.today} now={now} month={looked} />
+        <section className="hz-wide" aria-labelledby="falling">
+          <h2 id="falling">What you owe, month by month</h2>
+          <p className="hz-hint">
+            {moreCents === 0
+              ? 'Move along it to see any month ahead.'
+              : 'The dashed line is your plan.'}
+          </p>
+          <FallingDebts {...pace} span={span} month={looked} wide={wide} onMonth={setMonth} />
+          {/* Right under the drawing, so a phone shows both while it is dragged. */}
+          <PayMore {...pace} onMore={setMore} />
+        </section>
+      </div>
+      <div className="hz-view">
+        <Closer horizon={horizon} />
+        <DateMoves horizon={horizon} />
+        {lately}
+        <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
+        <CheaperRate horizon={horizon} />
+        <BillLoans />
+      </div>
+    </>
   )
 }
 
