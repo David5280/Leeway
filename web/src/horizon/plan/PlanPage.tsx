@@ -26,6 +26,7 @@ import { Foot, Problem, useSectionsHere } from '../Page'
 import { DebtPlans } from './DebtPlans'
 import { Goals } from './Goals'
 import { LastPaycheck } from './LastPaycheck'
+import { NoPay } from './NoPay'
 import { flowLines, PaycheckFlow } from './PaycheckFlow'
 import { PaycheckReadout } from './PaycheckReadout'
 import { PaycheckYear } from './PaycheckYear'
@@ -112,6 +113,7 @@ function Plan({
         <UsualMonth month={horizon.ahead.usual} plannedCents={horizon.ahead.facts.monthlyCents} />
       )}
       <PaycheckYear />
+      {horizon?.ahead && <NoPay today={horizon.today} ahead={horizon.ahead} />}
       <div className="hz-low">
         {horizon?.ahead && <Goals horizon={horizon} onAdd={onAddGoal} />}
         {hasCloseOut(closeOut) && <LastPaycheck closeOut={closeOut} />}
