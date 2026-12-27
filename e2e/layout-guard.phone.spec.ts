@@ -23,6 +23,7 @@ import {
   type LayoutProblem,
 } from './layout'
 import { OWNER, SETUP_CODE } from './owner'
+import { patchAnswer, patchSession } from './patchAnswer'
 import { patchSettings } from './patchSettings'
 import { GUARDED_PHONES, simulateInsets, type GuardedPhone, type Insets } from './phone'
 import { action } from './seed'
@@ -183,10 +184,9 @@ for (const phone of GUARDED_PHONES) {
          */
         async function pretendSetUpIsDue(page: Page, request: APIRequestContext) {
           const settings = await action(request, 'get_settings')
-          await page.route('**/api/auth/me', async (route) => {
-            const me = await (await route.fetch()).json()
-            await route.fulfill({ json: { owner: { ...me.owner, onboarded: false } } })
-          })
+          const notYet = (owner: unknown) => ({ ...(owner as object), onboarded: false })
+          await patchSession(page, (session) => ({ ...session, owner: notYet(session.owner) }))
+          await patchAnswer(page, '/api/auth/me', (me) => ({ owner: notYet(me.owner) }))
           await page.route('**/api/actions/update_settings', (route) =>
             route.fulfill({ json: { result: settings } }),
           )
@@ -242,10 +242,11 @@ for (const phone of GUARDED_PHONES) {
 
       test('the setup code and sign-in steps lay out cleanly', async ({ page }) => {
         // An install with no owner yet; the code is accepted without telling the server.
-        await page.route('**/api/status', async (route) => {
-          const status = await (await route.fetch()).json()
-          await route.fulfill({ json: { ...status, hasOwner: false, onboarded: false } })
-        })
+        await patchAnswer(page, '/api/status', (status) => ({
+          ...status,
+          hasOwner: false,
+          onboarded: false,
+        }))
         await page.route('**/api/auth/setup-code', (route) => route.fulfill({ status: 204 }))
 
         await load(page, '/', phone.insets)

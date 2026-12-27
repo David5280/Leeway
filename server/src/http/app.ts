@@ -8,9 +8,7 @@ import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
-import { canChooseAccounts } from '../bank/plaid.js'
 import type { AppContext } from '../context.js'
-import { getOwner } from '../domain/owner.js'
 import { generateSetupCode, type SetupCodeSource } from '../lib/setupCode.js'
 import { createClientDocumentLoader, type LoadClientDocument } from '../oauth/clientDocument.js'
 import { registerActionRoutes } from './actions.js'
@@ -24,6 +22,7 @@ import { allowCrossOrigin, registerOAuthRoutes } from './oauth.js'
 import { proxyTrustFunction } from './proxyTrust.js'
 import { registerSecurityHeaders } from './securityHeaders.js'
 import { registerWebhookRoutes } from './webhooks.js'
+import { registerStatusRoute } from './status.js'
 import { registerVersionRoute } from './version.js'
 import { findWidgetScript, registerWidgetRoutes } from './widget.js'
 
@@ -98,33 +97,7 @@ export async function buildApp(
   // index.ts passes the code it printed in the log when SETUP_CODE is unset.
   const setupCodeFrom: SetupCodeSource = ctx.config.setupCode ? 'variable' : 'log'
 
-  /**
-   * What the web app needs before sign-in: is there an owner, is the bank
-   * configured (and can a reconnect choose its accounts again, which Plaid
-   * allows only in the US and Canada), and where things are, so setup can
-   * say where to look. Where
-   * the setup code came from is shown only until the owner exists; the code
-   * itself never is.
-   */
-  app.get('/api/status', async () => {
-    const owner = await getOwner(ctx.db)
-    return {
-      version: VERSION,
-      hasOwner: owner !== null,
-      onboarded: owner?.onboarded ?? false,
-      bank: ctx.config.plaid
-        ? {
-            provider: 'plaid',
-            environment: ctx.config.plaid.env,
-            chooseAccounts: canChooseAccounts(ctx.config.plaid.countryCodes),
-          }
-        : null,
-      publicUrl: ctx.config.publicUrl,
-      platform: ctx.config.platform,
-      setupCodeFrom: owner ? null : setupCodeFrom,
-    }
-  })
-
+  registerStatusRoute(app, ctx, { version: VERSION, setupCodeFrom })
   registerAuthRoutes(app, ctx, {
     code: options.setupCode ?? ctx.config.setupCode ?? generateSetupCode(),
     from: setupCodeFrom,

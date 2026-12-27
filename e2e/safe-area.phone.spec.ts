@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from '@playwright/test'
 import { smallFields } from './fields'
+import { patchSettings } from './patchSettings'
 import {
   IPHONE,
   IPHONE_LANDSCAPE,
@@ -166,12 +167,10 @@ test.describe('the status bar backdrop', () => {
 
   /** Shows the app in a theme and mode, set on the way to the page so the install keeps its own look. */
   async function lookAs(page: Page, theme: string, mode: string) {
-    await page.route('**/api/actions/get_settings', async (route) => {
-      const { result } = await (await route.fetch()).json()
-      await route.fulfill({
-        json: { result: { ...result, appearance: { ...result.appearance, theme, mode } } },
-      })
-    })
+    await patchSettings(page, (settings) => ({
+      ...settings,
+      appearance: { ...(settings.appearance as object), theme, mode },
+    }))
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('data-mode', mode)
   }

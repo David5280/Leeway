@@ -174,9 +174,12 @@ export interface Owner {
   onboarded: boolean
 }
 
+/** The status as the server sends it: with who is signed in and their settings, or null for nobody. */
+export type StatusAnswer = Status & { session: { owner: Owner; settings: Settings } | null }
+
 /** Sign-in and account routes, which sit outside the actions. */
 export const auth = {
-  status: () => request<Status>('GET', '/api/status'),
+  status: () => request<StatusAnswer>('GET', '/api/status'),
   me: () => request<{ owner: Owner }>('GET', '/api/auth/me'),
   checkSetupCode: (setupCode: string) =>
     request<void>('POST', '/api/auth/setup-code', { setupCode }),

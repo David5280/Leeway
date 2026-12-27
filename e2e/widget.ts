@@ -2,6 +2,7 @@
 // where to save pictures of it when asked.
 
 import { expect, type Page } from '@playwright/test'
+import { patchAnswer } from './patchAnswer'
 
 /**
  * A folder to save pictures of the widget's setup and previews in, for the
@@ -41,10 +42,7 @@ export async function revokeWidgetToken(page: Page): Promise<void> {
 
 /** Makes the server say it has a public https address, as a deployed Leeway does. */
 export async function deployedAt(page: Page, publicUrl: string): Promise<void> {
-  await page.route('**/api/status', async (route) => {
-    const response = await route.fetch()
-    await route.fulfill({ response, json: { ...(await response.json()), publicUrl } })
-  })
+  await patchAnswer(page, '/api/status', (status) => ({ ...status, publicUrl }))
 }
 
 /**
