@@ -12,6 +12,13 @@ import { percentMoved } from './shopping'
 
 type Cost = Output<'get_shop_around'>[number]
 
+/** What of the owner's own can be behind a rise: the bank shows the price and never why. */
+const OWN_REASON: Record<Cost['kind'], string> = {
+  insurance: 'a different car or more cover',
+  internet: 'a faster plan',
+  phone: 'another line or a new phone',
+}
+
 export function ShopAround() {
   const costs = useAction('get_shop_around').data ?? []
   const title = useId()
@@ -53,8 +60,8 @@ function CostRow({ cost }: { cost: Cost }) {
   )
 }
 
-/** "47% more than about a year ago, $1,254 more a year"; nothing when that was not seen. */
-function PriceMoved({ cost: { monthlyCents, beforeMonthlyCents } }: { cost: Cost }) {
+/** "50% more than about a year ago, $1,200 more a year"; nothing when that was not seen. */
+function PriceMoved({ cost: { kind, monthlyCents, beforeMonthlyCents } }: { cost: Cost }) {
   if (beforeMonthlyCents === null) return null
   const percent = percentMoved(beforeMonthlyCents, monthlyCents)
   if (percent === 0) return <p>About what it was a year ago.</p>
@@ -65,6 +72,7 @@ function PriceMoved({ cost: { monthlyCents, beforeMonthlyCents } }: { cost: Cost
         {Math.abs(percent)}% {way} than about a year ago
       </strong>
       , <Money cents={Math.abs(monthlyCents - beforeMonthlyCents) * 12} /> {way} a year.
+      {percent > 0 && ` Part of that can be a change you made, like ${OWN_REASON[kind]}.`}
     </p>
   )
 }
