@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { payoffMonth, type Debt } from '../../../../server/src/domain/payoff'
 import type { DebtPlans, Settings } from '../../api/client'
 import { monthYear } from '../../lib/format'
+import type { CardDirection } from '../../pages/plan/cards/directionText'
+import { cardDirection } from '../../test/cardDirection'
 import { failing, renderSignedIn, settingsHandlers, settingsWith } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
 import { moneyPlan } from '../../test/moneyPlan'
@@ -52,6 +54,7 @@ const cardsOf = (horizon: Horizon): Debt[] =>
 interface Served {
   horizon?: Horizon
   bills?: ReturnType<typeof bill>[]
+  direction?: CardDirection | null
   plans?: DebtPlans
   settings?: Settings
 }
@@ -61,11 +64,14 @@ async function openDebts({
   plans = debtPlans(cardsOf(horizon)),
   settings = settingsWith({}),
   bills = [],
+  direction = null,
 }: Served = {}) {
   const server = planServer({
     ...settingsHandlers(settings),
     get_horizon: () => horizon,
     plan_debt_payoff: () => plans,
+    get_card_direction: () => direction,
+    get_unusual_spending: () => ({ holidays: null, oneOffs: [] }),
     list_bills: () => ({ bills, ended: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
     get_money_plan: ({ debtFreeBy }: { debtFreeBy?: string }) =>
       debtFreeBy
@@ -122,6 +128,24 @@ describe('the answer', () => {
     expect(heading()).toHaveTextContent('This pace never gets there')
     expect(gone()).toHaveTextContent('Never at this pace')
     expect(readout()).toHaveTextContent('is never paid off at this pace.')
+  })
+})
+
+describe('what the cards really did', () => {
+  it('stands under the plan once, and in no card below', async () => {
+    await openDebts({ direction: cardDirection() })
+    const lately = await screen.findByRole('region', { name: 'Are your cards going down?' })
+    expect(lately).toHaveTextContent('No, up $500')
+    expect(lately.compareDocumentPosition(falling())).toBe(Node.DOCUMENT_POSITION_PRECEDING)
+  })
+
+  it('is there too when nothing is worth paying early', async () => {
+    const horizon = slowHorizon()
+    horizon.ahead!.facts.debts = []
+    await openDebts({ horizon, direction: cardDirection(), plans: debtPlans([CAR]) })
+    expect(
+      await screen.findByRole('region', { name: 'Are your cards going down?' }),
+    ).toBeInTheDocument()
   })
 })
 

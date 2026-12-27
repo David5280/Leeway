@@ -30,17 +30,17 @@ import {
 } from './planText'
 
 interface Drawn {
-  /** Whether the page already shows when each card is paid off, so no card repeats it. */
-  timelineDrawn?: boolean
+  /** Whether the page draws how the cards moved lately and when each is paid off, so no card repeats it. */
+  drawnAbove?: boolean
 }
 
-export function DebtCards({ timelineDrawn = false }: Drawn) {
+export function DebtCards({ drawnAbove = false }: Drawn) {
   return (
     <>
-      <CardDirection />
+      {!drawnAbove && <CardDirection />}
       {/* What the cards cost needs only their balances and rates, not the plans. */}
       <CardCost />
-      <PlansOrWhy timelineDrawn={timelineDrawn} />
+      <PlansOrWhy drawnAbove={drawnAbove} />
       {/* Loans are paid off whether or not the card plans are worked out yet. */}
       <DebtsSection />
     </>
@@ -48,9 +48,9 @@ export function DebtCards({ timelineDrawn = false }: Drawn) {
 }
 
 /** The plans once worked out; until then, why not or that they are loading. */
-function PlansOrWhy({ timelineDrawn }: Drawn) {
+function PlansOrWhy({ drawnAbove }: Drawn) {
   const plan = useAction('get_money_plan')
-  if (plan.data) return <Plans plan={plan.data} timelineDrawn={timelineDrawn} />
+  if (plan.data) return <Plans plan={plan.data} drawnAbove={drawnAbove} />
   if (plan.data === undefined) return <LoadingOrError error={plan.error} />
   return (
     <Card static="words" label="Card plans">
@@ -63,7 +63,7 @@ function PlansOrWhy({ timelineDrawn }: Drawn) {
 }
 
 /** Everything the plans show, once they are worked out. */
-function Plans({ plan, timelineDrawn }: Drawn & { plan: MoneyPlan }) {
+function Plans({ plan, drawnAbove }: Drawn & { plan: MoneyPlan }) {
   const { cardPlan, payoffOrder } = useApp().settings.savingsPlan
   const update = useUpdateSettings()
   const pick = (choice: CardPlan) => update.mutate({ savingsPlan: { cardPlan: choice } })
@@ -78,7 +78,7 @@ function Plans({ plan, timelineDrawn }: Drawn & { plan: MoneyPlan }) {
         <span className="small muted">{OUTLOOK_NOTE}</span>
       </Card>
       <DebtFreeBy plan={plan} />
-      {!timelineDrawn && <CardTimeline plan={plan} option={optionOf(plan, cardPlan)} />}
+      {!drawnAbove && <CardTimeline plan={plan} option={optionOf(plan, cardPlan)} />}
       <InterestPaid />
       <Card static="form" label="Extra goes first to" className="stack-sm">
         <Setting label="Extra goes first to" hint={order.about}>

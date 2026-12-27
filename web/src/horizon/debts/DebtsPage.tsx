@@ -1,9 +1,10 @@
 // Debts in the new look: when they are gone, a slider for what is paid a
 // month that moves that date and the interest at once, and a drawing of every
-// debt falling to nothing. Below are the debts themselves, up close: what
-// they cost, the plans to pay them, and the terms of each.
+// debt falling to nothing. Then what the cards really did over the last few
+// paychecks, and below, the debts themselves, up close: what they cost, the
+// plans to pay them, and the terms of each.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useAction } from '../../api/hooks'
 import type { DebtPlans } from '../../api/client'
 import { Shell } from '../../components/Shell'
@@ -16,6 +17,7 @@ import { LoansThatEnd } from '../LoansThatEnd'
 import type { Horizon } from '../outcome'
 import { Problem, WIDE } from '../Page'
 import './debts.css'
+import { CardsLately } from './CardsLately'
 import { CheaperRate } from './CheaperRate'
 import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
@@ -30,21 +32,22 @@ export function DebtsPage() {
   const error = horizon.error ?? plans.error
   const planned = useMemo(() => horizon.data && payoffOf(horizon.data, 0), [horizon.data])
   const owing = planned && planned.debts.length > 0
+  const lately = <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
   return (
     <Shell sections={PLAN_SECTIONS}>
       <div className="hz">
         {horizon.data && owing && (
-          <UntilGone horizon={horizon.data} planned={planned} plans={plans.data} />
+          <UntilGone horizon={horizon.data} planned={planned} plans={plans.data} lately={lately} />
         )}
         {horizon.data && plans.data && !owing && (
-          <OwnSchedule horizon={horizon.data} plans={plans.data} />
+          <OwnSchedule horizon={horizon.data} plans={plans.data} lately={lately} />
         )}
         {error && !(horizon.data && plans.data) && (
           <Problem>Leeway couldn’t work out your debts just now. {error.message}</Problem>
         )}
       </div>
       <Cards title="Your debts, up close">
-        <DebtCards timelineDrawn />
+        <DebtCards drawnAbove />
       </Cards>
     </Shell>
   )
@@ -55,10 +58,13 @@ function UntilGone({
   horizon,
   planned,
   plans,
+  lately,
 }: {
   horizon: Horizon
   planned: DebtsAhead
   plans: DebtPlans | undefined
+  /** What the cards really did over the last few paychecks. */
+  lately: ReactNode
 }) {
   const wide = useMediaQuery(WIDE)
   const [moreCents, setMore] = useState(0)
@@ -88,6 +94,7 @@ function UntilGone({
         {/* Right under the drawing, so a phone shows both while it is dragged. */}
         <PayMore {...pace} onMore={setMore} />
       </section>
+      {lately}
       <WhenGone rows={rows} span={span} missing={plans?.needsDetails ?? []} />
       <CheaperRate horizon={horizon} />
       <BillLoans />
@@ -103,12 +110,21 @@ const BillLoans = () => (
 )
 
 /** Nothing worth paying early, or no plan yet: what is owed, each on its own schedule. */
-function OwnSchedule({ horizon, plans }: { horizon: Horizon; plans: DebtPlans }) {
+function OwnSchedule({
+  horizon,
+  plans,
+  lately,
+}: {
+  horizon: Horizon
+  plans: DebtPlans
+  lately: ReactNode
+}) {
   const rows = rowsOf(horizon.today, null, plans)
   const span = monthsDrawn(plans.minimumsOnly)
   return (
     <div className="hz-view">
       <OwedOnly planned={horizon.ahead !== null} rows={rows} />
+      {lately}
       <WhenGone rows={rows} span={span} missing={plans.needsDetails} />
       <BillLoans />
     </div>
