@@ -14,7 +14,9 @@ import {
 import type { AvoidableFees } from '../../../../server/src/domain/avoidableFees'
 import { lengthOf, type SpendingLately } from '../../../../server/src/domain/spendingDays'
 import { perMonth } from '../../../../server/src/lib/periods'
+import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
+import { PARTS } from '../useArrival'
 
 type Months = NonNullable<Horizon['ahead']>
 
@@ -23,6 +25,8 @@ export interface Lever {
   id: string
   name: string
   cents: number
+  /** The page that shows what is in it, and what to call that; missing where there is none. */
+  see?: { to: string; name: string }
 }
 
 /** What the levers are found in, beside the Horizon; each missing while it is not known. */
@@ -48,6 +52,7 @@ function funLevers({ stretches, categories }: SpendingLately): Lever[] {
       id: one.categoryId!,
       name: `A quarter less on ${one.name}`,
       cents: Math.round(perMonth(one.usualSmallCents!, days) * FUN_SHARE),
+      see: { to: paths.category(one.categoryId!), name: one.name },
     }))
     .sort((a, b) => b.cents - a.cents)
     .slice(0, FUN_PLACES)
@@ -59,7 +64,11 @@ export function leversOf({ usual }: Months, { lately, fees }: LeverFacts): Lever
   const feesCents = stillCharged.reduce((sum, fee) => sum + fee.totalCents, 0)
   const levers: Lever[] = [
     { id: 'sent', name: 'Stop sending money to other accounts', cents: usual?.sentAwayCents ?? 0 },
-    { id: 'big', name: 'Half the big fun purchases', cents: (usual?.bigFunCents ?? 0) * BIG_SHARE },
+    {
+      ...{ id: 'big', name: 'Half the big fun purchases' },
+      cents: (usual?.bigFunCents ?? 0) * BIG_SHARE,
+      see: { to: paths.year() + PARTS.bigThings, name: 'the year’s big purchases' },
+    },
     ...(lately ? funLevers(lately) : []),
     { id: 'fees', name: 'Skip the bank fees', cents: feesCents / 12 },
   ]

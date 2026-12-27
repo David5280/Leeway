@@ -26,6 +26,13 @@ describe('leversOf', () => {
     expect(levers.map(({ id }) => id)).toEqual(['big', 'sent', EATING_OUT, CLOTHES, 'fees'])
     expect(levers[0]).toMatchObject({ name: 'Half the big fun purchases', cents: 35_000 })
     expect(levers[2]!.name).toBe('A quarter less on Eating out')
+    expect(levers.map(({ see }) => see?.to)).toEqual([
+      '/spending/year#big-things',
+      undefined,
+      `/spending/${EATING_OUT}`,
+      `/spending/${CLOTHES}`,
+      undefined,
+    ])
     expect(levers.at(-1)!.cents).toBe(2_000)
   })
 

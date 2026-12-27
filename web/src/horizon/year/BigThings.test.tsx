@@ -13,9 +13,9 @@ const things = [
 ]
 const TWO: Data = { leastCents: 20_000, totalCents: 100_000, aMonthCents: 45_000, things }
 
-const open = (data: Data) => {
+const open = (data: Data, route?: string) => {
   const server = fakeServer({ get_big_things: () => data })
-  renderSignedIn(<BigThings year={2026} />)
+  renderSignedIn(<BigThings year={2026} />, { route })
   return server
 }
 
@@ -31,6 +31,13 @@ describe('BigThings', () => {
     expect(server.actions('get_big_things')).toEqual([{ year: 2026 }])
     // The tallest is named in the drawing.
     expect(document.querySelector('svg text')).toHaveTextContent('Acme Air $750')
+  })
+
+  it('comes into view for a link that points at it', async () => {
+    const scroll = (Element.prototype.scrollIntoView = vi.fn())
+    open(TWO, '/spending/year#big-things')
+    await screen.findByRole('heading', { name: /big things$/ })
+    expect(scroll).toHaveBeenCalledOnce()
   })
 
   it('reads out the one moved to, and fades the rest', async () => {

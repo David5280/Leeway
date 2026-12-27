@@ -61,6 +61,23 @@ describe('Closer', () => {
     expect(await section()).toHaveTextContent('That frees $270 a month')
   })
 
+  it('links to what the changes shown are made of, where a page has it', async () => {
+    const { user } = show(livedOn(60_000))
+    await press(/^A quarter less on Eating out/)
+    expect(await section()).toHaveTextContent(
+      'See where it comes from: the year’s big purchases, Eating out and Clothes.',
+    )
+    expect(screen.getByRole('link', { name: 'the year’s big purchases' })).toHaveAttribute(
+      'href',
+      '/spending/year#big-things',
+    )
+    await user.click(await press(/^Half the big fun purchases/))
+    expect(await section()).toHaveTextContent('See where it comes from: the year’s big purchases.')
+    await user.click(await press(/^Half the big fun purchases/))
+    await user.click(await press(/^Stop sending money/))
+    expect(await section()).not.toHaveTextContent('See where it comes from')
+  })
+
   it('draws both ways down to the month each is gone, the sooner date under the line', async () => {
     show(livedOn(60_000))
     await section()

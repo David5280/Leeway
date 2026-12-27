@@ -10,6 +10,7 @@ import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { merchantActivityPath } from '../../lib/transactions'
 import { Scrubber } from '../picture/Scrubber'
+import { PARTS, useArrival } from '../useArrival'
 import { biggest, monthsWithOne, nearestTo, type BigThing, type BigThingsData } from './bigStems'
 import { Stems } from './Stems'
 
@@ -28,9 +29,10 @@ function Year({ year, data }: { year: number; data: BigThingsData }) {
   const { settings } = useApp()
   const { things, totalCents, leastCents } = data
   const [picked, setPicked] = useState<number | null>(null)
+  const arrival = useArrival(PARTS.bigThings)
   const one = picked === null ? null : things[picked]!
   return (
-    <section className="hz-wide hz-covered" aria-labelledby="big-things">
+    <section className="hz-wide hz-covered hz-arrive" ref={arrival} aria-labelledby="big-things">
       <div>
         <h2 id="big-things">
           <Money cents={totalCents} /> went on {things.length} big things

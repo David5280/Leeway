@@ -6,7 +6,11 @@ import { useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 
 /** The parts another page links to, each by the #part of its address. */
-export const PARTS = { usualMonth: '#usual-month', closer: '#closer' } as const
+export const PARTS = {
+  usualMonth: '#usual-month',
+  closer: '#closer',
+  bigThings: '#big-things',
+} as const
 
 /** A ref for the part's own element, which also wears .hz-arrive to clear what sticks above it. */
 export function useArrival(part: (typeof PARTS)[keyof typeof PARTS]) {
