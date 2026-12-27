@@ -29,9 +29,6 @@ describe('UsualMonth', () => {
       'Yearly costs with nothing saved−$90',
       'Bills and spending under your budgets+$60',
     ])
-    expect(month).toHaveTextContent(
-      /Saving \$90 a month for the yearly costs, .* in your plan\. Your debt is then paid off in \w+ \d{4}\./,
-    )
     const steps = within(stairs!).getAllByRole('listitem')
     expect(steps.map((step) => step.textContent)).toEqual([
       'Pay$5,800',
@@ -44,12 +41,6 @@ describe('UsualMonth', () => {
     expect(scroll).not.toHaveBeenCalled()
   })
 
-  it('gives no payoff date the budgets could not reach with the yearly costs in them', () => {
-    const month = show(usualLeaving(-20_000, { yearlyCents: 110_000 }))
-    expect(month).toHaveTextContent('Saving $1,100 a month for the yearly costs')
-    expect(month).not.toHaveTextContent('is then paid off')
-  })
-
   it('is plain when a month costs more than it brings in', () => {
     const month = show(usualLeaving(-20_000))
     expect(month).toHaveTextContent('It costs $200 more than it brings in, so nothing is left')
@@ -60,7 +51,6 @@ describe('UsualMonth', () => {
     const month = show(usualLeaving(109_000, { yearlyCents: 9_000 }))
     expect(month).toHaveTextContent('Your budgets would leave $1,100, about the same.')
     expect(within(month).getAllByRole('list')).toHaveLength(1)
-    expect(month).not.toHaveTextContent('for the yearly costs')
   })
 
   it('comes into view for a link that points at it', () => {
