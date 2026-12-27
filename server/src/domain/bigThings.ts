@@ -7,27 +7,19 @@ import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, makeDate, maxDate, minDate, type IsoDate } from '../lib/dates.js'
 import { perMonth } from '../lib/periods.js'
 import { accountMasks } from './accounts.js'
-import { listEveryBill, type Bill } from './bills.js'
+import { listEveryBill } from './bills.js'
 import { merchantKey } from './merchantKey.js'
 import { neutralLabel } from './modelLabels.js'
 import { firstTransactionDay } from './monthlyTotals.js'
+import { paysBill } from './paysBill.js'
 import { shopsIn } from './peopleContext.js'
 import { historyBetween, type StoredTransaction } from './recurring.js'
-import type { AccountMasks } from './safeName.js'
 import { NOT_BOUGHT } from './spendingDrivers.js'
 import { merchantDisplayName } from './transactionName.js'
-import { chargeKeys, patternFinds } from './untrackedRecurring.js'
 import { ONE_OFF_LEAST_CENTS } from './usualSpending.js'
 
 /** A purchase given back whole within this many days was never kept. */
 const GIVEN_BACK_DAYS = 90
-
-/**
- * A charge a bill's pattern finds is the bill only within this many times its
- * amount, either way: a price that moved is, and a full cart at the club whose
- * yearly membership is tracked is not.
- */
-const BILL_TIMES = 2
 
 /** Fewer days than this say nothing about a usual month of them. */
 const LEAST_DAYS = 60
@@ -50,21 +42,6 @@ export interface BigThings {
   aMonthCents: number | null
   /** In the order they came. */
   things: BigThing[]
-}
-
-function paysBill(charge: StoredTransaction, bills: Bill[], masks: AccountMasks): boolean {
-  const keys = chargeKeys(charge, masks)
-  const { amountCents, categoryId } = charge
-  return bills.some((bill) => {
-    if (!bill.matchPattern) {
-      return (
-        categoryId !== null && bill.categoryId === categoryId && bill.amountCents === amountCents
-      )
-    }
-    const alike =
-      amountCents <= bill.amountCents * BILL_TIMES && amountCents * BILL_TIMES >= bill.amountCents
-    return alike && patternFinds(bill, keys)
-  })
 }
 
 /** The purchases less those given back whole, each refund taking the latest one it fits. Pure. */
