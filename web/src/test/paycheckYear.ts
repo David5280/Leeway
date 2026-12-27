@@ -5,7 +5,7 @@
 import {
   yearOf,
   type PaycheckYear,
-  type YearBill,
+  type ExpectedCost,
 } from '../../../server/src/domain/horizon/paycheckYear'
 import { stretchesAhead, type DueItem } from '../../../server/src/domain/horizon/stretches'
 import { addDays } from '../lib/dates'
@@ -24,7 +24,10 @@ const bill = (name: string, date: string, amountCents: number): DueItem => ({
 })
 
 /** The example year, with more due, or expected once a year, when a test asks for it. */
-export function examplePaycheckYear(more: DueItem[] = [], expected: YearBill[] = []): PaycheckYear {
+export function examplePaycheckYear(
+  more: DueItem[] = [],
+  expected: ExpectedCost[] = [],
+): PaycheckYear {
   const due = [
     ...MONTHS.flatMap((month) => [
       bill('Rent', `${month}-01`, 110_000),

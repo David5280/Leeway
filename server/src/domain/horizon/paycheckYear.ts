@@ -6,12 +6,13 @@
 // out, since what is free is what pays the cards.
 
 import type { Db } from '../../db/pool.js'
-import type { IsoDate } from '../../lib/dates.js'
+import { addDays, daysBetween, maxDate, type IsoDate } from '../../lib/dates.js'
 import { fullerMonths } from '../pay/payYear.js'
 import { getFinancialProfile } from '../profile/profile.js'
 import { readPlanBasis } from '../savings/moneyPlan.js'
 import type { Settings } from '../settings.js'
 import { findFundSuggestions } from '../sinkingFunds/suggest.js'
+import { seasonAt } from '../usualSpending.js'
 import { coverShort, type Kept } from './coverShort.js'
 import { NOTHING_NOW, readStretches } from './readStretches.js'
 import type { Stretch } from './stretches.js'
@@ -26,6 +27,11 @@ export interface YearBill {
   expected?: true
   /** What a model is shown in place of a name that could be anyone's (modelLabels.ts). */
   modelLabel?: string
+}
+
+/** A cost expected again: due on its date, or spent evenly from then through `through`. */
+export interface ExpectedCost extends YearBill {
+  through?: IsoDate
 }
 
 export interface YearPaycheck {
@@ -52,12 +58,31 @@ export interface PaycheckYear {
   extraMonths: IsoDate[]
 }
 
-/** The bills due in a stretch, and the expected costs that fall in it. */
-function billsIn({ from, to, due }: Stretch, expected: YearBill[]): YearBill[] {
+/** The part of an expected cost that falls from `from` through `to`; null when none does. */
+function partIn(
+  { from, to }: Pick<Stretch, 'from' | 'to'>,
+  { through, ...cost }: ExpectedCost,
+): YearBill | null {
+  const last = through ?? cost.date
+  if (last < from || to < cost.date) return null
+  const days = daysBetween(cost.date, last) + 1
+  // What is spent before a day, rounded once, so the parts add up to the whole.
+  const spentBefore = (day: IsoDate) => {
+    const gone = Math.min(days, Math.max(0, daysBetween(cost.date, day)))
+    return Math.round((cost.amountCents * gone) / days)
+  }
+  const amountCents = spentBefore(addDays(to, 1)) - spentBefore(from)
+  return { ...cost, date: maxDate(from, cost.date), amountCents }
+}
+
+/** The bills due in a stretch, and what falls in it of the expected costs. */
+function billsIn({ from, to, due }: Stretch, expected: ExpectedCost[]): YearBill[] {
   const tracked = due
     .filter((item) => item.accountId === null)
     .map(({ name, date, amountCents }) => ({ name, date, amountCents }))
-  const falling = expected.filter(({ date }) => from <= date && date <= to)
+  const falling = expected
+    .map((cost) => partIn({ from, to }, cost))
+    .filter((part): part is YearBill => part !== null)
   return [...tracked, ...falling].sort((a, b) => a.date.localeCompare(b.date))
 }
 
@@ -65,7 +90,7 @@ function billsIn({ from, to, due }: Stretch, expected: YearBill[]): YearBill[] {
 export function yearOf(
   stretches: Stretch[],
   extraMonths: IsoDate[],
-  expected: YearBill[] = [],
+  expected: ExpectedCost[] = [],
 ): PaycheckYear {
   const ahead = stretches.filter((stretch) => stretch.paid)
   const paychecks = ahead.map((stretch): YearPaycheck => {
@@ -87,12 +112,14 @@ export function yearOf(
 }
 
 /** The yearly costs found with no bill and no savings for them; a tracked bill is due on its own. */
-async function readExpected(db: Db, settings: Settings, today: IsoDate): Promise<YearBill[]> {
+async function readExpected(db: Db, settings: Settings, today: IsoDate): Promise<ExpectedCost[]> {
   const found = await findFundSuggestions(db, settings, today)
   return found
     .filter((one) => one.billId === null)
-    .map(({ name, dueDate, amountCents, modelLabel }) => ({
+    .map(({ name, dueDate, amountCents, basis, modelLabel }) => ({
       ...{ name, date: dueDate, amountCents, expected: true },
+      // Holiday shopping is spread over the season, not one bill on its first day.
+      ...(basis === 'holidays' && { through: addDays(seasonAt(dueDate)!.end, -1) }),
       ...(modelLabel && { modelLabel }),
     }))
 }
