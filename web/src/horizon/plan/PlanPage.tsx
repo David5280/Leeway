@@ -32,6 +32,7 @@ import { PaycheckReadout } from './PaycheckReadout'
 import { PaycheckYear } from './PaycheckYear'
 import './plan.css'
 import { NoPlan, PlanHeadline } from './PlanHeadline'
+import { Raise } from './Raise'
 import { UsualMonth } from './UsualMonth'
 
 export function PlanPage() {
@@ -120,11 +121,12 @@ function Plan({
   )
 }
 
-/** Good luck and bad: more money than the plan counts on, and none coming in. */
+/** Good luck and bad: more money than the plan counts on, once or every month, and none coming in. */
 function WhatIf(plan: { today: string; ahead: NonNullable<Horizon['ahead']> }) {
   return (
     <>
       <ExtraMoney {...plan} />
+      <Raise {...plan} />
       <NoPay {...plan} />
     </>
   )

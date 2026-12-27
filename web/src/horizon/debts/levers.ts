@@ -5,12 +5,8 @@
 // new purchases is no lever here, as that pace never counted it as spent
 // (WhatToPayWith.tsx says what it costs). Pure.
 
-import {
-  CARDS,
-  lookAhead,
-  lookAtUsual,
-  type Ahead,
-} from '../../../../server/src/domain/horizon/ahead'
+import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import { monthsWith } from '../../../../server/src/domain/horizon/changedMonth'
 import type { AvoidableFees } from '../../../../server/src/domain/avoidableFees'
 import { lengthOf, type SpendingLately } from '../../../../server/src/domain/spendingDays'
 import { perMonth } from '../../../../server/src/lib/periods'
@@ -76,12 +72,6 @@ export function leversOf({ usual }: Months, { lately, fees }: LeverFacts): Lever
     .map((lever) => ({ ...lever, cents: Math.round(lever.cents) }))
     .filter((lever) => lever.cents >= LEAST_CENTS)
     .sort((a, b) => b.cents - a.cents)
-}
-
-/** The months ahead with this much more free each month: at the usual pace where it is known, else on the plan. */
-export function monthsWith({ facts, choice, usual }: Months, freedCents: number): Ahead | null {
-  if (usual) return lookAtUsual(facts, usual.monthlyCents + freedCents, choice)
-  return lookAhead({ ...facts, monthlyCents: facts.monthlyCents + freedCents }, choice)
 }
 
 /** What freeing this much a month does to the debts. */

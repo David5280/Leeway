@@ -2,11 +2,15 @@
 // on, and what Leeway cannot see that would bring it closer. An age it cannot
 // reach is never called a failure: it says what the savings could pay.
 
-import type { CaseAges, Uncounted } from '../../../../server/src/domain/retirement/stopping'
+import {
+  paysAt,
+  type CaseAges,
+  type Uncounted,
+} from '../../../../server/src/domain/retirement/stopping'
 import { listed } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { About } from '../About'
-import { paidOffBy, paysAt, type Stopping } from './stop'
+import { paidOffBy, type Stopping } from './stop'
 import { Answer } from '../PageAnswer'
 
 export function RetirementHeadline({

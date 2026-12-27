@@ -1,8 +1,9 @@
 // How things would stand on stopping at the age tried.
 
+import { paysAt } from '../../../../server/src/domain/retirement/stopping'
 import { Figure, Standing } from '../Standing'
 import { roughly } from '../roughly'
-import { paysAt, type WholeWay } from './stop'
+import type { WholeWay } from './stop'
 
 export function StopReadout({
   way: { stop, pensionLater },

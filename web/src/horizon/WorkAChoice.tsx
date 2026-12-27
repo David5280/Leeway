@@ -24,8 +24,7 @@ export function WorkAChoice({ sayUncounted = false, ...stopping }: Props) {
   return (
     <p className="hz-work" aria-live="polite">
       <When {...stopping} />
-      {sayUncounted &&
-        `, not counting ${uncounted ? UNCOUNTED[uncounted] : 'Social Security'}`}.{' '}
+      {sayUncounted && `, not counting ${uncountedWords(uncounted)}`}.{' '}
       <Link to={paths.retirement()} className="hz-link">
         See what moves it
       </Link>
@@ -37,6 +36,10 @@ const UNCOUNTED: Record<Uncounted, string> = {
   payroll: 'Social Security or what your job saves for you',
   pension_benefit: 'Social Security or your pension',
 }
+
+/** What an age or an income leaves out, Social Security always. */
+export const uncountedWords = (uncounted: Uncounted | null): string =>
+  uncounted ? UNCOUNTED[uncounted] : 'Social Security'
 
 /** The age in the middle case, or with strong markets when only they get there. */
 function When({ couldStop: { ages }, age, plannedAge }: Stopping) {

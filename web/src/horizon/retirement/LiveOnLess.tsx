@@ -1,13 +1,14 @@
 // "What if I lived on less?": money not spent brings the age closer twice
 // over, since more of it is saved now and less is needed later.
 
+import { paysAt } from '../../../../server/src/domain/retirement/stopping'
 import { useId } from 'react'
 import { plural } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { About } from '../About'
 import { Tries } from '../Tries'
-import { paysAt, type Stopping, type triesOf } from './stop'
+import type { Stopping, triesOf } from './stop'
 
 const STEP_CENTS = 2_500
 
