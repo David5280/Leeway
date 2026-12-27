@@ -49,7 +49,7 @@ export function flowsDrill(flows: Flows, month: (iso: string) => string): DrillD
 /** What the usual month counts, and that its pay is an estimate while it is one. */
 function usualNote(usual: Flows['usual']): string {
   const counted =
-    'Pay is your paychecks alone; the bars count every dollar in. Transfers between your own accounts count as neither.'
+    'Pay is your paychecks alone; the bars count every dollar in. Spending holds a month’s share of the year’s big purchases, yearly costs and holidays. Transfers between your own accounts count as neither.'
   return usual?.payEstimated
     ? `${counted} Pay is an estimate until your paydays settle into a schedule.`
     : counted

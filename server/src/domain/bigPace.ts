@@ -3,19 +3,19 @@
 // in a dear one. So they count at the rate of the past year instead, and
 // what of them fell in the usual days comes out of everyday spending, so
 // each is counted once. Three kinds are counted elsewhere: what is known to
-// come once a year (usualPace.ts), what the holidays brought (holidays.ts), and
+// come once a year (living.ts), what the holidays brought (holidays.ts), and
 // a charge that repeats every month or sooner, which is no purchase: the usual
 // days show what a rent with no bill to track it costs now, not what it was.
 
-import type { Db } from '../../db/pool.js'
-import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
-import { PER_YEAR } from '../../lib/periods.js'
-import { accountMasks } from '../accounts.js'
-import { bigThingsBetween } from '../bigThings.js'
-import type { DateRange } from '../categoryTotals.js'
-import { firstTransactionDay } from '../monthlyTotals.js'
-import { findSeries, recentHistory, type StoredTransaction } from '../recurring.js'
-import { daysIn, outsideSeasons } from '../usualSpending.js'
+import type { Db } from '../db/pool.js'
+import { addDays, maxDate, type IsoDate } from '../lib/dates.js'
+import { PER_YEAR } from '../lib/periods.js'
+import { accountMasks } from './accounts.js'
+import { bigThingsBetween } from './bigThings.js'
+import type { DateRange } from './categoryTotals.js'
+import { firstTransactionDay } from './monthlyTotals.js'
+import { findSeries, recentHistory, type StoredTransaction } from './recurring.js'
+import { daysIn, outsideSeasons } from './usualSpending.js'
 
 const YEAR_DAYS = 365
 

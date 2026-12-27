@@ -27,7 +27,7 @@ const PERA = pension(
 )
 
 /** Born in 1986, with $40,000 saved, wanting the $4,000 a month spent lately. */
-const SAVER = { retirementCents: 4_000_000, recentMonthlySpendingCents: 400_000 }
+const SAVER = { retirementCents: 4_000_000, usualMonthlySpendingCents: 400_000 }
 
 const withPension = retirementOf({ ...SAVER, pensions: [PERA] }, { birthYear: 1986 })
 
@@ -117,7 +117,7 @@ describe('the projection', () => {
     // A recent paystub says what pay puts in, so savings alone can be judged.
     serve(
       retirementOf(
-        { retirementCents: 1_000_000, recentMonthlySpendingCents: 400_000, paystubKnown: true },
+        { retirementCents: 1_000_000, usualMonthlySpendingCents: 400_000, paystubKnown: true },
         { birthYear: 1986 },
       ),
     )
@@ -130,7 +130,7 @@ describe('the projection', () => {
   })
 
   it('says a figure once when every case agrees, as with nothing saved', async () => {
-    serve(retirementOf({ recentMonthlySpendingCents: 400_000 }, { birthYear: 1986 }))
+    serve(retirementOf({ usualMonthlySpendingCents: 400_000 }, { birthYear: 1986 }))
     renderPlanning('/wealth/retirement')
     const projection = within(await card('Retirement projection'))
     expect(projection.getByRole('img', { name: 'Savings by age' })).toHaveAccessibleDescription(
@@ -145,7 +145,7 @@ describe('the projection', () => {
     // Wanting $9,000 a month, more than the pension and savings give.
     serve(
       retirementOf(
-        { ...SAVER, recentMonthlySpendingCents: 900_000, pensions: [PERA] },
+        { ...SAVER, usualMonthlySpendingCents: 900_000, pensions: [PERA] },
         { birthYear: 1986 },
       ),
     )

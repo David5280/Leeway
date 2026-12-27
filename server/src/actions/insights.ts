@@ -18,7 +18,7 @@ import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import { savingsRates } from '../domain/savingsRates.js'
 import { getSettings } from '../domain/settings.js'
 import { readSpendingDrivers } from '../domain/spendingDrivers.js'
-import { typicalUsualMonth } from '../domain/surplus.js'
+import { readUsualMonth } from '../domain/surplus.js'
 import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
 import { settingsAndToday } from './today.js'
@@ -40,7 +40,7 @@ export const getMonthlyTotalsAction = defineAction({
   name: 'get_monthly_totals',
   title: 'Money in and out by month',
   description:
-    'Spending, income and per-category totals for each of the last N calendar months (months), oldest first, ending with the current month (current: true, totals so far). Transfers between your own accounts count as neither, filed or not: two unfiled lines of the same amount, out of one own account and into another within a few days, are one move. Other unfiled money counts by sign: purchases (and other money out) in spentCents, deposits and refunds in unfiledInCents, never in incomeCents. incomeCents is money filed as income, which can hold money from people, refunds and other deposits that are not pay: it is not pay, and the savings rate divides by paychecks alone (get_savings_rates). Money in on the chart is incomeCents plus unfiledInCents. firstTransactionDate is where the bank history starts: a month that began before it holds only part of its money, so never compare it with whole months. usual is a typical month: the pay from the employers paying now (payEstimated while a cadence is unconfirmed), usual spending (everyday spending over the last ordinary weeks, holiday shopping weeks skipped, plus the tracked bills as they are now) and what the two leave (keptCents), the same figures as get_financial_profile and when_can_i_afford; null without pay or enough history. Use it for month-by-month questions whatever the budget period is.',
+    'Spending, income and per-category totals for each of the last N calendar months (months), oldest first, ending with the current month (current: true, totals so far). Transfers between your own accounts count as neither, filed or not: two unfiled lines of the same amount, out of one own account and into another within a few days, are one move. Other unfiled money counts by sign: purchases (and other money out) in spentCents, deposits and refunds in unfiledInCents, never in incomeCents. incomeCents is money filed as income, which can hold money from people, refunds and other deposits that are not pay: it is not pay, and the savings rate divides by paychecks alone (get_savings_rates). Money in on the chart is incomeCents plus unfiledInCents. firstTransactionDate is where the bank history starts: a month that began before it holds only part of its money, so never compare it with whole months. usual is a typical month: the pay from the employers paying now (payEstimated while a cadence is unconfirmed), usual spending (everyday spending over the last ordinary weeks, the tracked bills as they are now, and a share of a year of big purchases, yearly costs and holidays, so it can run above a quiet month) and what the two leave (keptCents), the same figures as get_financial_profile and when_can_i_afford; null without pay or enough history. Use it for month-by-month questions whatever the budget period is.',
   input: z.object({ months: z.number().int().min(2).max(36).default(12) }),
   scope: 'read',
   surface: 'all',
@@ -48,7 +48,7 @@ export const getMonthlyTotalsAction = defineAction({
     const settings = await getSettings(ctx.db)
     // One at a time: db may be a transaction's client, which runs one query at once.
     const totals = await monthlyTotals(ctx.db, settings, ctx.now(), months)
-    return { ...totals, usual: await typicalUsualMonth(ctx.db, settings, ctx.now()) }
+    return { ...totals, usual: await readUsualMonth(ctx.db, settings, ctx.now()) }
   },
 })
 

@@ -11,7 +11,7 @@ import { lastWords, RetirementPage } from './RetirementPage'
 
 const SAVED: Partial<RetirementInput> = {
   retirementCents: 20_000_000,
-  recentMonthlySpendingCents: 420_000,
+  usualMonthlySpendingCents: 420_000,
   foundMonthlyContributionCents: 100_000,
   pensions: [],
   paystubKnown: true,
@@ -125,7 +125,7 @@ describe('the answer', () => {
   })
 
   it('asks what to live on when nothing says', async () => {
-    await openRetirement({ recentMonthlySpendingCents: null })
+    await openRetirement({ usualMonthlySpendingCents: null })
     expect(why()).toHaveTextContent('Say what you want to live on')
     expect(screen.queryByRole('region', { name: 'How long it lasts' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'What if you lived on less?' })).toBeNull()

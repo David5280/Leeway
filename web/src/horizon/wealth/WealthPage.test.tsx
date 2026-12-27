@@ -32,7 +32,7 @@ const worthNow = (fields: Partial<NetWorth> = {}): NetWorth => ({
 
 const SAVED: Partial<RetirementInput> = {
   retirementCents: 9_000_000,
-  recentMonthlySpendingCents: 500_000,
+  usualMonthlySpendingCents: 500_000,
   pensions: [],
   paystubKnown: false,
 }
@@ -265,7 +265,7 @@ describe('the years ahead', () => {
 
   it('asks for what pay puts in, where it matters', async () => {
     await openWealth()
-    expect(ahead()).toHaveTextContent('You spend about $5,000 a month now.')
+    expect(ahead()).toHaveTextContent('You live on about $5,000 a month now.')
     expect(
       within(ahead()).getByRole('link', { name: 'Add your pension or paystub' }),
     ).toHaveAttribute('href', '/wealth/retirement')
@@ -284,7 +284,7 @@ describe('the years ahead', () => {
   })
 
   it('leaves the comparison out while spending is not known', async () => {
-    await openWealth({ project_retirement: () => retirement({ recentMonthlySpendingCents: null }) })
+    await openWealth({ project_retirement: () => retirement({ usualMonthlySpendingCents: null }) })
     expect(ahead()).not.toHaveTextContent('You spend')
   })
 

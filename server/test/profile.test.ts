@@ -130,6 +130,7 @@ describe('getFinancialProfile', () => {
         spendingSince: null,
         spendingDays: 0,
       },
+      living: null,
       bills: { count: 0, monthlyCents: 0 },
       accounts: [],
       savings: expect.objectContaining({ hasSavings: false, kinds: [] }),

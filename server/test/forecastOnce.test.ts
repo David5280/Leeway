@@ -84,6 +84,9 @@ describe('the months ahead', () => {
     if (back) await spendMonthly(checking, 'Transfer From', ids.moved, -back, code('IN'))
   }
 
+  const buyOnce = async (date: string, name: string, amountCents: number) =>
+    fileUnder(await insertBankTransaction(ctx.db, card, { date, name, amountCents }), ids.fun)
+
   /** $100 a month more, charged all at once inside the usual days; answers the saving it suggests. */
   async function annualFee() {
     const fee = { date: '2026-09-20', name: 'ACME CLUB ANNUAL FEE', amountCents: 12 * MORE }
@@ -264,14 +267,12 @@ describe('the months ahead', () => {
   })
 
   it('count a big purchase as its share of the year, whether or not the usual days hold it', async () => {
-    const buy = async (date: string, name: string, amountCents: number) =>
-      fileUnder(await insertBankTransaction(ctx.db, card, { date, name, amountCents }), ids.fun)
     // A year of history, so there is a year of big purchases to go by.
-    await buy('2025-11-01', 'Kiosk', 100)
+    await buyOnce('2025-11-01', 'Kiosk', 100)
     const before = await free()
-    await buy('2026-10-20', 'Sofa House', 12 * MORE)
+    await buyOnce('2026-10-20', 'Sofa House', 12 * MORE)
     const inUsualDays = await free()
-    await buy('2026-04-20', 'Bike Barn', 12 * MORE)
+    await buyOnce('2026-04-20', 'Bike Barn', 12 * MORE)
     const earlier = await free()
     expect(before.usual - inUsualDays.usual).toBe(MORE)
     expect(inUsualDays.usual - earlier.usual).toBe(MORE)
@@ -296,6 +297,28 @@ describe('the months ahead', () => {
     const { holidays } = await call('get_unusual_spending')
     expect(after.yearlyCents - before.yearlyCents).toBe(Math.round(holidays!.extraCents / 12))
     expect(before.monthlyCents - after.monthlyCents).toBe(after.yearlyCents - before.yearlyCents)
+  })
+
+  it('go by the same living costs as retirement, the money in and out chart and what can be afforded', async () => {
+    // A year of history, with a yearly fee and a big purchase in it.
+    await buyOnce('2025-11-01', 'Kiosk', 100)
+    await buyOnce('2026-04-20', 'Bike Barn', 12 * MORE)
+    await annualFee()
+    await call('update_settings', { retirement: { birthYear: 1990 } })
+    const { payCents, billsCents, everydayCents, yearlyCents, bigCents } = (
+      await call('get_horizon')
+    ).ahead!.usual!
+    expect([yearlyCents, bigCents]).toEqual([MORE, MORE])
+    const livingCents = billsCents + everydayCents + yearlyCents + bigCents
+    const { plan } = await call('project_retirement')
+    expect(plan.projection!.target!.nowMonthlyCents).toBe(livingCents)
+    // Kept is less the card's interest, which the months ahead charge themselves.
+    const { usual } = await call('get_monthly_totals')
+    const interestCents = usual!.spentCents - livingCents
+    expect(interestCents).toBeGreaterThanOrEqual(0)
+    expect(usual!.keptCents).toBe(payCents - livingCents - interestCents)
+    const wait = await call('when_can_i_afford', { amountCents: 5_000_000 })
+    expect(wait.surplusPerPeriodCents).toBe(usual!.keptCents)
   })
 
   it('count what the budget sets aside for a goal once, and give the usual month in parts', async () => {

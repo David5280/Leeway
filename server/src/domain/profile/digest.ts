@@ -25,8 +25,11 @@ function paceWords(onTrack: boolean | null): string {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-function monthLine({ monthly, pay, locale }: FinancialProfile, money: Money): string | null {
-  if (monthly.spendingCents === null) return null
+function monthLine(
+  { monthly, living, pay, locale }: FinancialProfile,
+  money: Money,
+): string | null {
+  if (living === null) return null
   // Pay not seen is left out here and listed as not known, never shown as $0.
   const estimated = monthly.incomeEstimated ? ' (estimated until more paychecks confirm it)' : ''
   const payIn =
@@ -36,8 +39,11 @@ function monthLine({ monthly, pay, locale }: FinancialProfile, money: Money): st
   const since = shortDate(monthly.spendingSince!, locale)
   // Pay the owner entered is theirs, not read from paychecks.
   const paychecksOnly = pay.entered ? '' : ', pay from paychecks only'
+  const spreadCents = living.yearlyCents + living.bigCents
+  const spread =
+    spreadCents > 0 ? `, ${money(spreadCents)} of it a month's share of the year's big costs` : ''
   // Essentials are left to the emergency fund line, so the digest gives one figure to quote.
-  return `Typical month (spending since ${since}${paychecksOnly}): ${payIn}${money(monthly.spendingCents)} spent.`
+  return `Typical month (spending since ${since}${paychecksOnly}): ${payIn}${money(living.totalCents + living.interestCents)} spent${spread}.`
 }
 
 function accountsLine({ accounts }: FinancialProfile, money: Money): string | null {
@@ -274,7 +280,7 @@ function pensionRule({ retirement }: FinancialProfile): string | null {
 function unknownsLine(profile: FinancialProfile): string | null {
   const unknown: string[] = []
   if (!profile.pay.cadence) unknown.push('pay schedule')
-  if (profile.monthly.spendingCents === null) unknown.push('a typical month of spending')
+  if (profile.living === null) unknown.push('a typical month of spending')
   if (profile.monthly.incomeCents === null)
     unknown.push('take-home pay (no paychecks from a current employer)')
   if (profile.savings.hasSavings && !profile.emergencyFund) unknown.push('emergency fund')

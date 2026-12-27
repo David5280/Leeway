@@ -49,8 +49,8 @@ function goingInWith(horizon: Horizon | undefined, lessCents: number): GoingIn {
 /** The same facts for someone spending this much less a month. */
 const livingOnLess = (facts: RetirementInput, lessCents: number): RetirementInput => ({
   ...facts,
-  recentMonthlySpendingCents:
-    facts.recentMonthlySpendingCents && facts.recentMonthlySpendingCents - lessCents,
+  usualMonthlySpendingCents:
+    facts.usualMonthlySpendingCents && facts.usualMonthlySpendingCents - lessCents,
 })
 
 /** The ages ahead when the owner lives on this much less a month. */
