@@ -16,6 +16,13 @@ export function wayOf(changeCents: number): 'up' | 'down' | 'level' {
   return changeCents > 0 ? 'up' : 'down'
 }
 
+/** Whether the cards are going down, in a word, before how far they moved. */
+export const ANSWERS = { up: 'No, up', down: 'Yes, down', level: 'No, about the same' } as const
+
+/** What the words on what to do next (roomWords) are titled. */
+export const nextTitle = (changeCents: number): string =>
+  wayOf(changeCents) === 'down' ? 'Keep it going.' : 'What turns it around:'
+
 /** How far one paycheck moved the cards: charges less payments. */
 export const movedCents = ({ chargedCents, paidCents }: CardPeriod): number =>
   chargedCents - paidCents

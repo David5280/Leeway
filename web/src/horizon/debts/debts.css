@@ -78,11 +78,42 @@
   mask-image: linear-gradient(to right, #000 80%, transparent);
 }
 
+/* What the cards really did lately: the answer, and beside it each paycheck. */
+.hz-lately {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 56px;
+}
+
+.hz-lately-said {
+  margin: 4px 0;
+  font-size: var(--text-xl);
+}
+
+.hz-lately-next {
+  margin-top: 12px;
+}
+
+.hz-solid {
+  fill: var(--job);
+}
+
+/* What is owed between one paycheck and the next. */
+.hz-level {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
 /* The slider and what it does on one side, the amounts already tried on the other. */
 @media (min-width: 1080px) {
   .hz-pay-more {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+
+  .hz-lately {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 1.4fr);
   }
 
   .hz-pay-more .hz-tries {

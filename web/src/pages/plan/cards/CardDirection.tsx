@@ -14,16 +14,15 @@ import { cardDirectionDrill } from '../../../lib/drills/cardDirection'
 import { addDays } from '../../../../../server/src/lib/dates'
 import { monthYear, periodLabel, shortDate } from '../../../lib/format'
 import {
+  ANSWERS,
   dateWords,
   largestFlow,
   movedCents,
+  nextTitle,
   roomWords,
   wayOf,
   type CardDirection as Direction,
 } from './directionText'
-
-/** The answer in a word, before how far they moved. */
-const ANSWERS = { up: 'No, up', down: 'Yes, down', level: 'No, about the same' } as const
 
 /** More owed is a problem, less is good, and no change is neither. */
 const TONES = { up: 'problem', down: 'in', level: 'neutral' } as const
@@ -103,7 +102,7 @@ export function CardDirection() {
           </ul>
           {room && (
             <div className="direction-next stack-xs">
-              <b>{way === 'down' ? 'Keep it going' : 'What turns it around'}</b>
+              <b>{nextTitle(changeCents)}</b>
               <span>{roomWords(room, locale, money)}</span>
               {dateNote && <span className="small muted">{dateNote}</span>}
             </div>
