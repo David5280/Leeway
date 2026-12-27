@@ -78,6 +78,15 @@
   margin-top: 8px;
 }
 
+/* A year beside the one before (BesideLast.tsx): a year's amounts run longer, and the year before is fainter. */
+.hz-two-years {
+  --amount-width: 6em;
+}
+
+.hz-two-years .hz-before .hz-bar {
+  opacity: 0.5;
+}
+
 .hz-arrivals :is(button, a) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

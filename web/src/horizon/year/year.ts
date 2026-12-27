@@ -29,8 +29,8 @@ const NAMED = 7
 
 export const yearIn = (date: string): number => Number(date.slice(0, 4))
 
-/** What each spending category came to over these months, money back taken off, the most first. */
-function spentBy(
+/** What each spending category came to over these months, money back taken off. */
+export function spentBy(
   totals: MonthlyTotals['months'],
   categories: Pick<Category, 'id' | 'name' | 'kind'>[],
 ): YearPart[] {
@@ -40,8 +40,6 @@ function spentBy(
   return categories
     .filter(({ kind }) => kind === 'expense')
     .map(({ id, name }) => ({ categoryId: id, name, cents: sums.get(id) ?? 0 }))
-    .filter(({ cents }) => cents > 0)
-    .sort((a, b) => b.cents - a.cents)
 }
 
 /** One year of these months; null when none of it is known, or no money moved. */
@@ -60,6 +58,8 @@ export function yearOf(
     totals.months.filter((month) => counted.has(month.start)),
     categories,
   )
+    .filter(({ cents }) => cents > 0)
+    .sort((a, b) => b.cents - a.cents)
   const named = spent.slice(0, NAMED)
   const restCents = outCents - named.reduce((all, part) => all + part.cents, 0)
   const rest = { categoryId: null, name: 'Everything else', cents: restCents }

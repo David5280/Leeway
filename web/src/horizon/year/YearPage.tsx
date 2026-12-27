@@ -8,7 +8,6 @@ import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { Shell } from '../../components/Shell'
 import { useApp } from '../../lib/app'
-import { isoDaysAgo } from '../../lib/dates'
 import { monthYear } from '../../lib/format'
 import { paths } from '../../routes'
 import { About } from '../About'
@@ -19,42 +18,33 @@ import { Problem } from '../Page'
 import { Answer } from '../PageAnswer'
 import { Figure, Standing } from '../Standing'
 import { BigThings } from './BigThings'
+import { BesideLast } from './BesideLast'
 import { River } from './River'
 import { WhatCovered } from './WhatCovered'
 import './year.css'
-import { bestAndWorst, yearOf, yearsKnown, yearToOpen, type YearMoney } from './year'
-
-/** Enough for this year and the one before it. */
-const MONTHS = 24
+import type { YearBeside } from './beside'
+import { useYear } from './useYear'
+import { bestAndWorst, type YearMoney } from './year'
 
 export function YearPage() {
-  const { settings } = useApp()
-  const totals = useAction('get_monthly_totals', { months: MONTHS })
-  const categories = useAction('list_categories')
-  const { data: horizon } = useAction('get_horizon')
   const [picked, setPicked] = useState<number | null>(null)
-  const error = totals.error ?? categories.error
-  const years = totals.data ? yearsKnown(totals.data) : []
-  const year = picked ?? yearToOpen(years, isoDaysAgo(0, settings.timeZone))
-  const money =
-    totals.data && categories.data && year !== null
-      ? yearOf(totals.data, categories.data, year)
-      : null
+  const { data, error } = useYear(picked)
+  const { data: horizon } = useAction('get_horizon')
   return (
     <Shell>
       <div className="hz">
         <Back to={paths.spending()} label="Spending" />
-        {money && (
-          <TheYear money={money} horizon={horizon}>
-            <Years years={years} shown={money.year} onPick={setPicked} />
+        {data?.money && (
+          <TheYear money={data.money} beside={data.beside} horizon={horizon}>
+            <Years years={data.years} shown={data.money.year} onPick={setPicked} />
           </TheYear>
         )}
-        {totals.data && categories.data && !money && (
+        {data && !data.money && (
           <Answer title="No year to show yet">
             It starts with your first whole month of transactions.
           </Answer>
         )}
-        {error && !money && (
+        {error && !data?.money && (
           <Problem>Leeway couldn’t read your year just now. {error.message}</Problem>
         )}
       </div>
@@ -64,10 +54,12 @@ export function YearPage() {
 
 function TheYear({
   money,
+  beside,
   horizon,
   children,
 }: {
   money: YearMoney
+  beside: YearBeside | null
   horizon: Horizon | undefined
   /** The years to pick from. */
   children: ReactNode
@@ -97,6 +89,7 @@ function TheYear({
         <River money={money} />
       </section>
       {keptCents < 0 && <WhatCovered money={money} />}
+      {beside && <BesideLast beside={beside} />}
       <BigThings year={money.year} />
       {keptCents > 0 && horizon?.later && <YearsLikeIt money={money} later={horizon.later} />}
     </div>
