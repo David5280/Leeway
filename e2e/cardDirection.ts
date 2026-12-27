@@ -113,8 +113,3 @@ export async function seeCardDirection(page: Page): Promise<void> {
   const card = page.getByRole('region', { name: 'Are your cards going down?' })
   await expect(card).toContainText('What turns it around')
 }
-
-/** The same for a card's yearly fee, which only the new look shows. */
-export async function seeCardFee(page: Page): Promise<void> {
-  await expect(page.getByRole('region', { name: /worth its fee/ })).toContainText('The next fee')
-}

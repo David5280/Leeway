@@ -105,6 +105,18 @@ const SAVINGS_SUBTYPES = new Set(['cd', 'cash isa', 'money market', 'savings'])
 // cash. It counts with investing, where an HSA at a broker already lands.
 const HEALTH_SAVINGS_SUBTYPE = 'hsa'
 
+// Investments put away for one purpose: spent on anything else they bring tax
+// and often a penalty, or, held for a child, are not the owner's to spend.
+const SET_ASIDE_SUBTYPES = new Set([
+  HEALTH_SAVINGS_SUBTYPE,
+  '529',
+  'education savings account',
+  'rdsp',
+  'resp',
+  'ugma',
+  'utma',
+])
+
 // Account names that say "retirement" when the bank's subtype does not, such
 // as a Rollover IRA reported with subtype "other". Matched as whole words.
 const RETIREMENT_NAME = /\b(401\s?\(?k\)?|403\s?\(?b\)?|457\s?\(?b\)?|ira|roth|rollover)\b/i
@@ -175,6 +187,12 @@ export function automaticKind({ type, subtype, bankName }: ClassifiableAccount):
  */
 export function paysBills(account: ClassifiableAccount & { kindChoice: AccountKind | null }) {
   return kindOf(account) === 'checking'
+}
+
+/** Whether an account holds investments the owner could sell and use for anything. */
+export function sellsFreely(account: ClassifiableAccount & { kindChoice: AccountKind | null }) {
+  const sub = account.subtype?.trim().toLowerCase() ?? ''
+  return kindOf(account) === 'investment' && !SET_ASIDE_SUBTYPES.has(sub)
 }
 
 /** Card and loan accounts are owed; their balance counts against net worth. */

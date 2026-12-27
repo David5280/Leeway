@@ -128,7 +128,7 @@ function Fun({
   const { money } = useApp()
   const label = useId()
   return (
-    <div className="hz-for-fun">
+    <div className="hz-slide hz-for-fun">
       <label id={label}>
         Keep{' '}
         <strong>

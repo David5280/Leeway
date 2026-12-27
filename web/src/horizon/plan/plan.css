@@ -92,10 +92,8 @@
   margin: 14px 0 10px;
 }
 
-/* The slider for what is kept for fun, clear of the words under it. */
+/* The slider for what is kept for fun. */
 .hz-for-fun {
-  display: grid;
-  gap: 8px;
   --slide: var(--fun);
 }
 
@@ -168,21 +166,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
-}
-
-/* Living as usual in full color, and what cutting back adds after it. */
-.hz-lasting {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 2px;
-}
-
-.hz-lasting .hz-bar {
-  min-width: 2px;
-}
-
-.hz-lasting .hz-longer {
-  opacity: 0.5;
 }
 
 /* What is covered, on a track as long as all of it. */

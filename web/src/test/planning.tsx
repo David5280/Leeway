@@ -285,6 +285,9 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       // Every way to pay is free, so nothing to choose between.
       get_bill_days: () => [],
       get_card_year_fees: () => [],
+      get_invested_beside_debt: () => ({
+        ...{ investedCents: 0, gainCents: null, returnPercent: 6, paid: null },
+      }),
       get_shop_around: () => [],
       get_worth_moves: () => null,
       get_pay_with: () => ({ charging: [], free: [], checking: true, yearlyCents: 0 }),
