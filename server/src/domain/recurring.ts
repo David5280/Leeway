@@ -26,11 +26,15 @@ export type StoredTransaction = PastTransaction & LabelSubject & { id: string }
 const HISTORY_DAYS = 400
 
 /**
- * Posted, counted transactions from the last HISTORY_DAYS, oldest first.
+ * Posted, counted transactions from `start` through `end`, oldest first.
  * Transfers are left out: a monthly card payment is neither a bill nor, seen
  * from the card's side, a paycheck.
  */
-export async function recentHistory(db: Db, today: IsoDate): Promise<StoredTransaction[]> {
+export async function historyBetween(
+  db: Db,
+  start: IsoDate,
+  end: IsoDate,
+): Promise<StoredTransaction[]> {
   const { rows } = await db.query<StoredTransaction>(
     `SELECT t.id, t.date, t.merchant_name AS "merchantName", t.name, t.amount_cents AS "amountCents",
        t.category_id AS "categoryId", t.account_id AS "accountId",
@@ -44,10 +48,14 @@ export async function recentHistory(db: Db, today: IsoDate): Promise<StoredTrans
      WHERE NOT t.pending AND NOT t.excluded AND NOT a.hidden AND t.date BETWEEN $1 AND $2
        AND ${countedSql()}
      ORDER BY t.date, t.id`,
-    [addDays(today, -HISTORY_DAYS), today],
+    [start, end],
   )
   return rows
 }
+
+/** The transactions detection reads: those of the last HISTORY_DAYS (historyBetween). */
+export const recentHistory = (db: Db, today: IsoDate) =>
+  historyBetween(db, addDays(today, -HISTORY_DAYS), today)
 
 /** Reads the history once, on the first call, and hands every later call the same read. */
 export type HistoryReader = () => Promise<StoredTransaction[]>

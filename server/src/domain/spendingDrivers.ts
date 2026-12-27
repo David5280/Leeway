@@ -25,8 +25,8 @@ export const DRIVER_DAYS = 56
 const LEAST_CHANGE_CENTS = 2_000
 const MOST_LISTED = 5
 
-/** Paid because of a debt or an account, not bought. */
-const NOT_BOUGHT = new Set(['BANK_FEES', 'LOAN_PAYMENTS'])
+/** The bank's codes for money paid because of a debt or an account, not to buy something. */
+export const NOT_BOUGHT = new Set(['BANK_FEES', 'LOAN_PAYMENTS'])
 
 /** How a category was bought in one stretch. */
 export interface Buying {

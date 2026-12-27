@@ -18,6 +18,7 @@ import type { Horizon } from '../outcome'
 import { Problem } from '../Page'
 import { Answer } from '../PageAnswer'
 import { Figure, Standing } from '../Standing'
+import { BigThings } from './BigThings'
 import { River } from './River'
 import { WhatCovered } from './WhatCovered'
 import './year.css'
@@ -96,6 +97,7 @@ function TheYear({
         <River money={money} />
       </section>
       {keptCents < 0 && <WhatCovered money={money} />}
+      <BigThings year={money.year} />
       {keptCents > 0 && horizon?.later && <YearsLikeIt money={money} later={horizon.later} />}
     </div>
   )

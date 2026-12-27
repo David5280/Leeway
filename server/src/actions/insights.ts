@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { readAvoidableFees } from '../domain/avoidableFees.js'
+import { readBigThings } from '../domain/bigThings.js'
 import { budgetSummary } from '../domain/budgetReport.js'
 import { categoryInputSchema } from '../domain/categories.js'
 import {
@@ -156,7 +157,22 @@ export const getSpendingDriversAction = defineAction({
   },
 })
 
+export const getBigThingsAction = defineAction({
+  name: 'get_big_things',
+  title: 'The big things a year paid for',
+  description:
+    'Each single purchase or fee of leastCents or more in a calendar year (year), so far when it is still running: things in the order they came, with name, date and amountCents, and what they come to in all (totalCents). Bills, transfers, interest and loan payments are left out, and so is anything given back whole. Each one feels like an exception, but together they come most months, so aMonthCents, what they average, is what to leave room for (null while there are too few days to say). Use it for "where did the money go this year?" or before planning a big purchase. Never shame: these are choices the owner made. Amounts are in cents.',
+  input: z.object({ year: z.number().int().min(2000).max(2100) }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, { year }) => {
+    const { today } = await settingsAndToday(ctx)
+    return readBigThings(ctx.db, year, today)
+  },
+})
+
 export const insightsActions = [
+  getBigThingsAction,
   getTrendsAction,
   getMonthlyTotalsAction,
   getOutsideMoneyAction,
