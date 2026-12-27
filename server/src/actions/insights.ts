@@ -1,6 +1,7 @@
 // Read-only insights: trends, budget suggestions, top merchants and spending pace.
 
 import { z } from 'zod'
+import { readAvoidableFees } from '../domain/avoidableFees.js'
 import { budgetSummary } from '../domain/budgetReport.js'
 import { categoryInputSchema } from '../domain/categories.js'
 import {
@@ -15,9 +16,11 @@ import { readOutsideMoney } from '../domain/outsideMoney.js'
 import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import { savingsRates } from '../domain/savingsRates.js'
 import { getSettings } from '../domain/settings.js'
+import { readSpendingDrivers } from '../domain/spendingDrivers.js'
 import { typicalUsualMonth } from '../domain/surplus.js'
 import { isoDateSchema } from '../lib/schemas.js'
 import { defineAction } from './action.js'
+import { settingsAndToday } from './today.js'
 
 const offset = z.number().int().min(-120).max(12).default(0)
 
@@ -125,10 +128,40 @@ export const getSpendingPaceAction = defineAction({
   },
 })
 
+export const getAvoidableFeesAction = defineAction({
+  name: 'get_avoidable_fees',
+  title: 'Bank fees nobody has to pay',
+  description:
+    "What the owner's banks charged over the last twelve months (since) for things that can be avoided, one of fees for each kind on each account, the dearest first: monthly (a charge for having the account: close it, or meet what the bank asks to waive it), late (a card or loan payment after its due date: autopay for the minimum), overdraft (spending or a payment past the balance), atm (another bank's cash machine) and foreign (a card used abroad). totalCents is less any given back, count how many times it was charged, lastOn the last time, and still whether that was lately, so more is likely; when still is false, say it has stopped. Banks often give back a late or overdraft fee when asked. Interest (get_card_interest) and yearly card fees are not in it. Never shame. Amounts are in cents.",
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { today } = await settingsAndToday(ctx)
+    return readAvoidableFees(ctx.db, today)
+  },
+})
+
+export const getSpendingDriversAction = defineAction({
+  name: 'get_spending_drivers',
+  title: 'Why spending changed',
+  description:
+    'Whether everyday spending changed because the owner buys more often or pays more each time: the last days ordinary days (since.now) beside as many before them (since.before), with bills, the holidays and one-off purchases left out. changeCents is the whole change, and each of drivers one category, the biggest change first, up or down: its changeCents is oftenCents (buying more or less often) plus priceCents (each purchase costing more or less), with count purchases at eachCents in now and before. All changes are per month, below 0 for less. Use it for "why am I spending more?": more often is a habit to choose about, a higher price is a reason to shop around, and a drop deserves credit. drivers is empty when nothing moved much, and change is null until the history holds both stretches. Never shame. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return { change: await readSpendingDrivers(ctx.db, settings, today) }
+  },
+})
+
 export const insightsActions = [
   getTrendsAction,
   getMonthlyTotalsAction,
   getOutsideMoneyAction,
+  getAvoidableFeesAction,
+  getSpendingDriversAction,
   getSavingsRatesAction,
   getSpendingPaceAction,
   topMerchantsAction,

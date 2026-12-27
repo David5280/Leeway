@@ -16,6 +16,7 @@ import '../horizon.css'
 import type { Horizon } from '../outcome'
 import { Foot, Problem, useSectionsHere, WIDE } from '../Page'
 import { Unusual } from '../Unusual'
+import { AvoidableFees } from './AvoidableFees'
 import { Budgets } from './Budgets'
 import { Categories } from './Categories'
 import { Climbs } from './Climbs'
@@ -26,6 +27,7 @@ import { Repeating } from './Repeating'
 import { SpendingHeadline } from './SpendingHeadline'
 import { Tags } from './Tags'
 import './spending.css'
+import { WhyChanged } from './WhyChanged'
 import {
   categoryRows,
   isToday,
@@ -107,6 +109,7 @@ function Spending({
       <div className="hz-low hz-low-spending">
         <div className="hz-beside">
           <Categories lately={lately} stretch={spot.stretch} horizon={horizon} />
+          <WhyChanged />
           <Repeating horizon={horizon} />
         </div>
         <div className="hz-beside">
@@ -115,6 +118,7 @@ function Spending({
             since={lately.stretches[running]!.start}
           />
           <Unusual today={lately.today} />
+          <AvoidableFees />
           <Tags start={stretch.start} end={stretch.end} />
         </div>
       </div>

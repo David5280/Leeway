@@ -52,6 +52,17 @@ describe('PaycheckYear', () => {
     expect(part.getByText('Short')).toBeInTheDocument()
   })
 
+  it('names what came once last year and is saved for nowhere, on the paycheck it falls to', async () => {
+    const club = { name: 'Club', date: '2026-04-20', amountCents: 40_000, expected: true as const }
+    const part = await openYear(examplePaycheckYear([], [club]))
+    expect(part.getByText(/^Expected again from last year/)).toBeInTheDocument()
+    expect(part.getAllByRole('listitem').at(-1)).toHaveTextContent('Club, $400 around Apr 20')
+    expect(look(part, 2)).toContain('$400 goes to Club.')
+    cleanup()
+    const without = await openYear()
+    expect(without.queryByText(/^Expected again/)).not.toBeInTheDocument()
+  })
+
   it('writes what each leaves on it where there is room', async () => {
     const drawn = () => [...document.querySelectorAll('text')].map((one) => one.textContent)
     await openYear()

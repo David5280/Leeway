@@ -40,6 +40,8 @@ async function openSpending({
     get_budget: () => budget,
     get_horizon: horizon,
     get_unusual_spending: () => ({ holidays: null, oneOffs: [] }),
+    get_spending_drivers: () => ({ change: null }),
+    get_avoidable_fees: () => ({ since: '2025-11-17', totalCents: 0, fees: [] }),
     list_transactions: () => ({ transactions, total: transactions.length }),
     list_categories: () => [],
     list_bills: () => NO_BILLS,

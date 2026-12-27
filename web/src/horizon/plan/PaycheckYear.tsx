@@ -15,7 +15,14 @@ import { WIDE } from '../Page'
 import { place } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
 import { PaycheckColumns } from './PaycheckColumns'
-import { helpOf, roomiest, type PaycheckYearData, type YearPaycheck } from './yearAhead'
+import {
+  expectedCosts,
+  helpOf,
+  roomiest,
+  type PaycheckYearData,
+  type YearBill,
+  type YearPaycheck,
+} from './yearAhead'
 
 const HEIGHT = { wide: 230, narrow: 190 }
 /** Bills named before the rest are only counted. */
@@ -67,7 +74,26 @@ function Year({ year }: { year: PaycheckYearData }) {
       >
         {(width) => <PaycheckColumns year={year} picked={picked} width={width} height={height} />}
       </Scrubber>
+      <Unsaved costs={expectedCosts(year)} />
     </section>
+  )
+}
+
+/** The costs that came a year ago with nothing put by for them, already in the drawing above. */
+function Unsaved({ costs }: { costs: YearBill[] }) {
+  const { locale } = useApp().settings
+  if (costs.length === 0) return null
+  return (
+    <div className="hz-hint">
+      Expected again from last year, with nothing saved yet:
+      <ul className="hz-unsaved">
+        {costs.map(({ name, date, amountCents }) => (
+          <li key={`${name} ${date}`}>
+            {name}, <Money cents={amountCents} /> around {shortDate(date, locale)}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

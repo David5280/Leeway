@@ -23,6 +23,8 @@ export interface SpendingHistory {
   found: Found<StoredTransaction>[]
   /** One-off purchases, oldest first. */
   oneOffs: StoredTransaction[]
+  /** The rest, which is everyday spending, and any money given back, oldest first. */
+  everyday: StoredTransaction[]
   /** Digits that tell the owner's accounts apart, for keeping names readable (transactionName.ts). */
   masks: string[]
 }
@@ -47,6 +49,8 @@ export async function readSpendingHistory(
   const masks = await accountMasks(db)
   const found = findSeries(history, today, masks)
   const repeating = new Set(found.flatMap((one) => one.charges))
-  const oneOffs = oneOffsIn(history.filter((charge) => !repeating.has(charge)))
-  return { first, found, oneOffs, masks }
+  const once = history.filter((charge) => !repeating.has(charge))
+  const oneOffs = oneOffsIn(once)
+  const rare = new Set(oneOffs)
+  return { first, found, oneOffs, everyday: once.filter((charge) => !rare.has(charge)), masks }
 }

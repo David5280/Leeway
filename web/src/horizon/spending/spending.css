@@ -128,6 +128,29 @@
   align-content: start;
 }
 
+/* Bars that reach left for less and right for more, from a line in the middle. */
+.hz-both-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.hz-both-ways > span {
+  display: flex;
+  gap: 2px;
+}
+
+.hz-both-ways > :first-child {
+  justify-content: flex-end;
+  border-right: 2px solid var(--ink);
+}
+
+/* What a bar is about, across the whole row under it. */
+.hz-bars .hz-bar-about {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 @media (min-width: 1080px) {
   .hz-low-spending {
     grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
