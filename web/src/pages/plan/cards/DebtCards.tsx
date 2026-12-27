@@ -1,6 +1,6 @@
 // The cards on paying off debts, which both of its pages are drawn around,
 // the current one and the rebuilt one: whether the cards are going down, what
-// they cost a month in interest, the three card plans drawn one at a time
+// they cost a month in interest, what is on a 0% payment plan, the three card plans drawn one at a time
 // with the owner's own marked, the month the owner wants them paid off by,
 // when each card is paid off under the chosen plan, the interest the cards
 // actually charged this past year, and which debt extra goes to first. Then
@@ -20,6 +20,7 @@ import { CardPlanChart } from './CardPlanChart'
 import { CardTimeline } from './CardTimeline'
 import { DebtFreeBy } from './DebtFreeBy'
 import { InterestPaid } from './InterestPaid'
+import { PaymentPlans } from './PaymentPlans'
 import {
   optionOf,
   OUTLOOK_NOTE,
@@ -40,6 +41,7 @@ export function DebtCards({ drawnAbove = false }: Drawn) {
       {!drawnAbove && <CardDirection />}
       {/* What the cards cost needs only their balances and rates, not the plans. */}
       <CardCost />
+      <PaymentPlans />
       <PlansOrWhy drawnAbove={drawnAbove} />
       {/* Loans are paid off whether or not the card plans are worked out yet. */}
       <DebtsSection />

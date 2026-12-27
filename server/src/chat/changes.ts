@@ -1,5 +1,5 @@
 // Changes Chat may offer: a short list of everyday edits (a category's
-// budget, a transaction's category or tags, a rule, a bill, a goal, a pension), each
+// budget, a transaction's category or tags, a rule, a bill, a goal, a pension, a 0% payment plan), each
 // offered rather than made. When the model calls one, its input is checked
 // and kept with plain lines saying what it does (changeLines.ts), and the
 // owner makes it with a tap under the answer, or leaves it. Nothing here
@@ -16,6 +16,7 @@ import {
 } from '../actions/bills.js'
 import { updateCategoryAction } from '../actions/categories.js'
 import { addToGoalAction, createGoalAction, updateGoalAction } from '../actions/goals.js'
+import { addPaymentPlanAction } from '../actions/paymentPlans.js'
 import { createPensionAction, updatePensionAction } from '../actions/retirement.js'
 import { createRuleAction } from '../actions/rules.js'
 import {
@@ -49,6 +50,7 @@ export const CHANGE_ACTIONS: readonly AnyAction[] = [
   addToGoalAction,
   createPensionAction,
   updatePensionAction,
+  addPaymentPlanAction,
 ]
 
 /** The most changes one answer may offer, so the owner is never handed a long list to tap through. */

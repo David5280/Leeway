@@ -1,5 +1,6 @@
 // Home: "Am I OK right now?" It reads top to bottom as the map has it:
-// Heads up (only when something needs the owner, so it comes first), Leeway
+// Heads up (only when something needs the owner, so it comes first), a
+// question only the owner can answer, Leeway
 // (what you can spend and the money behind it), a payday nudge around one,
 // the paycheck plan (what to pay before payday and what it gets you), then the cards the owner
 // arranges, by default every account, the bills due by payday,
@@ -28,6 +29,7 @@ import {
 } from '../widgets/library'
 import { HomePlan } from './overview/HomePlan'
 import { PaydayNotice } from './overview/PaydayNotice'
+import { PlanQuestionOnHome } from './plan/cards/PlanQuestion'
 
 export function Overview() {
   const { settings } = useApp()
@@ -63,6 +65,7 @@ export function Overview() {
       ) : (
         <>
           <AlertsWidget budget={budget.data} />
+          {!editing && <PlanQuestionOnHome />}
           <LeewayWidget budget={budget.data} />
           {!editing && <PaydayNotice />}
           {!editing && <HomePlan />}

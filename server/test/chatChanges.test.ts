@@ -117,6 +117,22 @@ describe('offering a change', () => {
     expect(result!.content).not.toContain('Dining')
   })
 
+  it('offers to mark a purchase as on a 0% plan, by its card', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { name: 'Store Card', type: 'credit' })
+    const couch = { name: 'Couch', amountCents: 120_000, months: 12, startedOn: '2026-10-20' }
+    const [change] = await offered('add_payment_plan', { accountId, ...couch })
+    expect(change).toMatchObject({
+      title: 'Add a 0% payment plan',
+      lines: [
+        { label: 'Account', value: 'Store Card' },
+        { label: 'Name', value: 'Couch' },
+        { label: 'Amount', value: '$1,200' },
+        { label: 'Months', value: '12' },
+        { label: 'Started on', value: '2026-10-20' },
+      ],
+    })
+  })
+
   it('names transactions by payee and day, and says how many more', async () => {
     const category = await dining()
     const { accountId: account } = await insertBankAccount(ctx.db)

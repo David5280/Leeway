@@ -1,0 +1,120 @@
+/*
+ * 0% payment plans (PaymentPlans.tsx) and the question about one
+ * (PlanQuestion.tsx), drawn alike in the current look and the new one.
+ */
+
+/* The question, its answers beside it where there is room. */
+.plan-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.plan-question > p {
+  flex: 1 1 22em;
+  color: var(--muted);
+}
+
+.plan-question strong,
+.plan-months strong {
+  color: var(--ink);
+}
+
+.plan-question-answers {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  white-space: nowrap;
+}
+
+/* A list of rows, with no bullets. */
+.payment-plans ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One plan to a row, with the way to take it off beside it where there is room. */
+.payment-plans li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.plan-months {
+  flex: 1 1 20em;
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+
+/* A part for each month, filled once asked for. */
+.plan-bar {
+  display: flex;
+  gap: 3px;
+}
+
+.plan-bar > span {
+  flex: 1;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.plan-bar > .is-asked {
+  background: var(--save, var(--accent));
+}
+
+.mark-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+}
+
+.mark-plan > label {
+  display: grid;
+  gap: 6px;
+}
+
+/* The purchases take the width, so a long name wraps rather than being cut. */
+.mark-plan fieldset {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* They scroll in a box of their own: months of them can be here. */
+.plan-purchases {
+  max-height: 18em;
+  margin-top: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* Padded past the round choice, so a tap around it lands on its row. */
+.plan-purchases label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.plan-purchases input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--save, var(--accent));
+}

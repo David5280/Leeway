@@ -48,6 +48,13 @@ const PLANS: PaymentPlans = {
   purchases: [PURCHASE, { ...PURCHASE, transactionId: 'second' }],
 }
 
+/** A payment plan, the question about another purchase, and two to mark. */
+export async function fakePaymentPlans(page: Page): Promise<void> {
+  await page.route('**/api/actions/list_payment_plans', (route) =>
+    route.fulfill({ json: { result: PLANS } }),
+  )
+}
+
 /** Answers every read with the longest it holds, so nothing is stored. */
 export async function fakeDebtsInFull(page: Page): Promise<void> {
   await fakeCardDirection(page)
@@ -55,21 +62,23 @@ export async function fakeDebtsInFull(page: Page): Promise<void> {
     ...answer,
     result: { ...(answer.result as object), ahead: AHEAD },
   }))
-  await page.route('**/api/actions/list_payment_plans', (route) =>
-    route.fulfill({ json: { result: PLANS } }),
-  )
+  await fakePaymentPlans(page)
   await page.route('**/api/actions/get_invested_beside_debt', (route) =>
     route.fulfill({ json: { result: INVESTED } }),
   )
 }
 
+/** Opens the boxes that mark a purchase, so they are laid out with the plan and the question. */
+export async function seePaymentPlans(page: Page): Promise<void> {
+  const plans = page.getByRole('region', { name: '0% payment plans' })
+  await plans.getByRole('button', { name: 'Mark a purchase as on one' }).click()
+  await expect(plans.getByRole('button', { name: 'Mark it' })).toBeVisible()
+}
+
 /** Waits for the parts that come last, so the layout is never checked before they show. */
 export async function seeDebtsInFull(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: /worth its fee/ })).toContainText('The next fee')
-  const plans = page.getByRole('region', { name: '0% payment plans' })
-  // Opened, so the boxes to mark a purchase are laid out too.
-  await plans.getByRole('button', { name: 'Mark a purchase as on one' }).click()
-  await expect(plans.getByRole('button', { name: 'Mark it' })).toBeVisible()
+  await seePaymentPlans(page)
   await expect(page.getByRole('region', { name: 'What a lower rate would save' })).toBeVisible()
   const invested = page.getByRole('region', { name: 'Your investments beside your debt' })
   await expect(invested).toContainText('Left invested')
