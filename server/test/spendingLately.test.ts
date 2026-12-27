@@ -132,17 +132,32 @@ describe('get_spending_lately, by the budgets', () => {
   })
 
   it('says what each category is for and what it usually costs', async () => {
-    // $10 of groceries a day for the 61 days before November; $61 once at the arcade.
+    // $10 of groceries a day for the 61 days before November; $61 once at the arcade,
+    // where four other visits were big, but too many alike to be one-offs.
     for (let i = 0; i < 61; i++) await spend(addDays('2026-09-01', i), 1_000)
     await spend('2026-10-20', 6_100, 'ARCADE')
+    for (const day of ['2026-09-08', '2026-09-22', '2026-10-06', '2026-10-27'])
+      await spend(day, 21_000, 'ARCADE')
     const food = await categoryFor('Groceries', 'grocer')
     const games = await categoryFor('Games', 'arcade')
     const { categories } = await lately()
     expect(categories).toEqual(
       expect.arrayContaining([
-        { categoryId: food, name: 'Groceries', job: 'everyday', usualCents: 30_000 },
+        {
+          categoryId: food,
+          name: 'Groceries',
+          job: 'everyday',
+          usualCents: 30_000,
+          usualSmallCents: 30_000,
+        },
         // Over the latest 56 usual days, for a month of 30.
-        { categoryId: games, name: 'Games', job: 'fun', usualCents: 3_268 },
+        {
+          categoryId: games,
+          name: 'Games',
+          job: 'fun',
+          usualCents: 48_268,
+          usualSmallCents: 3_268,
+        },
       ]),
     )
     expect(categories).toHaveLength(2)
@@ -155,7 +170,13 @@ describe('get_spending_lately with nothing planned', () => {
     const found = await lately()
     expect(found.by).toBeNull()
     expect(found.categories).toEqual([
-      { categoryId: null, name: 'Not sorted yet', job: 'unsorted', usualCents: null },
+      {
+        categoryId: null,
+        name: 'Not sorted yet',
+        job: 'unsorted',
+        usualCents: null,
+        usualSmallCents: null,
+      },
     ])
     expect(found.stretches).toMatchObject([
       { start: '2026-11-01', limitCents: null, spentCents: 2_500, projectedCents: null },

@@ -362,6 +362,7 @@ describe('where it went', () => {
       name,
       job: 'fun' as const,
       usualCents: 0,
+      usualSmallCents: 0,
     }))
     await openSpending({
       lately: exampleLately({ categories, stretches: [paycheck('2026-08-21', bought, {}, 5)] }),

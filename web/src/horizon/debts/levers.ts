@@ -39,15 +39,15 @@ const FUN_SHARE = 0.25
 /** The part of the big purchases to give up. */
 const BIG_SHARE = 0.5
 
-/** A quarter less in each of the places most of the fun money goes. */
+/** A quarter less in each of the places most of the fun money goes, big purchases aside: they are a change of their own. */
 function funLevers({ stretches, categories }: SpendingLately): Lever[] {
   const days = lengthOf(stretches.at(-1)!)
   return categories
-    .filter((one) => one.job === 'fun' && one.usualCents !== null)
+    .filter((one) => one.job === 'fun' && one.usualSmallCents !== null)
     .map((one) => ({
       id: one.categoryId!,
       name: `A quarter less on ${one.name}`,
-      cents: Math.round(perMonth(one.usualCents!, days) * FUN_SHARE),
+      cents: Math.round(perMonth(one.usualSmallCents!, days) * FUN_SHARE),
     }))
     .sort((a, b) => b.cents - a.cents)
     .slice(0, FUN_PLACES)
