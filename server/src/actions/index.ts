@@ -26,6 +26,7 @@ import { getCardDirectionAction } from './cardDirection.js'
 import { getPayWithAction } from './payWith.js'
 import { getCardInterestAction } from './cardInterest.js'
 import { hideHomeAlertAction, hideHomeItemAction, listHomeAlertsAction } from './homeAlerts.js'
+import { getForecastHistoryAction } from './forecast.js'
 import { horizonActions } from './horizon.js'
 import { getInvestmentsAction } from './investments.js'
 import { canIAffordAction, getCheckinAction, whenCanIAffordAction } from './coach.js'
@@ -202,6 +203,7 @@ export const actionList = [
   updateAccountAction,
   getCardDirectionAction,
   getPayWithAction,
+  getForecastHistoryAction,
   getCardInterestAction,
   deleteAccountAction,
   summarizeSavingsAction,
