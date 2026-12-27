@@ -14,7 +14,7 @@ import { accountMasks } from './accounts.js'
 import { bigThingsBetween } from './bigThings.js'
 import { listCategories } from './categories.js'
 import type { DateRange } from './categoryTotals.js'
-import { funTest } from './funMoney.js'
+import { funTest, isChoice } from './funMoney.js'
 import { firstTransactionDay } from './monthlyTotals.js'
 import { findSeries, recentHistory, type StoredTransaction } from './recurring.js'
 import type { Settings } from './settings.js'
@@ -95,9 +95,9 @@ export async function readBigPace(
   const yearlyIds = new Set(yearly.map((charge) => charge.id))
   const bought = things.filter((one) => !yearlyIds.has(one.id) && !steady.has(one.id))
   return bigPace(
-    bought.map(({ date, amountCents, categoryId }) => ({
+    bought.map(({ date, amountCents, categoryId, providerCategoryDetailed: code }) => ({
       ...{ date, amountCents },
-      fun: categoryId !== null && fun.has(categoryId),
+      fun: categoryId !== null && fun.has(categoryId) && isChoice(code),
     })),
     usualDays,
     first,
