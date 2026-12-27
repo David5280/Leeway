@@ -1,5 +1,5 @@
-// Keys 1 to 5 switch tabs from anywhere in the app, on any width. The rules
-// for which presses count live in tabs.ts (tabKey).
+// The number keys, 1 for the first tab, switch tabs from anywhere in the app,
+// on any width. The rules for which presses count live in tabs.ts (tabKey).
 
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'

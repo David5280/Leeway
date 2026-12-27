@@ -145,6 +145,7 @@ function renderPage(bills: Bill[], series: RecurringSeries[] = [], route = '/spe
     }),
     find_recurring: () => series,
     list_categories: () => [],
+    get_bill_days: () => [{ billId: 'bill-spotify', daysOff: -3 }],
     track_recurring: (input) => sub('Hulu', 8, { kind: input.kind as Bill['kind'] }),
   })
   renderSignedIn(
@@ -189,6 +190,10 @@ describe('the subscriptions on Bills and subscriptions', () => {
     expect(links[0]).toHaveTextContent('Monthly, renews Sat, Dec 12')
     expect(links[0]).toHaveTextContent('Last charge was $2.00 more')
     expect(links[0]).toHaveTextContent('$216 a year')
+    expect(links[0]).not.toHaveTextContent('Usually paid')
+    await waitFor(() =>
+      expect(links[1]).toHaveTextContent('Usually paid 3 days before this due date'),
+    )
   })
 
   it('says when a renewal has gone by unpaid', async () => {
