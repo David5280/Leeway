@@ -1,6 +1,6 @@
 // Bills in the new look: what has to leave checking before payday, the weeks
 // ahead as one line of days with everything due on it, and which paycheck
-// pays what. Below are the bills and subscriptions themselves, to add, change
+// pays what, then what another company may charge less for. Below are the bills and subscriptions themselves, to add, change
 // and mark paid, with the trips coming up.
 
 import { useState } from 'react'
@@ -20,6 +20,7 @@ import { BillsReadout } from './BillsReadout'
 import { DayLine } from './DayLine'
 import { Paychecks } from './Paychecks'
 import './bills.css'
+import { ShopAround } from './ShopAround'
 import { weeksOf } from './weeks'
 
 export function BillsPage() {
@@ -65,6 +66,7 @@ function WeeksAhead({ forecast, flow }: { forecast: Forecast; flow: CashFlow }) 
         <DayLine weeks={weeks} day={day} wide={wide} onDay={setDay} />
       </div>
       <Paychecks weeks={weeks} />
+      <ShopAround />
     </>
   )
 }

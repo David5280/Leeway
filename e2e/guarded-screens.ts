@@ -18,6 +18,7 @@ import { PAYSTUB_SCREENS } from './paystub-screens'
 import { at, open, type Screen } from './screen'
 import { SEEDED_ACCOUNTS, type Seeded } from './seed'
 import { SETTINGS_GROUPS } from './settings-groups'
+import { fakeShopAround, seeShopAround } from './shopAround'
 import { fakePastLimit, seePastLimit } from './spendingLimit'
 import { TRANSACTION_SCREENS } from './transaction-screens'
 import { revealWidgetToken } from './widget'
@@ -127,6 +128,11 @@ export const SCREENS: Screen[] = [
     name: '/horizon/plan/cards with what a card costs to hold',
     before: fakeCardDirection,
     then: seeCardFee,
+  }),
+  at('bills', '/horizon/spending/bills', {
+    name: '/horizon/spending/bills with costs worth a quote',
+    before: fakeShopAround,
+    then: seeShopAround,
   }),
   at('wealth', '/horizon/wealth'),
   at('wealth', '/horizon/wealth', {

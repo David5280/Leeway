@@ -2,9 +2,9 @@
 
 import { z } from 'zod'
 import { readAvoidableFees } from '../domain/avoidableFees.js'
-import { readCardYearFees } from '../domain/cardYearFees.js'
 import { readBigThings } from '../domain/bigThings.js'
 import { budgetSummary } from '../domain/budgetReport.js'
+import { readCardYearFees } from '../domain/cardYearFees.js'
 import { categoryInputSchema } from '../domain/categories.js'
 import {
   spendingPace,
@@ -18,6 +18,7 @@ import { readOutsideMoney } from '../domain/outsideMoney.js'
 import { RATE_GUARD_FOR_AI } from '../domain/savings/rate.js'
 import { savingsRates } from '../domain/savingsRates.js'
 import { getSettings } from '../domain/settings.js'
+import { readShopAround } from '../domain/shopAround.js'
 import { readSpendingDrivers } from '../domain/spendingDrivers.js'
 import { readUsualMonth } from '../domain/surplus.js'
 import { isoDateSchema } from '../lib/schemas.js'
@@ -158,6 +159,20 @@ export const getCardYearFeesAction = defineAction({
   },
 })
 
+export const getShopAroundAction = defineAction({
+  name: 'get_shop_around',
+  title: 'Steady costs worth a quote elsewhere',
+  description:
+    'Insurance, internet and phone the owner pays on repeat, tracked as a bill or not, the dearest a year first: other companies sell the same, so a better price costs them nothing they enjoy. Each has kind, monthlyCents (what a month of it costs now), beforeMonthlyCents (around a year ago, null when not seen), yearlyCents and every payment looked at (payments, oldest first). Lead with one that rose the most: ask for quotes with the same cover or speed, then ask the company they have to match it. A price can rise for a reason of their own, like a car or a driver added, so ask before calling it a bad deal, and never promise what a quote would save. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { today } = await settingsAndToday(ctx)
+    return readShopAround(ctx.db, today)
+  },
+})
+
 export const getSpendingDriversAction = defineAction({
   name: 'get_spending_drivers',
   title: 'Why spending changed',
@@ -193,6 +208,7 @@ export const insightsActions = [
   getOutsideMoneyAction,
   getAvoidableFeesAction,
   getCardYearFeesAction,
+  getShopAroundAction,
   getSpendingDriversAction,
   getSavingsRatesAction,
   getSpendingPaceAction,
