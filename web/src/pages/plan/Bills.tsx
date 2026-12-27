@@ -2,33 +2,29 @@
 // strip of their shares with the two biggest named (billShares.ts), then
 // each bill that is not a subscription, soonest due first as the server
 // sends them, with its color in the strip and its share, how often it comes,
-// when it is due and what it costs. One usually paid on another day says so:
-// its due date may be wrong here. A row opens its form, and Add a bill
-// starts one. Subscriptions have their own part of the page (subscriptions/).
+// when it is due and what it costs. One usually paid on another day says so
+// (UsualDay.tsx). A row opens its form, and Add a bill starts one.
+// Subscriptions have their own part of the page (subscriptions/).
 
 import type { CSSProperties } from 'react'
 import type { Bill, Bills } from '../../api/client'
 import { ShareStrip, type StripPart } from '../../components/charts/ShareStrip'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
-import { plural } from '../../../../server/src/lib/words'
-import { useAction } from '../../api/hooks'
 import { useApp } from '../../lib/app'
 import { shareText } from '../../lib/money'
 import { billParts, biggestWords } from './billShares'
 import { BILL_CADENCES, billStatus } from './text'
+import { UsualDay } from './UsualDay'
 
 function BillRow({
   bill,
   part,
-  daysOff,
   onEdit,
 }: {
   bill: Bill
   /** Its part in the strip above; none for a bill that costs nothing a month. */
   part: StripPart | undefined
-  /** Days from its due date to when it is usually paid, where they differ. */
-  daysOff: number | undefined
   onEdit: () => void
 }) {
   const { settings } = useApp()
@@ -58,12 +54,7 @@ function BillRow({
           )}
           {part && ` · ${shareText(part.part)} of your bills`}
         </span>
-        {daysOff !== undefined && (
-          <span className="small">
-            Usually paid {plural(Math.abs(daysOff), 'day')} {daysOff < 0 ? 'before' : 'after'} this
-            due date
-          </span>
-        )}
+        <UsualDay billId={bill.id} />
       </span>
       <span className="stack-sm" style={{ gap: 0, textAlign: 'right' }}>
         <Money cents={bill.amountCents} precision="cents" />
@@ -88,7 +79,6 @@ export function BillList({
   const parts = billParts(totals)
   const partOf = new Map(parts.map((part) => [part.key, part]))
   const biggest = biggestWords(parts)
-  const paidOn = useAction('get_bill_days').data ?? []
   return (
     <Card static="list" label="Bills" className="stack-sm">
       <div className="row-between wrap">
@@ -115,13 +105,7 @@ export function BillList({
         <p className="empty">No bills yet. Add one, or track one found below.</p>
       )}
       {bills.map((bill) => (
-        <BillRow
-          key={bill.id}
-          bill={bill}
-          part={partOf.get(bill.id)}
-          daysOff={paidOn.find(({ billId }) => billId === bill.id)?.daysOff}
-          onEdit={() => onOpen(bill)}
-        />
+        <BillRow key={bill.id} bill={bill} part={partOf.get(bill.id)} onEdit={() => onOpen(bill)} />
       ))}
     </Card>
   )

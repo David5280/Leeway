@@ -30,6 +30,15 @@ describe('Look', () => {
     expect(themes.map((t) => t.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false'])
   })
 
+  it('says why a pick changes nothing yet only while the new look is tried', () => {
+    fakeServer(settingsHandlers())
+    const { unmount } = renderSignedIn(<LookSection />)
+    expect(look()).not.toHaveTextContent('You are trying Horizon')
+    unmount()
+    renderSignedIn(<LookSection />, { route: '/horizon/settings' })
+    expect(look()).toHaveTextContent('show once you leave it')
+  })
+
   it('saves a theme and shows it before the server answers', async () => {
     const server = fakeServer(settingsHandlers())
     renderSignedIn(<LookSection />)
