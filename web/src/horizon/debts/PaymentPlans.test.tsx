@@ -89,7 +89,7 @@ describe('PaymentPlans', () => {
     const server = show({ purchases: [GARDEN, BIKE] })
     await section()
     press('Mark a purchase as on one')
-    fireEvent.change(screen.getByLabelText('Purchase'), { target: { value: 'bike' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Bike Shop/ }))
     fireEvent.change(screen.getByLabelText('Months'), { target: { value: '18' } })
     press('Mark it')
     await waitFor(() =>
@@ -103,7 +103,7 @@ describe('PaymentPlans', () => {
     show({ purchases: [GARDEN] })
     await section()
     press('Mark a purchase as on one')
-    expect(screen.getByRole('option', { name: '$600, Garden Center, Mar 2' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: '$600 at Garden Center, Mar 2' })).toBeChecked()
   })
 
   it('is not there with nothing to show or mark', async () => {

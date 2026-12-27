@@ -44,7 +44,8 @@ const PLANS: PaymentPlans = {
     },
   ],
   asking: { ...PURCHASE, months: 24 },
-  purchases: [PURCHASE],
+  // A second, so the rows are checked against each other too.
+  purchases: [PURCHASE, { ...PURCHASE, transactionId: 'second' }],
 }
 
 /** Answers every read with the longest it holds, so nothing is stored. */

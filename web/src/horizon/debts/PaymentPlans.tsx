@@ -143,13 +143,10 @@ function Running({ plan }: { plan: Plan }) {
 
 /** Marks a purchase as on a plan, by picking it and saying how many months. */
 function MarkOne({ purchases, onDone }: { purchases: Purchase[]; onDone: () => void }) {
-  const { settings, money } = useApp()
+  const { settings } = useApp()
   const [picked, setPicked] = useState(purchases[0]!.transactionId)
   const [months, setMonths] = useState(String(FIRST_GUESS_MONTHS))
   const add = useActionMutation('add_payment_plan')
-  // A picker's option holds only text, so its amount is words too.
-  const wordsOf = ({ amountCents, name, date }: Purchase) =>
-    [money(amountCents), name, shortDate(date, settings.locale)].join(', ')
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const purchase = purchases.find((one) => one.transactionId === picked) ?? purchases[0]!
@@ -157,16 +154,24 @@ function MarkOne({ purchases, onDone }: { purchases: Purchase[]; onDone: () => v
   }
   return (
     <form className="hz-mark-plan" onSubmit={submit}>
-      <label>
-        Purchase
-        <select value={picked} onChange={(event) => setPicked(event.target.value)}>
-          {purchases.map((purchase) => (
-            <option key={purchase.transactionId} value={purchase.transactionId}>
-              {wordsOf(purchase)}
-            </option>
+      <fieldset>
+        <legend>Which purchase?</legend>
+        <div className="hz-purchases">
+          {purchases.map(({ transactionId, name, amountCents, date }) => (
+            <label key={transactionId}>
+              <input
+                type="radio"
+                name="purchase"
+                checked={picked === transactionId}
+                onChange={() => setPicked(transactionId)}
+              />
+              <span>
+                <Money cents={amountCents} /> at {name}, {shortDate(date, settings.locale)}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       <label>
         Months
         <input

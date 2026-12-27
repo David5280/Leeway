@@ -268,7 +268,39 @@
   min-width: 0;
 }
 
-.hz-mark-plan select {
+/* The purchases take the width, so a long name wraps rather than being cut. */
+.hz-mark-plan fieldset {
+  flex: 1 0 100%;
   min-width: 0;
-  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* They scroll in a box of their own: months of them can be here. */
+.hz-purchases {
+  max-height: 18em;
+  margin-top: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* Padded past the round choice, so a tap around it lands on its row. */
+.hz-loans .hz-mark-plan fieldset label {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* A round choice, not a box to type in. */
+.hz-loans .hz-mark-plan input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--job);
 }
