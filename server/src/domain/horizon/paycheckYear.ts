@@ -87,8 +87,8 @@ export function yearOf(
 }
 
 /** The yearly costs found with no bill and no savings for them; a tracked bill is due on its own. */
-async function readExpected(db: Db, today: IsoDate): Promise<YearBill[]> {
-  const found = await findFundSuggestions(db, today)
+async function readExpected(db: Db, settings: Settings, today: IsoDate): Promise<YearBill[]> {
+  const found = await findFundSuggestions(db, settings, today)
   return found
     .filter((one) => one.billId === null)
     .map(({ name, dueDate, amountCents, modelLabel }) => ({
@@ -114,6 +114,6 @@ export async function readPaycheckYear(
   return yearOf(
     stretches,
     fuller.map(({ month }) => month),
-    await readExpected(db, today),
+    await readExpected(db, settings, today),
   )
 }

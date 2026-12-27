@@ -6,11 +6,13 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { accountMasks } from '../accounts.js'
 import { listBills, type Bill } from '../bills.js'
+import { lastHolidays, readHolidays } from '../holidays.js'
 import { textKey } from '../merchantKey.js'
 import { neutralLabel } from '../modelLabels.js'
 import { shopsIn } from '../peopleContext.js'
 import { recentHistory, type StoredTransaction } from '../recurring.js'
 import type { AccountMasks } from '../safeName.js'
+import type { Settings } from '../settings.js'
 import { merchantDisplayName } from '../transactionName.js'
 import {
   billFunds,
@@ -86,17 +88,22 @@ export async function yearlyCharges(db: Db, today: IsoDate): Promise<StoredTrans
 }
 
 /** The costs worth a sinking fund that are not one yet, surest first. */
-export async function findFundSuggestions(db: Db, today: IsoDate): Promise<FundSuggestion[]> {
+export async function findFundSuggestions(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+): Promise<FundSuggestion[]> {
   // One at a time: db may be a transaction's client, which runs one query at once.
   const history = await recentHistory(db, today)
   const bills = await listBills(db, today)
   const masks = await accountMasks(db)
   const settled = await settledKeys(db)
+  const holidays = await readHolidays(db, settings, lastHolidays(today), today)
   return fundSuggestions(
     [
       ...billFunds(bills),
       ...untrackedRenewals(history, today, bills, masks).map(({ fund }) => fund),
-      holidayFund(history, today),
+      holidayFund(holidays, today),
     ],
     settled,
   )

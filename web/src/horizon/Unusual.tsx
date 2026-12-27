@@ -3,13 +3,13 @@
 // one-off purchases. All of it is left out of what Leeway calls usual. Shows
 // nothing when nothing was.
 
-import { Link } from 'react-router-dom'
 import type { UnusualSpending } from '../../../server/src/domain/unusualSpending'
-import { useAction } from '../api/hooks'
+import { useAction, useActionMutation } from '../api/hooks'
 import { Money } from '../components/design/Money'
+import { ErrorNote } from '../components/ui'
 import { useApp } from '../lib/app'
-import { saveForPath } from '../lib/calendar'
 import { periodWord, shortDate } from '../lib/format'
+import { suggestionInput } from '../pages/plan/goals/yearly/fundText'
 import { Legend, type LegendEntry } from './Legend'
 
 const LEGEND: LegendEntry[] = [
@@ -19,7 +19,7 @@ const LEGEND: LegendEntry[] = [
 
 type Holidays = NonNullable<UnusualSpending['holidays']>
 
-export function Unusual({ today }: { today: string }) {
+export function Unusual() {
   const { data } = useAction('get_unusual_spending')
   if (!data || (!data.holidays && data.oneOffs.length === 0)) return null
   const { holidays, oneOffs } = data
@@ -30,7 +30,7 @@ export function Unusual({ today }: { today: string }) {
       </h2>
       {holidays && <Legend entries={LEGEND} />}
       {holidays && <HolidayBars holidays={holidays} />}
-      {holidays && <NextOnes holidays={holidays} today={today} />}
+      {holidays?.over && <NextOnes />}
       {oneOffs.length > 0 && <OneOffs oneOffs={oneOffs} />}
     </section>
   )
@@ -71,29 +71,33 @@ function HolidayBars({ holidays: { categories } }: { holidays: Holidays }) {
   )
 }
 
-/** What a little from each paycheck makes of the next holidays, with a way to start. */
-function NextOnes({
-  holidays: { next, extraCents },
-  today,
-}: {
-  holidays: Holidays
-  today: string
-}) {
+/** What a little from each paycheck makes of the next holidays: the saving Plan suggests, one press to start. */
+function NextOnes() {
   const { settings } = useApp()
-  const each = periodWord(settings.period.kind)
-  const path = saveForPath({ kind: 'holiday', date: next.start, suggestedCents: extraCents }, today)
+  const { data } = useAction('list_sinking_funds')
+  const add = useActionMutation('add_sinking_fund')
+  if (add.isSuccess)
+    return <p className="hz-hint">Started. It is with your yearly costs on Plan.</p>
+  const saving = data?.suggestions.find((one) => one.basis === 'holidays')
+  if (!saving) return null
   return (
     <>
       <p>
         Put away{' '}
         <strong>
-          <Money cents={next.perPeriodCents} /> a {each}
+          <Money cents={saving.perPeriodCents} /> a {periodWord(settings.period.kind)}
         </strong>{' '}
-        and the next ones are paid for before they start.
+        all year and the next ones pay for themselves.
       </p>
-      <Link to={path} className="hz-link">
+      <button
+        type="button"
+        className="hz-button"
+        disabled={add.isPending}
+        onClick={() => add.mutate(suggestionInput(saving))}
+      >
         Save for them
-      </Link>
+      </button>
+      <ErrorNote error={add.error} />
     </>
   )
 }

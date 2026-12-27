@@ -24,7 +24,7 @@ export function basisWords(suggestion: Pick<Suggestion, 'basis'>): string {
     case 'renewal':
       return 'Looks like a yearly charge'
     default:
-      return 'December ran above a usual month'
+      return 'What the last holidays cost over usual'
   }
 }
 

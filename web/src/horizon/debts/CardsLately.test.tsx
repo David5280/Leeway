@@ -16,7 +16,6 @@ const HOLIDAYS = {
   usualCents: 60_000,
   extraCents: 30_000,
   categories: [],
-  next: { start: '2027-11-20', perPeriodCents: 1_250, cadence: 'biweek' as const },
 }
 
 function show(

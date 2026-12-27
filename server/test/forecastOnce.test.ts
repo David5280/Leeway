@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { actionCaller } from './actionCaller.js'
-import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
+import { BIWEEKLY, everyDays, insertPaychecks } from './fixtures/pay.js'
 import {
   createTestContext,
   insertBankAccount,
@@ -15,7 +15,7 @@ import {
 } from './helpers.js'
 import { billInputSchema, createBill } from '../src/domain/bills.js'
 import { monthlyOf } from '../src/domain/pay/ownPay.js'
-import { daysBetween } from '../src/lib/dates.js'
+import { addDays, daysBetween } from '../src/lib/dates.js'
 import { DAYS_PER_MONTH } from '../src/lib/periods.js'
 
 const TODAY = '2026-11-17'
@@ -277,6 +277,25 @@ describe('the months ahead', () => {
     expect(inUsualDays.usual - earlier.usual).toBe(MORE)
     // No budget holds them, so the plan does not move.
     expect(earlier.plan).toBe(before.plan)
+  })
+
+  it('count what the holidays cost over usual at a twelfth, and what they brought in no other part', async () => {
+    ctx.setNow(new Date('2026-12-27T18:00:00Z'))
+    // Pay has gone on through the season, so there is a paycheck to plan from.
+    await insertPaychecks(
+      ctx.db,
+      checking,
+      everyDays(addDays(BIWEEKLY.at(-1)!, 14), 14, 3),
+      PAYCHECK,
+    )
+    const parts = async () => (await call('get_horizon')).ahead!.usual!
+    const before = await parts()
+    const gift = { date: '2026-12-10', name: 'Toy Shop', amountCents: 12 * MORE }
+    await fileUnder(await insertBankTransaction(ctx.db, card, gift), ids.fun)
+    const after = await parts()
+    const { holidays } = await call('get_unusual_spending')
+    expect(after.yearlyCents - before.yearlyCents).toBe(Math.round(holidays!.extraCents / 12))
+    expect(before.monthlyCents - after.monthlyCents).toBe(after.yearlyCents - before.yearlyCents)
   })
 
   it('count what the budget sets aside for a goal once, and give the usual month in parts', async () => {

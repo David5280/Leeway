@@ -1,9 +1,9 @@
-// Holiday and one-off spending: the comparison itself, then read from stored
-// transactions through get_unusual_spending. Every name and amount is made up.
+// Holiday and one-off spending read from stored transactions through
+// get_unusual_spending; the comparison itself is in holidays.test.ts. Every
+// name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { compareHolidays, holidaysToReview } from '../src/domain/unusualSpending.js'
-import { holidaysOf } from '../src/domain/usualSpending.js'
+import { holidaysToReview } from '../src/domain/unusualSpending.js'
 import { addDays } from '../src/lib/dates.js'
 import { actionCaller } from './actionCaller.js'
 import {
@@ -22,74 +22,6 @@ describe('holidaysToReview', () => {
     ['2027-03-27', null],
   ])('on %s looks at the holidays from %s', (today, start) => {
     expect(holidaysToReview(today)?.start ?? null).toBe(start)
-  })
-})
-
-describe('compareHolidays', () => {
-  const categories = [
-    { id: 'gifts', name: 'Gifts', kind: 'expense' as const },
-    { id: 'food', name: 'Food', kind: 'expense' as const },
-    { id: 'gas', name: 'Gas', kind: 'expense' as const },
-    { id: 'pay', name: 'Pay', kind: 'income' as const },
-  ]
-  const total = (categoryId: string, amountCents: number) => ({ categoryId, amountCents, count: 1 })
-  /** 36 days of holidays against 28 usual days of $280 on food and $56 on gas. */
-  const compare = (today: string, spent: ReturnType<typeof total>[]) =>
-    compareHolidays({
-      season: holidaysOf(2026),
-      today,
-      categories,
-      spent,
-      usual: { days: 28, totals: [total('food', 28_000), total('gas', 5_600)] },
-      cadence: 'biweek',
-    })
-
-  it('sets each category beside as many usual days, most extra first', () => {
-    const spent = [
-      total('gifts', 80_000),
-      total('food', 56_000),
-      total('gas', 3_600),
-      total('pay', -200_000),
-    ]
-    expect(compare('2026-12-26', spent)).toEqual({
-      start: '2026-11-20',
-      through: '2026-12-25',
-      over: true,
-      spentCents: 139_600,
-      usualCents: 43_200,
-      extraCents: 96_400,
-      categories: [
-        {
-          categoryId: 'gifts',
-          name: 'Gifts',
-          spentCents: 80_000,
-          usualCents: 0,
-          extraCents: 80_000,
-        },
-        {
-          categoryId: 'food',
-          name: 'Food',
-          spentCents: 56_000,
-          usualCents: 36_000,
-          extraCents: 20_000,
-        },
-      ],
-      // $964 over the 329 days to the next ones, a paycheck every two weeks.
-      next: { start: '2027-11-20', perPeriodCents: 4_102, cadence: 'biweek' },
-    })
-  })
-
-  it('counts only the days so far while they are on', () => {
-    // Ten days in, ten usual days of food are $100.
-    expect(compare('2026-11-29', [total('food', 50_000)])).toMatchObject({
-      through: '2026-11-29',
-      over: false,
-      usualCents: 12_000,
-    })
-  })
-
-  it('says nothing when they cost little more than usual', () => {
-    expect(compare('2026-12-26', [total('food', 60_000)])).toBeNull()
   })
 })
 
@@ -141,7 +73,6 @@ describe('get_unusual_spending', () => {
     expect(holidays!.usualCents).toBeLessThan(40_000)
     expect(holidays!.extraCents).toBe(holidays!.spentCents - holidays!.usualCents)
     expect(holidays!.categories).toHaveLength(1)
-    expect(holidays!.next.start).toBe('2027-11-20')
   })
 
   it('counts no tracked bill as holiday or one-off spending, even its first payment', async () => {

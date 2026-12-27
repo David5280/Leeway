@@ -8,7 +8,8 @@
 //   there for the cards or a goal either, for as long as it goes on
 //   (sentAway.ts).
 // - Costs that come once a year are in no usual month, so each gives its even
-//   share, whether or not the owner has started saving for it. A charge
+//   share, whether or not the owner has started saving for it. What the last
+//   holidays cost over usual (holidays.ts) is one of them. A charge
 //   Leeway knows is yearly comes out of everyday spending when it fell in the
 //   usual days, so three months of them never read as three of it a year.
 //   Any other cost that fell in them is in everyday spending already, and one
@@ -24,6 +25,7 @@ import type { DateRange } from '../categoryTotals.js'
 import type { FinancialProfile } from '../profile/profile.js'
 import { readUsualDays } from '../profile/income.js'
 import type { StoredTransaction } from '../recurring.js'
+import type { Settings } from '../settings.js'
 import { readSentAway, type SentAway } from '../sentAway.js'
 import { listFunds } from '../sinkingFunds/funds.js'
 import { shareOf, type FundCadence } from '../sinkingFunds/math.js'
@@ -71,9 +73,15 @@ export function yearlyShare(costs: RoundCost[], ranges: DateRange[]): number {
 }
 
 /** A month's share of the yearly costs, and how much of it is saved for. */
-async function readYearly(db: Db, today: IsoDate, ranges: DateRange[], landedCents: number) {
+async function readYearly(
+  db: Db,
+  settings: Settings,
+  today: IsoDate,
+  ranges: DateRange[],
+  landedCents: number,
+) {
   const funds = await listFunds(db, today, 'month')
-  const found = await findFundSuggestions(db, today)
+  const found = await findFundSuggestions(db, settings, today)
   const costs = [...funds.map((fund) => ({ ...fund, dueDate: fund.nextDueDate })), ...found]
   const landed = shareOf({ amountCents: landedCents, cadence: 'year' }, 'month')
   const yearlyCents = yearlyShare(costs, ranges) + landed
@@ -96,10 +104,10 @@ const NO_BIG_PACE: BigPace = { monthlyCents: 0, landedCents: 0 }
 /** The usual month in full; null with no pay or too little history to call one usual. */
 export async function readUsualPace(
   db: Db,
+  settings: Settings,
   { pay, monthly }: Pick<FinancialProfile, 'pay' | 'monthly'>,
   goalSetAsideCents: number,
   today: IsoDate,
-  transfersStoppedOn: IsoDate | null,
 ): Promise<UsualPace | null> {
   const usual = usualMonth(monthly)
   if (!usual) return null
@@ -108,8 +116,14 @@ export async function readUsualPace(
   const yearly = await yearlyCharges(db, today)
   const landedCents = landedIn(yearly, ranges)
   const big = (await readBigPace(db, ranges, yearly, today)) ?? NO_BIG_PACE
-  const { yearlyCents, yearlySavedCents } = await readYearly(db, today, ranges, landedCents)
-  const sentAway = await readSentAway(db, ranges, today, transfersStoppedOn)
+  const { yearlyCents, yearlySavedCents } = await readYearly(
+    db,
+    settings,
+    today,
+    ranges,
+    landedCents,
+  )
+  const sentAway = await readSentAway(db, ranges, today, settings.transfersStoppedOn)
   const parts = {
     billsCents: usual.spentCents - everyday,
     everydayCents:
