@@ -103,6 +103,10 @@
   white-space: nowrap;
 }
 
+.hz-moved {
+  margin-top: 16px;
+}
+
 .hz-stairs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

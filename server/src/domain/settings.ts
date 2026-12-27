@@ -157,6 +157,12 @@ export const settingsSchema = z.object({
    */
   employerAddsPercent: employerAddsSchema.default(null),
   /**
+   * The last transfer to an account Leeway cannot see, once the owner said
+   * they stopped sending them: a usual month counts none up to it
+   * (sentAway.ts). Null while they go on.
+   */
+  transfersStoppedOn: isoDateSchema.nullable().default(null),
+  /**
    * The owner's name as payment apps write it, then any other way an app
    * wrote it that they said was them: a payment to or from one moves their
    * own money (ownNames.ts).
@@ -191,6 +197,7 @@ export const settingsPatchSchema = z
     savingsPlan: z.object(savingsPlanFields).partial(),
     retirement: retirementPatchSchema,
     employerAddsPercent: employerAddsSchema,
+    transfersStoppedOn: isoDateSchema.nullable(),
     yourNames: yourNamesSchema,
   })
   .partial()
