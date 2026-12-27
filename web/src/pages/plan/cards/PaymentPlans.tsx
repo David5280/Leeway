@@ -4,13 +4,15 @@
 // how far along it is and when it ends. Not there with nothing to show or mark.
 
 import { useState, type FormEvent } from 'react'
-import { plural } from '../../../../server/src/lib/words'
-import type { Output } from '../../api/client'
-import { useAction, useActionMutation } from '../../api/hooks'
-import { Money } from '../../components/design/Money'
-import { ErrorNote } from '../../components/ui'
-import { useApp } from '../../lib/app'
-import { monthYear, shortDate } from '../../lib/format'
+import { plural } from '../../../../../server/src/lib/words'
+import type { Output } from '../../../api/client'
+import { useAction, useActionMutation } from '../../../api/hooks'
+import { Card } from '../../../components/design/Card'
+import { Money } from '../../../components/design/Money'
+import { ErrorNote } from '../../../components/ui'
+import { useApp } from '../../../lib/app'
+import { monthYear, shortDate } from '../../../lib/format'
+import { planOf, PlanQuestion } from './PlanQuestion'
 
 type Plans = Output<'list_payment_plans'>
 type Plan = Plans['plans'][number]
@@ -25,13 +27,13 @@ export function PaymentPlans() {
   const { plans, asking, purchases } = data
   if (plans.length === 0 && purchases.length === 0) return null
   return (
-    <section className="hz-wide hz-loans" aria-labelledby="zero-plans">
-      <h2 id="zero-plans">0% payment plans</h2>
-      <p className="hz-hint">
+    <Card static="list" label="0% payment plans" className="stack-sm payment-plans">
+      <h2>0% payment plans</h2>
+      <p className="small muted">
         A purchase you pay off a part a month costs no interest, so paying it early saves nothing.
         Leeway asks only for its month and sends the rest where it does more.
       </p>
-      {asking && <IsItOne purchase={asking} />}
+      {asking && <PlanQuestion purchase={asking} />}
       {plans.length > 0 && (
         <ul>
           {plans.map((plan) => (
@@ -45,57 +47,11 @@ export function PaymentPlans() {
         (marking ? (
           <MarkOne purchases={purchases} onDone={() => setMarking(false)} />
         ) : (
-          <button type="button" className="hz-link" onClick={() => setMarking(true)}>
+          <button type="button" className="linkbtn tap" onClick={() => setMarking(true)}>
             Mark a purchase as on one
           </button>
         ))}
-    </section>
-  )
-}
-
-/** What marks a purchase as on a plan. */
-const planOf = ({ accountId, name, amountCents, date }: Purchase, months: number) => ({
-  ...{ accountId, name, amountCents, months },
-  startedOn: date,
-})
-
-/** Asks about the purchase a card's minimum gives away; a match can be chance. */
-function IsItOne({ purchase }: { purchase: NonNullable<Plans['asking']> }) {
-  const { settings } = useApp()
-  const add = useActionMutation('add_payment_plan')
-  const refuse = useActionMutation('refuse_payment_plan')
-  const { transactionId, name, cardName, amountCents, months, date } = purchase
-  const busy = add.isPending || refuse.isPending
-  return (
-    <div className="hz-ask-plan">
-      <p>
-        <strong>
-          Is your <Money cents={amountCents} /> at {name} on a {months} month 0% plan?
-        </strong>
-        <br />
-        You bought it on {shortDate(date, settings.locale)}, and the minimum payment on {cardName}{' '}
-        adds up as if it were.
-      </p>
-      <div className="hz-ask-plan-answers">
-        <button
-          type="button"
-          className="hz-button"
-          disabled={busy}
-          onClick={() => add.mutate(planOf(purchase, months))}
-        >
-          Yes, it is
-        </button>
-        <button
-          type="button"
-          className="hz-link"
-          disabled={busy}
-          onClick={() => refuse.mutate({ transactionId })}
-        >
-          No, it isn’t
-        </button>
-      </div>
-      <ErrorNote error={add.error ?? refuse.error} />
-    </div>
+    </Card>
   )
 }
 
@@ -107,17 +63,17 @@ function Running({ plan }: { plan: Plan }) {
   const asked = months - paymentsLeft
   return (
     <>
-      <div className="hz-plan-months">
+      <div className="plan-months">
         <p>
           <strong>{name}</strong>, <Money cents={amountCents} /> on {cardName}
         </p>
         <div
-          className="hz-months hz-save"
+          className="plan-bar"
           role="img"
           aria-label={`${asked} of ${plural(months, 'payment')} asked for`}
         >
           {Array.from({ length: months }, (_, month) => (
-            <span key={month} className={month < asked ? 'hz-asked' : undefined} />
+            <span key={month} className={month < asked ? 'is-asked' : undefined} />
           ))}
         </div>
         <p>
@@ -130,7 +86,7 @@ function Running({ plan }: { plan: Plan }) {
       </div>
       <button
         type="button"
-        className="hz-link"
+        className="linkbtn tap"
         disabled={remove.isPending}
         onClick={() => remove.mutate({ id })}
       >
@@ -153,10 +109,10 @@ function MarkOne({ purchases, onDone }: { purchases: Purchase[]; onDone: () => v
     add.mutate(planOf(purchase, Number(months)), { onSuccess: onDone })
   }
   return (
-    <form className="hz-mark-plan" onSubmit={submit}>
+    <form className="mark-plan" onSubmit={submit}>
       <fieldset>
         <legend>Which purchase?</legend>
-        <div className="hz-purchases">
+        <div className="plan-purchases">
           {purchases.map(({ transactionId, name, amountCents, date }) => (
             <label key={transactionId}>
               <input
@@ -175,6 +131,7 @@ function MarkOne({ purchases, onDone }: { purchases: Purchase[]; onDone: () => v
       <label>
         Months
         <input
+          className="input num"
           type="number"
           inputMode="numeric"
           required
@@ -184,7 +141,7 @@ function MarkOne({ purchases, onDone }: { purchases: Purchase[]; onDone: () => v
           onChange={(event) => setMonths(event.target.value)}
         />
       </label>
-      <button type="submit" className="hz-button" disabled={add.isPending}>
+      <button type="submit" className="btn primary" disabled={add.isPending}>
         Mark it
       </button>
       <ErrorNote error={add.error} />

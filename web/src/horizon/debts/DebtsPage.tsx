@@ -24,7 +24,6 @@ import { DateMoves } from './DateMoves'
 import { DebtsHeadline, OwedOnly } from './DebtsHeadline'
 import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
-import { PaymentPlans } from './PaymentPlans'
 import { PayMore } from './PayMore'
 import { InvestedBeside } from './InvestedBeside'
 import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
@@ -42,7 +41,6 @@ export function DebtsPage() {
     <>
       <CardsLately debtFreeDate={plans.data?.yourPlan?.debtFreeDate ?? null} />
       <WhatToPayWith />
-      <PaymentPlans />
       <WorthItsFee />
     </>
   )

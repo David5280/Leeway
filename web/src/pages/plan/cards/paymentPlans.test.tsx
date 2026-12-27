@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Output } from '../../api/client'
-import { fakeServer, renderSignedIn } from '../../test/fake'
+import type { Output } from '../../../api/client'
+import { fakeServer, renderSignedIn } from '../../../test/fake'
 import { PaymentPlans } from './PaymentPlans'
 
 type Plans = Output<'list_payment_plans'>
@@ -43,7 +43,7 @@ describe('PaymentPlans', () => {
     )
     const months = within(said).getByRole('img', { name: '3 of 12 payments asked for' })
     expect(months.children).toHaveLength(12)
-    expect(months.querySelectorAll('.hz-asked')).toHaveLength(3)
+    expect(months.querySelectorAll('.is-asked')).toHaveLength(3)
     // Nothing to mark, so no way to is offered.
     expect(screen.queryByRole('button', { name: 'Mark a purchase as on one' })).toBeNull()
   })

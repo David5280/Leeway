@@ -17,6 +17,7 @@ import { AS_PLANNED, outcomeOf, type Choice, type Horizon } from './outcome'
 import { Problem } from './Page'
 import { drawnStretches } from './picture/layers'
 import { Picture } from './picture/Picture'
+import { PlanQuestionOnHome } from '../pages/plan/cards/PlanQuestion'
 import { Readout } from './Readout'
 import { Splurge } from './Splurge'
 import { YearTurn } from './year/YearTurn'
@@ -55,6 +56,7 @@ function Horizon({ horizon }: { horizon: Horizon }) {
       <div className="hz-view">
         <div className="hz-lead">
           <Headline horizon={horizon} outcome={outcome} />
+          <PlanQuestionOnHome />
           <JustFinished horizon={horizon} />
           <YearTurn today={horizon.today} />
           <Splurge

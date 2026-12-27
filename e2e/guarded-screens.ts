@@ -12,7 +12,8 @@ import { CHAT_SCREENS } from './chat-screens'
 import { CONNECT_SCREEN } from './connect-screen'
 import { fakeCardDirection, seeCardDirection } from './cardDirection'
 import { fakeCardShares, seeCardShares } from './cardShares'
-import { fakeDebtsInFull, seeDebtsInFull } from './debtsInFull'
+import { checkPurchase } from './checkPurchase'
+import { fakeDebtsInFull, fakePaymentPlans, seeDebtsInFull, seePaymentPlans } from './debtsInFull'
 import { fakeIdleCash } from './idleCash'
 import { mockReader } from './paystub'
 import { PAYSTUB_SCREENS } from './paystub-screens'
@@ -64,28 +65,17 @@ async function revealKey(page: Page) {
   await expect(page.getByLabel('New key')).toBeVisible()
 }
 
-/**
- * Asks Plan's afford check about a long-named thing at a price no seeded
- * account covers, so the longest answer shows: the reasons, when saving gets
- * there, and Save for it.
- */
-async function checkPurchase(page: Page) {
-  const form = page.getByRole('form', { name: 'Can I afford it?' })
-  await form
-    .getByRole('textbox', { name: 'What is it?' })
-    .fill('A very long weekend away in the mountains')
-  await form.getByRole('textbox', { name: 'Price' }).fill('1000000')
-  await form.getByRole('button', { name: 'Check' }).click()
-  const answer = page.getByRole('status', { name: 'The answer' })
-  await expect(answer.getByRole('button', { name: 'Save for it' })).toBeVisible()
-}
-
 /** The first seeded category's page. */
 const categoryPage = (seeded: Seeded) => `/spending/${seeded.categories[0]}`
 
 /** Every screen the app's router answers, and the forms that open on them. */
 export const SCREENS: Screen[] = [
   at('home', '/'),
+  at('home', '/', {
+    name: '/ asking about a 0% payment plan',
+    before: fakePaymentPlans,
+    then: (page) => expect(page.getByRole('button', { name: 'Yes, it is' })).toBeVisible(),
+  }),
   at('home', '/', {
     name: '/ while editing its layout in place',
     inNewLook: false,
@@ -218,6 +208,11 @@ export const SCREENS: Screen[] = [
     // Only a linked bank has card history to read, so the answer is stood in for.
     before: fakeCardDirection,
     then: seeCardDirection,
+  }),
+  at('cardPayoff', '/plan/cards', {
+    name: '/plan/cards with a purchase on a 0% payment plan',
+    before: fakePaymentPlans,
+    then: seePaymentPlans,
   }),
   at('plan', '/plan', {
     // The new paycheck's card always shows, with or without a pay schedule.
