@@ -67,6 +67,24 @@ describe('HTTP API', () => {
     expect(after.json()).toMatchObject({ hasOwner: true, onboarded: false, setupCodeFrom: null })
   })
 
+  it('answers the first page’s questions at once, for the signed-in owner alone', async () => {
+    const cookie = await signUp()
+    const status = async (headers = {}) =>
+      (await app.inject({ url: '/api/status', headers })).json() as { session: unknown }
+    const asked = (await app.inject({ url: '/api/auth/me', headers: { cookie } })).json() as object
+    const { result } = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/actions/get_settings',
+        headers: { cookie },
+        payload: {},
+      })
+    ).json() as { result: unknown }
+    expect((await status({ cookie })).session).toEqual({ ...asked, settings: result })
+    expect((await status()).session).toBeNull()
+    expect((await status({ cookie: 'leeway_session=someone-else' })).session).toBeNull()
+  })
+
   it('allows only one owner', async () => {
     await signUp()
     const second = await app.inject({ method: 'POST', url: '/api/auth/setup', payload: owner })

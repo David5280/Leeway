@@ -305,11 +305,13 @@ describe('service worker offline copies', () => {
   const ORIGIN = 'https://leeway.example.com'
 
   /** Asks the worker for a file or page the server answers with `status`; what it answers and keeps. */
-  async function ask(path: string, status: number, kept?: Response) {
+  async function ask(path: string, status: number, kept?: Response, held: string[] = []) {
     const put = vi.fn(async () => {})
+    const drop = vi.fn(async (_request: { url: string }) => true)
+    const keys = async () => held.map((url) => ({ url: ORIGIN + url }))
     const { listeners } = loadWorker([], {
       match: async () => kept,
-      open: async () => ({ put }),
+      open: async () => ({ put, keys, delete: drop }),
     })
     const fetched = vi.fn(async () => new Response('from the server', { status }))
     vi.stubGlobal('fetch', fetched)
@@ -320,8 +322,8 @@ describe('service worker offline copies', () => {
       respondWith: (promise: Promise<Response>) => (answer = promise),
     })
     const response = await answer
-    await Promise.resolve()
-    return { response, put, fetched }
+    await vi.waitFor(async () => {})
+    return { response, put, fetched, dropped: drop.mock.calls.map(([{ url }]) => url) }
   }
 
   it('keeps a file and a page that arrived whole', async () => {
@@ -338,6 +340,19 @@ describe('service worker offline copies', () => {
       expect(response!.status).toBe(503)
       expect(put).not.toHaveBeenCalled()
     }
+  })
+
+  it('lets go of the files a new one replaces, and of no others', async () => {
+    const held = [
+      '/',
+      '/assets/index-Aaaa_111.js',
+      '/assets/index-DXCGBzee.js',
+      '/assets/index-Cccc-333.css',
+      '/assets/libraries-Dddd4444.js',
+    ]
+    const { dropped } = await ask('/assets/index-DXCGBzee.js', 200, undefined, held)
+    expect(dropped).toEqual([`${ORIGIN}/assets/index-Aaaa_111.js`])
+    expect((await ask('/assets/index-DXCGBzee.js', 503, undefined, held)).dropped).toEqual([])
   })
 
   it('answers a file it has kept without asking', async () => {

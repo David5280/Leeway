@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, auth, setSignedOutHandler, UNREACHABLE } from './api/client'
 import { useAction } from './api/hooks'
+import { ME_KEY, readStatus } from './api/start'
 import { AskProvider } from './components/ask/AskProvider'
 import { Starting } from './components/Starting'
 import { createStartCover, StartCoverContext, useSettleStart } from './components/startCover'
@@ -135,12 +136,12 @@ export function App() {
   // An installed app left open loads a deploy at the next quiet moment.
   useBuildCheck()
   useEffect(() => {
-    setSignedOutHandler(() => void client.invalidateQueries({ queryKey: ['me'] }))
+    setSignedOutHandler(() => void client.invalidateQueries({ queryKey: ME_KEY }))
   }, [client])
 
-  const status = useQuery({ queryKey: ['status'], queryFn: auth.status })
+  const status = useQuery({ queryKey: ['status'], queryFn: () => readStatus(client) })
   const me = useQuery({
-    queryKey: ['me'],
+    queryKey: ME_KEY,
     queryFn: auth.me,
     enabled: status.data?.hasOwner === true,
     retry: (count, error) => !(error instanceof ApiError && error.status === 401) && count < 2,

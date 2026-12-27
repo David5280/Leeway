@@ -51,13 +51,16 @@ const newOwner = credentials.extend(setupCodeOnly.shape)
 
 const passwordChange = z.object({ currentPassword: z.string(), newPassword: z.string().max(200) })
 
+/** Whether a request carries a live session cookie. */
+export async function isSignedIn(ctx: AppContext, request: FastifyRequest): Promise<boolean> {
+  const token = request.cookies[SESSION_COOKIE]
+  return token !== undefined && token !== '' && (await isValidSession(ctx.db, token))
+}
+
 /** A preHandler that lets a request through only with a live session cookie. */
 export function sessionGuard(ctx: AppContext) {
   return async (request: FastifyRequest): Promise<void> => {
-    const token = request.cookies[SESSION_COOKIE]
-    if (!token || !(await isValidSession(ctx.db, token))) {
-      throw new AppError('unauthorized', 'Please sign in')
-    }
+    if (!(await isSignedIn(ctx, request))) throw new AppError('unauthorized', 'Please sign in')
   }
 }
 

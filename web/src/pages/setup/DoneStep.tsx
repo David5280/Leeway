@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import type { Status } from '../../api/client'
 import { useAction, useActionMutation } from '../../api/hooks'
+import { ME_KEY } from '../../api/start'
 import { ErrorNote } from '../../components/ui'
 import { settingsPath } from '../settings/paths'
 import { Frame, Nav } from './Frame'
@@ -32,7 +33,7 @@ export function DoneStep({ status }: { status: Status }) {
   /** Leaves setup for a screen. The owner was marked set up on the step before. */
   function finishAt(path: string) {
     navigate(path)
-    void client.invalidateQueries({ queryKey: ['me'] })
+    void client.invalidateQueries({ queryKey: ME_KEY })
   }
 
   return (

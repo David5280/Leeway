@@ -1,7 +1,7 @@
 // Leeway's service worker: makes the app installable, keeps the shell
 // available offline, and shows push notifications. Budget data always comes
 // fresh from your server.
-const CACHE = 'leeway-shell-v2'
+const CACHE = 'leeway-shell-v3'
 // Icon URLs carry their content version, as in index.html (manifest.test.ts).
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg?v=c9ee01ae', '/icon-192.png?v=7fa9df39']
 /** The icon a push shows, at the same version as in the shell. */
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches
         .match(request)
-        .then((hit) => hit || fetch(request).then((response) => keep(request, response))),
+        .then((hit) => hit || fetch(request).then((response) => keepBuilt(request, response))),
     )
     return
   }
@@ -56,6 +56,21 @@ function keep(key, response) {
     caches.open(CACHE).then((cache) => cache.put(key, copy))
   }
   return response
+}
+
+/** A built file's name without its content hash: "/assets/index-DXCGBzee.css" is "/assets/index.css". */
+const nameOf = (url) => new URL(url).pathname.replace(/-[\w-]{8}(\.\w+)$/, '$1')
+
+/** Keeps a built file and lets go of the ones it replaces, or every update would stay on the device. */
+function keepBuilt(request, response) {
+  if (response.ok) {
+    const isEarlier = ({ url }) => url !== request.url && nameOf(url) === nameOf(request.url)
+    caches.open(CACHE).then(async (cache) => {
+      const kept = await cache.keys()
+      await Promise.all(kept.filter(isEarlier).map((earlier) => cache.delete(earlier)))
+    })
+  }
+  return keep(request, response)
 }
 
 // A push from your server: a short title and body, and the screen to open.
