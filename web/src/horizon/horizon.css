@@ -602,7 +602,7 @@
 
 .hz-bars li {
   display: grid;
-  grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 4.2em;
+  grid-template-columns: minmax(0, 13em) minmax(0, 1fr) var(--amount-width, 4.2em);
   gap: 14px;
   align-items: center;
 }
@@ -622,6 +622,29 @@
 .hz-bar-parts {
   display: flex;
   gap: 2px;
+}
+
+/* Bars that reach left for less and right for more, from a line in the middle. */
+.hz-both-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.hz-both-ways > span {
+  display: flex;
+  gap: 2px;
+}
+
+.hz-both-ways > :first-child {
+  justify-content: flex-end;
+  border-right: 2px solid var(--ink);
+}
+
+/* What a bar is about, across the whole row under it. */
+.hz-bars .hz-bar-about {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* A bar with a mark across it, where it was meant or is used to end. */
@@ -906,7 +929,7 @@ button.hz-link {
   }
 
   .hz-bars li {
-    grid-template-columns: minmax(0, 1fr) 4.2em;
+    grid-template-columns: minmax(0, 1fr) var(--amount-width, 4.2em);
     gap: 4px 12px;
   }
 
