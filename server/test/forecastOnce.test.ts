@@ -83,6 +83,13 @@ describe('the months ahead', () => {
     if (back) await spendMonthly(checking, 'Transfer From', ids.moved, -back, code('IN'))
   }
 
+  /** $100 a month more, charged all at once inside the usual days; answers the saving it suggests. */
+  async function annualFee() {
+    const fee = { date: '2026-09-20', name: 'ACME CLUB ANNUAL FEE', amountCents: 12 * MORE }
+    await fileUnder(await insertBankTransaction(ctx.db, card, fee), ids.fun)
+    return (await call('list_sinking_funds')).suggestions[0]!
+  }
+
   /** What the plan and a usual month leave free. */
   async function free() {
     const { facts, usual } = (await call('get_horizon')).ahead!
@@ -204,6 +211,20 @@ describe('the months ahead', () => {
         call('add_sinking_fund', {
           ...{ name: 'Club', amountCents: 12 * MORE, cadence: 'year', dueDate: '2027-06-01' },
         }),
+    ],
+    ['a yearly charge that fell in the usual days', { plan: 0, usual: MORE }, () => annualFee()],
+    [
+      'the same charge once it is saved for',
+      { plan: MORE, usual: MORE },
+      async () => {
+        const { name, amountCents, cadence, dueDate, key } = await annualFee()
+        await call('add_sinking_fund', { name, amountCents, cadence, dueDate, sourceKey: key })
+      },
+    ],
+    [
+      'the same charge when the owner says it is no yearly cost',
+      { plan: 0, usual: (12 * MORE * DAYS_PER_MONTH) / USUAL_DAYS },
+      async () => call('dismiss_sinking_fund', { key: (await annualFee()).key }),
     ],
     [
       'a tracked bill that comes round slowly, saved for as well',

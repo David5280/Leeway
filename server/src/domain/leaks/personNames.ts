@@ -60,6 +60,7 @@ const BUSINESS_WORDS = new Set(
     'fitness gym club yoga pilates studio salon spa barber',
     'cafe coffee bar grill kitchen restaurant pizza bakery diner deli',
     'clinic dental medical health pharmacy care vet hospital',
+    'membership renewal registration license tuition dues annual fee',
     'insurance auto car cars motors wash parking rental rentals',
     'energy electric power gas water utilities utility',
     'bank financial services service center centre',

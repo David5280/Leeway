@@ -433,6 +433,9 @@ every few minutes and after each bank sync, and tells you about:
   never either, and an alert never names what may be a person: rent, a
   payment app with no merchant named, or a name that reads as someone's is
   told as "A payment of $40 went out twice";
+- a yearly charge likely due again within 30 days (a membership, insurance, a
+  registration), with what it cost last time and the year before, unless a bill
+  or a sinking fund already plans for it;
 - a bank that needs you to sign in again;
 - AI spending near or at this month's limit, once each as it happens (see
   [AI models](#ai-models-and-the-monthly-limit)).

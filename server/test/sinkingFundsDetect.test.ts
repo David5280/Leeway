@@ -6,10 +6,10 @@ import type { Bill } from '../src/domain/bills.js'
 import type { PastTransaction } from '../src/domain/recurringSeries.js'
 import {
   billFunds,
+  findRenewals,
   fundSuggestions,
   holidayFund,
   HOLIDAYS_KEY,
-  renewalFunds,
   shownKey,
   type FundSuggestion,
 } from '../src/domain/sinkingFunds/detect.js'
@@ -37,6 +37,10 @@ const charge = (date: string, name: string, amountCents: number): PastTransactio
 })
 
 const shown = (tx: PastTransaction) => ({ name: tx.name.toLowerCase() })
+
+/** Just the suggestions of the renewals found. */
+const fundsOf = (...args: Parameters<typeof findRenewals>) =>
+  findRenewals(...args).map(({ fund }) => fund)
 
 describe('shareOf and nextDue', () => {
   it('spreads a cost evenly over its cycle, rounding up a cent', () => {
@@ -96,10 +100,10 @@ describe('billFunds', () => {
   })
 })
 
-describe('renewalFunds', () => {
+describe('findRenewals', () => {
   it('suggests one large charge about a year ago that reads like a renewal', () => {
     const history = [charge('2025-12-20', 'STATE FARM INSURANCE PREMIUM', 64_000)]
-    expect(renewalFunds(history, TODAY, shown)).toEqual([
+    expect(fundsOf(history, TODAY, shown)).toEqual([
       {
         key: shownKey('state farm insurance premium'),
         billId: null,
@@ -112,9 +116,22 @@ describe('renewalFunds', () => {
     ])
   })
 
+  it('takes words that mean once a year at their word, once a monthly one would be back', () => {
+    const office = charge('2026-10-03', 'COLORADO MOTOR VEHICLES', 50_000)
+    expect(fundsOf([office], TODAY, shown)[0]).toMatchObject({ dueDate: '2027-10-03' })
+    expect(fundsOf([office], '2026-11-16', shown)).toEqual([])
+    const policy = charge('2026-06-03', 'ACME INSURANCE', 50_000)
+    expect(fundsOf([policy], TODAY, shown)).toEqual([])
+  })
+
+  it('comes with the charge itself, so an alert can point at it', () => {
+    const last = charge('2025-12-20', 'STATE FARM INSURANCE PREMIUM', 64_000)
+    expect(findRenewals([last], TODAY, shown)[0]!.charge).toBe(last)
+  })
+
   it('carries the label a model reads in place of a name that could be anyone’s', () => {
     const history = [charge('2025-12-20', 'JANE DOE ANNUAL MEMBERSHIP', 20_000)]
-    const found = renewalFunds(history, TODAY, () => ({ name: 'Jane Doe', modelLabel: 'Payment' }))
+    const found = fundsOf(history, TODAY, () => ({ name: 'Jane Doe', modelLabel: 'Payment' }))
     expect(found[0]).toMatchObject({ name: 'Jane Doe', modelLabel: 'Payment' })
   })
 
@@ -122,15 +139,15 @@ describe('renewalFunds', () => {
     const history = [
       charge('2025-12-20', 'DMV REGISTRATION', 3_000),
       charge('2025-08-01', 'ANNUAL MEMBERSHIP', 20_000),
-      charge('2026-06-01', 'ANNUAL MEMBERSHIP CLUB', 20_000),
+      charge('2026-06-01', 'MEMBERSHIP CLUB', 20_000),
       charge('2025-12-20', 'BIG TV STORE', 90_000),
       charge('2025-12-21', 'HOME INSURANCE', -40_000),
       // No name to tell a merchant by.
       charge('2025-12-20', '#', 40_000),
     ]
-    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+    expect(fundsOf(history, TODAY, shown)).toEqual([])
     const sent = [charge('2025-12-20', 'ZELLE INSURANCE SHARE', 30_000)]
-    expect(renewalFunds(sent, TODAY, () => null)).toEqual([])
+    expect(fundsOf(sent, TODAY, () => null)).toEqual([])
   })
 
   it('leaves out a merchant charged again since, so it is not due', () => {
@@ -138,14 +155,14 @@ describe('renewalFunds', () => {
       charge('2025-12-01', 'PET INSURANCE', 8_000),
       charge('2026-10-01', 'PET INSURANCE', 8_000),
     ]
-    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+    expect(fundsOf(history, TODAY, shown)).toEqual([])
   })
 
   it('leaves out a monthly premium that stopped a year ago, which is no renewal', () => {
     const history = ['2025-10-03', '2025-11-03', '2025-12-03'].map((date) =>
       charge(date, 'ACME INSURANCE', 28_000),
     )
-    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+    expect(fundsOf(history, TODAY, shown)).toEqual([])
   })
 
   it('leaves out a policy paid back after it was charged', () => {
@@ -153,7 +170,7 @@ describe('renewalFunds', () => {
       charge('2025-12-03', 'ACME INSURANCE', 26_900),
       charge('2025-12-15', 'ACME INSURANCE', -26_900),
     ]
-    expect(renewalFunds(history, TODAY, shown)).toEqual([])
+    expect(fundsOf(history, TODAY, shown)).toEqual([])
   })
 })
 

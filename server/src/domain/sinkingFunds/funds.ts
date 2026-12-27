@@ -176,6 +176,14 @@ export async function dismissFundSuggestion(db: Db, key: string): Promise<void> 
   )
 }
 
+/** The suggestion keys the owner dismissed: none of them a yearly cost to them. */
+export async function dismissedFundKeys(db: Db): Promise<Set<string>> {
+  const { rows } = await db.query<{ key: string }>(
+    'SELECT source_key AS key FROM sinking_fund_dismissals',
+  )
+  return new Set(rows.map((row) => row.key))
+}
+
 /** The suggestion keys already added or dismissed, which are not suggested again. */
 export async function settledKeys(db: Db): Promise<Set<string>> {
   const { rows } = await db.query<{ key: string | null; billId: string | null }>(

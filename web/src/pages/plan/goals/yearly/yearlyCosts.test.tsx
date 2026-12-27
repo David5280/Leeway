@@ -86,7 +86,7 @@ describe('Yearly costs', () => {
     const { server, user } = show(fundsView([insurance], [renewal]))
     const found = await screen.findByRole('group', { name: 'Worth saving for' })
     expect(found).toHaveTextContent(
-      'Acme Auto Insurance$640 a year, next Tue, Dec 15. Charged about a year ago.',
+      'Acme Auto Insurance$640 a year, next Tue, Dec 15. Looks like a yearly charge.',
     )
     await user.click(within(found).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
@@ -185,7 +185,7 @@ describe('fund words', () => {
 
   it('says why each cost was suggested', () => {
     expect(basisWords({ basis: 'bill' })).toBe('A bill you track')
-    expect(basisWords({ basis: 'renewal' })).toBe('Charged about a year ago')
+    expect(basisWords({ basis: 'renewal' })).toBe('Looks like a yearly charge')
     expect(basisWords({ basis: 'holidays' })).toBe('December ran above a usual month')
   })
 })

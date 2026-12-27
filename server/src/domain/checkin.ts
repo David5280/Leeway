@@ -77,7 +77,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     listConnections(db),
     series.then(suggestionsOf),
     getNetWorth(db, today, NET_WORTH_DAYS),
-    listAlerts(db, settings, today, [], { leaks: () => listLeaks(db, today, series) }),
+    listAlerts(db, settings, today, [], { leaks: () => listLeaks(db, today, { series, history }) }),
     // Only what the savings glance needs beyond the reads above, not the whole profile.
     listAccounts(db, false).then(async (accounts) => ({
       accounts,

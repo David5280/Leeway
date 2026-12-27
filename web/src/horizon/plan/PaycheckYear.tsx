@@ -79,13 +79,13 @@ function Year({ year }: { year: PaycheckYearData }) {
   )
 }
 
-/** The costs that came a year ago with nothing put by for them, already in the drawing above. */
+/** The yearly costs found with nothing put by for them, already in the drawing above. */
 function Unsaved({ costs }: { costs: YearBill[] }) {
   const { locale } = useApp().settings
   if (costs.length === 0) return null
   return (
     <div className="hz-hint">
-      Expected again from last year, with nothing saved yet:
+      Yearly costs likely to come back, with nothing saved yet:
       <ul className="hz-unsaved">
         {costs.map(({ name, date, amountCents }) => (
           <li key={`${name} ${date}`}>
