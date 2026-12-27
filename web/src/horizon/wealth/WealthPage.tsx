@@ -31,6 +31,7 @@ import { KeptMonths } from './KeptMonths'
 import { MadeOf } from './MadeOf'
 import { MonthlyIncome } from './MonthlyIncome'
 import { Waiting } from './Waiting'
+import { WhatMoved } from './WhatMoved'
 import './wealth.css'
 import { WorkAChoice } from '../WorkAChoice'
 import { WealthHeadline } from './WealthHeadline'
@@ -117,7 +118,7 @@ function Wealth({
                 onDay={(day) => setLooking({ part: 'behind', day })}
               />
             )}
-            <KeptMonths />
+            <WhatMoved />
           </div>
           <section className="hz-part" aria-labelledby="ahead">
             <h2 id="ahead">What it could become</h2>
@@ -143,6 +144,7 @@ function Wealth({
       </div>
       <div className="hz-low hz-wealth-low">
         <MadeOf />
+        <KeptMonths />
         {future && (
           <Waiting
             facts={facts}

@@ -22,6 +22,7 @@ import { fakeShopAround, seeShopAround } from './shopAround'
 import { fakePastLimit, seePastLimit } from './spendingLimit'
 import { TRANSACTION_SCREENS } from './transaction-screens'
 import { revealWidgetToken } from './widget'
+import { fakeWorthMoves, seeWorthMoves } from './worthMoves'
 
 /** The retirement projection of an owner born in 1986, worked out by the server and not kept. */
 async function withBirthYear(page: Page) {
@@ -135,6 +136,11 @@ export const SCREENS: Screen[] = [
     then: seeShopAround,
   }),
   at('wealth', '/horizon/wealth'),
+  at('wealth', '/horizon/wealth', {
+    name: '/horizon/wealth with what moved net worth',
+    before: fakeWorthMoves,
+    then: seeWorthMoves,
+  }),
   at('wealth', '/horizon/wealth', {
     name: '/horizon/wealth stopping work a year sooner',
     before: withBirthYear,

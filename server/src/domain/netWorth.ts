@@ -93,6 +93,46 @@ export function netWorthSeries(
   return points
 }
 
+/** A counted account, holding what the owner's share of it comes to now. */
+export interface CountedAccount extends RebuildAccount {
+  /** Null while no balance is known. */
+  balanceCents: number | null
+}
+
+/**
+ * The accounts net worth counts, and every balance recorded for them up to
+ * today, each at the owner's share. Only a home, a vehicle and the loan tied
+ * to it are ever shared, and none of those is walked back through its
+ * transactions, so a rebuild from these is right too.
+ */
+export async function countedBalances(
+  db: Db,
+  today: IsoDate,
+): Promise<{ accounts: CountedAccount[]; recorded: BalanceSnapshot[] }> {
+  const { rows } = await db.query<CountedAccount & { ownedPercent: number }>(
+    `SELECT a.id, a.type, a.balance_cents AS "balanceCents", a.connection_id IS NOT NULL AS banked,
+       ${OWNED_PERCENT_COLUMN} AS "ownedPercent"
+     FROM accounts a ${OWNED_PERCENT_JOIN} WHERE NOT a.hidden AND a.unshared_at IS NULL`,
+  )
+  const { rows: real } = await db.query<BalanceSnapshot>(
+    `SELECT h.account_id AS "accountId", h.day, h.balance_cents AS "balanceCents"
+     FROM balance_history h JOIN accounts a ON a.id = h.account_id
+     WHERE NOT a.hidden AND a.unshared_at IS NULL AND h.day <= $1`,
+    [today],
+  )
+  const percents = new Map(rows.map((a) => [a.id, a.ownedPercent]))
+  return {
+    accounts: rows.map(({ ownedPercent, balanceCents, ...account }) => ({
+      ...account,
+      balanceCents: balanceCents === null ? null : yourShare(balanceCents, ownedPercent),
+    })),
+    recorded: real.map((one) => ({
+      ...one,
+      balanceCents: yourShare(one.balanceCents, percents.get(one.accountId) ?? 100),
+    })),
+  }
+}
+
 /**
  * Current net worth from counted accounts, and its history over the last
  * `days`. Hidden accounts and ones the bank no longer shares are left out:
@@ -109,50 +149,24 @@ export async function getNetWorth(
   days: number,
   { estimate = false }: { estimate?: boolean } = {},
 ): Promise<NetWorth> {
-  const { rows: accounts } = await db.query<
-    RebuildAccount & { balanceCents: number | null; ownedPercent: number }
-  >(
-    `SELECT a.id, a.type, a.balance_cents AS "balanceCents", a.connection_id IS NOT NULL AS banked,
-       ${OWNED_PERCENT_COLUMN} AS "ownedPercent"
-     FROM accounts a ${OWNED_PERCENT_JOIN} WHERE NOT a.hidden AND a.unshared_at IS NULL`,
-  )
+  const { accounts, recorded } = await countedBalances(db, today)
   const liabilities = new Set(
     accounts.filter((a) => LIABILITY_TYPES.includes(a.type)).map((a) => a.id),
   )
-  const percents = new Map(accounts.map((a) => [a.id, a.ownedPercent]))
-  const yours = (snapshot: BalanceSnapshot): BalanceSnapshot => ({
-    ...snapshot,
-    balanceCents: yourShare(snapshot.balanceCents, percents.get(snapshot.accountId) ?? 100),
-  })
   const totals = { assetsCents: 0, liabilitiesCents: 0 }
   for (const account of accounts) {
     if (account.balanceCents !== null)
-      tally(
-        totals,
-        liabilities.has(account.id),
-        yourShare(account.balanceCents, account.ownedPercent),
-      )
+      tally(totals, liabilities.has(account.id), account.balanceCents)
   }
   const { assetsCents, liabilitiesCents } = totals
 
-  const { rows: real } = await db.query<BalanceSnapshot>(
-    `SELECT h.account_id AS "accountId", h.day, h.balance_cents AS "balanceCents"
-     FROM balance_history h JOIN accounts a ON a.id = h.account_id
-     WHERE NOT a.hidden AND a.unshared_at IS NULL AND h.day <= $1`,
-    [today],
-  )
   const movements = estimate ? await postedMovements(db, accounts, today) : []
-  const start = historyStart(real, movements)
+  const start = historyStart(recorded, movements)
   const from = addDays(today, -days)
   const rebuilt = estimate
-    ? rebuildBalances(accounts, real, movements, start !== null && start > from ? start : from)
+    ? rebuildBalances(accounts, recorded, movements, start !== null && start > from ? start : from)
     : { snapshots: [], estimatedBefore: null }
-  const history = netWorthSeries(
-    [...real, ...rebuilt.snapshots].map(yours),
-    liabilities,
-    from,
-    today,
-  )
+  const history = netWorthSeries([...recorded, ...rebuilt.snapshots], liabilities, from, today)
   return {
     assetsCents,
     liabilitiesCents,
