@@ -3,8 +3,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { keepForecast } from '../src/domain/forecastDays.js'
-import { CARDS } from '../src/domain/horizon/ahead.js'
+import { CARDS, lookAhead, type AheadFacts } from '../src/domain/horizon/ahead.js'
 import { forecastOf } from '../src/domain/horizon/forecast.js'
+import type { UsualPace } from '../src/domain/horizon/usualPace.js'
 import { getSettings } from '../src/domain/settings.js'
 import { addDays } from '../src/lib/dates.js'
 import { actionCaller } from './actionCaller.js'
@@ -45,6 +46,46 @@ async function owingOwner() {
   await call('update_account', { id: card.accountId, aprPercent: 24 })
   return card.accountId
 }
+
+describe('forecastOf', () => {
+  const facts: AheadFacts = {
+    debts: [],
+    payoffOrder: 'rate',
+    minimumsOnly: false,
+    monthlyCents: 50_000,
+    endings: [],
+    goals: [
+      {
+        id: 'trip',
+        name: 'Trip',
+        remainingCents: 100_000,
+        setAsideMonthlyCents: 0,
+        sharePercent: 100,
+      },
+    ],
+  }
+  const choice = { order: [CARDS, 'trip'], toCardsCents: 0, toGoalsCents: 0 }
+  const plan = lookAhead(facts, choice)
+  const ahead = { facts, choice, plan }
+
+  it('gives each goal the month it is done, on the plan alone when no month is usual yet', () => {
+    expect(forecastOf({ today: TODAY, ahead: { ...ahead, usual: null } })).toEqual({
+      owedCents: 0,
+      planMonthlyCents: 50_000,
+      plan: { [CARDS]: '2026-11-01', trip: '2027-01-01' },
+      usualMonthlyCents: null,
+      usual: null,
+    })
+  })
+
+  it('has no dates at a pace that leaves nothing, but says what it leaves', () => {
+    const usual = { ...({} as UsualPace), monthlyCents: -2_000, plan: null }
+    expect(forecastOf({ today: TODAY, ahead: { ...ahead, usual } })).toMatchObject({
+      usualMonthlyCents: -2_000,
+      usual: null,
+    })
+  })
+})
 
 describe('keeping a forecast', () => {
   it('keeps today once, as get_horizon has it, and never changes it', async () => {

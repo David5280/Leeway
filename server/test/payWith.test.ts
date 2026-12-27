@@ -155,6 +155,7 @@ describe('get_pay_with', () => {
   it('counts purchases less refunds on ordinary days, never payments, interest or holidays', async () => {
     await insertBankAccount(ctx.db, { subtype: 'checking' })
     const cardId = await carryingCard()
+    await insertBankAccount(ctx.db, { name: 'Unused Card', type: 'credit', balanceCents: 0 })
     // Ninety-one ordinary days before Jan 20 reach back past the holidays to Sep 15.
     await spend(cardId, '2026-06-01', 77_700)
     await spend(cardId, '2026-10-01', 200_000)
@@ -164,7 +165,10 @@ describe('get_pay_with', () => {
     await spend(cardId, '2027-01-05', 5_000, 'BANK_FEES_INTEREST_CHARGE')
     await spend(cardId, '2027-01-12', -150_000, 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT')
     const ways = await call('get_pay_with')
-    expect(ways).toMatchObject({ checking: true, free: [] })
+    expect(ways.checking).toBe(true)
+    expect(ways.free).toEqual([
+      expect.objectContaining({ monthlyCents: 0, statementCents: 0, payBy: null }),
+    ])
     // $3,000 over 91 days is a third of that a month.
     expect(ways.charging).toHaveLength(1)
     expect(ways.charging[0]!.monthlyCents).toBe(Math.round((300_000 * 365.25) / 12 / 91))
