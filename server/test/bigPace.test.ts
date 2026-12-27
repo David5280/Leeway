@@ -76,6 +76,19 @@ describe('readBigPace', () => {
     })
   })
 
+  it('leaves a charge that comes every month to everyday spending, so a new one counts in full', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await insertBankTransaction(ctx.db, accountId, {
+      ...{ date: '2025-11-01', name: 'CORNER SHOP', amountCents: 2_000 },
+    })
+    // Rent that began three months ago, with no bill to track it.
+    for (const date of ['2026-10-01', '2026-11-01', '2026-12-01'])
+      await insertBankTransaction(ctx.db, accountId, {
+        ...{ date, name: 'ELM STREET RENT', amountCents: 150_000 },
+      })
+    expect(await readBigPace(ctx.db, USUAL, [], TODAY)).toEqual({ monthlyCents: 0, landedCents: 0 })
+  })
+
   it('says nothing before the first transaction', async () => {
     expect(await readBigPace(ctx.db, USUAL, [], TODAY)).toBeNull()
   })

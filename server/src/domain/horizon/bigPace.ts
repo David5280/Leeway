@@ -2,16 +2,19 @@
 // hold too few of them to say: none in a quiet stretch, a trip and a repair
 // in a dear one. So they count at the rate of the past year instead, and
 // what of them fell in the usual days comes out of everyday spending, so
-// each is counted once. Two kinds are counted elsewhere: what is known to
-// come once a year (usualPace.ts), and what the holidays brought, which no
-// usual month holds (usualSpending.ts).
+// each is counted once. Three kinds are counted elsewhere: what is known to
+// come once a year (usualPace.ts), what the holidays brought (holidays.ts), and
+// a charge that repeats every month or sooner, which is no purchase: the usual
+// days show what a rent with no bill to track it costs now, not what it was.
 
 import type { Db } from '../../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
+import { PER_YEAR } from '../../lib/periods.js'
+import { accountMasks } from '../accounts.js'
 import { bigThingsBetween } from '../bigThings.js'
 import type { DateRange } from '../categoryTotals.js'
 import { firstTransactionDay } from '../monthlyTotals.js'
-import type { StoredTransaction } from '../recurring.js'
+import { findSeries, recentHistory, type StoredTransaction } from '../recurring.js'
 import { daysIn, outsideSeasons } from '../usualSpending.js'
 
 const YEAR_DAYS = 365
@@ -54,6 +57,15 @@ export function bigPace(
   }
 }
 
+/** The ids of the charges that repeat every month or sooner. */
+async function steadyCharges(db: Db, today: IsoDate): Promise<Set<string>> {
+  const history = await recentHistory(db, today)
+  const steady = findSeries(history, today, await accountMasks(db)).filter(
+    ({ series }) => PER_YEAR[series.cadence] >= PER_YEAR.month,
+  )
+  return new Set(steady.flatMap(({ charges }) => charges.map((charge) => charge.id)))
+}
+
 /** The pace of big purchases, less the `yearly` charges counted on their own. */
 export async function readBigPace(
   db: Db,
@@ -63,9 +75,10 @@ export async function readBigPace(
 ): Promise<BigPace | null> {
   const first = (await firstTransactionDay(db)) ?? today
   const things = await bigThingsBetween(db, addDays(today, -YEAR_DAYS), today, today)
-  const counted = new Set(yearly.map((charge) => charge.id))
+  const steady = await steadyCharges(db, today)
+  const yearlyIds = new Set(yearly.map((charge) => charge.id))
   return bigPace(
-    things.filter((one) => !counted.has(one.id)),
+    things.filter((one) => !yearlyIds.has(one.id) && !steady.has(one.id)),
     usualDays,
     first,
     today,
