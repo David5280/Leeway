@@ -4,7 +4,7 @@
 // Leeway does not know is said too, so an assistant asks rather than assumes.
 
 import type { IsoDate } from '../../lib/dates.js'
-import { longDate, shortDate } from '../../lib/words.js'
+import { longDate, plural, shortDate } from '../../lib/words.js'
 import type { AssetClass, Gain, MixPart } from '../investments/summary.js'
 import type { CombinedChange } from '../savings/history.js'
 import type { PensionInPlan, Projection, RetirementPlan } from '../retirement/plan.js'
@@ -22,8 +22,6 @@ function paceWords(onTrack: boolean | null): string {
   if (onTrack === null) return ''
   return onTrack ? ', on track' : ', behind pace'
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 function monthLine(
   { monthly, living, pay, locale }: FinancialProfile,

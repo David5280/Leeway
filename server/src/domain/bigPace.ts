@@ -10,6 +10,7 @@
 import type { Db } from '../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../lib/dates.js'
 import { PER_YEAR } from '../lib/periods.js'
+import { bankCodeOf } from './bankCode.js'
 import { accountMasks } from './accounts.js'
 import { bigThingsBetween } from './bigThings.js'
 import { listCategories } from './categories.js'
@@ -95,9 +96,9 @@ export async function readBigPace(
   const yearlyIds = new Set(yearly.map((charge) => charge.id))
   const bought = things.filter((one) => !yearlyIds.has(one.id) && !steady.has(one.id))
   return bigPace(
-    bought.map(({ date, amountCents, categoryId, providerCategoryDetailed: code }) => ({
-      ...{ date, amountCents },
-      fun: categoryId !== null && fun.has(categoryId) && isChoice(code),
+    bought.map((one) => ({
+      ...one,
+      fun: one.categoryId !== null && fun.has(one.categoryId) && isChoice(bankCodeOf(one)),
     })),
     usualDays,
     first,

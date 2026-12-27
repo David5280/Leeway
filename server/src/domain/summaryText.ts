@@ -3,7 +3,7 @@
 // It is always available, and it is the fallback when an AI writer is off or fails.
 
 import { daysBetween } from '../lib/dates.js'
-import { periodWord, shortDate } from '../lib/words.js'
+import { periodWord, plural, shortDate } from '../lib/words.js'
 import type { AccountAlert } from './accountAlerts.js'
 import type { Checkin } from './checkin.js'
 import { limitPeriodWord, PAST_LIMIT } from './limitWords.js'
@@ -24,8 +24,6 @@ export const MAX_POINTS = 4
 
 /** How a point counts alerts it does not spell out; Heads up and the weekly email list them all. */
 export const MORE_ALERTS_ENDING = 'in Heads up on the dashboard.'
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 /** Words for the period the owner budgets by, and how dates are written. */
 interface Words {
@@ -62,7 +60,7 @@ function limitSentence(
   const afterGoals =
     budget.setAsideCents > 0 ? ` after ${money(budget.setAsideCents)} set aside for goals` : ''
   // The days that money a day is spread over, when it is known (spendable.ts).
-  const spread = plural(spendable?.daysToSpend ?? budget.daysToSpend, 'day', 'days')
+  const spread = plural(spendable?.daysToSpend ?? budget.daysToSpend, 'day')
   return `${onTrack}: ${left} left${afterGoals}${perDay} for ${spread}.`
 }
 
@@ -75,7 +73,7 @@ function pastLimit({ today, budget }: Checkin, limit: Limit, money: Money): stri
   if (limit.by === 'budget' && pastCents <= budget.setAsideCents) {
     return `Spending has dipped ${money(pastCents)} into what you set aside for goals.`
   }
-  const days = plural(daysBetween(today, limit.end) + 1, 'day', 'days')
+  const days = plural(daysBetween(today, limit.end) + 1, 'day')
   return `You're ${money(pastCents)} ${PAST_LIMIT[limit.by]} with ${days} to go.`
 }
 

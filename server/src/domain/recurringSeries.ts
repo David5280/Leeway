@@ -5,6 +5,7 @@
 import { daysBetween, type IsoDate } from '../lib/dates.js'
 import { median } from '../lib/money.js'
 import type { Cadence } from '../lib/periods.js'
+import { bankCodeOf } from './bankCode.js'
 import { CADENCE_BANDS, type CadenceBand } from './cadenceBands.js'
 import { merchantKey } from './merchantKey.js'
 import type { AccountMasks } from './safeName.js'
@@ -110,9 +111,8 @@ const BILL_CODES = /^(LOAN_PAYMENTS|RENT_AND_UTILITIES|GENERAL_SERVICES_INSURANC
 const SUBSCRIPTION_CODES = /^(ENTERTAINMENT_TV_AND_MOVIES|ENTERTAINMENT_MUSIC_AND_AUDIO)/
 
 /** The bank's category most of a series' charges carry, finest first; '' with none. */
-function bankCodeOf(charges: PastTransaction[]): string {
-  const codes = charges.map((c) => c.providerCategoryDetailed ?? c.providerCategoryPrimary ?? null)
-  return mostCommon(codes) ?? ''
+function seriesCodeOf(charges: PastTransaction[]): string {
+  return mostCommon(charges.map((charge) => bankCodeOf(charge) || null)) ?? ''
 }
 
 /**
@@ -121,7 +121,7 @@ function bankCodeOf(charges: PastTransaction[]): string {
  * holds (cardPayments in bills).
  */
 export function billByBankCode(charges: PastTransaction[]): boolean {
-  const code = bankCodeOf(charges)
+  const code = seriesCodeOf(charges)
   return BILL_CODES.test(code) && !code.startsWith('LOAN_PAYMENTS_CREDIT_CARD')
 }
 
@@ -135,7 +135,7 @@ function kindOfSeries(
   cadence: Cadence,
   amountVaries: boolean,
 ): RecurringSeries['suggestedKind'] {
-  const code = bankCodeOf(charges)
+  const code = seriesCodeOf(charges)
   if (BILL_CODES.test(code)) return 'bill'
   if (SUBSCRIPTION_CODES.test(code)) return 'subscription'
   return !amountVaries && (cadence === 'month' || cadence === 'year') ? 'subscription' : 'bill'

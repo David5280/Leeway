@@ -3,6 +3,8 @@
 // short summary. Pure: the accounts and totals come in, nothing is read here.
 
 import type { IsoDate } from '../lib/dates.js'
+import { sum } from '../lib/money.js'
+import { plural } from '../lib/words.js'
 import type { AccountAlert } from './accountAlerts.js'
 import { yourShare } from './accountSharing.js'
 import type { Account } from './accounts.js'
@@ -57,8 +59,6 @@ export interface CategorySpending {
   color: string | null
   spentCents: number
 }
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
 export function combineBalances(accounts: BalanceAccount[]): CombinedBalances {
   const cash = accounts.filter((a) => a.type === 'depository')
@@ -163,7 +163,7 @@ function headline(input: AccountsSummaryInput, money: Money): string {
       : `across ${plural(balances.debtAccounts, 'card or loan', 'cards and loans')}`
     return `${money(balances.owedCents)} owed ${where}.`
   }
-  return `${money(balances.netCents)} in ${only ?? plural(accounts.length, 'account', 'accounts')}.`
+  return `${money(balances.netCents)} in ${only ?? plural(accounts.length, 'account')}.`
 }
 
 /** Where the bank shares none of the picked accounts, there is no balance to give. */
@@ -186,11 +186,6 @@ function unsharedPoint({ accounts, unshared }: AccountsSummaryInput): string | n
 }
 
 const bankOf = (account: Pick<Account, 'institutionName'>) => account.institutionName ?? 'its bank'
-
-/** "1 card or loan", "2 cards or loans". */
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
-}
 
 /** Debt alongside cash, so the cash figure is not read as all spare. */
 function owedPoint({ balances }: AccountsSummaryInput, money: Money): string | null {

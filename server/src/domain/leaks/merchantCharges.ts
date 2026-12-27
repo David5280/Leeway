@@ -15,6 +15,7 @@
 // phrase: "ATM WITHDRAWAL" is cash and "OVERDRAFT FEE" a fee, while "THE ATM
 // BAR AND GRILL" and "OVERDRAFT BREWING CO" are merchants.
 
+import { bankCodeOf, isUnder } from '../bankCode.js'
 import { CASH_WITHDRAWAL_CODE, personToPersonApp, type Movement } from '../transfers.js'
 import type { ChargeLine } from './duplicates.js'
 import { looksLikePerson } from './personNames.js'
@@ -131,17 +132,13 @@ const wordsOf = (line: CodedLine) => `${line.name} ${line.merchantName ?? ''}`
 
 /** Whether a bank charged it as a fee, by its codes or its words (FEE_WORDS). */
 function isBankFee(line: CodedLine): boolean {
-  const detailed = line.providerCategoryDetailed
-  if (line.providerCategoryPrimary === BANK_FEES || detailed?.startsWith(`${BANK_FEES}_`)) {
-    return true
-  }
-  return FEE_WORDS.test(wordsOf(line))
+  return isUnder(bankCodeOf(line), BANK_FEES) || FEE_WORDS.test(wordsOf(line))
 }
 
 /** Whether the bank coded it as buying goods, food or a service (PURCHASE_CATEGORIES). */
 function isCodedPurchase(line: CodedLine): boolean {
-  const code = line.providerCategoryPrimary ?? line.providerCategoryDetailed ?? ''
-  return PURCHASE_CATEGORIES.some((primary) => code === primary || code.startsWith(`${primary}_`))
+  const code = bankCodeOf(line)
+  return PURCHASE_CATEGORIES.some((primary) => isUnder(code, primary))
 }
 
 /**
@@ -165,8 +162,7 @@ function isCashWithdrawal(line: CodedLine): boolean {
  * and payments to people are transfers by code too, and are told apart above.
  */
 function isTransferOut(line: CodedLine): boolean {
-  const code = line.providerCategoryDetailed ?? line.providerCategoryPrimary ?? ''
-  if (code === TRANSFER_OUT || code.startsWith(`${TRANSFER_OUT}_`)) return true
+  if (isUnder(bankCodeOf(line), TRANSFER_OUT)) return true
   return TRANSFER_WORDS.test(line.name)
 }
 

@@ -15,6 +15,7 @@
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
+import { sum } from '../../lib/money.js'
 import { perMonth, type Cadence } from '../../lib/periods.js'
 import { accountMasks } from '../accounts.js'
 import { listBills } from '../bills.js'
@@ -143,8 +144,6 @@ export interface TypicalMonth {
   /** The paychecks themselves, for pay month by month (savings rates). */
   currentPay: CurrentPay
 }
-
-const sum = (cents: number[]) => cents.reduce((all, one) => all + one, 0)
 
 /**
  * A month of the bills taken out of everyday spending, as they are now. One

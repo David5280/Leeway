@@ -2,6 +2,7 @@
 // weekly rule's weekdays, a monthly or yearly rule's days of the month. Works
 // in day numbers, since a walk may cover thousands of periods. Pure.
 
+import { weekdayOf } from '../../lib/businessDays.js'
 import { dateParts, daysInMonth, toDayNumber, type IsoDate } from '../../lib/dates.js'
 import { DAY_MS } from '../../lib/time.js'
 import type { ByDay, Frequency, Rule } from './rule.js'
@@ -15,12 +16,6 @@ export type Day = number
 
 function dayOf(year: number, month: number, date: number): Day {
   return Date.UTC(year, month - 1, date) / DAY_MS
-}
-
-/** 0 = Sunday through 6 = Saturday. */
-function weekdayOf(day: Day): number {
-  // 1970-01-01 was a Thursday (4).
-  return (((day + 4) % 7) + 7) % 7
 }
 
 function monthOf(day: Day): number {
