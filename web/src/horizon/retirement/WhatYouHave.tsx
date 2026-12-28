@@ -1,11 +1,15 @@
 // What is put away for retirement today, first on the page: the balance in
-// the largest words, then each account with what it holds as bars on one
-// scale. An account opens its own page. Not there without one.
+// the largest words, then each account with how it has grown since money went
+// in and what it holds as bars on one scale. An account opens its own page. Not there without one.
 
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { GrowthChart } from '../../components/GrowthChart'
+import { GrowthLine } from '../../components/GrowthLine'
+import { useApp } from '../../lib/app'
 import { fundName } from '../../lib/fundName'
-import { shareText } from '../../lib/money'
+import { holdingGain, type Held, type Holding } from '../../lib/investmentGrowth'
+import { percentText, shareText } from '../../lib/money'
 import { useRetirementAccounts, type RetirementAccount } from '../../lib/retirementAccounts'
 import { paths } from '../../routes'
 
@@ -25,7 +29,7 @@ export function WhatYouHave() {
   )
 }
 
-/** An account's name, with its own balance unless it is all there is, over what it holds. */
+/** An account's name, with its own balance unless it is all there is, over how it has grown and what it holds. */
 function OneAccount({
   account: { id, name, cents, held },
   alone,
@@ -45,10 +49,18 @@ function OneAccount({
           )}
         </span>
       </Link>
+      {held?.growth && (
+        <>
+          <p className="hz-why">
+            <GrowthLine growth={held.growth} />
+          </p>
+          <GrowthChart accountId={id} growth={held.growth} />
+        </>
+      )}
       {held && (
         <ul className="hz-bars">
           {held.holdings.map((holding) => (
-            <Holding key={holding.securityId} holding={holding} totalCents={held.valueCents} />
+            <OneHolding key={holding.securityId} holding={holding} held={held} />
           ))}
         </ul>
       )}
@@ -56,14 +68,11 @@ function OneAccount({
   )
 }
 
-function Holding({
-  holding: { name, ticker, valueCents, gainCents },
-  totalCents,
-}: {
-  holding: NonNullable<RetirementAccount['held']>['holdings'][number]
-  totalCents: number
-}) {
-  const part = totalCents > 0 ? valueCents / totalCents : 0
+function OneHolding({ holding, held }: { holding: Holding; held: Held }) {
+  const { locale } = useApp().settings
+  const { name, ticker, valueCents } = holding
+  const part = held.valueCents > 0 ? valueCents / held.valueCents : 0
+  const gain = holdingGain(held, holding)
   return (
     <li className="hz-save">
       <span>{fundName(name)}</span>
@@ -73,12 +82,13 @@ function Holding({
       </strong>
       <span className="hz-bar-about">
         {[ticker, `${shareText(part)} of this account`].filter(Boolean).join(' · ')}
-        {gainCents !== null && (
+        {gain && (
           <>
             {' · '}
-            {gainCents < 0 ? 'down' : 'up'}{' '}
-            <span className={gainCents < 0 ? undefined : 'hz-tone-save'}>
-              <Money cents={Math.abs(gainCents)} />
+            {gain.cents < 0 ? 'down' : 'up'}{' '}
+            <span className={gain.cents < 0 ? undefined : 'hz-tone-save'}>
+              <Money cents={Math.abs(gain.cents)} />
+              {gain.percent !== null && ` (${percentText(Math.abs(gain.percent), locale)})`}
             </span>
           </>
         )}

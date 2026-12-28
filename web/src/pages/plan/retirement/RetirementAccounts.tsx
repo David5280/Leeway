@@ -1,10 +1,14 @@
 // What is put away for retirement today, first on the page: each account with
-// its balance and everything it holds. Tapping one opens its own page. Not
-// there without a retirement account.
+// its balance, how it has grown and everything it holds. Tapping one opens the
+// math, or its own page while there is none. Not there without a retirement account.
 
 import { Card } from '../../../components/design/Card'
 import { KeyFigure } from '../../../components/design/KeyFigure'
 import { SectionHead } from '../../../components/design/SectionHead'
+import { GrowthChart } from '../../../components/GrowthChart'
+import { GrowthLine } from '../../../components/GrowthLine'
+import { growthDrill } from '../../../lib/drills/investmentGrowth'
+import type { Held } from '../../../lib/investmentGrowth'
 import { useRetirementAccounts, type RetirementAccount } from '../../../lib/retirementAccounts'
 import { paths } from '../../../routes'
 import { HoldingRow } from '../../accounts/HoldingsCard'
@@ -15,14 +19,43 @@ export function RetirementAccounts() {
   ))
 }
 
+/** One account, with its growth where its trades tell it; its bank may share no more than a balance. */
 function AccountCard({ account: { id, name, cents, held } }: { account: RetirementAccount }) {
-  return (
-    <Card to={paths.account(id)} label={name} className="stack-sm">
+  const heading = (
+    <>
       <SectionHead icon="growth" title={name} />
       <KeyFigure label="Balance today" cents={cents} />
-      {held?.holdings.map((holding) => (
-        <HoldingRow key={holding.securityId} holding={holding} totalCents={held.valueCents} />
-      ))}
+    </>
+  )
+  if (!held?.growth) {
+    return (
+      <Card to={paths.account(id)} label={name} className="stack-sm">
+        {heading}
+        {held && <HoldingRows held={held} />}
+      </Card>
+    )
+  }
+  return (
+    <Card
+      drill={growthDrill(name, held, held.growth)}
+      label={name}
+      className="stack-sm"
+      below={
+        <>
+          <GrowthChart accountId={id} growth={held.growth} />
+          <HoldingRows held={held} />
+        </>
+      }
+    >
+      {heading}
+      <span>
+        <GrowthLine growth={held.growth} />
+      </span>
     </Card>
   )
 }
+
+const HoldingRows = ({ held }: { held: Held }) =>
+  held.holdings.map((holding) => (
+    <HoldingRow key={holding.securityId} holding={holding} held={held} />
+  ))

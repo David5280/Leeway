@@ -2,17 +2,17 @@
 // biggest first, so both looks lead their Retirement page with the same ones.
 // A pension is not one: it pays a benefit and holds no balance.
 
-import type { Output } from '../api/client'
 import { useAction } from '../api/hooks'
 import { worthOf } from '../pages/wealth/makeup'
 import { isCounted } from './accounts'
+import type { Held } from './investmentGrowth'
 
 export interface RetirementAccount {
   id: string
   name: string
   cents: number
   /** What is in it; undefined while that is read, or when its bank shares only the balance. */
-  held: Output<'get_investments'>['accounts'][number] | undefined
+  held: Held | undefined
 }
 
 export function useRetirementAccounts(): RetirementAccount[] {
