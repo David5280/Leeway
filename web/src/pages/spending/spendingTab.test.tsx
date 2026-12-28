@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category, failing, heldToCash, holdRequest, transaction } from '../../test/fake'
 import { planLimit } from '../../test/limit'
 import { groceries, renderSpending, serveSpending } from '../../test/spending'
+import { exampleLately } from '../../test/spendingLately'
 import { LATEST } from './LatestTransactions'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -86,7 +87,7 @@ describe("Spending's lead", () => {
     const card = region('Spent this month')
     expect(card).toHaveTextContent('Since Sun, Nov 1$240')
     expect(card).toHaveTextContent("Of your budgets' $600. $360 left through Mon, Nov 30.")
-    expect(card).toHaveTextContent('Groceries $240About $14 a day so far')
+    expect(card).toHaveTextContent('Groceries $240That leaves $26 a day for the 14 days left')
   })
 
   it('leads with the paycheck and its plan while one is kept', async () => {
@@ -95,6 +96,17 @@ describe("Spending's lead", () => {
     const card = await screen.findByRole('region', { name: 'Spent this paycheck' })
     expect(card).toHaveTextContent('Since Fri, Nov 13$250')
     expect(card).toHaveTextContent("Of your plan's $600. $350 left through Thu, Nov 26.")
+  })
+
+  it('names the one place to spend less when the pace ends past the plan', async () => {
+    serveSpending([groceries], {
+      get_spending_limit: () => ({ ...planLimit([20_000, 22_500]), projectedCents: 65_000 }),
+      get_spending_lately: () => exampleLately(),
+    })
+    renderSpending()
+    expect(await screen.findByText(/Eating out usually takes/)).toHaveTextContent(
+      "At your recent pace you'd end $50 past it. Eating out usually takes about $51 over the 9 days left, so holding off on $50 of it keeps you inside.",
+    )
   })
 
   it('counts what went where no budget is set, naming what most of it went to', async () => {
@@ -116,7 +128,7 @@ describe("Spending's lead", () => {
     expect(card).toHaveTextContent('$285')
     expect(card).toHaveTextContent('$315 left')
     expect(card).toHaveTextContent('Groceries $240Coffee $45')
-    expect(card).toHaveTextContent(/About \$17 a day so far, and \$\d+ a day for the 14 days left/)
+    expect(card).toHaveTextContent(/That leaves \$\d+ a day for the 14 days left/)
   })
 
   it('says how far past the limit in words, never a bare minus, with its tick inside the bar', async () => {

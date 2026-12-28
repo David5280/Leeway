@@ -9,6 +9,7 @@ import { useAction } from '../../api/hooks'
 import type { Budget } from '../../api/client'
 import { Shell } from '../../components/Shell'
 import { daysBetween, type IsoDate } from '../../lib/dates'
+import { easing } from '../../lib/easing'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { paths } from '../../routes'
 import { useSpendingSections } from '../../pages/spending/sections'
@@ -30,7 +31,6 @@ import './spending.css'
 import { WhyChanged } from './WhyChanged'
 import {
   categoryRows,
-  easing,
   isToday,
   latestStretches,
   spotAt,

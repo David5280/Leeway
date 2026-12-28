@@ -89,20 +89,21 @@ export function standingWords(limit: SpendingLimit, money: Money, date: DateWord
   return `${money(leftCents)} left through ${date(end)}`
 }
 
-/** Days gone before a pace says anything: one big shop would make the first two look like a spree. */
-const PACE_DAYS = 3
-
-/** Under this a day apart, the pace and what is left are the same thing. */
-const SAME_PACE_CENTS = 200
-
 const dayWord = (days: number) => (days === 1 ? 'day' : 'days')
 
+/** "At your recent pace you'd end $50 past it."; null when the pace ends inside. */
+export function landsPast(limit: SpendingLimit, money: Money): string | null {
+  const over = limit.projectedCents - limit.limitCents
+  return over > 0 ? `At your recent pace you'd end ${money(over)} past it.` : null
+}
+
 /**
- * What to do about it: how the pace so far sits with what is left a day, or,
- * once it is passed, how long is still to go. Null while nothing is spent.
+ * What to do about it: how much less a day keeps the pace inside, or that it
+ * fits, or, once the limit is passed, how long is still to go. Null while
+ * nothing is spent.
  */
 export function limitNote(limit: SpendingLimit, money: Money): string | null {
-  const { by, spentCents, leftCents, limitCents, cumulative, days } = limit
+  const { by, spentCents, leftCents, limitCents, projectedCents, cumulative, days } = limit
   if (spentCents <= 0) return null
   // Today counts as a day to spend, as in every money a day.
   const toGo = days - cumulative.length + 1
@@ -113,15 +114,13 @@ export function limitNote(limit: SpendingLimit, money: Money): string | null {
     const from = by === 'plan' ? 'comes out of your next paycheck' : 'takes you further over'
     return `${alone}With ${toGo} ${dayWord(toGo)} to go, anything more ${from}.`
   }
-  const aDay = Math.floor(leftCents / toGo)
-  const rest = `${money(aDay)} a day for the ${toGo} ${dayWord(toGo)} left`
-  if (cumulative.length < PACE_DAYS) return `That leaves ${rest}.`
-  const pace = Math.round(spentCents / cumulative.length)
-  const so = `About ${money(pace)} a day so far, and ${rest}`
-  if (pace > aDay + SAME_PACE_CENTS) {
-    return `${so}: spend about ${money(pace - aDay)} a day less to stay inside.`
+  const past = landsPast(limit, money)
+  const left = `${toGo} ${dayWord(toGo)} left`
+  if (past) {
+    const less = Math.ceil((projectedCents - limitCents) / toGo)
+    return `${past} About ${money(less)} a day less over the ${left} keeps you inside.`
   }
-  return `${so}, so this pace fits.`
+  return `That leaves ${money(Math.floor(leftCents / toGo))} a day for the ${left}, and your recent pace fits.`
 }
 
 /**

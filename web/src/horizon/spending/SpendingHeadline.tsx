@@ -5,12 +5,14 @@ import { Link } from 'react-router-dom'
 import type { LimitBy } from '../../../../server/src/domain/spendingLimit'
 import type { Budget } from '../../api/client'
 import { Money } from '../../components/design/Money'
+import { EaseOff } from '../../components/EaseOff'
 import { useApp } from '../../lib/app'
+import type { Easing } from '../../lib/easing'
 import { dayLabel, periodWord } from '../../lib/format'
 import { LIMIT_WORDS } from '../../lib/spendingLimit'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
-import { runningHigh, type CategoryRow, type Easing, type SpendingStretch } from './view'
+import { runningHigh, type CategoryRow, type SpendingStretch } from './view'
 import { Answer } from '../PageAnswer'
 
 interface Props {
@@ -125,27 +127,6 @@ function Left({ spendable, running, by, rows, easing }: Props) {
     </Answer>
   )
 }
-
-/** The one place that would bring the pace back inside, or how far it gets. */
-const EaseOff = ({ name, usualCents, days, lessCents, stillPastCents }: Easing) => (
-  <>
-    {name} usually takes about <Money cents={usualCents} /> over the {days}{' '}
-    {days === 1 ? 'day' : 'days'} left, so{' '}
-    {stillPastCents > 0 ? (
-      <>
-        going without it would still leave you <Money cents={stillPastCents} /> past.
-      </>
-    ) : (
-      <>
-        spending{' '}
-        <strong>
-          <Money cents={lessCents} /> less
-        </strong>{' '}
-        there keeps you inside.
-      </>
-    )}
-  </>
-)
 
 const Extra = ({ row }: { row: CategoryRow }) => (
   <>
