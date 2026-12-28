@@ -1,16 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { fakeServer, renderSignedIn } from '../../test/fake'
-import { movesOf, type WorthMoves } from './moves'
+import type { WorthMoves } from '../../lib/worthMoves'
+import { worthMoves as worth } from '../../test/worth'
 import { WhatMoved } from './WhatMoved'
-
-/** Investments grew by more than the cards did, so the total hides them. */
-const worth = (fields: Partial<WorthMoves> = {}): WorthMoves => ({
-  ...{ since: '2026-10-01', beforeCents: 8_000_000, nowCents: 8_200_000 },
-  ...{ marketCents: 600_000, addedCents: 0, cashCents: 50_000 },
-  ...{ owedCents: -450_000, otherCents: 0, unseenDeposits: false },
-  ...fields,
-})
 
 function show(moves: WorthMoves | null) {
   const server = fakeServer({ get_worth_moves: () => moves })
@@ -53,31 +46,5 @@ describe('WhatMoved', () => {
     const { server, container } = show(null)
     await waitFor(() => expect(server.actions('get_worth_moves')).toHaveLength(1))
     expect(container).toBeEmptyDOMElement()
-  })
-})
-
-describe('movesOf', () => {
-  const steps = (moves: WorthMoves) =>
-    movesOf(moves).map(({ fromPercent, widthPercent }) => [fromPercent, widthPercent])
-
-  it('starts each step where the last one ended, on one scale', () => {
-    const parts = { marketCents: 800_000, cashCents: 200_000, owedCents: -500_000 }
-    expect(steps(worth(parts))).toEqual([
-      [0, 80],
-      [80, 20],
-      [50, 50],
-    ])
-  })
-
-  it('makes room for a step below where it began', () => {
-    const parts = { marketCents: -500_000, cashCents: 0, owedCents: 1_000_000 }
-    expect(steps(worth(parts))).toEqual([
-      [0, 50],
-      [0, 100],
-    ])
-  })
-
-  it('has no steps when nothing moved', () => {
-    expect(steps(worth({ marketCents: 0, cashCents: 0, owedCents: 0 }))).toEqual([])
   })
 })

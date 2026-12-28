@@ -5,7 +5,7 @@
 import type { Output } from '../api/client'
 import { paths } from '../routes'
 import { FEE_WORDS } from './feeWords'
-import { ownChangeText } from './ownChange'
+import { ownChangeText } from './shopping'
 
 export type BestMove = Output<'get_best_moves'>[number]
 type MoveOf<K extends BestMove['kind']> = Extract<BestMove, { kind: K }>

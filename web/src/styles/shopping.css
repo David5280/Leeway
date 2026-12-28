@@ -1,0 +1,56 @@
+/* What another company may charge less for (components/ShopRows.tsx), in both
+   looks: each price beside every payment, stacked where the card is narrow. */
+.shop-rows {
+  display: grid;
+  gap: 24px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+.shop-rows li {
+  display: grid;
+  gap: 10px 32px;
+}
+
+.shop-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  justify-content: space-between;
+  font-size: var(--text-lg);
+}
+
+.price-run {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 64px;
+}
+
+.price-run span {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--tone-action);
+}
+
+.hz .price-run span {
+  background: var(--bills);
+}
+
+.price-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@container (min-width: 640px) {
+  .shop-rows li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: center;
+  }
+}

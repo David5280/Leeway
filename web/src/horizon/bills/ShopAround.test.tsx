@@ -1,23 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Output } from '../../api/client'
+import type { ShopCost } from '../../lib/shopping'
 import { fakeServer, renderSignedIn } from '../../test/fake'
+import { insurance } from '../../test/shopping'
 import { ShopAround } from './ShopAround'
-import { percentMoved } from './shopping'
 
-type Cost = Output<'get_shop_around'>[number]
-
-const insurance = (fields: Partial<Cost> = {}): Cost => ({
-  ...{ key: 'acme', name: 'Acme Insurance', kind: 'insurance' },
-  ...{ monthlyCents: 30_000, beforeMonthlyCents: 20_000, yearlyCents: 360_000 },
-  payments: [
-    { date: '2025-12-03', amountCents: 15_000 },
-    { date: '2026-01-03', amountCents: 30_000 },
-  ],
-  ...fields,
-})
-
-function show(...costs: Cost[]) {
+function show(...costs: ShopCost[]) {
   const server = fakeServer({ get_shop_around: () => costs })
   const { container } = renderSignedIn(<ShopAround />)
   return { server, container }
@@ -49,22 +37,14 @@ describe('ShopAround', () => {
   it('draws every payment on one scale, from the first month to the last', async () => {
     show(insurance())
     const [row] = await rows()
-    const bars = [...row!.querySelectorAll<HTMLElement>('.hz-price-run span')]
+    const bars = [...row!.querySelectorAll<HTMLElement>('.price-run span')]
     expect(bars.map((bar) => bar.style.height)).toEqual(['50%', '100%'])
-    expect(row!.querySelector('.hz-price-ends')).toHaveTextContent('Dec 2025Jan 2026')
+    expect(row!.querySelector('.price-ends')).toHaveTextContent('Dec 2025Jan 2026')
   })
 
   it('is not there with nothing to shop for', async () => {
     const { server, container } = show()
     await waitFor(() => expect(server.actions('get_shop_around')).toHaveLength(1))
     expect(container).toBeEmptyDOMElement()
-  })
-})
-
-describe('percentMoved', () => {
-  it('takes a move of a percent or two for the same price', () => {
-    expect(percentMoved(10_000, 10_200)).toBe(0)
-    expect(percentMoved(10_000, 10_300)).toBe(3)
-    expect(percentMoved(10_000, 9_000)).toBe(-10)
   })
 })

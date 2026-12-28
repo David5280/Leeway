@@ -1,6 +1,6 @@
 // The Wealth tab's first page, Net worth: am I getting ahead? Net worth and
-// its trend lead, then what it is made of, what you own and owe by kind of
-// account, and what investments hold by kind of asset, then when the debts
+// its trend lead, then what moved it, the market or the owner, then what it is
+// made of, what you own and owe by kind of account, and what investments hold by kind of asset, then when the debts
 // are gone (a row that opens Plan's Debts) and the home, car and loans you
 // enter by hand, which count beside the bank's balances. How much you save
 // follows: the share of pay a usual month saves, cash in checking that could
@@ -18,12 +18,14 @@ import { SavingsRateCard } from './plan/SavingsRate'
 import { InvestmentMixCard } from './wealth/InvestmentMixCard'
 import { MakeupCard } from './wealth/MakeupCard'
 import { WEALTH_SECTIONS } from './wealth/sections'
+import { WhatMovedCard } from './wealth/WhatMoved'
 
 export function Wealth() {
   return (
     <Shell columns sections={WEALTH_SECTIONS}>
       <h1>Net worth</h1>
       <NetWorthSection />
+      <WhatMovedCard />
       <MakeupCard />
       <InvestmentMixCard />
       <DebtsWidget />
