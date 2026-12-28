@@ -5,10 +5,11 @@
 // Ask Leeway and the MCP.
 
 import type { Db } from '../../db/pool.js'
-import { addDays, type IsoDate } from '../../lib/dates.js'
+import type { IsoDate } from '../../lib/dates.js'
 import { accountMasks } from '../accounts.js'
 import { carriesMask } from '../accountNumber.js'
 import { safeName, type AccountMasks } from '../safeName.js'
+import { growthOf, type Growth } from './growth.js'
 import {
   accountInvestments,
   type AccountInvestments,
@@ -22,15 +23,20 @@ import {
  */
 const COUNTED = `(($1::uuid IS NULL AND a.unshared_at IS NULL AND NOT a.hidden) OR a.id = $1)`
 
+export interface HeldInvestments extends AccountInvestments {
+  /** Null while its trades don't reach back to when money first went in. */
+  growth: Growth | null
+}
+
 /**
- * Each counted account that holds anything, with its last year of activity.
+ * Each counted account that holds anything, with its growth and its last year.
  * Pass `accountId` for that account alone.
  */
 export async function loadInvestments(
   db: Db,
   today: IsoDate,
   accountId: string | null = null,
-): Promise<AccountInvestments[]> {
+): Promise<HeldInvestments[]> {
   const holdings = await db.query<Omit<Holding, 'gainCents'> & { accountId: string }>(
     `SELECT h.account_id AS "accountId", h.security_id AS "securityId", h.name, h.ticker,
        h.security_type AS "securityType", h.quantity, h.value_cents AS "valueCents",
@@ -44,9 +50,9 @@ export async function loadInvestments(
        t.security_name AS "securityName", t.ticker, t.quantity, t.amount_cents AS "amountCents",
        t.fees_cents AS "feesCents"
      FROM investment_transactions t JOIN accounts a ON a.id = t.account_id
-     WHERE ${COUNTED} AND t.date > $2
+     WHERE ${COUNTED}
      ORDER BY t.date DESC, t.id`,
-    [accountId, addDays(today, -365)],
+    [accountId],
   )
   const { rows: balances } = await db.query<{ id: string; balanceCents: number | null }>(
     'SELECT id, balance_cents AS "balanceCents" FROM accounts',
@@ -55,8 +61,9 @@ export async function loadInvestments(
   const masks = await accountMasks(db)
   // Accounts with holdings, in a steady order; one with trades alone has nothing to show.
   const ids = [...new Set(holdings.rows.map((h) => h.accountId))].sort()
-  return ids.map((id) =>
-    accountInvestments(
+  return ids.map((id) => {
+    const activity = trades.rows.filter((t) => t.accountId === id).map((t) => safeTrade(t, masks))
+    const held = accountInvestments(
       { accountId: id, balanceCents: balanceOf.get(id)! },
       holdings.rows
         .filter((h) => h.accountId === id)
@@ -64,10 +71,11 @@ export async function loadInvestments(
           ...withoutAccount(h),
           name: securityName(h.name, masks) ?? h.ticker ?? HOLDING,
         })),
-      trades.rows.filter((t) => t.accountId === id).map((t) => safeTrade(t, masks)),
+      activity,
       today,
-    ),
-  )
+    )
+    return { ...held, growth: growthOf(held.balanceCents, held.holdings, activity) }
+  })
 }
 
 /** What a holding or trade is called when its own name held only an account number. */

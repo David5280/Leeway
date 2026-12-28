@@ -319,6 +319,18 @@ describe('saving them on each sync', () => {
     expect(rows).toHaveLength(0)
   })
 
+  it('says what it has grown by, from every trade kept and not only the last year’s', async () => {
+    const bought = trade({ date: '2025-01-15', quantity: 10.5, amountCents: 250_000 })
+    bank.investments = { status: 'shared', holdings: [holding()], transactions: [bought] }
+    await linkBank(ctx, newLink('public-1'))
+    const [brokerage] = await read()
+    expect(brokerage!.growth).toEqual({
+      ...{ since: '2025-01-15', deposits: [], knownFrom: '2025-01-15' },
+      ...{ putInCents: 250_000, growthCents: 50_000, percent: 20 },
+      ...{ incomeCents: 0, byHolding: { 'sec-index': 50_000 } },
+    })
+  })
+
   it('reads two years of trades the first time, then the last month, dropping cancelled ones', async () => {
     const cancelled = trade({ date: '2026-11-10' })
     bank.investments = {

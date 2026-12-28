@@ -1,10 +1,11 @@
 // What is put away for retirement today, first on Retirement in both looks.
 
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WhatYouHave } from '../../../horizon/retirement/WhatYouHave'
 import { account, fakeServer, renderSignedIn } from '../../../test/fake'
-import { holding, investmentsOf } from '../../../test/investments'
+import { GROWN, GROWTH, holding, investmentsOf } from '../../../test/investments'
 import { RetirementAccounts } from './RetirementAccounts'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -32,8 +33,14 @@ function serve(accounts = ACCOUNTS, held = [HELD]) {
   return fakeServer({
     list_accounts: () => accounts,
     get_investments: () => ({ accounts: held, totals: null }),
+    get_account_history: () => GROWN,
   })
 }
+
+const GREW = investmentsOf('big', { growth: GROWTH })
+const DID =
+  'Up $400 (11.1%) on the $3,600 you put in, since Sep 1, 2026. Dividends and interest made $45 of it.'
+const chart = () => screen.findByRole('img', { name: /What it has made so far/ })
 
 describe('RetirementAccounts', () => {
   it('leads with each account, its balance and what it holds, the biggest first', async () => {
@@ -44,12 +51,44 @@ describe('RetirementAccounts', () => {
     expect(within(big).getByRole('link')).toHaveAttribute('href', '/accounts/big')
     await waitFor(() => expect(big.querySelectorAll('.list-row')).toHaveLength(3))
     expect(big.querySelector('.list-row')).toHaveTextContent(
-      'Acme Total FundTOTAL · 75% of this account$3,000+$500',
+      'Acme Total FundTOTAL · 75% of this account$3,000+$500 20%',
     )
     expect(screen.getAllByRole('region').map((one) => one.getAttribute('aria-label'))).toEqual([
       ...['Acme IRA', 'Old Plan'],
     ])
     expect(screen.getByRole('region', { name: 'Old Plan' })).toHaveTextContent('$500')
+  })
+
+  it('says and draws how it has grown, with the math behind it', async () => {
+    serve(ACCOUNTS, [GREW])
+    renderSignedIn(<RetirementAccounts />)
+    const card = await screen.findByRole('region', { name: 'Acme IRA' })
+    await waitFor(() => expect(card).toHaveTextContent(DID))
+    expect(await chart()).toBeVisible()
+    await userEvent.click(within(card).getByRole('button', { name: /Balance today/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Acme IRA' })
+    expect(sheet).toHaveTextContent('Grown by$400')
+    expect(within(sheet).getByRole('link', { name: /Everything about/ })).toHaveAttribute(
+      ...(['href', '/accounts/big'] as const),
+    )
+  })
+
+  it('calls less than was put in a loss, and lists only what has a gain to tell', async () => {
+    const down = {
+      ...{ ...GROWTH, growthCents: -10_000, percent: null, incomeCents: 0, byHolding: {} },
+    }
+    const holdings = [holding('core', { name: 'Money Fund', gainCents: null })]
+    serve(ACCOUNTS, [investmentsOf('big', { growth: down, holdings })])
+    renderSignedIn(<RetirementAccounts />)
+    const card = await screen.findByRole('region', { name: 'Acme IRA' })
+    await waitFor(() =>
+      expect(card).toHaveTextContent('Down $100 on the $3,600 you put in, since Sep 1, 2026.'),
+    )
+    expect(card).not.toHaveTextContent('Dividends')
+    await userEvent.click(within(card).getByRole('button', { name: /Balance today/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Acme IRA' })
+    expect(sheet).toHaveTextContent('Lost so far')
+    expect(sheet).not.toHaveTextContent('Money Fund')
   })
 
   it('is not there without one', async () => {
@@ -68,8 +107,8 @@ describe('WhatYouHave', () => {
     expect(have).toHaveTextContent('You have for retirement$4,500')
     const rows = await within(have).findAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Acme Total Fund$3,000TOTAL · 75% of this account · up $500',
-      'Bond Fund$1,00025% of this account · down $50',
+      'Acme Total Fund$3,000TOTAL · 75% of this account · up $500 (20%)',
+      'Bond Fund$1,00025% of this account · down $50 (4.8%)',
       'Money Fund$0CORE · <1% of this account',
     ])
     expect(
@@ -78,6 +117,13 @@ describe('WhatYouHave', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/accounts/big', '/accounts/small'])
     expect(have).toHaveTextContent('Old Plan, $500')
+  })
+
+  it('says and draws how each has grown', async () => {
+    serve(ACCOUNTS, [GREW])
+    renderSignedIn(<WhatYouHave />)
+    expect(await chart()).toBeVisible()
+    expect(screen.getByRole('region')).toHaveTextContent(DID)
   })
 
   it('shows no share of an account worth nothing', async () => {

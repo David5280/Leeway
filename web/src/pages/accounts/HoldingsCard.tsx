@@ -1,25 +1,26 @@
 // On an investment or retirement account's page, what its bank says it holds:
-// the gain on what was paid, each holding with its share and gain, and the
+// how it has grown since money went in (or the gain on what was paid), each holding with its share and gain, and the
 // last year's dividends, money put in and fees with the latest activity.
 // Read only, since the bank sets these. Until a login shares them, the page
 // asks for the one reconnect that does.
 
 import { useState } from 'react'
 import { beyondHoldings } from '../../../../server/src/domain/investments/summary'
-import type { Account, Output } from '../../api/client'
+import type { Account } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { ShareDetailsPrompt } from '../../components/bank/ShareDetailsPrompt'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
+import { GrowthChart } from '../../components/GrowthChart'
+import { GrowthLine } from '../../components/GrowthLine'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
 import { fundName } from '../../lib/fundName'
-import { shareText } from '../../lib/money'
+import { holdingGain, type Held, type Holding } from '../../lib/investmentGrowth'
+import { percentText, shareText } from '../../lib/money'
 
-type Investments = Output<'get_investments'>['accounts'][number]
-type Holding = Investments['holdings'][number]
-type Activity = Investments['recent'][number]
+type Activity = Held['recent'][number]
 
 /** How many holdings show before "Show all". */
 export const HOLDINGS_SHOWN = 5
@@ -58,7 +59,7 @@ export function HoldingsCards({ account }: { account: Account }) {
 }
 
 /** The lead line: up or down on what was paid, and any holding left out for want of a cost. */
-function GainLine({ gain }: { gain: Investments['gain'] }) {
+function GainLine({ gain }: { gain: Held['gain'] }) {
   if (!gain) return <p className="small muted">Your bank doesn't say what was paid for these.</p>
   const percent = gain.percent === null ? '' : ` (${Math.abs(gain.percent)}%)`
   return (
@@ -77,8 +78,21 @@ function GainLine({ gain }: { gain: Investments['gain'] }) {
   )
 }
 
+/** Its growth since money went in, drawn; the gain on what was paid while its trades don't say that. */
+function HowItDid({ held }: { held: Held }) {
+  if (!held.growth) return <GainLine gain={held.gain} />
+  return (
+    <>
+      <p>
+        <GrowthLine growth={held.growth} />
+      </p>
+      <GrowthChart accountId={held.accountId} growth={held.growth} />
+    </>
+  )
+}
+
 /** Why the holdings and the balance above them are apart; nothing while they agree. */
-function OlderPrices({ held }: { held: Investments }) {
+function OlderPrices({ held }: { held: Held }) {
   const beyondCents = beyondHoldings(held)
   if (beyondCents === 0) return null
   return (
@@ -89,16 +103,16 @@ function OlderPrices({ held }: { held: Investments }) {
   )
 }
 
-function HoldingsCard({ held }: { held: Investments }) {
+function HoldingsCard({ held }: { held: Held }) {
   const [showingAll, setShowingAll] = useState(false)
   const shown = showingAll ? held.holdings : held.holdings.slice(0, HOLDINGS_SHOWN)
   const more = held.holdings.length - HOLDINGS_SHOWN
   return (
     <Card static="list" label="Holdings" className="stack-sm">
       <SectionHead icon="growth" title="Holdings" />
-      <GainLine gain={held.gain} />
+      <HowItDid held={held} />
       {shown.map((holding) => (
-        <HoldingRow key={holding.securityId} holding={holding} totalCents={held.valueCents} />
+        <HoldingRow key={holding.securityId} holding={holding} held={held} />
       ))}
       {more > 0 && (
         <button
@@ -115,10 +129,12 @@ function HoldingsCard({ held }: { held: Investments }) {
   )
 }
 
-/** A holding: its name, ticker and share of the account, then its value and gain. */
-export function HoldingRow({ holding, totalCents }: { holding: Holding; totalCents: number }) {
-  const share = shareText(totalCents > 0 ? holding.valueCents / totalCents : 0)
+/** A holding: its name, ticker and share of the account, then its value and what it has made. */
+export function HoldingRow({ holding, held }: { holding: Holding; held: Held }) {
+  const { locale } = useApp().settings
+  const share = shareText(held.valueCents > 0 ? holding.valueCents / held.valueCents : 0)
   const about = [holding.ticker, `${share} of this account`].filter(Boolean).join(' · ')
+  const gain = holdingGain(held, holding)
   return (
     <div className="list-row">
       <span className="grow stack-sm" style={{ gap: 0 }}>
@@ -127,13 +143,13 @@ export function HoldingRow({ holding, totalCents }: { holding: Holding; totalCen
       </span>
       <span className="stack-sm" style={{ gap: 0, textAlign: 'right' }}>
         <Money cents={holding.valueCents} />
-        {holding.gainCents !== null && (
-          <Money
-            cents={holding.gainCents}
-            sign="change"
-            tone={holding.gainCents < 0 ? 'neutral' : 'in'}
-            className="small"
-          />
+        {gain && (
+          <span className="small">
+            <Money cents={gain.cents} sign="change" tone={gain.cents < 0 ? 'neutral' : 'in'} />
+            {gain.percent !== null && (
+              <span className="muted"> {percentText(Math.abs(gain.percent), locale)}</span>
+            )}
+          </span>
         )}
       </span>
     </div>
@@ -141,7 +157,7 @@ export function HoldingRow({ holding, totalCents }: { holding: Holding; totalCen
 }
 
 /** The last year in three figures, then the latest buys, sales and dividends. */
-function YearCard({ held }: { held: Investments }) {
+function YearCard({ held }: { held: Held }) {
   const { settings } = useApp()
   const { incomeCents, addedCents, feesCents } = held.year
   return (

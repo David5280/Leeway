@@ -5,8 +5,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Connection } from '../../api/client'
+import type { Held } from '../../lib/investmentGrowth'
 import { account, fakeServer, renderSignedIn, withBank } from '../../test/fake'
-import { holding, investmentsOf, type Investments } from '../../test/investments'
+import { holding, investmentsOf } from '../../test/investments'
 import { HOLDINGS_SHOWN, HoldingsCards } from './HoldingsCard'
 
 const brokerage = account({
@@ -31,7 +32,7 @@ function connection(investmentsStatus: Connection['investments']): Connection {
   }
 }
 
-function serve(accounts: Investments[], status: Connection['investments'] = 'shared') {
+function serve(accounts: Held[], status: Connection['investments'] = 'shared') {
   return fakeServer({
     get_investments: () => ({ accounts, totals: null }),
     list_connections: () => [connection(status)],
