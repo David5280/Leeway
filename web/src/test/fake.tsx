@@ -209,6 +209,7 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
     minimumFromBank: false,
     bankDetails: null,
     lowBalanceCents: null,
+    note: null,
     kindChoice: null,
     ownedPercent: 100,
     paymentPlans: [],

@@ -97,6 +97,8 @@ export interface Account {
    * default (see accountAlerts.ts) and 0 turns the warning off.
    */
   lowBalanceCents: number | null
+  /** The owner's own words about it, like where its money came from. */
+  note: string | null
   /** The owner's pick of kind; null follows the automatic one. */
   kindChoice: AccountKind | null
   /** What kind of account this is (see accountKinds.ts). */
@@ -125,7 +127,7 @@ const SELECT = `
     a.minimum_payment_cents IS NULL AND coalesce(l.minimum_payment_cents, 0) > 0
       AS "minimumFromBank",
     ${BANK_DETAILS_COLUMN} AS "bankDetails",
-    a.low_balance_cents AS "lowBalanceCents", a.kind AS "kindChoice", a.created_at AS "createdAt",
+    a.low_balance_cents AS "lowBalanceCents", a.note, a.kind AS "kindChoice", a.created_at AS "createdAt",
     ${OWNED_PERCENT_COLUMN} AS "ownedPercent",
     ${PAYMENT_PLANS_COLUMN} AS "paymentPlans"
   FROM accounts a LEFT JOIN connections c ON c.id = a.connection_id
@@ -261,6 +263,8 @@ export const accountPatchSchema = z
     minimumPaymentCents: z.number().int().min(0).nullable(),
     /** Warn when the balance drops below this. Null follows the default; 0 turns it off. */
     lowBalanceCents: z.number().int().min(0).nullable(),
+    /** A few words about it, like where its money came from. Null takes them off. */
+    note: z.string().trim().min(1).max(120).nullable(),
     /** What kind of account it is. Null goes back to the kind worked out from the bank. */
     kind: z.enum(ACCOUNT_KINDS).nullable(),
     // The rest only apply to manual accounts; bank accounts get them from the bank.
@@ -305,6 +309,16 @@ function kindToStore(account: Account, patch: AccountPatch): AccountKind | null 
   return choiceThatFits(account.kindChoice, patch.type)
 }
 
+/** A field as its CASE takes it: whether the patch gives one at all, then the value, null to clear it. */
+const given = <T>(value: T | null | undefined): [boolean, T | null] => [
+  value !== undefined,
+  value ?? null,
+]
+
+/** A yearly rate as stored, in basis points: 24.99% is 2499. */
+const toBps = (percent: number | null | undefined) =>
+  typeof percent === 'number' ? Math.round(percent * 100) : percent
+
 export async function updateAccount(db: Db, id: string, patch: AccountPatch): Promise<Account> {
   const account = await getAccount(db, id)
   assertPatchFits(account, patch)
@@ -321,28 +335,22 @@ export async function updateAccount(db: Db, id: string, patch: AccountPatch): Pr
        apr_bps = CASE WHEN $11 THEN $12 ELSE apr_bps END,
        minimum_payment_cents = CASE WHEN $13 THEN $14 ELSE minimum_payment_cents END,
        low_balance_cents = CASE WHEN $15 THEN $16 ELSE low_balance_cents END,
-       kind = CASE WHEN $17 THEN $18 ELSE kind END
+       kind = CASE WHEN $17 THEN $18 ELSE kind END,
+       note = CASE WHEN $19 THEN $20 ELSE note END
      WHERE id = $1`,
     [
       id,
-      patch.displayName !== undefined,
-      patch.displayName ?? null,
+      ...given(patch.displayName),
       patch.hidden ?? null,
       patch.balanceCents ?? null,
-      patch.creditLimitCents !== undefined,
-      patch.creditLimitCents ?? null,
+      ...given(patch.creditLimitCents),
       patch.type ?? null,
-      patch.subtype !== undefined,
-      patch.subtype ?? null,
-      patch.aprPercent !== undefined,
-      // Stored in basis points: 24.99% is 2499.
-      typeof patch.aprPercent === 'number' ? Math.round(patch.aprPercent * 100) : null,
-      patch.minimumPaymentCents !== undefined,
-      patch.minimumPaymentCents ?? null,
-      patch.lowBalanceCents !== undefined,
-      patch.lowBalanceCents ?? null,
-      kind !== undefined,
-      kind ?? null,
+      ...given(patch.subtype),
+      ...given(toBps(patch.aprPercent)),
+      ...given(patch.minimumPaymentCents),
+      ...given(patch.lowBalanceCents),
+      ...given(kind),
+      ...given(patch.note),
     ],
   )
   // A card counted or left out changes whether payments to it are transfers.

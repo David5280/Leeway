@@ -107,7 +107,7 @@ export interface LabelWords {
 
 /**
  * Every label the owner wrote: categories and their groups, goals, bills and
- * their patterns, rules' patterns, every account's nickname, and the names of
+ * their patterns, rules' patterns, every account's nickname and note, and the names of
  * accounts they added by hand (owned and owed, loans, pensions).
  */
 export async function ownerLabels(db: Db): Promise<string[]> {
@@ -119,6 +119,7 @@ export async function ownerLabels(db: Db): Promise<string[]> {
      UNION ALL SELECT match_pattern FROM bills
      UNION ALL SELECT pattern FROM rules
      UNION ALL SELECT display_name FROM accounts
+     UNION ALL SELECT note FROM accounts
      UNION ALL SELECT concat_ws(' ', name, official_name) FROM accounts
        WHERE connection_id IS NULL`,
   )

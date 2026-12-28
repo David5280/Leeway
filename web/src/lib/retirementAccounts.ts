@@ -10,6 +10,8 @@ import type { Held } from './investmentGrowth'
 export interface RetirementAccount {
   id: string
   name: string
+  /** The owner's own words about it, like the plan it was rolled over from. */
+  note: string | null
   cents: number
   /** What is in it; undefined while that is read, or when its bank shares only the balance. */
   held: Held | undefined
@@ -21,7 +23,7 @@ export function useRetirementAccounts(): RetirementAccount[] {
   return accounts
     .filter((account) => account.kind === 'retirement' && isCounted(account))
     .map((account) => ({
-      ...{ id: account.id, name: account.name, cents: worthOf(account) ?? 0 },
+      ...{ id: account.id, name: account.name, note: account.note, cents: worthOf(account) ?? 0 },
       held: invested?.find(({ accountId }) => accountId === account.id),
     }))
     .sort((a, b) => b.cents - a.cents)

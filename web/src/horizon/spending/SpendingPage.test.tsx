@@ -72,18 +72,26 @@ function runningWith(changes: Partial<SpendingLately['stretches'][number]>): Spe
 }
 
 describe('the answer', () => {
-  it('says what is left to spend, a day, where the pace ends and what runs high', async () => {
+  it('says what is left to spend, a day, where the pace ends and what keeps it inside', async () => {
     const { heading } = await openSpending()
     expect(heading).toHaveTextContent('You can spend $375 before Fri, Nov 27')
     expect(why()).toBe(
       'That is $38 a day. At your recent pace you’d end $50 past your plan. ' +
-        'Eating out is running $61 above usual.',
+        'Eating out usually takes about $51 over the 9 days left, ' +
+        'so spending $50 less there keeps you inside.',
     )
+  })
+
+  it('says so when even going without the biggest thing would not be enough', async () => {
+    await openSpending({ lately: runningWith({ projectedCents: 70_000 }) })
+    expect(why()).toContain('so going without it would still leave you $49 past.')
   })
 
   it('says how much the pace leaves inside the plan', async () => {
     await openSpending({ lately: runningWith({ projectedCents: 48_000 }) })
-    expect(why()).toContain('At your recent pace you’d end with $120 to spare.')
+    expect(why()).toContain(
+      'At your recent pace you’d end with $120 to spare. Eating out is running $61 above usual.',
+    )
   })
 
   it('leaves the pace out while there is no telling', async () => {

@@ -31,7 +31,7 @@ export function WhatYouHave() {
 
 /** An account's name, with its own balance unless it is all there is, over how it has grown and what it holds. */
 function OneAccount({
-  account: { id, name, cents, held },
+  account: { id, name, note, cents, held },
   alone,
 }: {
   account: RetirementAccount
@@ -49,6 +49,7 @@ function OneAccount({
           )}
         </span>
       </Link>
+      {note && <p className="hz-hint">{note}</p>}
       {held?.growth && (
         <>
           <p className="hz-why">

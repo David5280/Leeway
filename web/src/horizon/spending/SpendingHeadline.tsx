@@ -10,7 +10,7 @@ import { dayLabel, periodWord } from '../../lib/format'
 import { LIMIT_WORDS } from '../../lib/spendingLimit'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
-import { runningHigh, type CategoryRow, type SpendingStretch } from './view'
+import { runningHigh, type CategoryRow, type Easing, type SpendingStretch } from './view'
 import { Answer } from '../PageAnswer'
 
 interface Props {
@@ -21,6 +21,8 @@ interface Props {
   by: LimitBy | null
   /** What it went to, beside usual. */
   rows: CategoryRow[]
+  /** Where to spend less to end inside it; null when nothing needs to give. */
+  easing: Easing | null
   /** For what a dollar not spent is worth; undefined until it is read. */
   horizon: Horizon | undefined
 }
@@ -82,8 +84,8 @@ function PastPlan({ spendable, by, rows, horizon, pastCents }: Props & { pastCen
   )
 }
 
-/** Room left: how much, until when, a day, and whether the pace keeps inside it. */
-function Left({ spendable, running, by, rows }: Props) {
+/** Room left: how much, until when, a day, and what keeps the pace inside it. */
+function Left({ spendable, running, by, rows, easing }: Props) {
   const { settings } = useApp()
   const payday = dayLabel(spendable.payday, settings.locale)
   const high = runningHigh(rows)
@@ -110,16 +112,40 @@ function Left({ spendable, running, by, rows }: Props) {
       <strong>
         <Money cents={spendable.perDayCents} /> a day
       </strong>
-      . <Landing running={running} by={by} />
-      {high && (
-        <>
-          {' '}
-          {high.name} is running <Extra row={high} />.
-        </>
+      . <Landing running={running} by={by} />{' '}
+      {easing ? (
+        <EaseOff {...easing} />
+      ) : (
+        high && (
+          <>
+            {high.name} is running <Extra row={high} />.
+          </>
+        )
       )}
     </Answer>
   )
 }
+
+/** The one place that would bring the pace back inside, or how far it gets. */
+const EaseOff = ({ name, usualCents, days, lessCents, stillPastCents }: Easing) => (
+  <>
+    {name} usually takes about <Money cents={usualCents} /> over the {days}{' '}
+    {days === 1 ? 'day' : 'days'} left, so{' '}
+    {stillPastCents > 0 ? (
+      <>
+        going without it would still leave you <Money cents={stillPastCents} /> past.
+      </>
+    ) : (
+      <>
+        spending{' '}
+        <strong>
+          <Money cents={lessCents} /> less
+        </strong>{' '}
+        there keeps you inside.
+      </>
+    )}
+  </>
+)
 
 const Extra = ({ row }: { row: CategoryRow }) => (
   <>
