@@ -1,0 +1,89 @@
+// The drill-down for the best moves outside the paycheck: the math behind the
+// first, then the others, each with why and a way to its page. Pure.
+
+import { forMove, moveWords, worthSentence, type BestMove } from '../bestMoves'
+import type { DrillDown, DrillItem, DrillMath } from '../drill'
+
+type Money = (cents: number) => string
+
+/** The card's and the drill's one name, so the two always agree. */
+export const BEST_MOVES_TITLE = 'Money you could keep'
+
+const minus = 'minus' as const
+
+function mathOf(move: BestMove, money: Money): DrillMath {
+  return forMove<DrillMath>(
+    {
+      sell_to_pay: ({ savesCents, grows }) => ({
+        terms: [
+          { label: 'Interest saved', value: { cents: savesCents } },
+          { label: 'what it might earn in good years', value: { cents: grows.high }, op: minus },
+        ],
+        result: { label: 'Ahead even then', value: { cents: savesCents - grows.high } },
+        note: 'Interest saved is certain and what it might earn is a guess. Tax on a sale is not counted, and keeping some because you enjoy it is fine too.',
+      }),
+      stop_fee: ({ worthCents, count }) => ({
+        terms: [
+          { label: 'Charged on average', value: { cents: worthCents / count, precision: 'cents' } },
+          { label: 'times in the last year', value: { text: `${count}` }, op: 'times' },
+        ],
+        result: { label: 'In the last year', value: { cents: worthCents } },
+      }),
+      ask_for_quote: ({ worthCents, monthlyCents, beforeMonthlyCents }) => ({
+        terms: [
+          { label: 'A year of it now', value: { cents: monthlyCents * 12 } },
+          {
+            label: 'at the price a year ago',
+            value: { cents: beforeMonthlyCents * 12 },
+            op: minus,
+          },
+        ],
+        result: { label: 'More a year', value: { cents: worthCents } },
+        note: 'Part of a rise can be a change you made. Compare the same cover or speed, then ask yours to match it.',
+      }),
+      lower_rate: ({ stay, move: moved, savesCents }) => ({
+        terms: [
+          { label: 'Interest as things are', value: { cents: stay.costCents } },
+          {
+            label: 'the fee and interest once moved',
+            value: { cents: moved.costCents },
+            op: minus,
+          },
+        ],
+        result: { label: 'Saved', value: { cents: savesCents } },
+        note: 'It works only if you qualify and nothing new goes on the old cards. A bank seldom takes a balance from its own cards.',
+      }),
+    },
+    move,
+    money,
+  )
+}
+
+const rowOf =
+  (money: Money) =>
+  (move: BestMove, index: number): DrillItem => {
+    const words = moveWords(move, money)
+    return {
+      ...{
+        key: `${move.kind} ${index}`,
+        label: words.name,
+        detail: `${worthSentence(words)} ${words.about}`,
+      },
+      ...{ value: { cents: move.worthCents }, to: words.to },
+    }
+  }
+
+export function bestMovesDrill(
+  [first, ...rest]: [BestMove, ...BestMove[]],
+  money: Money,
+): DrillDown {
+  const { name, to } = moveWords(first, money)
+  return {
+    title: BEST_MOVES_TITLE,
+    subtitle: name,
+    figure: { cents: first.worthCents },
+    math: mathOf(first, money),
+    items: { title: 'Also worth doing', rows: rest.map(rowOf(money)) },
+    more: { to, label: 'See more on this' },
+  }
+}

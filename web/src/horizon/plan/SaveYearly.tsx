@@ -10,7 +10,7 @@ import { ErrorNote } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { suggestionInput } from '../../pages/plan/goals/yearly/fundText'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 
 interface Props {
   today: string

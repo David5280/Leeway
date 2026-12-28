@@ -8,6 +8,9 @@ import { caseReturns, type Band } from '../retirement/projection.js'
 import { CARDS } from './ahead.js'
 import { monthsWith, type MonthsAhead } from './changedMonth.js'
 
+/** Less interest saved than this is not worth a sale. */
+const WORTH_A_SALE_CENTS = 5_000
+
 export interface SoldToPay {
   /** What goes to the debt: no more than is owed once today's payment is in. */
   paidCents: number
@@ -48,3 +51,7 @@ export function sellToPay(
     grows: growthOf(paidCents, months, returnPercent),
   }
 }
+
+/** Whether a sale is worth raising: it saves enough, and more than the money might earn in good years. */
+export const worthSelling = ({ savesCents, grows }: SoldToPay): boolean =>
+  savesCents >= WORTH_A_SALE_CENTS && savesCents > grows.high

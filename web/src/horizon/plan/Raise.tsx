@@ -16,7 +16,7 @@ import { parseMoney } from '../../lib/format'
 import { paths } from '../../routes'
 import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { uncountedWords } from '../WorkAChoice'
 
 /** Shown first, so there is something to look at before anything is typed. */

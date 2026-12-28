@@ -18,6 +18,9 @@ export interface Offer {
   feeBps: number
 }
 
+/** A balance transfer as cards often offer it, not one the owner has: 0% for 15 months, for 3%. */
+export const COMMON_OFFER = { aprBps: 0, months: 15, feeBps: 300 } as const satisfies Offer
+
 /** The debts as they are, or moved. */
 export interface DebtCost {
   /** Months until it is gone; null when that is over 50 years. */

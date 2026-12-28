@@ -12,11 +12,15 @@ import {
 import { exampleHorizon } from '../../test/horizon'
 import { HorizonPage } from '../HorizonPage'
 
-async function openHome(homeBlocks: HomeBlock[] = DEFAULT_HOME_BLOCKS, overrides = {}) {
+/** Three blocks, for what doesn't rest on which Home opens with. */
+const THREE: HomeBlock[] = ['next_dollar', 'goals', 'unusual']
+
+async function openHome(homeBlocks: HomeBlock[] = THREE, overrides = {}) {
   const settings = settingsWith({ homeBlocks })
   const server = fakeServer(
     {
       get_horizon: () => exampleHorizon(),
+      get_best_moves: () => [],
       get_unusual_spending: () => ({ holidays: null, oneOffs: [] }),
       get_monthly_totals: () => ({ firstTransactionDate: null, months: [], usual: null }),
       list_accounts: () => [],
@@ -38,7 +42,8 @@ const bars = () => [...document.querySelectorAll<HTMLElement>('.hz-slot-bar')]
 const names = () => bars().map((bar) => bar.textContent)
 const saved = (server: Awaited<ReturnType<typeof openHome>>) => server.actions('update_settings')
 
-const [NEXT, LIST, HOLIDAYS] = [
+const [BEST, NEXT, LIST, HOLIDAYS] = [
+  'Money you could keep',
   'What your next $100 does',
   'Your list, in your order',
   'Holidays and one-offs',
@@ -75,16 +80,16 @@ describe('the blocks under the picture', () => {
   })
 
   it('takes one off, adds another, and puts them back as they were', async () => {
-    const server = await openHome()
+    const server = await openHome(DEFAULT_HOME_BLOCKS)
     await arrange()
     expect(screen.queryByRole('button', { name: 'Put back as they were' })).toBeNull()
     await press(`Take ${HOLIDAYS} off Home`)
     await press('Your latest purchases')
     await press('In a few words')
-    expect(names()).toEqual([NEXT, LIST, 'Your latest purchases', 'In a few words'])
+    expect(names()).toEqual([BEST, NEXT, LIST, 'Your latest purchases', 'In a few words'])
     expect(await screen.findByText('All is well.')).toBeVisible()
     await press('Put back as they were')
-    expect(names()).toEqual([NEXT, LIST, HOLIDAYS])
+    expect(names()).toEqual([BEST, NEXT, LIST, HOLIDAYS])
     expect(saved(server).at(-1)).toEqual({ homeBlocks: DEFAULT_HOME_BLOCKS })
   })
 

@@ -5,7 +5,7 @@
 import { CARDS, type Ahead } from '../../../../server/src/domain/horizon/ahead'
 import { Money } from '../../components/design/Money'
 import { useWidth } from '../../lib/useWidth'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { place, textWidth } from '../picture/scale'
 
 const HEIGHT = 240

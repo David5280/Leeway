@@ -4,8 +4,9 @@
 // line (every card with its amount and what its extra saves), ticked off as
 // the banks show it done, and how much to move to savings (ToSavings.tsx).
 // The second is the chosen card plan beside paying only the minimums, as two
-// bars, how it stands for the owner's debt free date when one is set, then
-// when each card is paid off. Every figure is the payday playbook's split or
+// bars, when their usual spending would get there instead (UsualDebtDate.tsx),
+// how it stands for the owner's debt free date when one is set, then when each
+// card is paid off. Every figure is the payday playbook's split or
 // the money plan, the same reads Plan draws, so Home and Plan never disagree.
 // Nothing until there is pay and a split, and no second card without card
 // debt. Suggestions only: Leeway never moves money.
@@ -17,12 +18,15 @@ import { usePaydayPlaybook } from '../../api/playbook'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
+import { NextUp } from '../../components/NextUp'
 import { useApp } from '../../lib/app'
 import { splitDrill } from '../../lib/drills/split'
 import { dayLabel } from '../../lib/format'
+import { nextPaycheck } from '../../lib/nextPaycheck'
 import { PayoffRows, useTimelineDrill } from '../plan/cards/CardTimeline'
 import { goalWords } from '../plan/cards/debtFreeText'
 import { optionOf, type MoneyPlan } from '../plan/cards/planText'
+import { UsualDebtDate } from '../plan/cards/UsualDebtDate'
 import { StepMark } from '../plan/payday/PaycheckSplit'
 import { DollarFlow } from '../plan/payday/DollarFlow'
 import { ToSavingsRow } from '../plan/payday/ToSavings'
@@ -33,6 +37,7 @@ import {
   type TrackedSplit,
 } from '../plan/payday/splitText'
 import {
+  cardsDone,
   gainWords,
   homeSteps,
   planBars,
@@ -99,7 +104,20 @@ function PayThese({ playbook, split }: { playbook: Playbook; split: TrackedSplit
         ))}
       </span>
       <ToSavingsRow toSavings={playbook.toSavings} />
+      {cardsDone(split) && <AfterThis />}
     </Card>
+  )
+}
+
+/** What the next paycheck can do, once this one has no card left to pay. */
+function AfterThis() {
+  const horizon = useAction('get_horizon').data
+  const next = horizon?.paychecks && nextPaycheck(horizon, horizon.paychecks)
+  if (!next) return null
+  return (
+    <span className="small">
+      <NextUp next={next} />
+    </span>
   )
 }
 
@@ -125,6 +143,7 @@ function Outlook({ plan }: { plan: MoneyPlan }) {
     >
       <SectionHead icon="loan" title="What your plan gets you" />
       <span className="small">{gainWords(option, settings.locale, money)}</span>
+      <UsualDebtDate />
       {plan.debtFreeGoal && (
         <span className="small">
           <b>Your date:</b> {goalWords(plan.debtFreeGoal, settings.locale, money)}

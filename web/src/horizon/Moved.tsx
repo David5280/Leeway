@@ -6,7 +6,7 @@ import { CARDS } from '../../../server/src/domain/horizon/ahead'
 import { listDoneIn } from '../../../server/src/domain/horizon/later'
 import { Money } from '../components/design/Money'
 import type { Horizon, Outcome } from './outcome'
-import { useDoneDate } from './picture/GoalsAhead'
+import { useDoneDate } from '../lib/useDoneDate'
 
 /** Under a dollar either way is the rounding of a month, not a cost. */
 const ROUNDING_CENTS = 100

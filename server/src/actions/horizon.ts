@@ -1,8 +1,9 @@
 // The actions behind the Horizon: today's best money move and what it leads
 // to, what was out of the ordinary lately, what a debt would cost elsewhere,
-// what a raise could do, and investments beside the debt.
+// what a raise could do, investments beside the debt, and the best of them.
 
 import { z } from 'zod'
+import { readBestMoves } from '../domain/bestMoves.js'
 import { moveDebt } from '../domain/horizon/moveDebt.js'
 import { readPaycheckYear } from '../domain/horizon/paycheckYear.js'
 import { raiseWays } from '../domain/horizon/raise.js'
@@ -150,6 +151,20 @@ export const getPaycheckYearAction = defineAction({
   },
 })
 
+export const getBestMovesAction = defineAction({
+  name: 'get_best_moves',
+  title: 'The best money moves outside the paycheck',
+  description:
+    'What else would leave the owner with more money, beyond what their paycheck plan does: read it for "what else can I do?", "how do I save more?" or any open question about getting ahead. The ones that are sure come first, then by worthCents, what each is worth. sell_to_pay: selling paidCents of investments held outside retirement and paying the debt saves worthCents in interest over months, beside grows, what it might earn if left invested (get_invested_beside_debt has the rest; gainCents is how far up or down it is, which matters for tax). stop_fee: a bank fee that still comes, and what it cost over the last year. ask_for_quote: insurance, internet or phone that costs worthCents a year more than about a year ago; a quote is free, but what it saves is not known, and the rise may have a reason of their own. lower_rate: what a common offer (a card at 0% for 15 months with a 3% fee) would save on the cards, only if they qualify; try_lower_rate works out another. Each is worked out on its own, so never add them up. Lead with the first and say why in one line. The choice is theirs, and Leeway never moves money. Empty when there is nothing worth doing. Amounts are in cents.',
+  input: z.object({}),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    return readBestMoves(ctx.db, settings, today, ctx.now())
+  },
+})
+
 export const horizonActions = [
   getHorizonAction,
   getUnusualSpendingAction,
@@ -157,4 +172,5 @@ export const horizonActions = [
   tryRaiseAction,
   getInvestedBesideDebtAction,
   getPaycheckYearAction,
+  getBestMovesAction,
 ]

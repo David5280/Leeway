@@ -5,17 +5,19 @@
 // for it to matter, or for an owner who chose to pay only the minimums.
 
 import { useId, useState, type ReactNode } from 'react'
-import { sellToPay, type SoldToPay } from '../../../../server/src/domain/horizon/sellToPay'
+import {
+  sellToPay,
+  worthSelling,
+  type SoldToPay,
+} from '../../../../server/src/domain/horizon/sellToPay'
 import type { Band } from '../../../../server/src/domain/retirement/projection'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 
-/** Less interest saved than this is not worth a sale. */
-const WORTH_IT_CENTS = 5_000
 /** The slider moves in this many steps, to the dollar. */
 const STEPS = 20
 
@@ -25,7 +27,7 @@ export function InvestedBeside({ horizon: { today, ahead } }: { horizon: Horizon
   const [chosen, setChosen] = useState<number | null>(null)
   if (!data?.paid || !ahead || ahead.facts.minimumsOnly) return null
   const { paid: all, gainCents, returnPercent } = data
-  if (all.savesCents < WORTH_IT_CENTS || all.savesCents <= all.grows.high) return null
+  if (!worthSelling(all)) return null
   const shown = sellToPay(ahead, chosen ?? all.paidCents, returnPercent)
   return (
     <section className="hz-wide hz-lately" aria-labelledby="invested">

@@ -9,7 +9,7 @@ import { useApp } from '../../lib/app'
 import { parseMoney } from '../../lib/format'
 import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { changeFrom, extraSteps, putToWork, type ExtraAtWork } from './extra'
 import { Stairs } from './Stairs'
 

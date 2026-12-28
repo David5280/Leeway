@@ -1,0 +1,27 @@
+// The best moves outside the paycheck, one of each kind, as get_best_moves
+// gives them. Every name and amount is made up.
+
+import { COMMON_OFFER } from '../../../server/src/domain/horizon/moveDebt'
+import type { BestMove } from '../lib/bestMoves'
+
+export const SELL: BestMove = {
+  ...{ kind: 'sell_to_pay', sure: true, worthCents: 60_000, gainCents: null },
+  ...{ paidCents: 100_000, savesCents: 60_000, months: 24, monthsPaid: 18 },
+  grows: { low: 8_000, mid: 12_000, high: 17_000 },
+}
+export const FEE: BestMove = {
+  ...{ kind: 'stop_fee', sure: true, worthCents: 14_400, fee: 'monthly', count: 12 },
+  ...{ accountId: 'a1', accountName: 'Old Checking' },
+}
+export const QUOTE: BestMove = {
+  ...{ kind: 'ask_for_quote', sure: false, worthCents: 48_000, cost: 'insurance' },
+  ...{ key: 'acme', name: 'Acme Insurance', monthlyCents: 20_000, beforeMonthlyCents: 16_000 },
+}
+export const TRANSFER: BestMove = {
+  ...{ kind: 'lower_rate', sure: false, worthCents: 20_000, savesCents: 20_000 },
+  ...{ offer: COMMON_OFFER, movedCents: 300_000 },
+  stay: { months: 12, costCents: 29_000 },
+  move: { months: 12, costCents: 9_000, feeCents: 9_000 },
+}
+
+export const BEST_MOVES: BestMove[] = [SELL, FEE, QUOTE, TRANSFER]

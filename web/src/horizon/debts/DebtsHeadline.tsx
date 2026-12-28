@@ -6,7 +6,7 @@ import { plural } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { owedAfter, type joiningOf, type DebtRow, type DebtsAhead } from './payoff'
 import { Answer } from '../PageAnswer'
 

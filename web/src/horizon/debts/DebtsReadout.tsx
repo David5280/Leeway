@@ -2,7 +2,7 @@
 // one is gone or goes next.
 
 import { listed } from '../../../../server/src/lib/words'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { Figure, Standing } from '../Standing'
 import { owedAfter, type DebtsAhead } from './payoff'
 

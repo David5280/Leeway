@@ -6,8 +6,10 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { rateWords } from '../../../server/src/domain/playbook/splitCards'
 import { Money } from '../components/design/Money'
+import { NextUp } from '../components/NextUp'
 import { useApp } from '../lib/app'
 import { shortDate } from '../lib/format'
+import { nextPaycheck } from '../lib/nextPaycheck'
 import { settingsPath } from '../pages/settings/paths'
 import { MinimumsLeft } from './MinimumsLeft'
 import { Moved } from './Moved'
@@ -192,6 +194,7 @@ function NothingToSend({ horizon, outcome }: { horizon: Horizon; outcome: Outcom
   const { settings } = useApp()
   const { funCents, unplannedCents } = outcome.share
   const cents = funCents + unplannedCents
+  const next = nextPaycheck(horizon, outcome)
   return (
     <Answer
       title={
@@ -210,6 +213,12 @@ function NothingToSend({ horizon, outcome }: { horizon: Horizon; outcome: Outcom
       }
     >
       Nothing needs sending until {shortDate(horizon.payday.nextPayday, settings.locale)}.
+      {next && (
+        <>
+          {' '}
+          <NextUp next={next} />
+        </>
+      )}
     </Answer>
   )
 }

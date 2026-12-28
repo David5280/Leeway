@@ -124,7 +124,19 @@ describe('the best move', () => {
     expect(await openHorizon({ now: { moves: [], unplannedCents: 8_000 } })).toHaveTextContent(
       'Every bill and payment is covered. $600 is yours',
     )
-    expect(why()).toBe('Nothing needs sending until Mar 20.')
+    // Rent comes out of that paycheck, which cannot cover all of it.
+    expect(why()).toBe(
+      'Nothing needs sending until Mar 20. Your Mar 20 paycheck runs about $300 short of its own bills and spending, so keep that much unspent until then.',
+    )
+  })
+
+  it('looks to what the next paycheck can send once nothing needs sending', async () => {
+    const { paychecks } = exampleHorizon({ now: { moves: [] } })
+    const stretches = paychecks!.stretches.map((stretch) => ({ ...stretch, due: [] }))
+    await openHorizon({ now: { moves: [] }, paychecks: { ...paychecks!, stretches } })
+    expect(why()).toBe(
+      'Nothing needs sending until Mar 20. Your Mar 20 paycheck can send about $1,400 to Everyday card, which saves $364 a year. Every $100 you don’t spend before then can go there too, and saves $26 a year.',
+    )
   })
 
   it('claims no money is theirs when none is', async () => {
