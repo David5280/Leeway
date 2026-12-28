@@ -33,6 +33,12 @@ export const showsPlan = (playbook: Pick<Playbook, 'split' | 'plan'>): boolean =
 export const homeSteps = (split: TrackedSplit): TrackedLine[] =>
   withBillsAsOne(split).lines.filter(isStep)
 
+/** Whether every card this paycheck pays is paid, so the next one is what to look to; false with no card to pay. */
+export function cardsDone({ lines }: Pick<TrackedSplit, 'lines'>): boolean {
+  const cards = lines.filter((line) => line.kind === 'debt' && line.amountCents > 0)
+  return cards.length > 0 && cards.every((line) => line.done)
+}
+
 /**
  * A step's one line: a card's minimum and extra and what the extra saves a
  * month, or the server's own short reason for anything else.

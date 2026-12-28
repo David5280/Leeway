@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Playbook } from '../../api/client'
 import { fakeServer, renderSignedIn, settingsWith } from '../../test/fake'
+import { exampleHorizon } from '../../test/horizon'
 import { moneyPlan, planOption } from '../../test/moneyPlan'
 import { planOf, playbookOf, SPLIT } from '../../test/playbook'
 import type { MoneyPlan } from '../plan/cards/planText'
@@ -42,6 +43,31 @@ describe('HomePlan', () => {
     )
     // Every dollar flowing into its step, drawn above the rows that say it in words.
     expect(card.querySelectorAll('.dollar-flow .flow-label')).toHaveLength(5)
+  })
+
+  it('looks to the next paycheck once every card is paid, and not before', async () => {
+    const paid = {
+      ...SPLIT,
+      lines: SPLIT.lines.map((line) =>
+        line.kind === 'debt' ? { ...line, doneCents: line.amountCents, done: true } : line,
+      ),
+    }
+    const playbook = playbookOf({ split: paid })
+    fakeServer({
+      get_payday_playbook: () => playbook,
+      get_money_plan: () => null,
+      get_horizon: () => exampleHorizon({ now: { moves: [] } }),
+    })
+    const { unmount } = renderSignedIn(<HomePlan />)
+    expect(await screen.findByText(/Your Mar 20 paycheck/)).toHaveTextContent(
+      'Your Mar 20 paycheck runs about $300 short',
+    )
+    unmount()
+
+    const server = fakeServer({ get_payday_playbook: () => playbookOf({ split: SPLIT }) })
+    renderSignedIn(<HomePlan />)
+    await screen.findByRole('region', { name: 'Pay these before payday' })
+    expect(server.actions('get_horizon')).toHaveLength(0)
   })
 
   it('opens the math of every dollar from the steps card', async () => {

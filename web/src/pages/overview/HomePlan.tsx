@@ -17,9 +17,11 @@ import { usePaydayPlaybook } from '../../api/playbook'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
+import { NextUp } from '../../components/NextUp'
 import { useApp } from '../../lib/app'
 import { splitDrill } from '../../lib/drills/split'
 import { dayLabel } from '../../lib/format'
+import { nextPaycheck } from '../../lib/nextPaycheck'
 import { PayoffRows, useTimelineDrill } from '../plan/cards/CardTimeline'
 import { goalWords } from '../plan/cards/debtFreeText'
 import { optionOf, type MoneyPlan } from '../plan/cards/planText'
@@ -33,6 +35,7 @@ import {
   type TrackedSplit,
 } from '../plan/payday/splitText'
 import {
+  cardsDone,
   gainWords,
   homeSteps,
   planBars,
@@ -99,7 +102,20 @@ function PayThese({ playbook, split }: { playbook: Playbook; split: TrackedSplit
         ))}
       </span>
       <ToSavingsRow toSavings={playbook.toSavings} />
+      {cardsDone(split) && <AfterThis />}
     </Card>
+  )
+}
+
+/** What the next paycheck can do, once this one has no card left to pay. */
+function AfterThis() {
+  const horizon = useAction('get_horizon').data
+  const next = horizon?.paychecks && nextPaycheck(horizon, horizon.paychecks)
+  if (!next) return null
+  return (
+    <span className="small">
+      <NextUp next={next} />
+    </span>
   )
 }
 
