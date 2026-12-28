@@ -30,6 +30,7 @@ import './spending.css'
 import { WhyChanged } from './WhyChanged'
 import {
   categoryRows,
+  easing,
   isToday,
   latestStretches,
   spotAt,
@@ -89,6 +90,7 @@ function Spending({
             running={lately.stretches[running]!}
             by={lately.by}
             rows={categoryRows(lately, running)}
+            easing={easing(lately)}
             horizon={horizon}
           />
           <Link to={paths.year()} className="hz-link">
