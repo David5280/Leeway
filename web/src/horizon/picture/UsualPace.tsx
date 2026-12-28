@@ -9,7 +9,7 @@ import { Money } from '../../components/design/Money'
 import { paths } from '../../routes'
 import type { Horizon, Outcome } from '../outcome'
 import { PARTS } from '../useArrival'
-import { useDoneDate } from './GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { entryName } from './goalMarks'
 import { paceGap } from './pace'
 

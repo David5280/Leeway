@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Playbook } from '../../api/client'
 import { fakeServer, renderSignedIn, settingsWith } from '../../test/fake'
-import { exampleHorizon } from '../../test/horizon'
+import { exampleHorizon, pacedHorizon } from '../../test/horizon'
 import { moneyPlan, planOption } from '../../test/moneyPlan'
 import { planOf, playbookOf, SPLIT } from '../../test/playbook'
 import type { MoneyPlan } from '../plan/cards/planText'
@@ -87,6 +87,17 @@ describe('HomePlan', () => {
     expect(card).toHaveTextContent('Minimums onlyDec 2030$1,510 interest in all')
     expect(card.querySelectorAll('.payoff-fast.is-slow')).toHaveLength(1)
     expect(card).toHaveTextContent('Acme CardMay 2027$210 interest until then')
+  })
+
+  it('says when their usual spending would get there instead', async () => {
+    fakeServer({
+      get_payday_playbook: () => playbookOf({ split: SPLIT }),
+      get_money_plan: () => moneyPlan(),
+      get_horizon: () => pacedHorizon(60_000),
+    })
+    renderSignedIn(<HomePlan />)
+    const card = await screen.findByRole('region', { name: 'What your plan gets you' })
+    await waitFor(() => expect(card).toHaveTextContent('The way you usually spend, it is'))
   })
 
   it("says how the plan stands for the owner's debt free date when one is set", async () => {

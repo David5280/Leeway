@@ -29,6 +29,7 @@ import {
   type MoneyPlan,
   type PayoffOrder,
 } from './planText'
+import { UsualDebtDate } from './UsualDebtDate'
 
 interface Drawn {
   /** Whether the page draws how the cards moved lately and when each is paid off, so no card repeats it. */
@@ -78,6 +79,8 @@ function Plans({ plan, drawnAbove }: Drawn & { plan: MoneyPlan }) {
         <SectionHead icon="sliders" title="How to pay them" />
         <CardPlanChart plan={plan} chosen={cardPlan} onPick={pick} />
         <span className="small muted">{OUTLOOK_NOTE}</span>
+        {/* The rebuilt page says it beside its own picture. */}
+        {!drawnAbove && <UsualDebtDate />}
       </Card>
       <DebtFreeBy plan={plan} />
       {!drawnAbove && <CardTimeline plan={plan} option={optionOf(plan, cardPlan)} />}

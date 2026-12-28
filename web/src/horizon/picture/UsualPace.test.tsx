@@ -1,20 +1,12 @@
 import { cleanup, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { exampleHorizon, usualLeaving } from '../../test/horizon'
+import { pacedHorizon as paced } from '../../test/horizon'
 import { renderSignedIn } from '../../test/fake'
 import { AS_PLANNED, outcomeOf, type Horizon } from '../outcome'
 import { GoalsAhead } from './GoalsAhead'
 import { usualBy, usualOwed } from './pace'
 import { moneyScale } from './scale'
 import { UsualPace } from './UsualPace'
-
-/** The example at a pace that leaves this much a month, where its plan has $1,100. */
-function paced(monthlyCents: number | null, debts?: []): Horizon {
-  const { ahead, ...rest } = exampleHorizon()
-  const facts = debts ? { ...ahead!.facts, debts } : ahead!.facts
-  const usual = monthlyCents === null ? null : usualLeaving(monthlyCents)
-  return { ...rest, ahead: { ...ahead!, facts, usual } }
-}
 
 function said(horizon: Horizon): string | null {
   const outcome = outcomeOf(horizon, AS_PLANNED)

@@ -12,7 +12,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 
 /** Less interest saved than this is not worth a sale. */
 const WORTH_IT_CENTS = 5_000

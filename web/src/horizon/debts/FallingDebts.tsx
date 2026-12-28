@@ -6,7 +6,7 @@
 
 import type { Horizon } from '../outcome'
 import { Money } from '../../components/design/Money'
-import { useDoneDate } from '../picture/GoalsAhead'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { areaPath, LINE_GAP, linePath, place, shortened, textWidth } from '../picture/scale'
 import { Scrubber } from '../picture/Scrubber'
 import { joiningOf, layersOf, owedAfter, type DebtLayer, type DebtsAhead } from './payoff'

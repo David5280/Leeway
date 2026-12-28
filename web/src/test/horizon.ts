@@ -223,6 +223,14 @@ export function usualLeaving(
   }
 }
 
+/** The example at a pace that leaves this much a month, where its plan has $1,100. */
+export function pacedHorizon(monthlyCents: number | null, debts?: []): Horizon {
+  const { ahead, ...rest } = exampleHorizon()
+  const facts = debts ? { ...ahead!.facts, debts } : ahead!.facts
+  const usual = monthlyCents === null ? null : usualLeaving(monthlyCents)
+  return { ...rest, ahead: { ...ahead!, facts, usual } }
+}
+
 /**
  * The example with nothing due from the Mar 20 paycheck and $1,800 from the
  * one on Apr 3, which falls $400 short on its own. `heldCents` is what today's

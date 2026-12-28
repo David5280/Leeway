@@ -5,10 +5,8 @@
 // every date moves with it.
 
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
-import { payoffMonth } from '../../../../server/src/domain/payoff'
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
-import { useApp } from '../../lib/app'
-import { monthYear } from '../../lib/format'
+import { useDoneDate } from '../../lib/useDoneDate'
 import { movedTo, type Horizon, type Outcome } from '../outcome'
 import {
   DATE_GAP,
@@ -33,15 +31,6 @@ export type OnOrder = (order: string[]) => void
 /** The dashed line's name, and how far from its end it stands. */
 const USUAL_NAME = 'Usual pace'
 const USUAL_GAP = 6
-
-/** "Oct 2027", or that it never gets there at this pace. */
-export function useDoneDate(today: string) {
-  const { settings } = useApp()
-  return (month: number | null) => {
-    const date = payoffMonth(today, month)
-    return date === null ? 'Not at this pace' : monthYear(date, settings.locale)
-  }
-}
 
 export function GoalsAhead({
   horizon,
