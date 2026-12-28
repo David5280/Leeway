@@ -18,10 +18,10 @@ import { readShopAround, type ShopAround } from './shopAround.js'
 const LEAST_WORTH_CENTS = 5_000
 
 interface Move {
-  /** What it saves, or for a quote, what the cost went up by in a year. */
+  /** What it saves while the owner keeps to their budgets, or for a quote, what the cost went up by in a year. */
   worthCents: number
-  /** Whether that is certain once done; otherwise it takes an offer or a quote first. */
-  sure: boolean
+  /** Whether it waits on an offer or a quote; otherwise the owner can do it today. */
+  takesAnOffer: boolean
 }
 
 export type BestMove = Move &
@@ -52,7 +52,9 @@ function sales({ ahead, investedCents, gainCents, returnPercent }: MoveSources):
   if (!ahead || ahead.facts.minimumsOnly) return []
   const sold = sellToPay(ahead, investedCents, returnPercent)
   if (!sold || !worthSelling(sold)) return []
-  return [{ kind: 'sell_to_pay', worthCents: sold.savesCents, sure: true, gainCents, ...sold }]
+  return [
+    { kind: 'sell_to_pay', worthCents: sold.savesCents, takesAnOffer: false, gainCents, ...sold },
+  ]
 }
 
 /** Fees that still come; one that has stopped has nothing left to save. */
@@ -60,7 +62,7 @@ const feesToStop = ({ fees }: MoveSources): BestMove[] =>
   fees
     .filter((fee) => fee.still)
     .map(({ kind: fee, totalCents: worthCents, accountId, accountName, count }) => ({
-      ...{ kind: 'stop_fee', worthCents, sure: true, fee, accountId, accountName, count },
+      ...{ kind: 'stop_fee', worthCents, takesAnOffer: false, fee, accountId, accountName, count },
     }))
 
 const quotes = ({ costs }: MoveSources): BestMove[] =>
@@ -69,7 +71,7 @@ const quotes = ({ costs }: MoveSources): BestMove[] =>
     const worthCents = (monthlyCents - beforeMonthlyCents) * 12
     return [
       {
-        ...{ kind: 'ask_for_quote', worthCents, sure: false, cost, key, name, monthlyCents },
+        ...{ kind: 'ask_for_quote', worthCents, takesAnOffer: true, cost, key, name, monthlyCents },
         ...{ beforeMonthlyCents, ...(modelLabel && { modelLabel }) },
       },
     ]
@@ -80,18 +82,23 @@ function transfers({ ahead }: MoveSources): BestMove[] {
   if (!moved) return []
   return [
     {
-      ...{ kind: 'lower_rate', worthCents: moved.savesCents, sure: false, offer: COMMON_OFFER },
+      ...{
+        kind: 'lower_rate',
+        worthCents: moved.savesCents,
+        takesAnOffer: true,
+        offer: COMMON_OFFER,
+      },
       ...moved,
     },
   ]
 }
 
-/** Every move worth making, the sure ones first and each kind the biggest first. Pure. */
+/** Every move worth making, those the owner can do today first, then the biggest. Pure. */
 export const bestMovesOf = (sources: MoveSources): BestMove[] =>
   [sales, feesToStop, quotes, transfers]
     .flatMap((movesOf) => movesOf(sources))
     .filter((move) => move.worthCents >= LEAST_WORTH_CENTS)
-    .sort((a, b) => Number(b.sure) - Number(a.sure) || b.worthCents - a.worthCents)
+    .sort((a, b) => Number(a.takesAnOffer) - Number(b.takesAnOffer) || b.worthCents - a.worthCents)
 
 export async function readBestMoves(
   db: Db,

@@ -8,16 +8,10 @@ import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { monthYear } from '../../lib/format'
+import { ownChangeText } from '../../lib/ownChange'
 import { percentMoved } from './shopping'
 
 type Cost = Output<'get_shop_around'>[number]
-
-/** What of the owner's own can be behind a rise: the bank shows the price and never why. */
-const OWN_REASON: Record<Cost['kind'], string> = {
-  insurance: 'a different car or more cover',
-  internet: 'a faster plan',
-  phone: 'another line or a new phone',
-}
 
 export function ShopAround() {
   const costs = useAction('get_shop_around').data ?? []
@@ -72,7 +66,7 @@ function PriceMoved({ cost: { kind, monthlyCents, beforeMonthlyCents } }: { cost
         {Math.abs(percent)}% {way} than about a year ago
       </strong>
       , <Money cents={Math.abs(monthlyCents - beforeMonthlyCents) * 12} /> {way} a year.
-      {percent > 0 && ` Part of that can be a change you made, like ${OWN_REASON[kind]}.`}
+      {percent > 0 && ` ${ownChangeText(kind)}`}
     </p>
   )
 }

@@ -3,40 +3,49 @@
 // amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { CARDS, type AheadFacts } from '../src/domain/horizon/ahead.js'
-import { monthsWith, type MonthsAhead } from '../src/domain/horizon/changedMonth.js'
+import { CARDS, lookAhead, lookAtUsual, type AheadFacts } from '../src/domain/horizon/ahead.js'
+import type { MonthsAhead } from '../src/domain/horizon/changedMonth.js'
 import { sellToPay } from '../src/domain/horizon/sellToPay.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
 import { CARD } from './fixtures/split.js'
 import { createTestContext, insertBankAccount, resetData } from './helpers.js'
 
-/** A $2,000 card at 24.99%, and $100 a month left to pay it. */
+/** A $2,000 card at 24.99%, with $300 a month for it on the budgets and $100 as spending usually goes. */
 const monthsAhead = (toCardsCents = 0, usualCents = 10_000): MonthsAhead => {
   const facts: AheadFacts = {
     ...{ debts: [CARD], payoffOrder: 'rate', minimumsOnly: false },
-    ...{ monthlyCents: 50_000, endings: [], goals: [] },
+    ...{ monthlyCents: 30_000, endings: [], goals: [] },
   }
   const choice = { order: [CARDS], toCardsCents, toGoalsCents: 0 }
   return { facts, choice, usual: { monthlyCents: usualCents } }
 }
 
 describe('sellToPay', () => {
-  it('saves the interest between the two ways, by the dates every screen gives', () => {
-    const ahead = monthsAhead()
-    const paid = sellToPay(ahead, 100_000, 6)!
-    const [asIs, sold] = [monthsWith(ahead, 0)!, monthsWith(monthsAhead(100_000), 0)!]
+  it('saves the interest between the two ways, on the budgets and as spending usually goes', () => {
+    const { facts, choice } = monthsAhead()
+    const paying = { ...choice, toCardsCents: 100_000 }
+    const paid = sellToPay(monthsAhead(), 100_000, 6)!
+    const [asIs, sold] = [lookAhead(facts, choice), lookAhead(facts, paying)]
     expect(paid).toMatchObject({
       ...{ paidCents: 100_000, savesCents: asIs.interestCents - sold.interestCents },
       ...{ months: asIs.doneIn[CARDS], monthsPaid: sold.doneIn[CARDS] },
     })
-    expect(paid.savesCents).toBeGreaterThan(paid.grows.high)
+    const [slow, slowSold] = [choice, paying].map((one) => lookAtUsual(facts, 10_000, one)!)
+    expect(paid.asUsual).toMatchObject({
+      ...{ savesCents: slow!.interestCents - slowSold!.interestCents },
+      ...{ months: slow!.doneIn[CARDS], monthsPaid: slowSold!.doneIn[CARDS] },
+    })
+    // The longer the debt lasts, the more the same money saves.
+    expect(paid.asUsual!.savesCents).toBeGreaterThan(paid.savesCents)
   })
 
   it('grows what is left invested for as long as the debt lasts', () => {
-    const { months, grows } = sellToPay(monthsAhead(), 100_000, 6)!
-    const earned = (rate: number) => Math.round(100_000 * ((1 + rate) ** (months / 12) - 1))
-    expect(grows).toEqual({ low: earned(0.04), mid: earned(0.06), high: earned(0.08) })
+    const paid = sellToPay(monthsAhead(), 100_000, 6)!
+    for (const { months, grows } of [paid, paid.asUsual!]) {
+      const earned = (rate: number) => Math.round(100_000 * ((1 + rate) ** (months / 12) - 1))
+      expect(grows).toEqual({ low: earned(0.04), mid: earned(0.06), high: earned(0.08) })
+    }
   })
 
   it('pays no more than is owed, today’s payment aside', () => {
@@ -45,10 +54,15 @@ describe('sellToPay', () => {
     })
   })
 
-  it('has nothing to compare with nothing to sell, nothing owed or no end in sight', () => {
+  it('has nothing to compare with nothing to sell or nothing owed', () => {
     expect(sellToPay(monthsAhead(), 0, 6)).toBeNull()
     expect(sellToPay(monthsAhead(200_000), 100_000, 6)).toBeNull()
-    expect(sellToPay(monthsAhead(0, -10_000), 100_000, 6)).toBeNull()
+  })
+
+  it('says only the budgets while the usual spending is not known, or never clears the debt', () => {
+    const { facts, choice } = monthsAhead()
+    expect(sellToPay({ facts, choice, usual: null }, 100_000, 6)!.asUsual).toBeNull()
+    expect(sellToPay(monthsAhead(0, -10_000), 100_000, 6)!.asUsual).toBeNull()
   })
 })
 

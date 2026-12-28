@@ -46,10 +46,10 @@ describe('InvestedBeside', () => {
     show(owing())
     const said = await section()
     expect(said).toHaveTextContent(
-      /Paid to your debt, this saves about \$[\d,]+ in interest, for certain\. Left invested, it might earn \$[\d,]+ to \$[\d,]+\. Your debt is gone in \w+ \d{4}, \d+ months sooner\./,
+      /Paid to your debt, this saves about \$[\d,]+ in interest if you keep to your budgets\. Left invested that long, it might earn \$[\d,]+ to \$[\d,]+\. Your debt is gone in \w+ \d{4}, (a month|\d+ months) sooner\. If spending stays as it is, the debt lasts until \w+ \d{4}, so it saves about \$[\d,]+, beside \$[\d,]+ to \$[\d,]+ left invested\./,
     )
     expect(said).toHaveTextContent(
-      /What the same money does by \w+ \d{4}, when your debt is gone as things are\./,
+      /What the same money does by \w+ \d{4}, when your debt is gone on your budgets\./,
     )
     const [paid, left] = within(said).getAllByRole('listitem')
     expect(bars(paid!)).toEqual([100])
@@ -74,6 +74,12 @@ describe('InvestedBeside', () => {
     const said = await section()
     sell(2_000)
     expect(said).not.toHaveTextContent('Your debt is gone in')
+  })
+
+  it('says only the budgets while the usual spending is not known', async () => {
+    const horizon = owing()
+    show({ ...horizon, ahead: { ...horizon.ahead!, usual: null } })
+    expect(await section()).not.toHaveTextContent('If spending stays')
   })
 
   it('says what a sale can mean for taxes', async () => {

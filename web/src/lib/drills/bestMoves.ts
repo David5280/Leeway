@@ -1,7 +1,7 @@
 // The drill-down for the best moves outside the paycheck: the math behind the
 // first, then the others, each with why and a way to its page. Pure.
 
-import { forMove, moveWords, worthSentence, type BestMove } from '../bestMoves'
+import { forMove, moveWords, rangeOf, worthSentence, type BestMove } from '../bestMoves'
 import type { DrillDown, DrillItem, DrillMath } from '../drill'
 
 type Money = (cents: number) => string
@@ -14,13 +14,23 @@ const minus = 'minus' as const
 function mathOf(move: BestMove, money: Money): DrillMath {
   return forMove<DrillMath>(
     {
-      sell_to_pay: ({ savesCents, grows }) => ({
+      sell_to_pay: ({ savesCents, grows, asUsual, gainCents }) => ({
         terms: [
-          { label: 'Interest saved', value: { cents: savesCents } },
+          { label: 'Interest saved on your budgets', value: { cents: savesCents } },
           { label: 'what it might earn in good years', value: { cents: grows.high }, op: minus },
         ],
         result: { label: 'Ahead even then', value: { cents: savesCents - grows.high } },
-        note: 'Interest saved is certain and what it might earn is a guess. Tax on a sale is not counted, and keeping some because you enjoy it is fine too.',
+        note: [
+          'It saves less the sooner your debt is gone.',
+          asUsual &&
+            `If spending stays as it is, it saves ${money(asUsual.savesCents)}, beside ${rangeOf(asUsual.grows, money)} left invested that long.`,
+          gainCents !== null && gainCents < 0
+            ? 'They are down on what you paid, and a loss can lower your taxes.'
+            : 'Tax on a sale is not counted.',
+          'Keeping some because you enjoy it is fine too.',
+        ]
+          .filter(Boolean)
+          .join(' '),
       }),
       stop_fee: ({ worthCents, count }) => ({
         terms: [
@@ -39,7 +49,7 @@ function mathOf(move: BestMove, money: Money): DrillMath {
           },
         ],
         result: { label: 'More a year', value: { cents: worthCents } },
-        note: 'Part of a rise can be a change you made. Compare the same cover or speed, then ask yours to match it.',
+        note: 'Compare the same cover or speed, then ask yours to match it.',
       }),
       lower_rate: ({ stay, move: moved, savesCents }) => ({
         terms: [

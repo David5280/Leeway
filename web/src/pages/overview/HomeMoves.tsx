@@ -1,5 +1,5 @@
-// "Money you could keep" on Home: the best moves outside the paycheck, the
-// sure ones first, each with why and what it is worth (lib/bestMoves.ts). The
+// "Money you could keep" on Home: the best moves outside the paycheck, those
+// to do today first, each with why and what it is worth (lib/bestMoves.ts). The
 // paycheck plan above says where the pay goes; this is what else would leave
 // the owner with more. Not there with nothing worth doing.
 
@@ -48,7 +48,7 @@ function MoveRow({ move }: { move: BestMove }) {
       </span>
       <span className="home-step-amount">
         <b className="num">
-          <Money cents={move.worthCents} tone={move.sure ? 'in' : 'neutral'} />
+          <Money cents={move.worthCents} tone={move.takesAnOffer ? 'neutral' : 'in'} />
         </b>
         <span className="small muted">{worth}</span>
       </span>
