@@ -79,20 +79,20 @@ describe('limitNote', () => {
   const after = (days: number, cents: number) =>
     planLimit(Array.from({ length: days }, (_, day) => Math.round((cents * (day + 1)) / days)))
 
-  it('says whether the pace so far fits what is left a day, today counted', () => {
+  it('says the pace fits when it ends inside, with what is left a day, today counted', () => {
     // $150 over 5 days, and $450 for the 10 left.
-    expect(limitNote(after(5, 15_000), money)).toBe(
-      'About $30 a day so far, and $45 a day for the 10 days left, so this pace fits.',
+    const fits = { ...after(5, 15_000), projectedCents: 60_000 }
+    expect(limitNote(fits, money)).toBe(
+      'That leaves $45 a day for the 10 days left, and your recent pace fits.',
     )
-    // $400 over 5, and $200 for the 10 left.
-    expect(limitNote(after(5, 40_000), money)).toBe(
-      'About $80 a day so far, and $20 a day for the 10 days left: spend about $60 a day less to stay inside.',
-    )
-    expect(limitNote(after(14, 59_000), money)).toMatch(/\$10 a day for the 1 day left/)
+    const last = { ...after(14, 59_000), projectedCents: 59_000 }
+    expect(limitNote(last, money)).toMatch(/\$10 a day for the 1 day left/)
   })
 
-  it('gives no pace in the first days, only what is left a day', () => {
-    expect(limitNote(after(2, 40_000), money)).toBe('That leaves $15 a day for the 13 days left.')
+  it('says how much less a day keeps it inside when the pace ends past it', () => {
+    expect(limitNote({ ...after(5, 40_000), projectedCents: 80_000 }, money)).toBe(
+      "At your recent pace you'd end $200 past it. About $20 a day less over the 10 days left keeps you inside.",
+    )
   })
 
   it('says how long is still to go once the limit is passed, and when one category did it alone', () => {

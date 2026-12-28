@@ -13,13 +13,16 @@ import { KeyFigure } from '../../components/design/KeyFigure'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { SumRow } from '../../components/design/SumRow'
+import { EaseOff } from '../../components/EaseOff'
 import { LimitBar } from '../../components/LimitBar'
 import { LoadingOrError } from '../../components/ui'
 import { useApp } from '../../lib/app'
 import { limitDrill } from '../../lib/drills/limit'
 import { budgetsDrill } from '../../lib/drills/spending'
+import { easing } from '../../lib/easing'
 import { dayLabel, periodLabel, periodWord } from '../../lib/format'
 import {
+  landsPast,
   LIMIT_WORDS,
   limitNote,
   limitPeriod,
@@ -49,7 +52,6 @@ function LimitLead({ limit }: { limit: SpendingLimit }) {
   const date = (iso: string) => dayLabel(iso, settings.locale)
   const title = `Spent this ${limitPeriod(limit.by, periodWord(settings.period.kind))}`
   const since = `Since ${date(limit.start)}`
-  const note = limitNote(limit, money)
   return (
     <Card drill={limitDrill(limit, since)} label={title} className="stack-sm">
       <SectionHead icon="moneyOut" title={title} />
@@ -67,9 +69,25 @@ function LimitLead({ limit }: { limit: SpendingLimit }) {
         }
       />
       <LimitBar limit={limit} />
-      {note && <span className="small">{note}</span>}
+      <Advice limit={limit} />
     </Card>
   )
+}
+
+/** What to do about it: the one place to spend less where that helps, or the pace in words. */
+function Advice({ limit }: { limit: SpendingLimit }) {
+  const { money } = useApp()
+  const { data: lately } = useAction('get_spending_lately')
+  const past = limit.leftCents < 0 ? null : landsPast(limit, money)
+  const ease = past && lately && easing(lately)
+  const words = ease ? (
+    <>
+      {past} <EaseOff {...ease} />
+    </>
+  ) : (
+    limitNote(limit, money)
+  )
+  return words && <span className="small">{words}</span>
 }
 
 /**

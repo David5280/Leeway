@@ -78,7 +78,7 @@ describe('the answer', () => {
     expect(why()).toBe(
       'That is $38 a day. At your recent pace you’d end $50 past your plan. ' +
         'Eating out usually takes about $51 over the 9 days left, ' +
-        'so spending $50 less there keeps you inside.',
+        'so holding off on $50 of it keeps you inside.',
     )
   })
 
