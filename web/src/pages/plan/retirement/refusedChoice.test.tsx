@@ -8,9 +8,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { failing } from '../../../test/fake'
 import {
+  accountsInTurn,
   byHand,
   fromPaystub,
-  inTurn,
   listing,
   review,
   serve,
@@ -30,7 +30,7 @@ const STATE_PLAN_KEPT = { ...STATE_PLAN, kind: 'pension' as const }
 async function refusedFromPaystub(later: ReturnType<typeof listing>, refusal: string) {
   const server = serve({
     routes: {
-      [ACCOUNTS]: inTurn(listing([STATE_PLAN]), later),
+      [ACCOUNTS]: accountsInTurn(listing([STATE_PLAN]), later),
       '/api/actions/save_paystub': failing(refusal),
     },
   })
@@ -39,7 +39,7 @@ async function refusedFromPaystub(later: ReturnType<typeof listing>, refusal: st
   await user.selectOptions(await form.findByRole('combobox', { name: 'Add it to' }), 'State Plan')
   await user.click(form.getByRole('button', { name: 'Add pension' }))
   expect(await form.findByText(refusal)).toBeVisible()
-  await waitFor(() => expect(server.actions('list_accounts')).toHaveLength(2))
+  await waitFor(() => expect(server.actions('list_accounts')).toHaveLength(3))
   return { server, user, form }
 }
 
@@ -99,7 +99,7 @@ describe('a refused pension typed in', () => {
     // Made a pension elsewhere after this form listed it, so attach_pension turns it away.
     const server = serve({
       routes: {
-        [ACCOUNTS]: inTurn(listing([STATE_PLAN]), listing([STATE_PLAN_KEPT])),
+        [ACCOUNTS]: accountsInTurn(listing([STATE_PLAN]), listing([STATE_PLAN_KEPT])),
         '/api/actions/attach_pension': failing(KEPT),
       },
     })

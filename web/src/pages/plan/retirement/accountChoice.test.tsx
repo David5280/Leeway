@@ -6,9 +6,9 @@ import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { account, failing, holdRequest } from '../../../test/fake'
 import {
+  accountsInTurn,
   byHand,
   fromPaystub,
-  inTurn,
   listing,
   review,
   serve,
@@ -23,7 +23,7 @@ const NOT_LOADED = 'Leeway could not load your accounts.'
 describe('loading the accounts again from the paystub review', () => {
   it('loads them on Try again, offers them and takes focus to the choice', async () => {
     const server = serve({
-      routes: { [ACCOUNTS]: inTurn(failing(NOT_LOADED), listing([STATE_PLAN])) },
+      routes: { [ACCOUNTS]: accountsInTurn(failing(NOT_LOADED), listing([STATE_PLAN])) },
     })
     const { user } = await fromPaystub()
     const form = await review()
@@ -37,12 +37,12 @@ describe('loading the accounts again from the paystub review', () => {
     expect(form.queryByText(NOT_LOADED)).toBeNull()
     expect(form.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(form.getByRole('button', { name: 'Add pension' })).toBeEnabled()
-    expect(server.actions('list_accounts')).toHaveLength(2)
+    expect(server.actions('list_accounts')).toHaveLength(3)
   })
 
   it('takes focus to the heading when no account could be the pension', async () => {
     const checking = account({ id: 'acct-checking', name: 'Checking' })
-    serve({ routes: { [ACCOUNTS]: inTurn(failing(NOT_LOADED), listing([checking])) } })
+    serve({ routes: { [ACCOUNTS]: accountsInTurn(failing(NOT_LOADED), listing([checking])) } })
     const { user } = await fromPaystub()
     const form = await review()
     await user.click(await form.findByRole('button', { name: 'Try again' }))
@@ -78,7 +78,7 @@ describe('loading the accounts again on the form typed in', () => {
   })
 
   it('loads them on Try again, offers them and takes focus to the choice', async () => {
-    serve({ routes: { [ACCOUNTS]: inTurn(failing(NOT_LOADED), listing([STATE_PLAN])) } })
+    serve({ routes: { [ACCOUNTS]: accountsInTurn(failing(NOT_LOADED), listing([STATE_PLAN])) } })
     const { user, form } = await byHand()
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
     const where = await form.findByRole('combobox', { name: 'Add it to' })
