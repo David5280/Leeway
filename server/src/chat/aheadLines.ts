@@ -4,6 +4,7 @@
 
 import { CARDS } from '../domain/horizon/ahead.js'
 import type { Horizon } from '../domain/horizon/read.js'
+import { SWING_CENTS } from '../domain/horizon/swing.js'
 import type { WorthMoves } from '../domain/netWorthMoves.js'
 import { payoffMonth } from '../domain/payoff.js'
 import { monthYear } from '../domain/profile/insights.js'
@@ -25,6 +26,16 @@ function cardsWords({ plan }: UsualMonth, today: string, { money, locale }: Line
   return `the cards are paid off around ${monthYear(gone, locale)} (${money(plan.interestCents)} interest)`
 }
 
+/** Where a little less or more spending a month would put that date, when it moves it far; else nothing. */
+function swingWords({ swing }: UsualMonth, today: string, { money, locale }: LineFormat): string {
+  if (!swing) return ''
+  const [less, more] = [swing.spendingLess, swing.spendingMore].map((months) => {
+    const gone = payoffMonth(today, months)
+    return gone ? monthYear(gone, locale) : 'never'
+  })
+  return `, a rough date (${money(SWING_CENTS)} a month less spending: ${less}; more: ${more})`
+}
+
 /** What a usual month leaves, and what that does to the payoff date; null when it can't be told. */
 export function usualLine({ horizon }: AheadParts, format: LineFormat): string | null {
   const { today, ahead } = horizon
@@ -36,7 +47,7 @@ export function usualLine({ horizon }: AheadParts, format: LineFormat): string |
       : `leaves ${format.money(monthlyCents)}`
   const month = `As they usually spend, not as budgeted, a month ${leaves}`
   if (!ahead.plan.doneIn[CARDS]) return `${month}.`
-  return `${month}, and at that pace ${cardsWords(ahead.usual, today, format)}: give this date beside the plan's (get_horizon says what makes the gap).`
+  return `${month}, and at that pace ${cardsWords(ahead.usual, today, format)}${swingWords(ahead.usual, today, format)}: give this date beside the plan's (get_horizon says what makes the gap).`
 }
 
 /** Who moved net worth, the market or the owner; null without investments. */

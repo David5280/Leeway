@@ -15,6 +15,7 @@ function words(now: Partial<Ahead>, planned: Partial<Ahead> = {}) {
     planned: { ...plan, ...planned },
     now: { ...plan, ...now },
     usual: null,
+    swing: null,
   }
   const page = renderSignedIn(<Moved horizon={horizon} outcome={{ ...outcome, ahead }} />)
   return page.container.textContent

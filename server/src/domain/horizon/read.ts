@@ -33,6 +33,7 @@ import { leftOf, movesToday, type MovesToday } from './moves.js'
 import { isClose, nextDollarUses, type DollarUse } from './nextDollar.js'
 import { ownersList } from './ownersList.js'
 import { everydayOf, readStretches } from './readStretches.js'
+import { usualSwing, type Swing } from './swing.js'
 import { readUsualPace, type UsualPace } from './usualPace.js'
 import type { Stretch } from './stretches.js'
 
@@ -63,7 +64,7 @@ export interface Horizon {
      * A usual month in full (usualPace.ts) and the same choice on what it leaves: no plan when more goes
      * out than comes in. Null with too little to go by.
      */
-    usual: (UsualPace & { plan: Ahead | null }) | null
+    usual: (UsualPace & { plan: Ahead | null; swing: Swing | null }) | null
   } | null
   /** By retirement; null until the owner gives a birth year too. */
   later: (LaterFacts & { addedBand: Band; couldStop: CouldStop | null }) | null
@@ -106,7 +107,13 @@ async function readUsual(
   const setAside = facts.goals.reduce((sum, goal) => sum + goal.setAsideMonthlyCents, 0)
   const held = { setAsideCents: setAside, onPlansCents: plans.monthlyCents }
   const pace = await readUsualPace(db, settings, profile, held, today)
-  return pace && { ...pace, plan: lookAtUsual(facts, pace.monthlyCents, choice) }
+  return (
+    pace && {
+      ...pace,
+      plan: lookAtUsual(facts, pace.monthlyCents, choice),
+      swing: usualSwing(facts, pace.monthlyCents, choice),
+    }
+  )
 }
 
 /** The months ahead under the moves the plan makes today. */

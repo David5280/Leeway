@@ -79,7 +79,7 @@ describe('forecastOf', () => {
   })
 
   it('has no dates at a pace that leaves nothing, but says what it leaves', () => {
-    const usual = { ...({} as UsualPace), monthlyCents: -2_000, plan: null }
+    const usual = { ...({} as UsualPace), monthlyCents: -2_000, plan: null, swing: null }
     expect(forecastOf({ today: TODAY, ahead: { ...ahead, usual } })).toMatchObject({
       usualMonthlyCents: -2_000,
       usual: null,
