@@ -137,12 +137,20 @@ async function goneFromChecking(
   return [...payments.map((row) => row.cents), ...held]
 }
 
-/** What each card step of the paycheck plan running now still needs, less the payments the bank named. */
+/**
+ * What each card step of the paycheck plan running now still needs, less the
+ * payments the bank named. A step that counts what was sent before the plan
+ * was made (playbook/alreadySent.ts) is two payments until that shows: the one
+ * sent, and what the plan adds to it.
+ */
 async function plannedPayments(db: Db, named: CardPayment[], today: IsoDate) {
   const kept = await readCurrentKept(db, today)
   if (!kept) return []
+  const sent = new Map(kept.split.debts?.map((debt) => [debt.accountId, debt.sentCents ?? 0]))
   const steps = kept.split.lines.flatMap(({ kind, accountId, amountCents }) =>
-    kind === 'debt' && accountId ? [{ accountId, amountCents }] : [],
+    kind === 'debt' && accountId
+      ? [{ accountId, amountCents, sentCents: sent.get(accountId) ?? 0 }]
+      : [],
   )
   const window = { start: kept.split.plannedOn ?? kept.periodStart, end: kept.nextPayday }
   const listed = await listedPayments(
@@ -152,11 +160,11 @@ async function plannedPayments(db: Db, named: CardPayment[], today: IsoDate) {
   )
   const paid = centsByAccount([...listed, ...named.filter((one) => one.date >= window.start)])
   return steps
-    .map(({ accountId, amountCents }) => ({
-      accountId,
-      cents: amountCents - (paid.get(accountId) ?? 0),
-      date: today,
-    }))
+    .flatMap(({ accountId, amountCents, sentCents }) => {
+      const paidCents = paid.get(accountId) ?? 0
+      const parts = [sentCents - paidCents, amountCents - Math.max(sentCents, paidCents)]
+      return parts.map((cents) => ({ accountId, cents, date: today }))
+    })
     .filter((payment) => payment.cents > 0)
 }
 

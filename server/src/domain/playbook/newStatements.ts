@@ -3,7 +3,8 @@
 // split is kept, and the money is then promised to the wrong card: a statement
 // that could be cleared whole, at no interest, would wait for the next
 // paycheck. Such a split is planned again, but only while none of its card
-// money has moved, so a plan the owner has begun to follow holds still.
+// money has moved since it was made, so a plan the owner has begun to follow
+// holds still.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
@@ -39,6 +40,7 @@ export async function overtakenByStatement(
   const now = await splitDebts(db, start, end, today)
   if (!billedSince(split.debts, now)) return false
   const cards = now.map((debt) => debt.accountId)
-  const paid = await paidIntoBetween(db, cards, { start: split.plannedOn ?? start, end }, today)
-  return paid.size === 0
+  const sent = new Map(split.debts.map((debt) => [debt.accountId, debt.sentCents ?? 0]))
+  const paid = await paidIntoBetween(db, cards, { start, end }, today)
+  return [...paid].every(([accountId, cents]) => cents <= (sent.get(accountId) ?? 0))
 }

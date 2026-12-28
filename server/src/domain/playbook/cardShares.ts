@@ -38,7 +38,8 @@ function turn({ amountCents, leftCents }: CardShare): number {
 function shareOf(debt: SplitDebt, line: SplitLine | null, reason: string): CardShare {
   const amountCents = line?.amountCents ?? 0
   const onStatement = debt.statementCents > 0
-  const owedCents = onStatement ? debt.statementCents : debt.paydownCents
+  // Before anything was paid this pay period, as the amount counts all of it.
+  const owedCents = (onStatement ? debt.statementCents : debt.paydownCents) + (debt.sentCents ?? 0)
   return {
     accountId: debt.accountId,
     name: debt.name,

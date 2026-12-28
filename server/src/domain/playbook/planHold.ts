@@ -62,18 +62,20 @@ const HELD_KINDS: ReadonlySet<SplitKind> = new Set([
 
 /**
  * What each line of the tracked split still needs from checking: its amount
- * less what already went toward it. A card's minimum due before payday is in
- * the bills before payday while it is owed, so it is held there and not
- * here, and the first payments made go toward it; no dollar is held twice. Pure.
+ * less what already went toward it. What is left of a card's minimum due
+ * before payday is in the bills before payday, so it is held there and not
+ * here; no dollar is held twice. Pure.
  */
 export function planHolds(lines: TrackedLine[], billsDue: BillDue[]): PlanHold[] {
-  const inBills = new Set(billsDue.flatMap((due) => (due.accountId ? [due.accountId] : [])))
+  const inBills = new Map(
+    billsDue.flatMap((due) => (due.accountId ? [[due.accountId, due.amountCents]] : [])),
+  )
   return lines
     .filter((line) => HELD_KINDS.has(line.kind))
     .map((line) => {
-      const minimum = line.accountId && inBills.has(line.accountId) ? line.minimumCents : 0
-      const left = line.amountCents - minimum - Math.max(0, line.doneCents - minimum)
       const { kind, label, accountId } = line
+      const inBillsCents = accountId === null ? 0 : (inBills.get(accountId) ?? 0)
+      const left = line.amountCents - Math.max(0, line.doneCents) - inBillsCents
       return { kind, label, accountId, amountCents: Math.max(0, left) }
     })
     .filter((hold) => hold.amountCents > 0)

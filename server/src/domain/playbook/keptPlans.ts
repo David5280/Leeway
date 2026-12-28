@@ -51,7 +51,9 @@ export function sameBills(split: PaycheckSplit, bills: SplitBill[]): boolean {
 
 /**
  * Whether a kept split still stands: in the current shape, by those plan
- * choices, and with those bills. A null choice or null bills takes any.
+ * choices, and with those bills. A null choice or null bills takes any. One
+ * that counts progress from the day it was made (plannedOn) left out what was
+ * already sent, so to be followed it is planned again; a closed one is read as it is.
  */
 export const stands = (
   split: PaycheckSplit,
@@ -60,9 +62,10 @@ export const stands = (
 ) =>
   split.version === SPLIT_VERSION &&
   (choice === null ||
-    PLAN_CHOICES.every(
-      (key) => ((split as Partial<PlanChoice>)[key] ?? DEFAULT_CHOICE[key]) === choice[key],
-    )) &&
+    (split.plannedOn === undefined &&
+      PLAN_CHOICES.every(
+        (key) => ((split as Partial<PlanChoice>)[key] ?? DEFAULT_CHOICE[key]) === choice[key],
+      ))) &&
   (bills === null || sameBills(split, bills))
 
 /** The split kept for the pay period starting on that payday, as kept, with the payday it ends on. */

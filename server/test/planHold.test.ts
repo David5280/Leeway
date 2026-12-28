@@ -84,14 +84,14 @@ describe('planHolds', () => {
     })
   })
 
-  it('counts the first payments toward the minimum, so none is held twice', () => {
+  it('holds what is left past the payments made and the minimum the bills hold', () => {
     const acme = (doneCents: number) => [{ ...lines[1]!, doneCents }]
     const held = (doneCents: number, bills: BillDue[]) =>
       planHolds(acme(doneCents), bills)[0]?.amountCents ?? 0
     // Part of the minimum paid, still owed in the bills: the rest is held there.
     expect(held(2_000, [minimumDue('acme', 3_000)])).toBe(54_100)
-    // Paid well past it while the bills still show it.
-    expect(held(20_000, [minimumDue('acme', 5_000)])).toBe(39_100)
+    // Paid before the statement that asks for it: the bills hold that much of what is left.
+    expect(held(20_000, [minimumDue('acme', 5_000)])).toBe(34_100)
     // Once the minimum is paid it leaves the bills, and the payment counts here.
     expect(held(20_000, [])).toBe(39_100)
     // New charges outrun payments: never more than the line beyond its minimum.

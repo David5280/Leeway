@@ -352,10 +352,10 @@ describe('keepPaycheckPlan and the playbook', () => {
     expect(split!.lines.find((line) => line.kind === 'debt')?.amountCents).toBe(4_000)
   })
 
-  it('plans the pay period again when a bill due in it is added, counting progress from then', async () => {
+  it('plans the pay period again when a bill due in it is added, with what was paid before on its line', async () => {
     await paidChecking()
     const card = await owingCard()
-    await moveIn(card, '2026-11-14', 4_000) // paid before the plan was kept, which its balance shows
+    await moveIn(card, '2026-11-14', 4_000) // paid before the plan was made
     expect(await keep()).toBe(true)
     const before = (await call('get_payday_playbook')).split!
     expect(before.lines.some((line) => line.kind === 'bill')).toBe(false)
@@ -369,7 +369,6 @@ describe('keepPaycheckPlan and the playbook', () => {
     // Before the plan is kept again, the playbook already plans with the bill.
     const fresh = (await call('get_payday_playbook')).split!
     expect(fresh.lines[0]).toMatchObject({ kind: 'bill', label: 'Car Loan', amountCents: 45_000 })
-    expect(fresh.plannedOn).toBe(TODAY)
     expect(await keep()).toBe(true)
     expect(await keep()).toBe(false)
 
@@ -383,8 +382,10 @@ describe('keepPaycheckPlan and the playbook', () => {
     const total = (lines: { amountCents: number }[]) =>
       lines.reduce((sum, line) => sum + line.amountCents, 0)
     expect(total(split!.lines)).toBe(total(before.lines))
-    // The card payment before the plan was made is not counted toward it again.
-    expect(split!.lines.find((line) => line.kind === 'debt')?.doneCents).toBe(0)
+    // The card's line has the payment made before the plan, and counts it as done.
+    const debt = split!.lines.find((line) => line.kind === 'debt')!
+    expect(debt.doneCents).toBe(4_000)
+    expect(debt.amountCents).toBeGreaterThan(4_000)
   })
 
   it('checks off a bill paid since payday, and leaves bills out of essentials', async () => {

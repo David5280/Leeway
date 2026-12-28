@@ -95,9 +95,9 @@ export interface PaycheckSplit extends PlanChoice {
    */
   debts?: SplitDebt[]
   /**
-   * The day it was worked out, when that was after payday: balances then
-   * already show what was paid before, so progress counts from here
-   * (progressFacts.ts). Left out by splits kept before this was recorded.
+   * On an older split only: the day it was worked out, whose progress counts
+   * from there (progressFacts.ts). A split now counts what was sent before it
+   * was made as part of the plan (alreadySent.ts), so it needs no such day.
    */
   plannedOn?: IsoDate
 }
@@ -139,6 +139,11 @@ export interface SplitDebt {
   minimumDueCents: number
   /** When the next minimum is due; null when none is owed. */
   dueDate: IsoDate | null
+  /**
+   * Paid into a card this pay period before the plan was made (alreadySent.ts),
+   * which the figures above already show gone; left out with nothing paid.
+   */
+  sentCents?: number
 }
 
 export interface SplitSetAside {
@@ -166,6 +171,8 @@ export interface SplitFacts extends PlanChoice {
   paycheckCents: number
   /** Cash already in checking as the paycheck lands (carried.ts); 0 for a paycheck alone. */
   carriedCents: number
+  /** Moved into savings this pay period before the plan is made (alreadySent.ts). */
+  savedCents: number
   /** This pay period's bills, paid or not. */
   bills: SplitBill[]
   debts: SplitDebt[]
@@ -191,11 +198,25 @@ export interface SplitFacts extends PlanChoice {
   keepAhead: { cents: number; payday: IsoDate } | null
 }
 
-/** The budget's set-asides, as far as the paycheck reaches; `held` records each goal's share. */
-function setAsideLines(facts: SplitFacts, purse: Purse, held: Map<string, number>): SplitLine[] {
+/** What already went to the cards this pay period, before the plan is made. */
+const sentToCards = ({ debts }: SplitFacts): number =>
+  debts.reduce((sum, debt) => sum + (debt.sentCents ?? 0), 0)
+
+/**
+ * The budget's set-asides, from what was already saved and then as far as the
+ * paycheck reaches; `held` records what each goal still gets.
+ */
+function setAsideLines(
+  facts: SplitFacts,
+  saved: Purse,
+  purse: Purse,
+  held: Map<string, number>,
+): SplitLine[] {
   return facts.setAsides.flatMap((aside) => {
-    const amountCents = purse.take(aside.amountCents)
-    held.set(aside.goalId, amountCents)
+    const savedCents = saved.take(aside.amountCents)
+    const toComeCents = purse.take(aside.amountCents - savedCents)
+    held.set(aside.goalId, toComeCents)
+    const amountCents = savedCents + toComeCents
     if (amountCents === 0) return []
     const reason =
       aside.kind === 'sinking_fund'
@@ -275,6 +296,17 @@ function goalLines(facts: SplitFacts, purse: Purse, held: Map<string, number>): 
   })
 }
 
+/**
+ * The saving lines with what was already saved beyond the set-asides on the
+ * first of them, the one progress gives it to (progress.ts), or on savings
+ * with none left to fill.
+ */
+function withSaved(lines: SplitLine[], savedCents: number): SplitLine[] {
+  if (savedCents === 0) return lines
+  const [first = line({ kind: 'savings', amountCents: 0, ...THE_REST }), ...rest] = lines
+  return [{ ...first, amountCents: first.amountCents + savedCents }, ...rest]
+}
+
 /** The bills due before payday, and essentials. */
 function mustLines(facts: SplitFacts): { bills: SplitLine[]; essentials: SplitLine } {
   const bills = facts.bills.map((bill) =>
@@ -297,11 +329,13 @@ function mustLines(facts: SplitFacts): { bills: SplitLine[]; essentials: SplitLi
   return { bills, essentials }
 }
 
-/** Why fun money is what it is: all the budgets allow, less for the debt free date, or none. */
-function funReason(amountCents: number, trimmed: boolean): string {
+/** Why fun money is what it is: all the budgets allow, less for the debt free date or the musts, or none. */
+function funReason(amountCents: number, wantedCents: number, trimmed: boolean): string {
   if (trimmed)
     return 'Less than your budgets allow, so your cards are paid off by the date you set.'
   if (amountCents === 0) return 'Nothing is left for fun once the musts are covered.'
+  if (amountCents < wantedCents)
+    return 'Less than your budgets allow: it is what is left once the rest is covered.'
   return 'What your other budgets allow until payday, to spend however you like.'
 }
 
@@ -312,13 +346,14 @@ function funReason(amountCents: number, trimmed: boolean): string {
 function funLine(facts: SplitFacts, purse: Purse): SplitLine[] {
   const wanted = facts.spending.funCents
   if (wanted <= 0) return []
-  // Paying only minimums is a choice the date does not override.
-  const reserve = facts.cardPlan === 'minimums' ? 0 : facts.debtFreeReserveCents
-  const room = Math.max(0, purse.left - reserve)
+  // Paying only minimums is a choice the date does not override; what already went to the cards counts toward it.
+  const reserve =
+    facts.cardPlan === 'minimums' ? 0 : facts.debtFreeReserveCents - sentToCards(facts)
+  const room = Math.max(0, purse.left - Math.max(0, reserve))
   // Trimmed only when the date, not the musts, is what leaves fun money short.
   const trimmed = room < Math.min(wanted, purse.left)
   const amountCents = purse.take(Math.min(wanted, room))
-  const reason = funReason(amountCents, trimmed)
+  const reason = funReason(amountCents, wanted, trimmed)
   return [line({ kind: 'fun', label: 'Fun money', amountCents, reason })]
 }
 
@@ -332,7 +367,8 @@ export const THE_REST = {
 export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   const { bills, essentials } = mustLines(facts)
   const minimums = facts.debts.reduce((sum, debt) => sum + debt.minimumDueCents, 0)
-  const money = facts.paycheckCents + facts.carriedCents
+  // What was already sent has its lines too, but is no longer here to give.
+  const money = facts.paycheckCents + facts.carriedCents - sentToCards(facts) - facts.savedCents
   const left = money - total(bills) - minimums - essentials.amountCents
   const split = {
     version: SPLIT_VERSION,
@@ -348,30 +384,45 @@ export function splitPaycheck(facts: SplitFacts): PaycheckSplit {
   }
   if (left < 0) {
     const lines = [...bills, ...debtLines(facts.debts, new Map(), facts), essentials]
-    return { ...split, lines: [...lines, ...funLine(facts, new Purse(0))], shortCents: -left }
+    const saved = withSaved([], facts.savedCents)
+    return {
+      ...split,
+      lines: [...lines, ...funLine(facts, new Purse(0)), ...saved],
+      shortCents: -left,
+    }
   }
 
   const purse = new Purse(left)
   const fun = funLine(facts, purse)
   const held = new Map<string, number>()
-  const asides = setAsideLines(facts, purse, held)
+  const saved = new Purse(facts.savedCents)
+  const asides = setAsideLines(facts, saved, purse, held)
   const kept = keepLines(facts, purse)
   const fund = facts.emergency
   const fundHeld = fund.goalId ? (held.get(fund.goalId) ?? 0) : 0
-  const { extras, cushionCents } = payCards(facts, purse, fund.starterShortCents - fundHeld)
+  const { extras, cushionCents } = payCards(
+    facts,
+    purse,
+    fund.starterShortCents - fundHeld,
+    saved.left,
+  )
   const rest = purse.take(fund.shortCents - fundHeld - cushionCents)
-  const saving = [
-    ...asides,
-    ...emergencyLine(fund, cushionCents, rest),
-    ...goalLines(facts, purse, held),
-  ]
+  const saving = [...emergencyLine(fund, cushionCents, rest), ...goalLines(facts, purse, held)]
   if (purse.left > 0) {
     saving.push(line({ kind: 'savings', amountCents: purse.take(purse.left), ...THE_REST }))
   }
   const debts = debtLines(facts.debts, extras, facts)
   return {
     ...split,
-    lines: [...bills, ...kept, ...debts, essentials, ...fun, ...saving],
+    lines: [
+      ...bills,
+      ...kept,
+      ...debts,
+      essentials,
+      ...fun,
+      ...asides,
+      ...withSaved(saving, saved.left),
+    ],
     shortCents: 0,
   }
 }

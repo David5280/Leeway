@@ -22,6 +22,7 @@ import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
 import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
+import { alreadySent, withSent } from './alreadySent.js'
 import { splitDebts } from './splitDebts.js'
 import { splitSpending, type SpendingInputs } from './splitSpending.js'
 import { readKeepAhead } from './keepAhead.js'
@@ -161,10 +162,12 @@ export async function readSplitFacts(
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)
   const choice = planChoice(settings.savingsPlan)
-  const debts = await splitDebts(db, plan.periodStart, plan.nextPayday, today)
+  const sent = await alreadySent(db, settings, plan, today)
+  const debts = withSent(await splitDebts(db, plan.periodStart, plan.nextPayday, today), sent)
   const facts: SplitFacts = {
     paycheckCents: plan.paycheckCents,
     carriedCents: period.carriedCents ?? 0,
+    savedCents: sent.savedCents,
     ...choice,
     bills: splitBills(plan.lines),
     debts,
