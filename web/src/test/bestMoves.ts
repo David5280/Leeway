@@ -1,4 +1,4 @@
-// The best moves outside the paycheck, one of each kind, as get_best_moves
+// The best moves outside the paycheck, one of each kind (the card fee apart), as get_best_moves
 // gives them. Every name and amount is made up.
 
 import { COMMON_OFFER } from '../../../server/src/domain/horizon/moveDebt'
@@ -20,6 +20,10 @@ export const FEE: BestMove = {
 export const QUOTE: BestMove = {
   ...{ kind: 'ask_for_quote', takesAnOffer: true, worthCents: 48_000, cost: 'insurance' },
   ...{ key: 'acme', name: 'Acme Insurance', monthlyCents: 20_000, beforeMonthlyCents: 16_000 },
+}
+export const CARD_FEE: BestMove = {
+  ...{ kind: 'drop_card_fee', takesAnOffer: true, worthCents: 25_000, nextOn: '2027-04-09' },
+  ...{ accountId: 'c1', accountName: 'Acme Travel Card', feeCents: 37_000, creditsCents: 12_000 },
 }
 export const TRANSFER: BestMove = {
   ...{ kind: 'lower_rate', takesAnOffer: true, worthCents: 20_000, savesCents: 20_000 },

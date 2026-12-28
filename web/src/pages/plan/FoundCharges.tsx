@@ -38,7 +38,7 @@ export function namesOf(found: RecurringSeries[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`
 }
 
-/** "Geico, Affirm and Zwift repeat, about $480 a month, and aren't tracked yet." */
+/** "Acme Insurance, Hulu and Pine Press repeat, about $180 a month, and aren't tracked yet." */
 function UntrackedLead({ charges }: { charges: RecurringSeries[] }) {
   const one = charges.length === 1
   return (
