@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pension } from '../../../test/profile'
 import { account, failing, settingsHandlers, settingsWith, type Handlers } from '../../../test/fake'
+import { exampleHorizon } from '../../../test/horizon'
 import { planServer, renderPlanning, retirementOf } from '../../../test/planning'
 import type { RetirementView } from './fields'
 
@@ -87,11 +88,8 @@ describe('the projection', () => {
       'Savings at 40: $40,000. At 65: $57,517 to $147,760, $92,600 in the middle case.',
     )
     expect(
-      projection.getByText('Shaded: the low to high case. Line: the middle case.'),
+      projection.getByText('Shaded: weak markets to strong ones. Line: the middle.'),
     ).toBeVisible()
-
-    const savings = within(projection.getByRole('group', { name: 'Savings at 65' }))
-    expect(savings.getByText('$57,517 to $147,760')).toBeVisible()
     const income = within(projection.getByRole('group', { name: 'Monthly income at 65' }))
     expect(income.getByText('$1,392 to $5,443')).toBeVisible()
     // Income in retirement is money in: a plus and its color.
@@ -104,13 +102,59 @@ describe('the projection', () => {
     expect(projection.getByText(/\$1,259 more than the \$4,000 you want/)).toBeVisible()
   })
 
-  it('asks for a pension or paystub, with no bar, before judging savings alone', async () => {
+  it('leads with where savings go, and keeps what is missing small, with no verdict', async () => {
     serve(retirementOf(SAVER, { birthYear: 1986 }))
     renderPlanning('/wealth/retirement')
-    const projection = within(await card('Retirement projection'))
-    expect(projection.getByText('Add your pension or paystub')).toBeVisible()
+    const region = await card('Retirement projection')
+    const projection = within(region)
+    expect(region).toHaveTextContent(
+      'Your savings at 65, about$92,600That pays about $310 a month, drawing 4% a year.',
+    )
+    expect(region).toHaveTextContent(
+      'That is with nothing more put in. Weak markets could leave about $57,500, and strong ones $148,000.',
+    )
+    expect(region).toHaveTextContent('Not counted yet: Social Security, a pension from your job')
+    expect(projection.getByRole('link', { name: 'a pension from your job' })).toHaveAttribute(
+      ...(['href', '#pensions'] as const),
+    )
+    expect(projection.queryByText('Can I retire at 65?')).toBeNull()
     expect(projection.queryByText('Below target')).toBeNull()
     expect(projection.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('follows the slider for putting in more, and says what would add the most', async () => {
+    serve(retirementOf(SAVER, { birthYear: 1986 }), {
+      get_horizon: () => {
+        const horizon = exampleHorizon()
+        return {
+          ...horizon,
+          later: { ...horizon.later!, addedBand: { low: 1, mid: 9_000_000, high: 9_000_001 } },
+        }
+      },
+    })
+    renderPlanning('/wealth/retirement')
+    const region = await card('Retirement projection')
+    await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(3))
+    const rows = within(region).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Investing what is free once your cards and goals are done+$90,000',
+      expect.stringMatching(/^Putting in \$100 more a month\+\$4\d,\d00$/),
+      expect.stringMatching(/^Stopping 2 years later\+\$6,\d{2}0$/),
+    ])
+    fireEvent.change(within(region).getByRole('slider'), { target: { value: '10000' } })
+    expect(region).toHaveTextContent('What if you put in $100 more a month?')
+    expect(region).toHaveTextContent(
+      /That is with \$100 a month going in\. The extra adds about \$4\d,\d00\./,
+    )
+  })
+
+  it('has nothing to try once the age has come', async () => {
+    serve(retirementOf({ ...SAVER, paystubKnown: true }, { birthYear: 1960 }))
+    renderPlanning('/wealth/retirement')
+    const region = await card('Retirement projection')
+    expect(region).toHaveTextContent('Your savings now$40,000')
+    expect(within(region).queryByRole('slider')).toBeNull()
+    expect(region).not.toHaveTextContent('What would add the most')
   })
 
   it('shows a shortfall in the plain color', async () => {
@@ -130,7 +174,9 @@ describe('the projection', () => {
   })
 
   it('says a figure once when every case agrees, as with nothing saved', async () => {
-    serve(retirementOf({ usualMonthlySpendingCents: 400_000 }, { birthYear: 1986 }))
+    serve(
+      retirementOf({ usualMonthlySpendingCents: 400_000, paystubKnown: true }, { birthYear: 1986 }),
+    )
     renderPlanning('/wealth/retirement')
     const projection = within(await card('Retirement projection'))
     expect(projection.getByRole('img', { name: 'Savings by age' })).toHaveAccessibleDescription(
@@ -138,7 +184,7 @@ describe('the projection', () => {
     )
     const income = within(projection.getByRole('group', { name: 'Monthly income at 65' }))
     expect(income.getByText('$0', { selector: '.mid-number' })).toBeVisible()
-    expect(projection.queryByText(/most likely/)).toBeNull()
+    expect(projection.queryByText(/most likely|Weak markets/)).toBeNull()
   })
 
   it('gives a pension holder short of the target the figures, with no verdict or bar', async () => {

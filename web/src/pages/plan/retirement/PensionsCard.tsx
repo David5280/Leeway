@@ -132,7 +132,7 @@ export function PensionsCard({ view }: { view: RetirementView }) {
     <>
       <Card static="list" label="Pensions" className="stack">
         <div className="row-between wrap">
-          <h2>Pensions</h2>
+          <h2 id="pensions">Pensions</h2>
           <button type="button" className="btn" onClick={() => setEditing(null)}>
             Add a pension
           </button>

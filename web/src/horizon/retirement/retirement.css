@@ -15,6 +15,32 @@
   display: block;
 }
 
+/* Where it leads: the words and what to try, and beside them the years drawn. */
+.hz-leads {
+  display: grid;
+  gap: 18px 56px;
+  margin-bottom: 40px;
+}
+
+.hz-leads h2,
+.hz-leads h3 {
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.hz-leads h3 {
+  margin-top: 18px;
+}
+
+.hz-leads-said {
+  margin: 4px 0;
+  font-size: var(--text-xl);
+}
+
+.hz-leads .hz-slide {
+  margin-top: 16px;
+}
+
 /* The age slow markets would leave nothing. */
 .hz-gone {
   fill: var(--owe);
@@ -49,6 +75,11 @@
 }
 
 @media (min-width: 1080px) {
+  .hz-leads {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
   .hz-retire-picture {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

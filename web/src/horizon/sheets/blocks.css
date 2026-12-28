@@ -73,3 +73,18 @@
 .hz-asks p {
   flex-basis: 100%;
 }
+
+/* A move's name can run long, so it shares its line with the amount only and the bar goes under both. */
+.hz-moves li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+}
+
+.hz-moves li > span[aria-hidden] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.hz-moves .hz-longer {
+  opacity: 0.5;
+}
