@@ -114,37 +114,6 @@ export function standingOn(lately: SpendingLately, { stretch: at, day }: Spot): 
   }
 }
 
-/** A category over a stretch, beside what as many days usually cost there. */
-export interface CategoryRow extends Omit<SpendingCategory, 'usualCents'> {
-  cents: number
-  /** Null with too few usual days to say. */
-  usualCents: number | null
-  /** How far above usual it ran; 0 when it did not. */
-  extraCents: number
-}
-
-/** Each category a stretch spent in, the most first; one refunds brought to nothing is left out. */
-export function categoryRows(lately: SpendingLately, at: number): CategoryRow[] {
-  const stretch = lately.stretches[at]!
-  // Usual is for a whole stretch as long as the running one, so it is taken by the day.
-  const part = stretch.days.length / lengthOf(lately.stretches.at(-1)!)
-  const spent = spentIn(stretch.days)
-  return lately.categories
-    .map((category): CategoryRow => {
-      const cents = spent.get(category.categoryId) ?? 0
-      const usualCents =
-        category.usualCents === null ? null : Math.round(category.usualCents * part)
-      return {
-        ...category,
-        cents,
-        usualCents,
-        extraCents: usualCents === null ? 0 : Math.max(0, cents - usualCents),
-      }
-    })
-    .filter((row) => row.cents > 0)
-    .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
-}
-
 /** Money back beyond what a stretch spent in a category, for what was bought before it: how far its rows add up past its total. */
 export function moneyBack(lately: SpendingLately, at: number): number {
   const spent = [...spentIn(lately.stretches[at]!.days).values()]
@@ -166,17 +135,4 @@ export function planRecord({ stretches }: SpendingLately): PlanRecord {
     .filter((one) => one.limitCents !== null && !seasonAt(one.start) && !seasonAt(one.end))
   const past = held.map((one) => one.spentCents - one.limitCents!).filter((cents) => cents > 0)
   return { held: held.length, past: past.length, pastByCents: past.length ? median(past) : 0 }
-}
-
-/** Under this much, or this share of usual, above it is an ordinary week, not worth a word. */
-const WORTH_SAYING_CENTS = 2_000
-const WORTH_SAYING_SHARE = 0.2
-
-/** The category running furthest above its usual, when it is far enough to matter. */
-export function runningHigh(rows: CategoryRow[]): CategoryRow | null {
-  const high = rows.filter(
-    ({ usualCents, extraCents }) =>
-      extraCents >= WORTH_SAYING_CENTS && extraCents >= (usualCents ?? 0) * WORTH_SAYING_SHARE,
-  )
-  return high.sort((a, b) => b.extraCents - a.extraCents)[0] ?? null
 }

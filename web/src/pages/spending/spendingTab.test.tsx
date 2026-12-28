@@ -33,7 +33,7 @@ function budgetAt(offset: number) {
 /** Every section card's name, top to bottom. */
 const SECTIONS = [
   'Spent this month',
-  'Where it went',
+  'Against your usual',
   'Where your spending lands',
   'Spending categories',
   'Bills and subscriptions',
@@ -47,9 +47,9 @@ const lead = (name = 'Spent this month') => within(region(name))
 
 describe('the Spending tab', () => {
   it('reads top to bottom as the map gives it', async () => {
-    serveSpending()
+    serveSpending(undefined, { get_spending_lately: () => exampleLately() })
     renderSpending()
-    await screen.findByRole('region', { name: 'Spent this month' })
+    await screen.findByRole('region', { name: 'Against your usual' })
     const names = screen
       .getAllByRole('region')
       .map((one) => one.getAttribute('aria-label'))

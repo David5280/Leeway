@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { useAction } from '../../api/hooks'
 import type { Budget } from '../../api/client'
 import { Shell } from '../../components/Shell'
+import { categoryRows } from '../../lib/againstUsual'
 import { daysBetween, type IsoDate } from '../../lib/dates'
 import { easing } from '../../lib/easing'
 import { useMediaQuery } from '../../lib/useMediaQuery'
@@ -30,7 +31,6 @@ import { Tags } from './Tags'
 import './spending.css'
 import { WhyChanged } from './WhyChanged'
 import {
-  categoryRows,
   isToday,
   latestStretches,
   spotAt,
