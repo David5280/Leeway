@@ -1,5 +1,20 @@
 /* What only Retirement has in the new look (RetirementPage.tsx). */
 
+/* What is put away today leads the page. */
+.hz-have {
+  max-width: 60em;
+  margin-bottom: 34px;
+}
+
+.hz-have h2 {
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.hz-have-total {
+  display: block;
+}
+
 /* The age slow markets would leave nothing. */
 .hz-gone {
   fill: var(--owe);

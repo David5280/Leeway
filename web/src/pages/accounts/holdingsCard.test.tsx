@@ -4,12 +4,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { Connection, Output } from '../../api/client'
+import type { Connection } from '../../api/client'
 import { account, fakeServer, renderSignedIn, withBank } from '../../test/fake'
+import { holding, investmentsOf, type Investments } from '../../test/investments'
 import { HOLDINGS_SHOWN, HoldingsCards } from './HoldingsCard'
-
-type Investments = Output<'get_investments'>['accounts'][number]
-type Holding = Investments['holdings'][number]
 
 const brokerage = account({
   id: 'acc-brokerage',
@@ -17,47 +15,6 @@ const brokerage = account({
   type: 'investment',
   connectionId: 'conn-1',
 })
-
-function holding(id: string, fields: Partial<Holding> = {}): Holding {
-  return {
-    securityId: id,
-    name: `Fund ${id}`,
-    ticker: id.toUpperCase(),
-    securityType: 'etf',
-    quantity: 1,
-    valueCents: 10_000,
-    costBasisCents: 8_000,
-    gainCents: 2_000,
-    ...fields,
-  }
-}
-
-function investments(fields: Partial<Investments> = {}): Investments {
-  return {
-    accountId: brokerage.id,
-    holdings: [
-      holding('vti', { name: 'Total Market Index', valueCents: 300_000, gainCents: 50_000 }),
-      holding('bnd', { name: 'Bond Fund', valueCents: 100_000, gainCents: -5_000 }),
-    ],
-    valueCents: 400_000,
-    balanceCents: 400_000,
-    gain: { gainCents: 45_000, costBasisCents: 355_000, percent: 12.7, unknownCost: 0 },
-    year: { incomeCents: 4_500, addedCents: 40_000, feesCents: 400 },
-    recent: [
-      {
-        date: '2026-11-01',
-        kind: 'dividend',
-        name: 'Dividend',
-        securityName: 'Total Market Index',
-        ticker: 'VTI',
-        quantity: null,
-        amountCents: -1_250,
-        feesCents: null,
-      },
-    ],
-    ...fields,
-  }
-}
 
 function connection(investmentsStatus: Connection['investments']): Connection {
   return {
@@ -83,7 +40,7 @@ function serve(accounts: Investments[], status: Connection['investments'] = 'sha
 
 describe('HoldingsCards', () => {
   it('leads with the gain on what was paid, then each holding with its share and gain', async () => {
-    const server = serve([investments()])
+    const server = serve([investmentsOf(brokerage.id)])
     renderSignedIn(<HoldingsCards account={brokerage} />, { status: withBank })
     const card = within(await screen.findByRole('region', { name: 'Holdings' }))
     expect(card.getByText(/on what you paid/).textContent).toBe('Up $450 (12.7%) on what you paid')
@@ -96,7 +53,7 @@ describe('HoldingsCards', () => {
   })
 
   it('adds up the last year and lists the latest activity, money in marked "+"', async () => {
-    serve([investments()])
+    serve([investmentsOf(brokerage.id)])
     renderSignedIn(<HoldingsCards account={brokerage} />, { status: withBank })
     const year = within(await screen.findByRole('region', { name: 'Last 12 months' }))
     expect(year.getByText('Dividends and interest').nextSibling?.textContent).toBe('+$45')
@@ -108,7 +65,7 @@ describe('HoldingsCards', () => {
 
   it('says which to go by when the holdings and the balance are apart', async () => {
     const saysAt = async (balanceCents: number, words: string) => {
-      serve([investments({ balanceCents })])
+      serve([investmentsOf(brokerage.id, { balanceCents })])
       const { unmount } = renderSignedIn(<HoldingsCards account={brokerage} />, {
         status: withBank,
       })
@@ -121,7 +78,7 @@ describe('HoldingsCards', () => {
 
   it('shows the largest few, the rest behind Show more', async () => {
     const many = Array.from({ length: HOLDINGS_SHOWN + 2 }, (_, i) => holding(`f${i}`))
-    serve([investments({ holdings: many })])
+    serve([investmentsOf(brokerage.id, { holdings: many })])
     renderSignedIn(<HoldingsCards account={brokerage} />, { status: withBank })
     const card = within(await screen.findByRole('region', { name: 'Holdings' }))
     expect(card.getAllByText(/^Fund f/)).toHaveLength(HOLDINGS_SHOWN)
@@ -130,7 +87,7 @@ describe('HoldingsCards', () => {
   })
 
   it('says so when the bank gives no cost, rather than a gain of nothing', async () => {
-    serve([investments({ gain: null })])
+    serve([investmentsOf(brokerage.id, { gain: null })])
     renderSignedIn(<HoldingsCards account={brokerage} />, { status: withBank })
     expect(await screen.findByText("Your bank doesn't say what was paid for these.")).toBeVisible()
   })

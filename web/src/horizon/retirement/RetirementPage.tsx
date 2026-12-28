@@ -1,4 +1,4 @@
-// Retirement in the new look: when work could become a choice, and how long
+// Retirement in the new look: what is put away today, when work could become a choice, and how long
 // the savings would last from there. Moving along the first picture tries
 // another age, the slider tries living on less, and both pictures follow.
 // Nothing is kept until the owner presses for it. Under them is what it all
@@ -35,6 +35,7 @@ import {
   type WholeWay as Way,
 } from './stop'
 import { StopReadout } from './StopReadout'
+import { WhatYouHave } from './WhatYouHave'
 import { WholeWay } from './WholeWay'
 
 /** Where the pensions, the paystub and the assumptions are on this page. */
@@ -48,6 +49,7 @@ export function RetirementPage() {
   return (
     <Shell sections={WEALTH_SECTIONS}>
       <div className="hz">
+        <WhatYouHave />
         {retirement.data && settled && (
           <Retirement facts={retirement.data.plan.facts} horizon={horizon.data} />
         )}

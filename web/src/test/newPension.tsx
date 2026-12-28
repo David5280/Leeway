@@ -21,14 +21,17 @@ export const STATE_PLAN = account({
 })
 
 /** A route that gives each reply in turn, then the last one again, as a server that changes. */
-export function inTurn(...replies: (() => Response)[]): () => Response {
+function inTurn(...replies: (() => Response)[]): () => Response {
   let calls = 0
   return () => replies[Math.min(calls++, replies.length - 1)]!()
 }
 
-/** list_accounts answering with these accounts, as a route for inTurn. */
+/** list_accounts answering with these accounts, as a route. */
 export const listing = (accounts: ReturnType<typeof account>[]) => () =>
   Response.json({ result: accounts })
+
+/** list_accounts once a pension is being added: the page's own list, read as it opens, comes before these. */
+export const accountsInTurn = (...replies: (() => Response)[]) => inTurn(listing([]), ...replies)
 
 /** Presses Enter it myself, and gives back the form to type a new pension in. */
 export async function byHand() {

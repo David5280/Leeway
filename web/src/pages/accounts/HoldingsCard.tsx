@@ -14,6 +14,8 @@ import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
 import { useApp } from '../../lib/app'
 import { shortDate } from '../../lib/format'
+import { fundName } from '../../lib/fundName'
+import { shareText } from '../../lib/money'
 
 type Investments = Output<'get_investments'>['accounts'][number]
 type Holding = Investments['holdings'][number]
@@ -114,13 +116,13 @@ function HoldingsCard({ held }: { held: Investments }) {
 }
 
 /** A holding: its name, ticker and share of the account, then its value and gain. */
-function HoldingRow({ holding, totalCents }: { holding: Holding; totalCents: number }) {
-  const share = totalCents > 0 ? Math.round((holding.valueCents / totalCents) * 100) : 0
-  const about = [holding.ticker, `${share}% of this account`].filter(Boolean).join(' · ')
+export function HoldingRow({ holding, totalCents }: { holding: Holding; totalCents: number }) {
+  const share = shareText(totalCents > 0 ? holding.valueCents / totalCents : 0)
+  const about = [holding.ticker, `${share} of this account`].filter(Boolean).join(' · ')
   return (
     <div className="list-row">
       <span className="grow stack-sm" style={{ gap: 0 }}>
-        <span>{holding.name}</span>
+        <span>{fundName(holding.name)}</span>
         <span className="small muted">{about}</span>
       </span>
       <span className="stack-sm" style={{ gap: 0, textAlign: 'right' }}>

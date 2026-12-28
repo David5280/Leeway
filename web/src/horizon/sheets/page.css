@@ -42,7 +42,8 @@
   align-items: start;
 }
 
-.hz-headline h1 {
+.hz-headline h1,
+.hz-have-total {
   font-size: clamp(38px, 4.1vw, 62px);
   line-height: 1.03;
   letter-spacing: -0.02em;
