@@ -111,12 +111,17 @@ export function debtTerms(
  * that rate, as the card interest figure counts it, unless the bank says it
  * charges none (nothing worth paying down early).
  */
-export async function splitDebts(db: Db, start: IsoDate, payday: IsoDate): Promise<SplitDebt[]> {
+export async function splitDebts(
+  db: Db,
+  start: IsoDate,
+  payday: IsoDate,
+  today: IsoDate,
+): Promise<SplitDebt[]> {
   const { debts, needsDetails } = await listDebts(db)
   const rates = new Map(debts.map((debt) => [debt.id, debt.aprBps]))
   const owed = new Set([...debts.map((debt) => debt.id), ...needsDetails.map((gap) => gap.id)])
   const accounts = (await listAccounts(db, false)).filter((account) => owed.has(account.id))
-  const paid = await paidSinceStatements(db, accounts)
+  const paid = await paidSinceStatements(db, accounts, today)
   return accounts.map((account) => {
     const aprBps = rates.get(account.id) ?? null
     const terms = debtTerms(account, paid.get(account.id) ?? 0, start, payday)

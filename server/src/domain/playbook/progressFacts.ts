@@ -14,6 +14,7 @@ import { everydayByCategory, isBillsCategory, type CategoryTotal } from '../budg
 import { listCategories } from '../categories.js'
 import { categoryTotalsByRange } from '../categoryTotals.js'
 import { readFundHome } from '../emergencyGoal.js'
+import { centsByAccount, listedPayments, paymentsOnTheWay } from '../liabilities/onTheWay.js'
 import type { Settings } from '../settings.js'
 import { billKey, type ProgressFacts } from './progress.js'
 import type { PaycheckSplit, SplitLine } from './split.js'
@@ -47,22 +48,21 @@ export async function paidDownBetween(
  * step in the paycheck plan got. That step pays the statement balance or
  * what was carried, and new charges are not part of it: they are this
  * paycheck's spending already, and the next statement's to pay. A pending
- * payment counts, as checking's balance already shows it gone.
+ * payment counts, and so does one on its way that the card does not list yet
+ * (liabilities/onTheWay.ts), as checking's balance already shows both gone.
  */
 export async function paidIntoBetween(
   db: Db,
   accountIds: string[],
-  { start, end }: Window,
+  window: Window,
+  today: IsoDate,
 ): Promise<Map<string, number>> {
-  const { rows } = await db.query<{ accountId: string; cents: string }>(
-    `SELECT account_id AS "accountId", -sum(amount_cents) AS cents
-     FROM transactions
-     WHERE account_id = ANY($1::uuid[]) AND date >= $2 AND date < $3 AND NOT excluded
-       AND amount_cents < 0
-     GROUP BY account_id`,
-    [accountIds, start, end],
+  const listed = await listedPayments(db, accountIds, window)
+  const onTheWay = (await paymentsOnTheWay(db, today)).filter(
+    ({ accountId, date }) =>
+      accountIds.includes(accountId) && date >= window.start && date < window.end,
   )
-  return new Map(rows.map((row) => [row.accountId, Number(row.cents)]))
+  return centsByAccount([...listed, ...onTheWay])
 }
 
 /**
@@ -220,7 +220,7 @@ export async function readProgressFacts(
   } = await planSpentByWindow(db, settings, split, bills, [window])
   return {
     paidBills: new Set(paid.map((line) => billKey(line.label, line.dueDate))),
-    paidByAccount: await paidIntoBetween(db, ids(owing), balances),
+    paidByAccount: await paidIntoBetween(db, ids(owing), balances, today),
     savedCents: await savedBetween(db, saving, balances),
     spentCents: spent!.spentCents,
     funSpentCents: funSpent(spent!.totals, split.funCategoryIds),

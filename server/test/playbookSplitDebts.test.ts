@@ -233,7 +233,7 @@ describe('splitDebts', () => {
       primary: 'TRANSFER_IN',
     })
     await insertBankAccount(ctx.db, { name: 'Store Card', type: 'credit', balanceCents: 0 })
-    expect(await splitDebts(ctx.db, START, PAYDAY)).toEqual([
+    expect(await splitDebts(ctx.db, START, PAYDAY, START)).toEqual([
       {
         accountId,
         name: 'Test Acme Card',
@@ -262,7 +262,7 @@ describe('splitDebts', () => {
        VALUES ($1, 'credit', '2026-11-20', 2500, 40000, '2026-11-01', 0, 2499)`,
       [accountId],
     )
-    const [card] = await splitDebts(ctx.db, START, PAYDAY)
+    const [card] = await splitDebts(ctx.db, START, PAYDAY, START)
     expect(card).toMatchObject({ paydownCents: 0, interestCents: 0 })
   })
 })

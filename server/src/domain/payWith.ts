@@ -137,7 +137,7 @@ async function readPurchases(
 export async function readPayWith(db: Db, today: IsoDate): Promise<PayWith> {
   const accounts = (await listAccounts(db)).filter(isCounted)
   const cards = accounts.filter((account) => account.kind === 'credit_card')
-  const paid = await paidSinceStatements(db, cards)
+  const paid = await paidSinceStatements(db, cards, today)
   const usual = usualDaysOf(today, null, await firstTransactionDay(db))
   const purchases = usual
     ? await readPurchases(

@@ -163,7 +163,8 @@ async function readSplit(
   const choice = planChoice(settings.savingsPlan)
   const pay = await readCurrentPay(db, settings, today)
   const standing = await readKeptSplit(db, pay, plan.periodStart, choice, splitBills(plan.lines))
-  const kept = standing && !(await overtakenByStatement(db, standing, plan)) ? standing : null
+  const kept =
+    standing && !(await overtakenByStatement(db, standing, plan, today)) ? standing : null
   const carriedCents = kept ? 0 : await carriedFor(db, settings, today, plan.periodStart)
   const facts = kept ? null : await readSplitFacts(db, settings, today, { ...period, carriedCents })
   const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
@@ -211,7 +212,7 @@ export async function readPlaybook(
       : []
   const jobs = paycheckJobs(split, plan)
   const cards = split
-    ? cardShares(split, await splitDebts(db, plan.periodStart, plan.nextPayday))
+    ? cardShares(split, await splitDebts(db, plan.periodStart, plan.nextPayday, today))
     : []
   return {
     today,

@@ -40,7 +40,7 @@ async function readStanding(
   const fromCash = await readBillsFromCash(db, await listEveryBill(db, today))
   const bills = periodBills(fromCash, periodStart, kept.nextPayday, today)
   if (!stands(kept.split, planChoice(settings.savingsPlan), splitBills(bills))) return null
-  return (await overtakenByStatement(db, kept.split, { ...kept, periodStart })) ? null : kept
+  return (await overtakenByStatement(db, kept.split, { ...kept, periodStart }, today)) ? null : kept
 }
 
 /**
@@ -48,12 +48,17 @@ async function readStanding(
  * stand as they were planned: nothing paid into them, and no newer statement.
  * Otherwise what they owed then can no longer be told, and it stays without.
  */
-async function recordDebts(db: Db, periodStart: IsoDate, kept: Kept): Promise<boolean> {
+async function recordDebts(
+  db: Db,
+  periodStart: IsoDate,
+  kept: Kept,
+  today: IsoDate,
+): Promise<boolean> {
   const { nextPayday, split } = kept
   const plannedOn = split.plannedOn ?? periodStart
-  const debts = await splitDebts(db, periodStart, nextPayday)
+  const debts = await splitDebts(db, periodStart, nextPayday, today)
   const accountIds = debts.map((debt) => debt.accountId)
-  const paid = await paidIntoBetween(db, accountIds, { start: plannedOn, end: nextPayday })
+  const paid = await paidIntoBetween(db, accountIds, { start: plannedOn, end: nextPayday }, today)
   if (paid.size > 0) return false
   const accounts = await listAccounts(db, false)
   const newer = accounts.some(
@@ -77,7 +82,7 @@ export async function keepPaycheckPlan(
   const period = await readPayPeriod(db, settings, today)
   if (!period) return false
   const kept = await readStanding(db, settings, period.end, today)
-  if (kept) return kept.split.debts ? false : recordDebts(db, period.end, kept)
+  if (kept) return kept.split.debts ? false : recordDebts(db, period.end, kept, today)
   const { split } = await readPlaybook(db, settings, today, now)
   if (!split) return false
   // Kept as planned: progress is worked out fresh on every read.

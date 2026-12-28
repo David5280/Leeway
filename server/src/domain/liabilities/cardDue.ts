@@ -7,14 +7,16 @@
 // the same money back twice. A loan's details still show on its page.
 //
 // A payment shows two ways: the bank's own last payment, which it may report a
-// day or more late, and the payments that already reached the card here. The
-// larger of the two counts, so neither view's delay leaves a paid card owing.
+// day or more late, and the payments that already reached the card here, with
+// those on their way (onTheWay.ts). The larger of the two counts, so neither
+// view's delay leaves a paid card owing.
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import type { Account } from '../accounts.js'
 import { askedForPlans } from '../paymentPlans/plan.js'
 import { CARD_PAYMENT_CODE } from '../transfers.js'
+import { paymentsOnTheWay } from './onTheWay.js'
 import { bankPaidSinceStatement, statementLeft } from './statement.js'
 
 export interface PaymentDue {
@@ -77,11 +79,13 @@ export function paymentDue(
  * Payments that reached each account after its latest statement, by account
  * id: money in that the bank codes as a card or loan payment or a transfer
  * in, so a refund from a shop does not count as paying the card. A pending
- * payment counts, as checking's balance already shows it gone.
+ * payment counts, and so does one on its way that the card does not list yet
+ * (onTheWay.ts), as checking's balance already shows both gone.
  */
 export async function paidSinceStatements(
   db: Db,
   accounts: DueAccount[],
+  today: IsoDate,
 ): Promise<Map<string, number>> {
   const statements = accounts.filter((account) => account.bankDetails?.lastStatementDate)
   if (statements.length === 0) return new Map()
@@ -99,7 +103,14 @@ export async function paidSinceStatements(
       CARD_PAYMENT_CODE,
     ],
   )
-  return new Map(rows.map((row) => [row.accountId, Number(row.paidCents)]))
+  const paid = new Map(rows.map((row) => [row.accountId, Number(row.paidCents)]))
+  const statementOf = new Map(statements.map((a) => [a.id, a.bankDetails!.lastStatementDate!]))
+  for (const { accountId, cents, date } of await paymentsOnTheWay(db, today)) {
+    const statementDate = statementOf.get(accountId)
+    if (!statementDate || date <= statementDate) continue
+    paid.set(accountId, (paid.get(accountId) ?? 0) + cents)
+  }
+  return paid
 }
 
 /** Every card payment the counted accounts still owe, soonest due first. */
@@ -111,7 +122,7 @@ export async function paymentsDue(
   const owing = accounts.filter(
     (account) => account.bankDetails?.kind === 'credit' && account.bankDetails.nextPaymentDueDate,
   )
-  const paid = await paidSinceStatements(db, owing)
+  const paid = await paidSinceStatements(db, owing, today)
   return owing
     .map((account) => paymentDue(account, paid.get(account.id) ?? 0, today))
     .filter((due): due is PaymentDue => due !== null)

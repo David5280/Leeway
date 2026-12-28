@@ -77,7 +77,7 @@ describe('paidIntoBetween', () => {
     await moveIn(card, '2026-11-27', 7_000) // the next payday, so the next period
     await spend(card, '2026-11-16', 12_000)
     await spend(charged, '2026-11-15', 8_000)
-    const paid = await paidIntoBetween(ctx.db, [card, charged], PERIOD)
+    const paid = await paidIntoBetween(ctx.db, [card, charged], PERIOD, TODAY)
     // A card with only new charges has nothing paid into it, so no entry.
     expect(Object.fromEntries(paid)).toEqual({ [card]: 52_000 })
   })

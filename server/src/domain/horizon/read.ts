@@ -162,7 +162,7 @@ const NOTHING_TO_SAVE: SavingFacts = {
 /** Today's money before a paycheck can be planned: only what is due has a claim on it. */
 async function readWithoutPlan(db: Db, settings: Settings, today: IsoDate) {
   const flow = await getCashFlow(db, settings, today)
-  const debts = await splitDebts(db, today, flow.nextPayday)
+  const debts = await splitDebts(db, today, flow.nextPayday, today)
   const { cardPlan } = settings.savingsPlan
   const moves = movesToday({ today, lines: [], debts, cardPlan, saving: NOTHING_TO_SAVE, flow })
   return { flow, debts, moves }

@@ -165,15 +165,10 @@ export function named(split: PaycheckSplit, names: ReadonlyMap<string, string>):
   return { ...split, lines, ...(debts && { debts }) }
 }
 
-/**
- * The split kept for the pay period running today, with its dates; null
- * before one is kept, or when the kept one no longer stands.
- */
-export async function readCurrentKeptSplit(
+/** The split kept for the pay period running today, as kept, with its dates; null before one is. */
+export async function readCurrentKept(
   db: Db,
-  pay: CurrentPay,
   today: IsoDate,
-  choice: PlanChoice,
 ): Promise<(KeptPeriod & { split: PaycheckSplit }) | null> {
   const { rows } = await db.query<{
     periodStart: IsoDate
@@ -185,7 +180,17 @@ export async function readCurrentKeptSplit(
      ORDER BY period_start DESC LIMIT 1`,
     [today],
   )
-  const kept = rows[0]
+  return rows[0] ?? null
+}
+
+/** The same split as things are now (asNow); null too when the kept one no longer stands. */
+export async function readCurrentKeptSplit(
+  db: Db,
+  pay: CurrentPay,
+  today: IsoDate,
+  choice: PlanChoice,
+): Promise<(KeptPeriod & { split: PaycheckSplit }) | null> {
+  const kept = await readCurrentKept(db, today)
   if (!kept || !stands(kept.split, choice)) return null
   return { ...kept, split: await asNow(db, kept.split, kept, pay) }
 }

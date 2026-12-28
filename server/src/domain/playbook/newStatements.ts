@@ -32,12 +32,13 @@ export async function overtakenByStatement(
   db: Db,
   split: PaycheckSplit,
   period: { periodStart: IsoDate; nextPayday: IsoDate },
+  today: IsoDate,
 ): Promise<boolean> {
   if (!split.debts) return false
   const { periodStart: start, nextPayday: end } = period
-  const now = await splitDebts(db, start, end)
+  const now = await splitDebts(db, start, end, today)
   if (!billedSince(split.debts, now)) return false
   const cards = now.map((debt) => debt.accountId)
-  const paid = await paidIntoBetween(db, cards, { start: split.plannedOn ?? start, end })
+  const paid = await paidIntoBetween(db, cards, { start: split.plannedOn ?? start, end }, today)
   return paid.size === 0
 }
