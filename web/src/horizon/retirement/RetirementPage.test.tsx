@@ -364,3 +364,31 @@ describe('loans that end', () => {
     expect(screen.queryByRole('region', { name: 'Loans that end' })).toBeNull()
   })
 })
+
+describe('where it leads', () => {
+  const leads = () => screen.getByRole('region', { name: 'Where it leads' })
+
+  it('says it in a sentence that a slider for putting in more moves', async () => {
+    await openRetirement()
+    expect(leads()).toHaveTextContent(
+      /At 65 your savings could be about \$[\d,]+, enough for about \$[\d,]+ a month\./,
+    )
+    expect(leads()).toHaveTextContent('That is with $1,000 a month going in.')
+    fireEvent.change(within(leads()).getByRole('slider'), { target: { value: '20000' } })
+    expect(leads()).toHaveTextContent(
+      /That is with \$1,200 a month going in\. The extra adds about \$[\d,]+\./,
+    )
+  })
+
+  it('draws what would add the most by then on one scale', async () => {
+    await openRetirement({}, {}, { get_horizon: () => exampleHorizon() })
+    const rows = within(leads()).getAllByRole('listitem')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]!.querySelector<HTMLElement>('.hz-bar')!.style.width).toBe('100%')
+  })
+
+  it('is not there once the age has come', async () => {
+    await openRetirement({}, { birthYear: 1955 })
+    expect(screen.queryByRole('region', { name: 'Where it leads' })).toBeNull()
+  })
+})

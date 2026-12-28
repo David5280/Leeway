@@ -99,7 +99,7 @@ export function PaystubCard({ pensions }: { pensions: PensionChoice[] }) {
     <>
       <Card static="form" label="Paystub" className="stack paystub">
         <div className="row-between wrap">
-          <h2>Paystub</h2>
+          <h2 id="paystub">Paystub</h2>
           <button
             type="button"
             className="btn"
