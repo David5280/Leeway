@@ -41,10 +41,6 @@ export function WhereItLeads({
           <strong className="hz-tone-save">
             <About cents={leads.savingsAtRetirement.mid} />
           </strong>
-          , enough for about{' '}
-          <strong>
-            <About cents={leads.monthlyCents} /> a month
-          </strong>
           .
         </p>
         <p>

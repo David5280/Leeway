@@ -370,9 +370,7 @@ describe('where it leads', () => {
 
   it('says it in a sentence that a slider for putting in more moves', async () => {
     await openRetirement()
-    expect(leads()).toHaveTextContent(
-      /At 65 your savings could be about \$[\d,]+, enough for about \$[\d,]+ a month\./,
-    )
+    expect(leads()).toHaveTextContent(/At 65 your savings could be about \$[\d,]+\./)
     expect(leads()).toHaveTextContent('That is with $1,000 a month going in.')
     fireEvent.change(within(leads()).getByRole('slider'), { target: { value: '20000' } })
     expect(leads()).toHaveTextContent(

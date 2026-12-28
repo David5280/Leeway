@@ -1,6 +1,8 @@
 // On an investment or retirement account's page, what its bank says it holds:
-// how it has grown since money went in (or the gain on what was paid), each holding with its share and gain, and the
-// last year's dividends, money put in and fees with the latest activity.
+// how it has grown since money went in (or the gain on what was paid), the
+// owner's words on where the money came from, each holding with its share and
+// gain, and the last year's dividends, money put in and fees with the latest
+// activity.
 // Read only, since the bank sets these. Until a login shares them, the page
 // asks for the one reconnect that does.
 
@@ -19,6 +21,7 @@ import { shortDate } from '../../lib/format'
 import { fundName } from '../../lib/fundName'
 import { holdingGain, type Held, type Holding } from '../../lib/investmentGrowth'
 import { percentText, shareText } from '../../lib/money'
+import { AccountNote } from './AccountNote'
 
 type Activity = Held['recent'][number]
 
@@ -52,7 +55,7 @@ export function HoldingsCards({ account }: { account: Account }) {
   }
   return (
     <>
-      <HoldingsCard held={held} />
+      <HoldingsCard held={held} account={account} />
       <YearCard held={held} />
     </>
   )
@@ -103,13 +106,14 @@ function OlderPrices({ held }: { held: Held }) {
   )
 }
 
-function HoldingsCard({ held }: { held: Held }) {
+function HoldingsCard({ held, account }: { held: Held; account: Account }) {
   const [showingAll, setShowingAll] = useState(false)
   const shown = showingAll ? held.holdings : held.holdings.slice(0, HOLDINGS_SHOWN)
   const more = held.holdings.length - HOLDINGS_SHOWN
   return (
     <Card static="list" label="Holdings" className="stack-sm">
       <SectionHead icon="growth" title="Holdings" />
+      <AccountNote account={account} />
       <HowItDid held={held} />
       {shown.map((holding) => (
         <HoldingRow key={holding.securityId} holding={holding} held={held} />

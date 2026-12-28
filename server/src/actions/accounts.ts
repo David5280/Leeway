@@ -51,7 +51,7 @@ export const createAccountAction = defineAction({
 export const updateAccountAction = defineAction({
   name: 'update_account',
   title: 'Update an account',
-  description: `Rename or hide an account, set its debt terms, or set lowBalanceCents: warn when the money available drops below it (null follows the default of ${DEFAULT_LOW_BALANCE_CENTS} cents for checking accounts and none for others; 0 turns it off), or kind: what kind of account it is (checking, savings, retirement, pension, investment, credit_card, loan or other; null goes back to the kind worked out from the bank). A card or loan can only be credit_card, loan or other, and an account owned cannot be either. Manual accounts can also change balance, credit limit and type.`,
+  description: `Rename or hide an account, set its debt terms, or set lowBalanceCents: warn when the money available drops below it (null follows the default of ${DEFAULT_LOW_BALANCE_CENTS} cents for checking accounts and none for others; 0 turns it off), or kind: what kind of account it is (checking, savings, retirement, pension, investment, credit_card, loan or other; null goes back to the kind worked out from the bank), or note: a few words of the owner's shown with it, such as where its money came from (an old 401(k) rolled over into an IRA; null takes it off, and never put an account number in it). A card or loan can only be credit_card, loan or other, and an account owned cannot be either. Manual accounts can also change balance, credit limit and type.`,
   input: accountPatchSchema.extend({ id: z.uuid() }),
   scope: 'write',
   surface: 'all',

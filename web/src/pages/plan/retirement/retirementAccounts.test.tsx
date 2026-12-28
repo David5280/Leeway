@@ -15,7 +15,7 @@ const retirement = (id: string, name: string, balanceCents: number, fields = {})
 
 const ACCOUNTS = [
   retirement('small', 'Old Plan', 50_000),
-  retirement('big', 'Acme IRA', 400_000),
+  retirement('big', 'Acme IRA', 400_000, { note: 'My old 401(k) at Oak' }),
   retirement('hidden', 'Hidden IRA', 900_000, { hidden: true }),
   account({ id: 'cash', name: 'Checking', balanceCents: 200_000 }),
 ]
@@ -47,7 +47,7 @@ describe('RetirementAccounts', () => {
     serve()
     renderSignedIn(<RetirementAccounts />)
     const big = await screen.findByRole('region', { name: 'Acme IRA' })
-    expect(big).toHaveTextContent('Balance today$4,000')
+    expect(big).toHaveTextContent('My old 401(k) at OakBalance today$4,000')
     expect(within(big).getByRole('link')).toHaveAttribute('href', '/accounts/big')
     await waitFor(() => expect(big.querySelectorAll('.list-row')).toHaveLength(3))
     expect(big.querySelector('.list-row')).toHaveTextContent(
@@ -117,6 +117,7 @@ describe('WhatYouHave', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/accounts/big', '/accounts/small'])
     expect(have).toHaveTextContent('Old Plan, $500')
+    expect(have).toHaveTextContent('My old 401(k) at Oak')
   })
 
   it('says and draws how each has grown', async () => {

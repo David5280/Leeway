@@ -116,6 +116,19 @@ describe('account edge cases', () => {
     expect(cleared).toMatchObject({ type: 'credit', subtype: null, creditLimitCents: null })
   })
 
+  it("keeps the owner's words about an account until they take them off", async () => {
+    const plan = await call('create_account', { name: 'IRA', type: 'investment', balanceCents: 0 })
+    expect(plan.note).toBeNull()
+
+    const said = await call('update_account', { id: plan.id, note: '  My old 401(k) ' })
+    expect(said.note).toBe('My old 401(k)')
+    // Changing something else leaves the words alone.
+    expect((await call('update_account', { id: plan.id, displayName: 'Old IRA' })).note).toBe(
+      'My old 401(k)',
+    )
+    expect((await call('update_account', { id: plan.id, note: null })).note).toBeNull()
+  })
+
   it('reports an unknown account as not found', async () => {
     const error = await callError('update_account', { id: UNKNOWN_ID, hidden: true })
     expect(error).toMatchObject({ code: 'not_found', message: 'Account not found' })

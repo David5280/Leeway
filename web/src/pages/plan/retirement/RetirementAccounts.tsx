@@ -20,10 +20,11 @@ export function RetirementAccounts() {
 }
 
 /** One account, with its growth where its trades tell it; its bank may share no more than a balance. */
-function AccountCard({ account: { id, name, cents, held } }: { account: RetirementAccount }) {
+function AccountCard({ account: { id, name, note, cents, held } }: { account: RetirementAccount }) {
   const heading = (
     <>
       <SectionHead icon="growth" title={name} />
+      {note && <span className="small muted">{note}</span>}
       <KeyFigure label="Balance today" cents={cents} />
     </>
   )
