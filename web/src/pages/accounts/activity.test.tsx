@@ -48,7 +48,7 @@ describe('the activity of the picked accounts', () => {
     )
   })
 
-  it('lists spending by category, summing past the top six', async () => {
+  it('lists every category spent in', async () => {
     const spending: CategorySpending[] = Array.from({ length: 8 }, (_, index) => ({
       categoryId: `cat-${index}`,
       name: `Category ${index}`,
@@ -61,9 +61,8 @@ describe('the activity of the picked accounts', () => {
     const card = await screen.findByRole('region', { name: 'Spending by category' })
     expect(within(card).getByText('Where did the money go?')).toBeInTheDocument()
     expect(within(card).getByText('Category 0')).toBeInTheDocument()
-    expect(within(card).queryByText('Category 6')).not.toBeInTheDocument()
-    // Two categories of $20 and $10, and $5 with no category: $35 in all.
-    expect(within(card).getByText('Everything else').parentElement).toHaveTextContent('$35')
+    expect(within(card).getByText('Category 7').parentElement).toHaveTextContent('$10')
+    expect(within(card).getByText('Needs a category').parentElement).toHaveTextContent('$5')
 
     await userEvent.click(within(card).getByRole('button'))
     const sheet = screen.getByRole('dialog', { name: 'Spending by category' })

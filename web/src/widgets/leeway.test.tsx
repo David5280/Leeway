@@ -147,22 +147,22 @@ describe('Your leeway', () => {
         planLimit([50_000, 90_000], {
           limitCents: 80_000,
           parts: [
-            { categoryId: groceries.id, name: 'Groceries', cents: 70_000 },
-            { categoryId: dining.id, name: 'Dining out', cents: 20_000 },
+            { categoryId: groceries.id, name: 'Groceries', color: '#2F9E6E', cents: 70_000 },
+            { categoryId: dining.id, name: 'Dining out', color: '#D9822B', cents: 20_000 },
           ],
         }),
     })
     const over = budgetFor(categories, [{ categoryId: groceries.id, amountCents: 90000 }])
     const { container } = renderSignedIn(<LeewayWidget budget={heldToCash(over, 500_000)} />)
     expect(await screen.findByText(/^Where the/)).toHaveTextContent('Where the $900 went')
-    expect(region()).toHaveTextContent('Groceries $700Everything else $200')
+    expect(region()).toHaveTextContent('Groceries $700Dining out $200')
     // The two limits give way to it: past the limit, there is no room to compare.
     expect(region()).not.toHaveTextContent('Left in budgets')
-    // $900 spent is the bar's whole: $200 elsewhere, then $700, the plan's tick at $800.
+    // $900 spent is the bar's whole: $700 on groceries, then $200 out, the plan's tick at $800.
     const widths = [...container.querySelectorAll<HTMLElement>('.limit-seg')].map((seg) =>
       Math.round(parseFloat(seg.style.width)),
     )
-    expect(widths).toEqual([22, 78])
+    expect(widths).toEqual([78, 22])
     const tick = container.querySelector<HTMLElement>('.limit-track .tick')!
     expect(Math.round(parseFloat(tick.style.left))).toBe(89)
   })

@@ -48,12 +48,12 @@ describe('yearOf', () => {
         { categoryId: 'rent', name: 'Rent', cents: 100_000 },
         { categoryId: 'food', name: 'Food', cents: 20_000 },
         // Never sorted. Pay, moves and money that came back are no place it went.
-        { categoryId: null, name: 'Everything else', cents: 20_000 },
+        { categoryId: null, name: 'Not sorted yet', cents: 20_000 },
       ],
     })
   })
 
-  it('puts the smallest together once there are more than it can name', () => {
+  it('names every place, however many there are', () => {
     const many = Array.from({ length: 9 }, (_, index) => ({
       id: `c${index}`,
       name: `Place ${index}`,
@@ -65,9 +65,9 @@ describe('yearOf', () => {
     }))
     const spent = month('2026-01-01', { spentCents: 45_000, categories })
     const { parts } = yearOf(totals(spent), many, 2026)!
-    expect(parts).toHaveLength(8)
+    expect(parts).toHaveLength(9)
     expect(parts[0]!.name).toBe('Place 8')
-    expect(parts.at(-1)).toEqual({ categoryId: null, name: 'Everything else', cents: 3_000 })
+    expect(parts.at(-1)).toEqual({ categoryId: 'c0', name: 'Place 0', cents: 1_000 })
   })
 
   it('has no rest when every dollar is named, and is nothing for a year with no months', () => {

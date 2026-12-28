@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { budgetFor, category } from '../test/fake'
 import { budgetLimit, planLimit } from '../test/limit'
 import { limitDrill, limitLandingDrill } from './drills/limit'
-import { limitNote, limitPeriod, limitSplit, passedOn, standingWords } from './spendingLimit'
+import {
+  limitNote,
+  limitPeriod,
+  limitPlaces,
+  limitSplit,
+  passedOn,
+  QUIET,
+  standingWords,
+} from './spendingLimit'
 
 const money = (cents: number) => `$${Math.round(cents / 100)}`
 const date = (iso: string) => iso
@@ -13,42 +21,48 @@ const date = (iso: string) => iso
 const over = (top: number) =>
   planLimit([90_000], {
     parts: [
-      { categoryId: 'shop', name: 'Shopping', cents: top },
-      { categoryId: null, name: 'Not sorted yet', cents: 90_000 - top },
+      { categoryId: 'shop', name: 'Shopping', color: '#3987E5', cents: top },
+      { categoryId: null, name: 'Not sorted yet', color: null, cents: 90_000 - top },
     ],
   })
 
+const ART = { categoryId: 'a', name: 'Art', color: '#3987E5' }
+const BOOKS = { categoryId: 'b', name: 'Books', color: '#D9822B' }
+
 describe('limitSplit', () => {
-  it('draws everything else, then the top category, against the larger of spent and the limit', () => {
-    const split = limitSplit(over(67_500))
-    expect(split).toMatchObject({ top: { name: 'Shopping', cents: 67_500 }, restCents: 22_500 })
-    expect(split.restPercent).toBeCloseTo(25)
-    expect(split.topPercent).toBeCloseTo(75)
-    expect(split.limitPercent).toBeCloseTo(66.67)
+  it('draws every category in its own color against the larger of spent and the limit', () => {
+    const { segments, limitPercent } = limitSplit(over(67_500))
+    expect(segments.map(({ key, color }) => [key, color])).toEqual([
+      ['shop', '#3987E5'],
+      ['unsorted', QUIET],
+    ])
+    expect(segments[0]!.percent).toBeCloseTo(75)
+    expect(segments[1]!.percent).toBeCloseTo(25)
+    expect(limitPercent).toBeCloseTo(66.67)
   })
 
   it('leaves the rest of the bar empty while some of the limit is left', () => {
-    expect(limitSplit(planLimit([15_000]))).toMatchObject({ topPercent: 25, limitPercent: 100 })
+    const { segments, limitPercent } = limitSplit(planLimit([15_000]))
+    expect(segments).toEqual([{ key: 'cat-food', color: '#2F9E6E', percent: 25 }])
+    expect(limitPercent).toBe(100)
   })
 
-  it('never gives the top category more than was spent, as a refund elsewhere nets out', () => {
-    const refunded = planLimit([5_000], { parts: [{ categoryId: 'a', name: 'Art', cents: 8_000 }] })
-    expect(limitSplit(refunded)).toMatchObject({ top: { cents: 5_000 }, restCents: 0 })
-  })
-
-  it('names no top category when all there is came back as a refund', () => {
-    const refunded = planLimit([0], { parts: [{ categoryId: 'a', name: 'Art', cents: -8_000 }] })
-    expect(limitSplit(refunded).top).toBeNull()
+  it('ends at what was spent when a refund elsewhere took some of it back', () => {
+    const parts = [
+      { ...ART, cents: 40_000 },
+      { ...BOOKS, cents: -10_000 },
+    ]
+    const refunded = planLimit([30_000], { parts })
+    expect(limitSplit(refunded).segments).toEqual([{ key: 'a', color: ART.color, percent: 50 }])
+    // The list under it still says what came back, as the sheet does.
+    expect(limitPlaces(refunded).map(({ name, cents }) => [name, cents])).toEqual([
+      ['Art', 40_000],
+      ['Books', -10_000],
+    ])
   })
 
   it('draws nothing with nothing spent and no limit', () => {
-    expect(limitSplit(planLimit([0], { limitCents: 0 }))).toEqual({
-      top: null,
-      restCents: 0,
-      restPercent: 0,
-      topPercent: 0,
-      limitPercent: 0,
-    })
+    expect(limitSplit(planLimit([0], { limitCents: 0 }))).toEqual({ segments: [], limitPercent: 0 })
   })
 })
 
@@ -61,16 +75,39 @@ describe('standingWords', () => {
 })
 
 describe('limitNote', () => {
-  it('says when one category alone is past the limit', () => {
-    expect(limitNote(over(67_500), money)).toBe(
-      'Shopping alone is past the whole plan. Everything else came to $225.',
+  /** This much spent over so many of the plan's 14 days. */
+  const after = (days: number, cents: number) =>
+    planLimit(Array.from({ length: days }, (_, day) => Math.round((cents * (day + 1)) / days)))
+
+  it('says whether the pace so far fits what is left a day, today counted', () => {
+    // $150 over 5 days, and $450 for the 10 left.
+    expect(limitNote(after(5, 15_000), money)).toBe(
+      'About $30 a day so far, and $45 a day for the 10 days left, so this pace fits.',
     )
-    expect(limitNote({ ...over(67_500), by: 'budget' }, money)).toMatch(/past all your budgets/)
+    // $400 over 5, and $200 for the 10 left.
+    expect(limitNote(after(5, 40_000), money)).toBe(
+      'About $80 a day so far, and $20 a day for the 10 days left: spend about $60 a day less to stay inside.',
+    )
+    expect(limitNote(after(14, 59_000), money)).toMatch(/\$10 a day for the 1 day left/)
   })
 
-  it('names where the most went, or nothing before anything is spent', () => {
-    expect(limitNote(over(50_000), money)).toBe('The most went to Shopping: $500.')
-    expect(limitNote(planLimit([4_000]), money)).toBe('All of it went to Groceries.')
+  it('gives no pace in the first days, only what is left a day', () => {
+    expect(limitNote(after(2, 40_000), money)).toBe('That leaves $15 a day for the 13 days left.')
+  })
+
+  it('says how long is still to go once the limit is passed, and when one category did it alone', () => {
+    expect(limitNote(over(50_000), money)).toBe(
+      'With 14 days to go, anything more comes out of your next paycheck.',
+    )
+    expect(limitNote(over(67_500), money)).toBe(
+      'Shopping alone is past the whole plan. With 14 days to go, anything more comes out of your next paycheck.',
+    )
+    expect(limitNote({ ...over(67_500), by: 'budget' }, money)).toBe(
+      'Shopping alone is past all your budgets. With 14 days to go, anything more takes you further over.',
+    )
+  })
+
+  it('says nothing before anything is spent', () => {
     expect(limitNote(planLimit([0]), money)).toBeNull()
   })
 })

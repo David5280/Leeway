@@ -27,19 +27,14 @@ describe('spendingShares', () => {
     expect(shares[0]).toMatchObject({ categoryId: 'cat-groceries', cents: 30000 })
   })
 
-  it('puts the categories past the first five together, then what is not yet sorted', () => {
+  it('names every category, then what is not yet sorted in a quiet color', () => {
     const shares = spendingShares(
       spentIn({ A: 60, B: 50, C: 40, D: 30, E: 20, F: 10, G: 10 }, 2500),
     )
-    expect(labels(shares)).toEqual(['A', 'B', 'C', 'D', 'E', '2 more categories', 'Not yet sorted'])
-    expect(shares[5]).toMatchObject({ cents: 2000, color: 'var(--muted)' })
-    expect(shares[5]!.categoryId).toBeUndefined()
+    expect(labels(shares)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'Not sorted yet'])
+    expect(shares.at(-1)).toMatchObject({ cents: 2500, color: 'var(--muted)' })
+    expect(shares.at(-1)!.categoryId).toBeUndefined()
     expect(shares.reduce((sum, share) => sum + share.part, 0)).toBeCloseTo(1)
-  })
-
-  it('names one category past the five as one', () => {
-    const shares = spendingShares(spentIn({ A: 6, B: 5, C: 4, D: 3, E: 2, F: 1 }))
-    expect(shares.at(-1)!.label).toBe('1 more category')
   })
 
   it('leaves out a category its refunds outweigh, and is empty with nothing spent', () => {

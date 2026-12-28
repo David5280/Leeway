@@ -246,6 +246,8 @@ describe('get_money_plan', () => {
     expect(withSavings).toMatchObject({
       toCardsCents: linesOf('debt'),
       toCushionCents: linesOf('emergency_fund'),
+      toBillsCents: linesOf('bill'),
+      toSpendingCents: linesOf('essentials') + linesOf('fun'),
     })
 
     // The Debts page starts from the same $1,500 carried and the same payment today.

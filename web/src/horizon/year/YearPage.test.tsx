@@ -80,8 +80,12 @@ describe('a year of money', () => {
     expect(screen.getByText(/of every \$100/)).toHaveTextContent(
       'That is $30 of every $100. This month is still running.',
     )
-    expect(rows()).toEqual(['You kept$900', 'Rent$1,500', 'Everything else$600'])
-    expect(within(river()).getByRole('link')).toHaveAttribute('href', paths.category('rent'))
+    expect(rows()).toEqual(['You kept$900', 'Rent$1,500', 'Not sorted yet$600'])
+    const links = within(river()).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      paths.category('rent'),
+      paths.activity({ category: 'uncategorized' }),
+    ])
     expect(screen.getByText(/was the best month/)).toHaveTextContent(
       'Jan was the best month, with $400 left. Feb was the hardest, with $200 left.',
     )
@@ -105,7 +109,7 @@ describe('a year of money', () => {
     expect(title).toHaveTextContent('2026 cost $500 more than it brought in')
     expect(screen.getByText(/For every \$100/)).toHaveTextContent('$125 went out')
     expect(screen.getByText(/what 2026 did not bring in/)).toBeInTheDocument()
-    expect(rows()).toEqual(['Rent$1,000', 'Everything else$1,500'])
+    expect(rows()).toEqual(['Rent$1,000', 'Not sorted yet$1,500'])
     expect(river().querySelector('rect.hz-owe')).not.toBeNull()
     expect(screen.getByText(/was the best month/)).toHaveTextContent(
       'Jan was the best month, only $100 short. Feb was the hardest, with $400 more out than in.',

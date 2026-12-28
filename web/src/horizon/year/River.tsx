@@ -5,9 +5,9 @@
 
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { spentPath } from '../../lib/drills/budget'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { useWidth } from '../../lib/useWidth'
-import { paths } from '../../routes'
 import { WIDE } from '../Page'
 import { bandsOf, type Band, type YearMoney } from './year'
 
@@ -31,7 +31,7 @@ function placesOf({ keptCents, parts }: YearMoney): Place[] {
     name,
     cents,
     tone: categoryId ? 'hz-went' : 'hz-rest',
-    to: categoryId && paths.category(categoryId),
+    to: spentPath(categoryId),
   }))
   if (keptCents <= 0) return went
   return [{ key: 'kept', name: 'You kept', cents: keptCents, tone: 'hz-save', to: null }, ...went]

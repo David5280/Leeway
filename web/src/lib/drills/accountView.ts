@@ -5,15 +5,14 @@
 import type { AccountsView } from '../../api/client'
 import type { DrillDown, DrillItem } from '../drill'
 import { paths } from '../../routes'
+import { spentPath } from './budget'
+import { sumTerms } from './sumTerms'
 
 type Flow = AccountsView['flows'][number]
 type Spent = AccountsView['spending'][number]
 
 /** How a date range reads, in the owner's locale ("Nov 13 to Nov 26"). */
 export type RangeLabel = (start: string, end: string) => string
-
-/** Categories named in the math one by one; the rest are added up as one term. */
-export const MATH_CATEGORIES = 4
 
 /** What was left over in a period: money in less money out. */
 export const leftOver = (flow: Flow) => flow.inCents - flow.outCents
@@ -89,13 +88,6 @@ export function flowsDrill(
   }
 }
 
-/** Where a category's row opens: its own page, or the spending still to sort. */
-function categoryLink(spent: Spent): string {
-  return spent.categoryId
-    ? paths.category(spent.categoryId)
-    : paths.activity({ category: 'uncategorized' })
-}
-
 /** This period's spending on these accounts, category by category, biggest first. */
 export function spendingDrill(
   spending: readonly Spent[],
@@ -103,22 +95,15 @@ export function spendingDrill(
   range: RangeLabel,
 ): DrillDown {
   const total = spending.reduce((sum, spent) => sum + spent.spentCents, 0)
-  const named = spending.slice(0, MATH_CATEGORIES)
-  const restCents = total - named.reduce((sum, spent) => sum + spent.spentCents, 0)
-  const terms = named.map((spent, index) => ({
-    label: spent.name,
-    value: { cents: spent.spentCents },
-    op: index === 0 ? undefined : ('plus' as const),
-  }))
-  if (restCents > 0) {
-    terms.push({ label: 'everything else', value: { cents: restCents }, op: 'plus' })
-  }
   return {
     title: 'Spending by category',
     subtitle: range(period.start, period.end),
     figure: { cents: total },
     math: {
-      terms: terms.length > 0 ? terms : [{ label: 'No spending yet', value: { cents: 0 } }],
+      terms: sumTerms(
+        spending.map(({ name, spentCents }) => ({ label: name, cents: spentCents })),
+        'No spending yet',
+      ),
       result: { label: 'Spent this period', value: { cents: total } },
     },
     items:
@@ -129,7 +114,7 @@ export function spendingDrill(
               key: spent.categoryId ?? 'none',
               label: spent.name,
               value: { cents: spent.spentCents },
-              to: categoryLink(spent),
+              to: spentPath(spent.categoryId),
             })),
           }
         : undefined,

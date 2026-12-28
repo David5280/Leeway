@@ -36,30 +36,48 @@ export const LIMIT_WORDS: Record<By, LimitWords> = {
 export const limitPeriod = (by: By | null, budgetWord: string): string =>
   by === 'plan' ? 'paycheck' : budgetWord
 
-/** What went to one category, and what went everywhere else, beside the limit. */
+/** The theme's quiet color, for what is no one category. */
+export const QUIET = 'var(--muted)'
+
+/** One place the money went, as the bar, its key and the sheet behind it all show it. */
+export interface LimitPlace {
+  key: string
+  categoryId: string | null
+  name: string
+  color: string
+  cents: number
+}
+
+/** Every category it went to, the most first; one that got more back than it spent is below zero. */
+export const limitPlaces = ({ parts }: Pick<SpendingLimit, 'parts'>): LimitPlace[] =>
+  parts.map(({ categoryId, name, color, cents }) => ({
+    key: categoryId ?? 'unsorted',
+    categoryId,
+    name,
+    color: color ?? QUIET,
+    cents,
+  }))
+
+/** Each place's length along the bar and the limit's, as percents of the larger of the limit and what was spent. */
 export interface LimitSplit {
-  /** The category most of it went to; null while nothing is spent. */
-  top: { name: string; cents: number } | null
-  restCents: number
-  /** Each as a percent of the bar, whose whole is the larger of the limit and what was spent. */
-  restPercent: number
-  topPercent: number
+  segments: (Pick<LimitPlace, 'key' | 'color'> & { percent: number })[]
   limitPercent: number
 }
 
-export function limitSplit({ parts, spentCents, limitCents }: SpendingLimit): LimitSplit {
+export function limitSplit(limit: SpendingLimit): LimitSplit {
+  const { spentCents, limitCents } = limit
   // One below zero got more back than it spent, so it is no place money went.
-  const first = parts.find(({ cents }) => cents > 0)
-  // A refund elsewhere can leave less spent in all than in the top category alone.
-  const top = first ? { name: first.name, cents: Math.min(first.cents, spentCents) } : null
-  const restCents = spentCents - (top?.cents ?? 0)
+  const went = limitPlaces(limit).filter(({ cents }) => cents > 0)
+  const wentCents = went.reduce((sum, { cents }) => sum + cents, 0)
   const whole = Math.max(limitCents, spentCents)
   const percent = (cents: number) => (whole > 0 ? (Math.max(0, cents) / whole) * 100 : 0)
   return {
-    top,
-    restCents,
-    restPercent: percent(restCents),
-    topPercent: percent(top?.cents ?? 0),
+    // Refunds elsewhere leave less spent in all than these add up to, so the bar ends at what was spent.
+    segments: went.map(({ key, color, cents }) => ({
+      key,
+      color,
+      percent: percent((cents / wentCents) * spentCents),
+    })),
     limitPercent: percent(limitCents),
   }
 }
@@ -71,17 +89,39 @@ export function standingWords(limit: SpendingLimit, money: Money, date: DateWord
   return `${money(leftCents)} left through ${date(end)}`
 }
 
-/** The one thing worth noticing about where it went; null while nothing is spent. */
+/** Days gone before a pace says anything: one big shop would make the first two look like a spree. */
+const PACE_DAYS = 3
+
+/** Under this a day apart, the pace and what is left are the same thing. */
+const SAME_PACE_CENTS = 200
+
+const dayWord = (days: number) => (days === 1 ? 'day' : 'days')
+
+/**
+ * What to do about it: how the pace so far sits with what is left a day, or,
+ * once it is passed, how long is still to go. Null while nothing is spent.
+ */
 export function limitNote(limit: SpendingLimit, money: Money): string | null {
-  const { top, restCents } = limitSplit(limit)
-  if (!top || top.cents <= 0) return null
-  const whole = limit.by === 'plan' ? 'the whole plan' : 'all your budgets'
-  if (top.cents > limit.limitCents) {
-    const alone = `${top.name} alone is past ${whole}.`
-    return restCents > 0 ? `${alone} Everything else came to ${money(restCents)}.` : alone
+  const { by, spentCents, leftCents, limitCents, cumulative, days } = limit
+  if (spentCents <= 0) return null
+  // Today counts as a day to spend, as in every money a day.
+  const toGo = days - cumulative.length + 1
+  if (leftCents < 0) {
+    const top = limitPlaces(limit)[0]
+    const whole = by === 'plan' ? 'the whole plan' : 'all your budgets'
+    const alone = top && top.cents > limitCents ? `${top.name} alone is past ${whole}. ` : ''
+    const from = by === 'plan' ? 'comes out of your next paycheck' : 'takes you further over'
+    return `${alone}With ${toGo} ${dayWord(toGo)} to go, anything more ${from}.`
   }
-  if (restCents <= 0) return `All of it went to ${top.name}.`
-  return `The most went to ${top.name}: ${money(top.cents)}.`
+  const aDay = Math.floor(leftCents / toGo)
+  const rest = `${money(aDay)} a day for the ${toGo} ${dayWord(toGo)} left`
+  if (cumulative.length < PACE_DAYS) return `That leaves ${rest}.`
+  const pace = Math.round(spentCents / cumulative.length)
+  const so = `About ${money(pace)} a day so far, and ${rest}`
+  if (pace > aDay + SAME_PACE_CENTS) {
+    return `${so}: spend about ${money(pace - aDay)} a day less to stay inside.`
+  }
+  return `${so}, so this pace fits.`
 }
 
 /**

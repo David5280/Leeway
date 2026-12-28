@@ -10,8 +10,8 @@ const PAST = planLimit([4_500_000, 9_876_543, 12_345_678], {
   limitCents: 7_654_321,
   projectedCents: 23_456_789,
   parts: [
-    { categoryId: 'streaming', name: LONG.category, cents: 8_765_432 },
-    { categoryId: null, name: 'Not sorted yet', cents: 3_580_246 },
+    { categoryId: 'streaming', name: LONG.category, color: '#3987E5', cents: 8_765_432 },
+    { categoryId: null, name: 'Not sorted yet', color: null, cents: 3_580_246 },
   ],
 })
 

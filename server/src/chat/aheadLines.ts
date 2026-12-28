@@ -50,14 +50,28 @@ export function usualLine({ horizon }: AheadParts, format: LineFormat): string |
   return `${month}, and at that pace ${cardsWords(ahead.usual, today, format)}${swingWords(ahead.usual, today, format)}: give this date beside the plan's (get_horizon says what makes the gap).`
 }
 
-/** Who moved net worth, the market or the owner; null without investments. */
+/** What the owner's own moves did to it, each with its field. */
+const OWN_MOVES = [
+  ['put into investments', 'addedCents'],
+  ['cash', 'cashCents'],
+  ['cards and loans', 'owedCents'],
+  ['things owned', 'otherCents'],
+] as const
+
+/** What moved net worth, the market apart from what the owner did; null without investments. */
 export function movedLine({ moves }: AheadParts, { money, locale }: LineFormat): string | null {
   if (!moves) return null
   const { since, beforeCents, nowCents, marketCents, unseenDeposits } = moves
   const signed = (cents: number) => `${cents < 0 ? '-' : '+'}${money(Math.abs(cents))}`
   const changeCents = nowCents - beforeCents
   const unseen = unseenDeposits ? ' (some may be deposits the bank does not show)' : ''
-  return `Net worth since ${shortDate(since, locale)}: ${signed(changeCents)}, the market ${signed(marketCents)}${unseen} and everything else ${signed(changeCents - marketCents)} (get_worth_moves).`
+  const parts = [
+    `the market ${signed(marketCents)}${unseen}`,
+    ...OWN_MOVES.flatMap(([name, key]) =>
+      moves[key] === 0 ? [] : `${name} ${signed(moves[key])}`,
+    ),
+  ]
+  return `Net worth since ${shortDate(since, locale)}: ${signed(changeCents)}, from ${parts.join(', ')} (get_worth_moves).`
 }
 
 /** Every line there is enough to write. */

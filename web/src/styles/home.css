@@ -254,9 +254,9 @@
   font-weight: 500;
 }
 
-/* What was spent of the spending limit (components/LimitBar.tsx): everything
-   else, then the category most of it went to, with a tick and its amount at
-   the limit, so what runs past the tick is over. */
+/* What was spent of the spending limit (components/LimitBar.tsx): each
+   category in its own color (--c), with a tick and its amount at the limit,
+   so what runs past the tick is over. */
 .limit-bar {
   display: flex;
   flex-direction: column;
@@ -288,45 +288,37 @@
   background: var(--track);
 }
 
+/* Each at least a sliver, with a hairline of the card between it and the next. */
 .limit-seg {
+  box-sizing: border-box;
+  min-width: 4px;
   height: 100%;
+  border-right: 2px solid var(--surface);
+  background: var(--c);
   transition: width 0.4s ease;
 }
 
-.limit-seg.rest {
+.limit-seg:first-child {
   border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 }
 
-.limit-seg.top {
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+/* The last, before the tick, has nothing after it to stand apart from. */
+.limit-seg:nth-last-child(2) {
+  border-right: 0;
 }
 
-.limit-seg.top:first-child {
-  border-radius: var(--radius-pill);
-}
-
-.limit-seg.top,
-.limit-dot.top {
-  background: var(--place, var(--accent));
-}
-
-.limit-seg.rest,
-.limit-dot.rest {
-  background: var(--muted);
-}
-
+/* A column on a phone, so no name is cut; as many as fit on a wider card. */
 .limit-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-2) var(--space-4);
 }
 
-.limit-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
+.limit-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

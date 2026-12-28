@@ -26,7 +26,10 @@ export function planLimit(spent: number[], extra: Partial<SpendingLimit> = {}): 
     leftCents: limitCents - spentCents,
     projectedCents: spentCents,
     cumulative: spent.map((cents, i) => ({ date: dayAfter(start, i), cents })),
-    parts: spentCents > 0 ? [{ categoryId: 'cat-food', name: 'Groceries', cents: spentCents }] : [],
+    parts:
+      spentCents > 0
+        ? [{ categoryId: 'cat-food', name: 'Groceries', color: '#2F9E6E', cents: spentCents }]
+        : [],
     ...extra,
   }
 }
@@ -52,7 +55,7 @@ export function budgetLimit(budget: Budget): SpendingLimit | null {
     })),
     parts: categories
       .filter((row) => row.kind === 'expense' && row.status !== 'bills' && row.spentCents > 0)
-      .map(({ categoryId, name, spentCents: cents }) => ({ categoryId, name, cents }))
+      .map(({ categoryId, name, color, spentCents: cents }) => ({ categoryId, name, color, cents }))
       .sort((a, b) => b.cents - a.cents),
   }
 }

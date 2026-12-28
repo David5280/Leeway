@@ -140,8 +140,8 @@ describe('get_spending_limit, by the paycheck plan', () => {
     await call('update_transaction', { id: await spend('2026-11-14', 9_000), categoryId: gifts.id })
     await spend('2026-11-15', 12_000)
     expect((await call('get_spending_limit'))!.parts).toEqual([
-      { categoryId: null, name: 'Not sorted yet', cents: 12_000 },
-      { categoryId: gifts.id, name: 'Presents', cents: 9_000 },
+      { categoryId: null, name: 'Not sorted yet', color: null, cents: 12_000 },
+      { categoryId: gifts.id, name: 'Presents', color: '#aaaaaa', cents: 9_000 },
     ])
   })
 
@@ -221,24 +221,31 @@ describe('limitOf', () => {
         projectedCents: 9_000,
         byDay: [
           {
-            spentCents: 3_000,
-            byCategory: new Map([
+            spentCents: 4_000,
+            byCategory: new Map<string | null, number>([
               ['b', 2_000],
               ['refunded', -1_000],
               ['even', 0],
               ['a', 2_000],
+              [null, 1_000],
             ]),
           },
         ],
       },
       new Map([
-        ['a', 'Art'],
-        ['b', 'Books'],
-        ['refunded', 'Clothes'],
+        ['a', { name: 'Art', color: '#111111' }],
+        ['b', { name: 'Books', color: '#222222' }],
+        ['refunded', { name: 'Clothes', color: '#333333' }],
       ]),
     )
-    expect(limit.parts.map((part) => part.name)).toEqual(['Art', 'Books', 'Clothes'])
+    expect(limit.parts.map((part) => part.name)).toEqual([
+      'Art',
+      'Books',
+      'Not sorted yet',
+      'Clothes',
+    ])
+    expect(limit.parts.map((part) => part.color)).toEqual(['#111111', '#222222', null, '#333333'])
     expect(sum(limit.parts.map((part) => part.cents))).toBe(limit.spentCents)
-    expect(limit.leftCents).toBe(7_000)
+    expect(limit.leftCents).toBe(6_000)
   })
 })

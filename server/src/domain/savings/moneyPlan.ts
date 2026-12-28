@@ -45,6 +45,10 @@ export interface PlanOption {
   toCardsCents: number
   /** This paycheck's line for the emergency fund. */
   toCushionCents: number
+  /** This paycheck's bills, and what it keeps for a later one's. */
+  toBillsCents: number
+  /** Its spending money: essentials and fun money. */
+  toSpendingCents: number
   /** What is left of the cards' latest statements once this paycheck has sent all it still can under this plan. */
   statementsLeftCents: number
   /** Safe to spend today under this plan (get_cash_flow's safeCents). */
@@ -162,6 +166,8 @@ export function planOption(split: PaycheckSplit, shared: Shared): PlanOption {
     cardPlan,
     toCardsCents: sumOf(split, new Set(['debt'])),
     toCushionCents: sumOf(split, new Set(['emergency_fund'])),
+    toBillsCents: sumOf(split, new Set(['bill', 'next_bills'])),
+    toSpendingCents: sumOf(split, new Set(['essentials', 'fun'])),
     statementsLeftCents: statementsLeft(split, shared.debts, shared.freeLeftCents),
     safeCents,
     leadCents: roomCents === null ? safeCents : Math.min(roomCents, safeCents),

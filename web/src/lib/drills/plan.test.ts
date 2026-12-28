@@ -235,7 +235,7 @@ describe('merchantsDrill', () => {
     count,
   })
 
-  it('names the four biggest and adds up the rest', () => {
+  it('names the four biggest and counts the ones it lists besides, or names all of five', () => {
     const drill = merchantsDrill([
       spent('Costco', 10000, 3),
       spent('Sweet Cow', 2500, 2),
@@ -245,8 +245,10 @@ describe('merchantsDrill', () => {
       spent('Bakery', 300),
     ])
     expect(said(drill)).toBe(
-      'Spent at these merchants $168 = Costco $100 plus Sweet Cow $25 plus Target $20 plus Shell $15 plus the rest $8',
+      'Spent at these merchants $168 = Costco $100 plus Sweet Cow $25 plus Target $20 plus Shell $15 plus the 2 more listed below $8',
     )
+    const five = ['A', 'B', 'C', 'D', 'E'].map((name) => spent(name, 100))
+    expect(said(merchantsDrill(five))).toMatch(/plus D \$1 plus E \$1$/)
     expect(drill.figure).toEqual({ cents: 16800 })
     expect(drill.items!.rows.slice(0, 2).map((row) => row.detail)).toEqual([
       '3 charges',
