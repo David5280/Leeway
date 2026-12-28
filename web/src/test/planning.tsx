@@ -290,6 +290,7 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       }),
       list_payment_plans: () => ({ plans: [], asking: null, purchases: [] }),
       get_shop_around: () => [],
+      get_best_moves: () => [],
       get_worth_moves: () => null,
       get_pay_with: () => ({ charging: [], free: [], checking: true, yearlyCents: 0 }),
       get_card_interest: () => ({

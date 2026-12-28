@@ -1,7 +1,7 @@
 // An offer to move a debt to a lower rate, as the owner types it, and a few
 // examples to start from. What each comes to is worked out by moveDebt. Pure.
 
-import type { Offer } from '../../../../server/src/domain/horizon/moveDebt'
+import { COMMON_OFFER, type Offer } from '../../../../server/src/domain/horizon/moveDebt'
 
 /** An offer as its three boxes hold it: percents, and months left empty for a rate that stays. */
 export interface OfferText {
@@ -15,14 +15,21 @@ export interface Example extends OfferText {
   about: string
 }
 
+const BPS_IN_PERCENT = 100
+
+/** An offer as its boxes would hold it. */
+const textOf = ({ aprBps, months, feeBps }: Offer): OfferText => ({
+  rate: `${aprBps / BPS_IN_PERCENT}`,
+  months: `${months ?? ''}`,
+  fee: `${feeBps / BPS_IN_PERCENT}`,
+})
+
 /** Kinds of offer often seen, not ones the owner has: no company, and each can be typed over. */
 export const EXAMPLES: Example[] = [
-  { name: '0% for 15 months', about: '3% fee', rate: '0', months: '15', fee: '3' },
+  { name: '0% for 15 months', about: '3% fee', ...textOf(COMMON_OFFER) },
   { name: '0% for 21 months', about: '5% fee', rate: '0', months: '21', fee: '5' },
   { name: 'A loan at 12%', about: 'no fee', rate: '12', months: '', fee: '0' },
 ]
-
-const BPS_IN_PERCENT = 100
 
 /** A percent typed, in basis points; null unless it is a number from 0 to 100. */
 function bpsOf(text: string): number | null {

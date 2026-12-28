@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { HomeBlock } from '../../../../server/src/domain/homeBlocks'
 import { addDays } from '../../lib/dates'
 import { SummaryBody } from '../../widgets/Summary'
+import { BestMoves } from '../BestMoves'
 import { GoalList } from '../GoalList'
 import { NextDollar } from '../NextDollar'
 import type { Horizon, Outcome } from '../outcome'
@@ -29,6 +30,7 @@ export interface Block {
 const PURCHASE_DAYS = 30
 
 export const BLOCKS: Record<HomeBlock, Block> = {
+  best_moves: { name: 'Money you could keep', draw: () => <BestMoves /> },
   next_dollar: {
     name: 'What your next $100 does',
     draw: ({ horizon }) => <NextDollar nextDollar={horizon.nextDollar} />,

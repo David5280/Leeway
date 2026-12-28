@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 /** Every block Home can show (web/src/horizon/blocks draws each one). */
 export const HOME_BLOCKS = [
+  'best_moves',
   'next_dollar',
   'goals',
   'unusual',
@@ -17,8 +18,8 @@ export const HOME_BLOCKS = [
 
 export type HomeBlock = (typeof HOME_BLOCKS)[number]
 
-/** Home as it first opens: what a spare dollar does, the owner's list, and what was out of the ordinary. */
-export const DEFAULT_HOME_BLOCKS: HomeBlock[] = ['next_dollar', 'goals', 'unusual']
+/** Home as it first opens: the best moves outside the paycheck, what a spare dollar does, the owner's list, and what was out of the ordinary. */
+export const DEFAULT_HOME_BLOCKS: HomeBlock[] = ['best_moves', 'next_dollar', 'goals', 'unusual']
 
 export const homeBlocksSchema = z
   .array(z.enum(HOME_BLOCKS))

@@ -1,0 +1,67 @@
+// The best money moves outside the paycheck (get_best_moves), in words: what
+// to do, why, and what its amount means. Home says them the same in both
+// looks. Pure.
+
+import type { Output } from '../api/client'
+import { paths } from '../routes'
+import { FEE_WORDS } from './feeWords'
+
+export type BestMove = Output<'get_best_moves'>[number]
+type MoveOf<K extends BestMove['kind']> = Extract<BestMove, { kind: K }>
+type Money = (cents: number) => string
+
+export interface MoveWords {
+  name: string
+  /** Why, in a line or two. */
+  about: string
+  /** What the amount beside it is. */
+  worth: string
+  /** The page that has the rest of it. */
+  to: string
+}
+
+/** One entry for each kind, so a new kind without words does not compile. */
+type ByKind<Result> = { [K in BestMove['kind']]: (move: MoveOf<K>, money: Money) => Result }
+
+/** The entry for this move's own kind. TypeScript can't pair the two by itself. */
+export const forMove = <Result>(by: ByKind<Result>, move: BestMove, money: Money): Result =>
+  (by[move.kind] as (move: BestMove, money: Money) => Result)(move, money)
+
+/** "0% for 15 months, for a 3% fee". */
+const offerWords = ({ offer }: MoveOf<'lower_rate'>) =>
+  `${offer.aprBps / 100}% for ${offer.months} months, for a ${offer.feeBps / 100}% fee`
+
+const WORDS: ByKind<MoveWords> = {
+  sell_to_pay: ({ paidCents, gainCents, grows }, money) => ({
+    name: 'Pay debt with your investments',
+    about: `Sell ${money(paidCents)} of them, retirement aside. Kept, it might earn ${money(grows.low)} to ${money(grows.high)}.${
+      gainCents !== null && gainCents < 0 ? ' They are down, and a loss can lower your taxes.' : ''
+    }`,
+    worth: 'less interest',
+    to: paths.cardPayoff(),
+  }),
+  stop_fee: ({ fee, accountId, accountName }) => ({
+    name: `${FEE_WORDS[fee].name}, ${accountName}`,
+    about: FEE_WORDS[fee].stop,
+    worth: 'a year',
+    to: paths.account(accountId),
+  }),
+  ask_for_quote: ({ cost, name, monthlyCents, beforeMonthlyCents }, money) => ({
+    name: `Get quotes for your ${cost}`,
+    about: `${name} is ${money(monthlyCents)} a month, up from ${money(beforeMonthlyCents)} about a year ago. A quote is free.`,
+    worth: 'more a year',
+    to: paths.bills(),
+  }),
+  lower_rate: (move) => ({
+    name: 'Move your cards to a lower rate',
+    about: `What a card at ${offerWords(move)}, would save.`,
+    worth: 'if you qualify',
+    to: paths.cardPayoff(),
+  }),
+}
+
+export const moveWords = (move: BestMove, money: Money): MoveWords => forMove(WORDS, move, money)
+
+/** What the amount is, as a sentence of its own: "A year." */
+export const worthSentence = ({ worth }: MoveWords): string =>
+  `${worth.charAt(0).toUpperCase()}${worth.slice(1)}.`

@@ -2,8 +2,8 @@
 // Heads up (only when something needs the owner, so it comes first), a
 // question only the owner can answer, Leeway
 // (what you can spend and the money behind it), a payday nudge around one,
-// the paycheck plan (what to pay before payday and what it gets you), then the cards the owner
-// arranges, by default every account, the bills due by payday,
+// the paycheck plan (what to pay before payday and what it gets you), the best
+// moves outside the paycheck, then the cards the owner arranges, by default every account, the bills due by payday,
 // the latest activity and a row with each tab's summary. Heads up and Leeway
 // are drawn here, fixed, so nothing urgent can be hidden or moved down; the
 // rest can be added, hidden, resized and reordered. Home is always now:
@@ -27,6 +27,7 @@ import {
   WIDGET_LIBRARY,
   type Widget,
 } from '../widgets/library'
+import { HomeMoves } from './overview/HomeMoves'
 import { HomePlan } from './overview/HomePlan'
 import { PaydayNotice } from './overview/PaydayNotice'
 import { PlanQuestionOnHome } from './plan/cards/PlanQuestion'
@@ -69,6 +70,7 @@ export function Overview() {
           <LeewayWidget budget={budget.data} />
           {!editing && <PaydayNotice />}
           {!editing && <HomePlan />}
+          {!editing && <HomeMoves />}
           {!editing && (
             // A plain link, as the trial starts the router anew (lib/look.ts).
             <a href={TRIAL} className="linkbtn small tap">
