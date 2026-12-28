@@ -6,9 +6,10 @@
 import { useId } from 'react'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
+import { MarketOrYou } from '../../components/MarketOrYou'
 import { useApp } from '../../lib/app'
 import { longDate } from '../../lib/format'
-import { movesOf, type Move, type WorthMoves } from './moves'
+import { movesOf, type Move } from '../../lib/worthMoves'
 
 export function WhatMoved() {
   const { data } = useAction('get_worth_moves')
@@ -19,7 +20,7 @@ export function WhatMoved() {
     <section className="hz-block" aria-labelledby={title}>
       <h2 id={title}>What moved it</h2>
       <p>
-        <MarketOrYou moves={data} />
+        <MarketOrYou moves={data} up="hz-tone-save" down="hz-tone-owe" />
       </p>
       <ul className="hz-moves">
         <li>
@@ -39,35 +40,6 @@ export function WhatMoved() {
         </li>
       </ul>
     </section>
-  )
-}
-
-/** Who did it: "The market added $4,000. Without it, you would be $1,000 behind where you were." */
-function MarketOrYou({
-  moves: { beforeCents, nowCents, marketCents, unseenDeposits },
-}: {
-  moves: WorthMoves
-}) {
-  const without = nowCents - beforeCents - marketCents
-  return (
-    <>
-      The market {marketCents < 0 ? 'took' : 'added'}{' '}
-      <strong className={marketCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
-        <Money cents={Math.abs(marketCents)} />
-      </strong>
-      {unseenDeposits && ', counting anything put in that your bank doesn’t show'}. Without it, you
-      would be{' '}
-      {without === 0 ? (
-        'right where you were.'
-      ) : (
-        <>
-          <strong className={without < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
-            <Money cents={Math.abs(without)} /> {without < 0 ? 'behind' : 'ahead of'}
-          </strong>{' '}
-          where you were.
-        </>
-      )}
-    </>
   )
 }
 

@@ -63,6 +63,21 @@
   background: var(--surface-2);
 }
 
+/* One part of what moved net worth, from where the last one ended (WhatMoved.tsx). */
+.move-step {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.move-in {
+  background: var(--tone-in);
+}
+
+.move-problem {
+  background: var(--tone-problem);
+}
+
 .payoff-fast {
   position: absolute;
   inset: 0 auto 0 0;

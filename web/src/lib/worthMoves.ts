@@ -1,7 +1,7 @@
 // The parts of a change in net worth as steps along one line, each from where
-// the last one ended. Pure.
+// the last one ended, for Wealth in both looks. Pure.
 
-import type { Output } from '../../api/client'
+import type { Output } from '../api/client'
 
 export type WorthMoves = NonNullable<Output<'get_worth_moves'>>
 
