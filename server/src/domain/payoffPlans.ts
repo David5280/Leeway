@@ -33,7 +33,7 @@ export async function debtPlans(
 ): Promise<DebtPlans> {
   const [{ debts, needsDetails }, carried] = await Promise.all([
     listDebts(db),
-    splitDebts(db, today, today),
+    splitDebts(db, today, today, today),
   ])
   // splitDebts reads every debt listDebts lists, so each has its carried part.
   const carriedOf = new Map(carried.map((debt) => [debt.accountId, debt.paydownCents]))

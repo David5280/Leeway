@@ -161,7 +161,7 @@ export async function readSplitFacts(
   const goals = await listGoals(db, goalReading(settings, today))
   const fund = findFund(goals)
   const choice = planChoice(settings.savingsPlan)
-  const debts = await splitDebts(db, plan.periodStart, plan.nextPayday)
+  const debts = await splitDebts(db, plan.periodStart, plan.nextPayday, today)
   const facts: SplitFacts = {
     paycheckCents: plan.paycheckCents,
     carriedCents: period.carriedCents ?? 0,
