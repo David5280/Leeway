@@ -38,16 +38,24 @@ import {
 const PLAN_CHOICES = PLAN_ORDER.map((value) => ({ value, label: PLAN_NAMES[value] }))
 
 /**
- * This paycheck, and the cash already in checking when it landed, as one bar: to the cards, to
- * the safety fund, and the rest, sliding as the plan changes.
+ * This paycheck, and the cash already in checking when it landed, as one bar: the cards, the
+ * safety fund, bills, spending and other savings, sliding as the plan changes.
  */
 function PaycheckBar({ plan, option }: { plan: MoneyPlan; option: PlanOption }) {
-  const { cardsCents, cushionCents, restCents } = paycheckParts(plan, option)
+  const { cardsCents, cushionCents, billsCents, spendingCents, savingCents } = paycheckParts(
+    plan,
+    option,
+  )
   // A card payment is written to the cent; the rest are plans, in whole units (lib/money.ts).
   const parts = [
-    { job: 'debt', label: 'To cards', cents: cardsCents, precision: 'cents' },
-    { job: 'saving', label: 'To your safety fund', cents: cushionCents, precision: 'whole' },
-    { job: 'bills', label: 'Everything else', cents: restCents, precision: 'whole' },
+    { key: 'cards', job: 'debt', label: 'To cards', cents: cardsCents, precision: 'cents' },
+    { key: 'fund', job: 'saving', label: 'To your safety fund', cents: cushionCents },
+    { key: 'bills', job: 'bills', label: 'Bills', cents: billsCents },
+    { key: 'spending', job: 'spending', label: 'Yours to spend', cents: spendingCents },
+    // Rarely there: only once the cards and the fund have what they need.
+    ...(savingCents > 0
+      ? [{ key: 'goals', job: 'saving', label: 'Goals and savings', cents: savingCents } as const]
+      : []),
   ] as const
   return (
     <div className="stack-xs">
@@ -62,7 +70,7 @@ function PaycheckBar({ plan, option }: { plan: MoneyPlan; option: PlanOption }) 
       <div className="plan-bar" aria-hidden="true">
         {parts.map((part) => (
           <span
-            key={part.job}
+            key={part.key}
             className={`plan-bar-part job-${part.job}`}
             style={{ flexGrow: part.cents }}
           />
@@ -70,9 +78,14 @@ function PaycheckBar({ plan, option }: { plan: MoneyPlan; option: PlanOption }) 
       </div>
       <ul className="plan-bar-key small">
         {parts.map((part) => (
-          <li key={part.job} className={`job-${part.job}`}>
+          <li key={part.key} className={`job-${part.job}`}>
             <span className="plan-bar-swatch" aria-hidden="true" />
-            {part.label} <Money cents={part.cents} tone="neutral" precision={part.precision} />
+            {part.label}{' '}
+            <Money
+              cents={part.cents}
+              tone="neutral"
+              precision={'precision' in part ? part.precision : 'whole'}
+            />
           </li>
         ))}
       </ul>

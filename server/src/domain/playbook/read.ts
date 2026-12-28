@@ -95,8 +95,8 @@ async function readCloseOut(
   if (kept) {
     const bills = await listEveryBill(db, today)
     const { spent } = await planSpentByWindow(db, settings, kept, bills, [period])
-    const names = new Map((await listCategories(db)).map(({ id, name }) => [id, name]))
-    return closeOutPlan(spendingMoneyOf(kept), spent[0]!, names, period)
+    const categories = new Map((await listCategories(db)).map((one) => [one.id, one]))
+    return closeOutPlan(spendingMoneyOf(kept), spent[0]!, categories, period)
   }
   const categories = await budgetCategories(db, settings, period.start, today)
   const totals = await categoryTotals(db, period.start, period.end, settings.includePending)

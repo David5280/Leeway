@@ -80,16 +80,18 @@ function closed(
 export function closeOutPlan(
   limitCents: number,
   spent: Pick<PlanSpent, 'spentCents' | 'byCategory'>,
-  names: ReadonlyMap<string, string>,
+  categories: ReadonlyMap<string, Pick<Category, 'name' | 'color'>>,
   period: ClosedPeriod,
 ): CloseOut {
-  const rows = partsOf(spent.byCategory, names).map(({ categoryId, name, cents }): CloseOutRow => ({
-    categoryId,
-    name,
-    budgetCents: null,
-    spentCents: cents,
-    leftCents: null,
-  }))
+  const rows = partsOf(spent.byCategory, categories).map(
+    ({ categoryId, name, cents }): CloseOutRow => ({
+      categoryId,
+      name,
+      budgetCents: null,
+      spentCents: cents,
+      leftCents: null,
+    }),
+  )
   return closed('plan', period, limitCents, spent.spentCents, rows)
 }
 

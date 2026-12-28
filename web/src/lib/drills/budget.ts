@@ -9,15 +9,16 @@ import { paths } from '../../routes'
 type Money = (cents: number) => string
 type Trends = Output<'get_trends'>
 
-/** How many categories a drill-down lists by name before "Everything else". */
-const LISTED = 6
-
 /** The budget categories that are spending, biggest first. */
 function spendingRows(budget: Budget): CategoryBudget[] {
   return budget.categories
     .filter((row) => row.kind === 'expense' && row.spentCents > 0)
     .sort((a, b) => b.spentCents - a.spentCents)
 }
+
+/** Where a row of spending opens: its category's page, or what is still to sort. */
+export const spentPath = (categoryId: string | null): string =>
+  categoryId ? paths.category(categoryId) : paths.activity({ category: 'uncategorized' })
 
 /** A category as a row that opens its page, on the period `period` back (0 is now). */
 export function categoryItem(row: CategoryBudget, detail?: string, period = 0): DrillItem {
@@ -145,7 +146,6 @@ export function spentDrill(budget: Budget, word: string, trends?: Trends): Drill
     items: {
       title: 'Where it went',
       rows: spendingRows(budget)
-        .slice(0, LISTED)
         // Each opens its category in the same period, a past one included.
         .map((row) => categoryItem(row, undefined, budget.period.offset)),
     },

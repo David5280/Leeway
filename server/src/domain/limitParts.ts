@@ -2,10 +2,14 @@
 // parts of the spending limit (spendingLimit.ts) and of a paycheck closed out
 // against its plan (playbook/closeOut.ts). Pure.
 
+import type { Category } from './categories.js'
+
 /** What was spent of the limit in one category; null for what is not sorted yet. */
 export interface LimitPart {
   categoryId: string | null
   name: string
+  /** The category's own color; null for what is not sorted yet. */
+  color: string | null
   cents: number
 }
 
@@ -18,11 +22,15 @@ export const UNSORTED = 'Not sorted yet'
  */
 export function partsOf(
   byCategory: ReadonlyMap<string | null, number>,
-  names: ReadonlyMap<string, string>,
+  categories: ReadonlyMap<string, Pick<Category, 'name' | 'color'>>,
 ): LimitPart[] {
-  const nameOf = (id: string | null) => (id === null ? undefined : names.get(id)) ?? UNSORTED
+  const unsorted = { name: UNSORTED, color: null }
   return [...byCategory]
     .filter(([, cents]) => cents !== 0)
-    .map(([categoryId, cents]) => ({ categoryId, name: nameOf(categoryId), cents }))
+    .map(([categoryId, cents]) => {
+      const known = categoryId === null ? undefined : categories.get(categoryId)
+      const { name, color } = known ?? unsorted
+      return { categoryId, name, color, cents }
+    })
     .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
 }

@@ -23,7 +23,7 @@ describe('WhatMoved', () => {
     show(worth())
     const block = await screen.findByRole('region', { name: 'What moved it' })
     expect(block).toHaveTextContent(
-      'The market added $6,000. Everything else left you $4,000 behind.',
+      'The market added $6,000. Without it, you would be $4,000 behind where you were.',
     )
     const rows = within(block).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -38,14 +38,14 @@ describe('WhatMoved', () => {
   it('says it plainly when the market fell and the owner made up for it', async () => {
     show(worth({ nowCents: 8_100_000, marketCents: -100_000, cashCents: 200_000, owedCents: 0 }))
     expect(await screen.findByRole('region')).toHaveTextContent(
-      'The market took $1,000. Everything else left you $2,000 ahead.',
+      'The market took $1,000. Without it, you would be $2,000 ahead of where you were.',
     )
   })
 
   it('says when all of it was the market, and when some of that can be deposits', async () => {
     show(worth({ marketCents: 200_000, cashCents: 0, owedCents: 0, unseenDeposits: true }))
     expect(await screen.findByRole('region')).toHaveTextContent(
-      'The market added $2,000, counting anything put in that your bank doesn’t show. Everything else came out even.',
+      'The market added $2,000, counting anything put in that your bank doesn’t show. Without it, you would be right where you were.',
     )
   })
 

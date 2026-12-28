@@ -42,7 +42,7 @@ export function WhatMoved() {
   )
 }
 
-/** Who did it: "The market added $4,000. Without it you would be worth $1,000 less than then." */
+/** Who did it: "The market added $4,000. Without it, you would be $1,000 behind where you were." */
 function MarketOrYou({
   moves: { beforeCents, nowCents, marketCents, unseenDeposits },
 }: {
@@ -55,16 +55,16 @@ function MarketOrYou({
       <strong className={marketCents < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
         <Money cents={Math.abs(marketCents)} />
       </strong>
-      {unseenDeposits && ', counting anything put in that your bank doesn’t show'}. Everything else{' '}
+      {unseenDeposits && ', counting anything put in that your bank doesn’t show'}. Without it, you
+      would be{' '}
       {without === 0 ? (
-        'came out even.'
+        'right where you were.'
       ) : (
         <>
-          left you{' '}
           <strong className={without < 0 ? 'hz-tone-owe' : 'hz-tone-save'}>
-            <Money cents={Math.abs(without)} /> {without < 0 ? 'behind' : 'ahead'}
-          </strong>
-          .
+            <Money cents={Math.abs(without)} /> {without < 0 ? 'behind' : 'ahead of'}
+          </strong>{' '}
+          where you were.
         </>
       )}
     </>

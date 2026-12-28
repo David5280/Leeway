@@ -6,7 +6,7 @@ import { flowsFrom, type FlowMonth, type MonthlyTotals } from '../../lib/flows'
 
 /** One place the year's money went. */
 export interface YearPart {
-  /** Null for everything too small to name, and what was never sorted. */
+  /** Null for what was never sorted. */
   categoryId: string | null
   name: string
   cents: number
@@ -20,12 +20,9 @@ export interface YearMoney {
   outCents: number
   /** Below zero when more went out than came in. */
   keptCents: number
-  /** Where it went, the most first, the rest last. */
+  /** Where it went, the most first, what was never sorted last. */
   parts: YearPart[]
 }
-
-/** Named parts; the rest go together, so each is wide enough to see. */
-const NAMED = 7
 
 export const yearIn = (date: string): number => Number(date.slice(0, 4))
 
@@ -54,22 +51,21 @@ export function yearOf(
   const [inCents, outCents] = [sum((one) => one.incomeCents), sum((one) => one.spentCents)]
   if (inCents === 0 && outCents === 0) return null
   const counted = new Set(months.map((month) => month.start))
-  const spent = spentBy(
+  const named = spentBy(
     totals.months.filter((month) => counted.has(month.start)),
     categories,
   )
     .filter(({ cents }) => cents > 0)
     .sort((a, b) => b.cents - a.cents)
-  const named = spent.slice(0, NAMED)
-  const restCents = outCents - named.reduce((all, part) => all + part.cents, 0)
-  const rest = { categoryId: null, name: 'Everything else', cents: restCents }
+  const unsortedCents = outCents - named.reduce((all, part) => all + part.cents, 0)
+  const unsorted = { categoryId: null, name: 'Not sorted yet', cents: unsortedCents }
   return {
     year,
     months,
     inCents,
     outCents,
     keptCents: inCents - outCents,
-    parts: restCents > 0 ? [...named, rest] : named,
+    parts: unsortedCents > 0 ? [...named, unsorted] : named,
   }
 }
 

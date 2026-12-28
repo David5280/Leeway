@@ -83,15 +83,13 @@ describe('the usual pace', () => {
 describe('what moved net worth', () => {
   const line = (one: WorthMoves) => movedLine(parts(null, null, one), format)
 
-  it('tells the market from everything else', () => {
-    expect(line(moves())).toBe(
-      'Net worth since Oct 1: +$2,000, the market +$6,000 and everything else -$4,000 (get_worth_moves).',
-    )
+  it('tells the market from what the owner did, each part that moved', () => {
+    expect(line(moves())).toBe('Net worth since Oct 1: +$2,000, from the market +$6,000, cash +$500, cards and loans -$4,500 (get_worth_moves).')
   })
 
   it('says when some of it can be deposits', () => {
     expect(line(moves({ unseenDeposits: true }))).toContain(
-      'the market +$6,000 (some may be deposits the bank does not show) and',
+      'the market +$6,000 (some may be deposits the bank does not show), ',
     )
   })
 })

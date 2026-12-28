@@ -53,6 +53,8 @@ export function planOption(cardPlan: CardPlan, fields: Partial<PlanOption> = {})
     cardPlan,
     toCardsCents: 59_100,
     toCushionCents: 59_100,
+    toBillsCents: 60_000,
+    toSpendingCents: 121_800,
     statementsLeftCents: 140_900,
     safeCents: 292_400,
     leadCents: 145_500,

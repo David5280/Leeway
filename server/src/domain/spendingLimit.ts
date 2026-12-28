@@ -59,7 +59,7 @@ export interface Spending extends Pick<SpendingLimit, 'by' | 'limitCents' | 'pro
 /** The limit from its spending by day and by category. Pure. */
 export function limitOf(
   { by, window, limitCents, projectedCents, byDay }: Spending,
-  names: ReadonlyMap<string, string>,
+  categories: ReadonlyMap<string, Pick<Category, 'name' | 'color'>>,
 ): SpendingLimit {
   const { spentCents, byCategory } = byDay.at(-1) ?? { spentCents: 0, byCategory: new Map() }
   return {
@@ -72,7 +72,7 @@ export function limitOf(
     leftCents: limitCents - spentCents,
     projectedCents,
     cumulative: byDay.map((day, i) => ({ date: addDays(window.start, i), cents: day.spentCents })),
-    parts: partsOf(byCategory, names),
+    parts: partsOf(byCategory, categories),
   }
 }
 
@@ -178,5 +178,5 @@ export async function readSpendingLimit(
   const spending = await readSpending(db, settings, now, history)
   if (!spending) return null
   const categories = await listCategories(db)
-  return limitOf(spending, new Map(categories.map(({ id, name }) => [id, name])))
+  return limitOf(spending, new Map(categories.map((category) => [category.id, category])))
 }

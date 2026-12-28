@@ -21,18 +21,22 @@ import { optionOf } from './planText'
 const money = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-US')}`
 
 describe('paycheckParts', () => {
-  it('sends the plan its cards and safety fund, and leaves the rest of the paycheck and the cash carried into it', () => {
+  it('shares the paycheck and the cash carried into it by what each part is for', () => {
     const plan = moneyPlan()
     expect(paycheckParts(plan, optionOf(plan, 'split'))).toEqual({
       cardsCents: 59_100,
       cushionCents: 59_100,
-      restCents: 181_800,
+      billsCents: 60_000,
+      spendingCents: 121_800,
+      savingCents: 0,
     })
+    const more = moneyPlan({ paycheckCents: 260_000 })
+    expect(paycheckParts(more, optionOf(more, 'split')).savingCents).toBe(10_000)
   })
 
   it('never leaves less than nothing', () => {
     const plan = moneyPlan({ paycheckCents: 60_000 })
-    expect(paycheckParts(plan, optionOf(plan, 'split')).restCents).toBe(0)
+    expect(paycheckParts(plan, optionOf(plan, 'split')).savingCents).toBe(0)
   })
 })
 

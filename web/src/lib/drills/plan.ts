@@ -8,6 +8,7 @@ import { shortTone } from '../cashPath'
 import type { DrillDown } from '../drill'
 import { startReference, worthChange } from '../worth'
 import { paths } from '../../routes'
+import { sumTerms } from './sumTerms'
 
 type Merchants = Output<'top_merchants'>
 
@@ -157,25 +158,17 @@ export function netWorthDrill(worth: NetWorth): DrillDown {
   }
 }
 
-/** How many merchants the math names one by one; the rest are one term. */
-const NAMED = 4
-
 /** The merchants spent at most this period, added up. */
 export function merchantsDrill(merchants: Merchants): DrillDown {
   const total = merchants.reduce((sum, one) => sum + one.spentCents, 0)
-  const named = merchants.slice(0, NAMED)
-  const restCents = total - named.reduce((sum, one) => sum + one.spentCents, 0)
-  const terms = named.map((one, index) => ({
-    label: one.merchant,
-    value: { cents: one.spentCents },
-    op: index === 0 ? undefined : ('plus' as const),
-  }))
-  if (restCents > 0) terms.push({ label: 'the rest', value: { cents: restCents }, op: 'plus' })
   return {
     title: 'Top merchants',
     figure: { cents: total },
     math: {
-      terms: terms.length > 0 ? terms : [{ label: 'No spending yet', value: { cents: 0 } }],
+      terms: sumTerms(
+        merchants.map(({ merchant, spentCents }) => ({ label: merchant, cents: spentCents })),
+        'No spending yet',
+      ),
       result: { label: 'Spent at these merchants', value: { cents: total } },
       note: 'Lines the bank sent with no readable merchant are left out.',
     },

@@ -1,16 +1,13 @@
-// Where a period's spending went, as shares of the whole: the few biggest
-// categories by name, then the rest together, then what still needs a
-// category. The shares add up to the whole, so they can be drawn side by side
+// Where a period's spending went, as shares of the whole: every category, the
+// biggest first, then what still needs one. The shares add up to the whole, so they can be drawn side by side
 // in one strip. A category whose refunds outweigh its spending took nothing,
 // so it has no share. Pure.
 
 import type { Budget } from '../../api/client'
 import { shareText } from '../../lib/money'
+import { QUIET } from '../../lib/spendingLimit'
 
-/** How many categories are named before the rest are put together. */
-export const NAMED_SHARES = 5
-
-/** One part of the spending: a category, the rest together, or what is not yet sorted. */
+/** One part of the spending: a category, or what is not yet sorted. */
 export interface Share {
   key: string
   label: string
@@ -19,35 +16,26 @@ export interface Share {
   color: string
   /** Its part of the whole, 0 to 1. */
   part: number
-  /** The category it is, to open; absent for the rest and the unsorted. */
+  /** The category it is, to open; absent for the unsorted. */
   categoryId?: string
 }
-
-/** The theme's quiet color, for parts that are no one category. */
-const QUIET = 'var(--muted)'
 
 /** The period's spending in shares, biggest category first; empty when nothing went out. */
 export function spendingShares(budget: Budget): Share[] {
   const spent = budget.categories
     .filter((row) => row.kind === 'expense' && row.spentCents > 0)
     .sort((a, b) => b.spentCents - a.spentCents)
-  const parts: Omit<Share, 'part'>[] = spent.slice(0, NAMED_SHARES).map((row) => ({
+  const parts: Omit<Share, 'part'>[] = spent.map((row) => ({
     key: row.categoryId,
     label: row.name,
     cents: row.spentCents,
     color: row.color,
     categoryId: row.categoryId,
   }))
-  const rest = spent.slice(NAMED_SHARES).reduce((sum, row) => sum + row.spentCents, 0)
-  if (rest > 0) {
-    const count = spent.length - NAMED_SHARES
-    const label = count === 1 ? '1 more category' : `${count} more categories`
-    parts.push({ key: 'rest', label, cents: rest, color: QUIET })
-  }
   if (budget.totals.uncategorizedCents > 0) {
     parts.push({
       key: 'unsorted',
-      label: 'Not yet sorted',
+      label: 'Not sorted yet',
       cents: budget.totals.uncategorizedCents,
       color: QUIET,
     })

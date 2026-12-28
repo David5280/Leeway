@@ -6,8 +6,8 @@ import type { Budget } from '../../api/client'
 import { categoryForecasts } from '../../pages/spending/forecast'
 import { paths } from '../../routes'
 import type { DrillDown } from '../drill'
-import { LIMIT_WORDS, type SpendingLimit } from '../spendingLimit'
-import { categoryItem } from './budget'
+import { LIMIT_WORDS, limitPlaces, type SpendingLimit } from '../spendingLimit'
+import { categoryItem, spentPath } from './budget'
 
 /** What the limit is, as the first line of its math. */
 const LIMIT_TERM: Record<SpendingLimit['by'], string> = {
@@ -23,7 +23,7 @@ const LIMIT_NOTE: Record<SpendingLimit['by'], string> = {
 
 /** The limit less what was spent, and each category it went to. */
 export function limitDrill(limit: SpendingLimit, subtitle: string): DrillDown {
-  const { by, limitCents, spentCents, leftCents, parts } = limit
+  const { by, limitCents, spentCents, leftCents } = limit
   const over = leftCents < 0
   return {
     title: 'What you can still spend',
@@ -42,10 +42,11 @@ export function limitDrill(limit: SpendingLimit, subtitle: string): DrillDown {
     },
     items: {
       title: 'Where it went',
-      rows: parts.map((part) => ({
-        key: part.categoryId ?? 'unsorted',
-        label: part.name,
-        value: { cents: part.cents },
+      rows: limitPlaces(limit).map(({ key, categoryId, name, cents }) => ({
+        key,
+        label: name,
+        value: { cents },
+        to: spentPath(categoryId),
       })),
     },
     more: { to: paths.activity(), label: 'Open all activity' },

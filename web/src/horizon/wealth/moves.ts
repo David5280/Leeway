@@ -20,7 +20,7 @@ export function movesOf(moves: WorthMoves): Move[] {
     ['Put into investments', moves.addedCents],
     ['Cash in the bank', moves.cashCents],
     ['Cards and loans', moves.owedCents],
-    ['Home, car and the rest', moves.otherCents],
+    ['Home, car and other things you own', moves.otherCents],
   ]
   const moved = parts.filter(([, cents]) => cents !== 0)
   // How far along each step ends, counted from where the first begins.

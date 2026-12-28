@@ -86,7 +86,7 @@ describe("Spending's lead", () => {
     const card = region('Spent this month')
     expect(card).toHaveTextContent('Since Sun, Nov 1$240')
     expect(card).toHaveTextContent("Of your budgets' $600. $360 left through Mon, Nov 30.")
-    expect(card).toHaveTextContent('All of it went to Groceries.')
+    expect(card).toHaveTextContent('Groceries $240About $14 a day so far')
   })
 
   it('leads with the paycheck and its plan while one is kept', async () => {
@@ -115,8 +115,8 @@ describe("Spending's lead", () => {
     const card = region('Spent this month')
     expect(card).toHaveTextContent('$285')
     expect(card).toHaveTextContent('$315 left')
-    expect(card).toHaveTextContent('Groceries $240Everything else $45')
-    expect(card).toHaveTextContent('The most went to Groceries: $240.')
+    expect(card).toHaveTextContent('Groceries $240Coffee $45')
+    expect(card).toHaveTextContent(/About \$17 a day so far, and \$\d+ a day for the 14 days left/)
   })
 
   it('says how far past the limit in words, never a bare minus, with its tick inside the bar', async () => {

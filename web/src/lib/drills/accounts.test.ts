@@ -184,7 +184,7 @@ describe('spendingDrill', () => {
   const spent = (name: string, cents: number, id: string | null = name) =>
     ({ categoryId: id, name, color: null, spentCents: cents }) as AccountsView['spending'][number]
 
-  it('names the four biggest and sums the rest, each opening its category', () => {
+  it('names the four biggest and counts the ones it lists besides, each opening its category', () => {
     const rows = [
       spent('Rent', 180000),
       spent('Groceries', 40000),
@@ -195,7 +195,7 @@ describe('spendingDrill', () => {
     ]
     const drill = spendingDrill(rows, period, range)
     expect(said(drill)).toBe(
-      'Spent this period $2,550 = Rent $1,800 plus Groceries $400 plus Dining $200 plus Gas $90 plus everything else $60',
+      'Spent this period $2,550 = Rent $1,800 plus Groceries $400 plus Dining $200 plus Gas $90 plus the 2 more listed below $60',
     )
     expect(drill.items!.rows.at(0)!.to).toBe('/spending/Rent')
     expect(drill.items!.rows.at(-1)!.to).toBe('/spending/activity?category=uncategorized')

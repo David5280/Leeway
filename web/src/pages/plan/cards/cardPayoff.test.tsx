@@ -282,17 +282,17 @@ describe('Paying off your debts', () => {
     expect(card).toHaveTextContent('Dates assume your pay, bills and budgets stay the same')
   })
 
-  it('splits this paycheck in a bar: to cards to the cent, the safety fund and the rest', async () => {
+  it('splits this paycheck in a bar: to cards to the cent, then the safety fund, bills and spending', async () => {
     show()
     await plans()
     const card = screen.getByRole('region', { name: 'How to pay them' })
     expect(card.querySelector('.plan-bar-key')).toHaveTextContent(
-      'To cards $591.00To your safety fund $591Everything else $1,818',
+      'To cards $591.00To your safety fund $591Bills $600Yours to spend $1,218',
     )
     const grows = [...card.querySelectorAll<HTMLElement>('.plan-bar-part')].map(
       (part) => part.style.flexGrow,
     )
-    expect(grows).toEqual(['59100', '59100', '181800'])
+    expect(grows).toEqual(['59100', '59100', '60000', '121800'])
     // The cash already in checking is planned too, so the parts add up to the two together.
     expect(card).toHaveTextContent('This paycheck, $2,500, and $500 already in checking')
   })
