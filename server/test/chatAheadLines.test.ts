@@ -84,7 +84,9 @@ describe('what moved net worth', () => {
   const line = (one: WorthMoves) => movedLine(parts(null, null, one), format)
 
   it('tells the market from what the owner did, each part that moved', () => {
-    expect(line(moves())).toBe('Net worth since Oct 1: +$2,000, from the market +$6,000, cash +$500, cards and loans -$4,500 (get_worth_moves).')
+    expect(line(moves())).toBe(
+      'Net worth since Oct 1: +$2,000, from the market +$6,000, cash +$500, cards and loans -$4,500 (get_worth_moves).',
+    )
   })
 
   it('says when some of it can be deposits', () => {
