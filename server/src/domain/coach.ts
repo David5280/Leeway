@@ -10,6 +10,7 @@ import type { Connection } from './connections.js'
 import type { DebtGap } from './debts.js'
 import { MIN_RECENT_DAYS } from './goalHistory.js'
 import type { Goal } from './goalProgress.js'
+import { monthlyCostOf, type RecurringSeries } from './recurringSeries.js'
 
 /** now: act today. soon: this week. fyi: worth a mention, nothing urgent. */
 export type Priority = 'now' | 'soon' | 'fyi'
@@ -35,7 +36,8 @@ export interface CoachSources {
   goals: Goal[]
   debtGaps: DebtGap[]
   connections: Pick<Connection, 'institutionName' | 'status'>[]
-  untrackedRecurringCount: number
+  /** Charges that repeat and no bill tracks. */
+  untrackedCharges: RecurringSeries[]
 }
 
 type Money = (cents: number) => string
@@ -209,7 +211,38 @@ function debtItems({ debtGaps }: CoachSources): AttentionItem[] {
   ]
 }
 
-function cleanupItems(sources: CoachSources): AttentionItem[] {
+/** How many charges are named; the rest are counted. */
+const CHARGES_NAMED = 3
+
+/** The first few of them, joined by a word as in debtItems, then how many more: "Hulu and Max and 2 more". */
+function listed(names: string[], total: number): string {
+  const named = names.slice(0, CHARGES_NAMED)
+  const more = total - named.length
+  if (named.length === 0) return `${total} ${plural(total, 'charge', 'charges')}`
+  return [...named, ...(more > 0 ? [`${more} more`] : [])].join(' and ')
+}
+
+/** Names each charge and the month's cost, since safe to spend holds nothing back for them. */
+function untrackedItems({ untrackedCharges }: CoachSources, money: Money): AttentionItem[] {
+  const count = untrackedCharges.length
+  if (count === 0) return []
+  // A model reads both messages, so a name that could be a person's is only counted.
+  const names = untrackedCharges.flatMap((one) => (one.modelLabel ? [] : [one.name]))
+  const [it, repeats] = count === 1 ? ['it', 'repeats'] : ['them', 'repeat']
+  const cost = money(monthlyCostOf(untrackedCharges))
+  const what = `${listed(names, count)} ${repeats}, about ${cost} a month, and no bill tracks ${it}, so safe to spend holds nothing back for ${it}.`
+  return [
+    {
+      priority: 'fyi',
+      topic: 'cleanup',
+      message: `${what} Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.`,
+      forOwner: `${what} Track each one you keep, and ignore what you cancelled.`,
+      tool: 'find_recurring',
+    },
+  ]
+}
+
+function cleanupItems(sources: CoachSources, money: Money): AttentionItem[] {
   const items: AttentionItem[] = []
   const { uncategorizedCount } = sources.budget.totals
   if (uncategorizedCount > 0) {
@@ -220,16 +253,7 @@ function cleanupItems(sources: CoachSources): AttentionItem[] {
       tool: 'list_transactions',
     })
   }
-  if (sources.untrackedRecurringCount > 0) {
-    const count = sources.untrackedRecurringCount
-    items.push({
-      priority: 'fyi',
-      topic: 'cleanup',
-      message: `${count} repeating ${plural(count, 'charge or deposit is', 'charges or deposits are')} not tracked yet. Tracking bills makes cash flow to payday accurate.`,
-      tool: 'find_recurring',
-    })
-  }
-  return items
+  return [...items, ...untrackedItems(sources, money)]
 }
 
 /** Everything that needs attention, most urgent first; same priority keeps topic order. */
@@ -242,7 +266,7 @@ export function attentionItems(sources: CoachSources, money: Money): AttentionIt
     ...budgetItems(sources),
     ...goalItems(sources, money),
     ...debtItems(sources),
-    ...cleanupItems(sources),
+    ...cleanupItems(sources, money),
   ]
   // Array sort is stable, so items of the same priority keep the order above.
   return items.sort(

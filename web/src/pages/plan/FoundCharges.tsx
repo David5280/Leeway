@@ -7,7 +7,7 @@
 // safe to spend holds nothing back for a charge until it is tracked.
 
 import { useCallback, useState } from 'react'
-import { convertCadence } from '../../../../server/src/lib/periods'
+import { chargesIn, monthlyCostOf } from '../../../../server/src/domain/recurringSeries'
 import type { Bill, RecurringSeries } from '../../api/client'
 import { useAction, useActionMutation } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
@@ -38,21 +38,13 @@ export function namesOf(found: RecurringSeries[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`
 }
 
-/** What the charges come to a month, whatever each one's cadence. */
-export function monthlyCents(found: RecurringSeries[]): number {
-  return found.reduce(
-    (sum, series) => sum + convertCadence(series.typicalAmountCents, series.cadence, 'month'),
-    0,
-  )
-}
-
 /** "Geico, Affirm and Zwift repeat, about $480 a month, and aren't tracked yet." */
 function UntrackedLead({ charges }: { charges: RecurringSeries[] }) {
   const one = charges.length === 1
   return (
     <p>
       {namesOf(charges)} {one ? 'repeats' : 'repeat'} on a schedule, about{' '}
-      <Money cents={monthlyCents(charges)} /> a month, and {one ? "isn't" : "aren't"} tracked yet,
+      <Money cents={monthlyCostOf(charges)} /> a month, and {one ? "isn't" : "aren't"} tracked yet,
       so safe to spend holds nothing back for {one ? 'it' : 'them'}. Track {one ? 'it' : 'each'} as
       a bill or a subscription.
     </p>
@@ -121,8 +113,7 @@ export function FoundCharges() {
   const [tracked, setTracked] = useState<Bill | null>(null)
   // Stable, so the toast's timer is not restarted by each render.
   const closeToast = useCallback(() => setTracked(null), [])
-  // Paychecks show up here too; they shape the payday, not the bills.
-  const charges = found.data?.filter((s) => s.direction === 'out') ?? []
+  const charges = chargesIn(found.data ?? [])
   const toast = tracked && (
     <Toast
       key={tracked.id}
