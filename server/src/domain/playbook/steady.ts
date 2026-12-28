@@ -27,6 +27,7 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
   const { fromCash, onCards } = inputs.bills
   const debts = facts.debts.map((debt): SplitDebt => ({
     ...debt,
+    sentCents: 0,
     minimumDueCents: share(debt.minimumCents),
   }))
   // The months ahead charge the cards' interest themselves, so what everyday money holds for it is free.
@@ -39,7 +40,8 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
     spending: { ...facts.spending, essentialsCents },
     // Saving for a tracked bill is paying it, and every bill has its even share below.
     setAsides: facts.setAsides.filter((aside) => !aside.forBill),
-    // Cash carried in comes once, and with bills spread evenly no paycheck falls short for another.
+    // What this paycheck already sent and saved, and cash carried in, come once, and with bills spread evenly no paycheck falls short for another.
+    savedCents: 0,
     carriedCents: 0,
     keepAhead: null,
     bills: [{ name: 'Bills', amountCents: shareOf(fromCash), dueDate: null }],

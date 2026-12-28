@@ -61,7 +61,6 @@ export async function getIdleCash(
   return checkIdleCash({
     checkingCents: flow.cashCents,
     cashKnown: flow.cashKnown,
-    // Payday's own bills included: pay can land after a bill drawn the same day.
     // Every bill is held back, even one a card pays whose balance is also kept
     // back (cardsOwed): deliberate, as counting it twice errs safe.
     billsCents: flow.billsDueCents,

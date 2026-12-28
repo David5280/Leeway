@@ -95,11 +95,7 @@ describe('payments on their way', () => {
     const lines = split.lines
       .filter((line) => ['essentials', 'fun', 'debt'].includes(line.kind))
       .map((line) => ({ ...line, amountCents: amounts.get(line.accountId ?? '') ?? 10_000 }))
-    await keepSplit(
-      ctx.db,
-      { periodStart: PERIOD_START, nextPayday },
-      { ...split, plannedOn: PERIOD_START, lines },
-    )
+    await keepSplit(ctx.db, { periodStart: PERIOD_START, nextPayday }, { ...split, lines })
   }
 
   /** What checking's bank says is left to use of the $3,000 in it. */

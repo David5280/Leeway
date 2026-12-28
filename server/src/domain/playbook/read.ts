@@ -23,6 +23,7 @@ import type { Spendable } from '../spendable.js'
 import { readSuggestionFacts } from './facts.js'
 import { paycheckJobs, type PaycheckJob } from './jobs.js'
 import { cardShares, type CardShare } from './cardShares.js'
+import { alreadySent, sentInAll } from './alreadySent.js'
 import { readCarriedCash } from './carried.js'
 import { readKept, readKeptSplit } from './keptPlans.js'
 import { overtakenByStatement } from './newStatements.js'
@@ -136,17 +137,19 @@ async function readPlanFacts(
 /**
  * The cash carried into the pay period (carried.ts): as a split kept for it
  * first planned it, so planning again later in the period never counts the
- * paycheck's own spending as carried; else as checking holds it now.
+ * paycheck's own spending as carried; else as checking holds it now, with what
+ * was already sent from it to cards and savings (alreadySent.ts) put back.
  */
 async function carriedFor(
   db: Db,
   settings: Settings,
   today: IsoDate,
-  periodStart: IsoDate,
+  plan: Pick<PaycheckPlan, 'periodStart' | 'nextPayday'>,
 ): Promise<number> {
-  const earlier = (await readKept(db, periodStart))?.split
+  const earlier = (await readKept(db, plan.periodStart))?.split
   if (earlier?.version === SPLIT_VERSION) return earlier.carriedCents
-  return readCarriedCash(db, settings, today, periodStart)
+  const held = await readCarriedCash(db, settings, today, plan.periodStart)
+  return held + sentInAll(await alreadySent(db, settings, plan, today))
 }
 
 /**
@@ -165,9 +168,9 @@ async function readSplit(
   const standing = await readKeptSplit(db, pay, plan.periodStart, choice, splitBills(plan.lines))
   const kept =
     standing && !(await overtakenByStatement(db, standing, plan, today)) ? standing : null
-  const carriedCents = kept ? 0 : await carriedFor(db, settings, today, plan.periodStart)
+  const carriedCents = kept ? 0 : await carriedFor(db, settings, today, plan)
   const facts = kept ? null : await readSplitFacts(db, settings, today, { ...period, carriedCents })
-  const split = kept ?? (facts && { ...splitPaycheck(facts), plannedOn: today })
+  const split = kept ?? (facts && splitPaycheck(facts))
   if (!split) return null
   const window = { start: plan.periodStart, end: plan.nextPayday }
   const progress = await readProgressFacts(db, settings, split, window, today)

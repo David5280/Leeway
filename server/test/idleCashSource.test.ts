@@ -223,7 +223,7 @@ describe('get_idle_cash', () => {
     expect(await call('get_idle_cash')).toMatchObject({ suggested: false, reason: 'no_payday' })
   })
 
-  it('counts a bill due on payday itself', async () => {
+  it('leaves a bill due on payday itself to that paycheck', async () => {
     await paidBiweekly()
     await checking(1_500_000)
     await call('create_bill', {
@@ -233,8 +233,8 @@ describe('get_idle_cash', () => {
       anchorDate: '2026-11-27',
     })
     expect(await call('get_idle_cash')).toMatchObject({
-      billsCents: 200_000,
-      idleCents: 1_180_000,
+      billsCents: 0,
+      idleCents: 1_380_000,
     })
   })
 

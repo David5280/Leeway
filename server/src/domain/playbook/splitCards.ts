@@ -57,12 +57,14 @@ export const rateWords = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?
 /**
  * What the cards and the starter cushion take from what is left after the
  * musts, fun money and set-asides, by the card plan; see the top of this file.
- * Returns the extras and what the cushion took.
+ * `savedCents` already went to saving beyond the set-asides. Returns the extras
+ * and what the cushion took.
  */
 export function payCards(
   facts: Pick<SplitFacts, 'cardPlan' | 'payoffOrder' | 'cushionSharePercent' | 'debts'>,
   purse: Purse,
   cushionNeedCents: number,
+  savedCents = 0,
 ): { extras: CardExtras; cushionCents: number } {
   const extras: CardExtras = new Map()
   const extraOf = (debt: SplitDebt) => {
@@ -96,10 +98,15 @@ export function payCards(
     debt.paydownCents - debt.minimumDueCents - extraOf(debt).statementCents
   const debtNeed = ranked.reduce((sum, debt) => sum + Math.max(0, stillOwed(debt)), 0)
   // The owner's share of what is left (rounded down) while the cushion is
-  // short, or more when the cards need less than the rest.
+  // short, or more when the cards need less than the rest. What already went to
+  // either side is part of what is shared, so a plan made again shares it alike.
+  const sentCents =
+    facts.cardPlan === 'split' ? ranked.reduce((sum, debt) => sum + (debt.sentCents ?? 0), 0) : 0
+  const shared = purse.left + sentCents + savedCents
   const share = Math.max(
-    Math.floor((purse.left * facts.cushionSharePercent) / 100),
+    Math.floor((shared * facts.cushionSharePercent) / 100) - savedCents,
     purse.left - debtNeed,
+    0,
   )
   const cushionCents = purse.take(Math.min(cushionNeedCents, share))
   for (const debt of ranked) extraOf(debt).extraCents = purse.take(stillOwed(debt))
@@ -130,6 +137,9 @@ export const CLEARS_STATEMENT = 'Pays off the statement, so it costs no interest
 
 /** The same with a purchase on a 0% payment plan on it. */
 export const CLEARS_ALL_BUT_PLANS = 'Pays all but your 0% plan, so it costs no interest.'
+
+/** Said of a card paid all it gets from this paycheck before the plan was made. */
+export const ALREADY_PAID = 'You already paid this from this paycheck.'
 
 /** What a statement payment does: clears it, or only part of it when the money runs short. */
 function statementReason(debt: SplitDebt, amountCents: number, cardPlan: CardPlan): string {
@@ -174,21 +184,25 @@ export function debtReason(
   rank: number,
 ): string {
   if (amountCents === 0) return nothingReason(debt, choice)
+  // What is still to pay is what needs a reason, if anything is.
+  const toPayCents = amountCents - (debt.sentCents ?? 0)
+  if (toPayCents <= 0) return ALREADY_PAID
   // The line's own minimum and extra (minimumCents) say the minimum is in it.
-  if (amountCents > debt.minimumDueCents) {
+  if (toPayCents > debt.minimumDueCents) {
     return debt.startsCharging || (choice.cardPlan === 'statement' && debt.statementCents > 0)
-      ? statementReason(debt, amountCents, choice.cardPlan)
+      ? statementReason(debt, toPayCents, choice.cardPlan)
       : extraReason(debt, rank, choice.payoffOrder)
   }
   return "The minimum due before payday, so there's no late fee."
 }
 
-/** One line per card or loan owed, in the payoff order, each with its minimum and any extra. */
+/** One line per card or loan owed, in the payoff order, each with what was already sent, its minimum and any extra. */
 export function debtLines(debts: SplitDebt[], extras: CardExtras, choice: CardChoice): SplitLine[] {
   const ranked = payoffOrder(debts, choice.payoffOrder)
   return inOrder(debts, choice.payoffOrder).flatMap((debt) => {
     const { statementCents = 0, extraCents = 0 } = extras.get(debt.accountId) ?? {}
-    const amountCents = debt.minimumDueCents + statementCents + extraCents
+    const { sentCents = 0 } = debt
+    const amountCents = sentCents + debt.minimumDueCents + statementCents + extraCents
     if (amountCents === 0 && !owesNow(debt)) return []
     return [
       line({
@@ -199,7 +213,7 @@ export function debtLines(debts: SplitDebt[], extras: CardExtras, choice: CardCh
         accountId: debt.accountId,
         dueDate: debt.dueDate,
         minimumCents: debt.minimumDueCents,
-        interestSavedCents: interestOnBalance(statementCents + extraCents, debt.aprBps),
+        interestSavedCents: interestOnBalance(sentCents + statementCents + extraCents, debt.aprBps),
         interestCents: debt.interestCents,
       }),
     ]

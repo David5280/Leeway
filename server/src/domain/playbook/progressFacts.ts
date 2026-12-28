@@ -133,10 +133,10 @@ export function funSpent(
 }
 
 /**
- * The window paying down and saving count over: from when the split was
- * worked out, if that was after payday. A split planned again mid-period sized
- * its card and savings lines from balances that already show the earlier
- * payments, so counting those again would mark lines done too soon.
+ * The window paying down and saving count over: the pay period, or on an older
+ * split made after payday, from that day. Those sized their card and savings
+ * lines without what was sent before, so counting it would mark lines done too
+ * soon; one made now has it on its lines (alreadySent.ts).
  */
 export const balanceWindow = (window: Window, plannedOn: IsoDate | undefined): Window =>
   plannedOn !== undefined && plannedOn > window.start ? { ...window, start: plannedOn } : window

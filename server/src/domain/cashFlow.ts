@@ -8,7 +8,7 @@
 // available balance, plus deposits the bank shows on the way in, such as a
 // paycheck still pending; never savings, investments or retirement, nor a
 // checking account that holds the emergency fund, which is put by), less the
-// bills due by payday (a card's or loan's payment due by then among them,
+// bills due before payday (a card's or loan's payment due by then among them,
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, less what the money plan still sends from checking this pay period
 // (playbook/planHold.ts), less what was put on cards since payday
@@ -100,20 +100,30 @@ const soonestFirst = (due: BillDue[]): BillDue[] =>
   due.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
 
 /**
- * Every unpaid bill date up to and including payday, and every card
- * payment due by then, soonest first. A bill due on payday itself counts:
- * nothing says the paycheck lands before it comes out, and a payday that is
- * only an estimate may come later still. A payment counts at what is still
+ * The last day whose bills come out of the money there is now: the day before
+ * payday. A bill due on payday itself is that paycheck's to pay, by the one
+ * rule the paycheck plan (playbook/plan.ts periodBills), its card minimums and
+ * the paychecks ahead (horizon/stretches.ts) go by. One due today always
+ * counts, since a paycheck expected today may not be in yet, and so does one
+ * due the day a budget period's end stands in for payday: no paycheck lands then.
+ */
+export function lastDayDue(today: IsoDate, { date, source }: Pick<Payday, 'date' | 'source'>) {
+  return source === 'period_end' || date <= today ? date : addDays(date, -1)
+}
+
+/**
+ * Every unpaid bill date up to and including `through`, and every card
+ * payment due by then, soonest first. A payment counts at what is still
  * owed toward its minimum, the least that has to leave checking.
  */
 export function billsBefore(
   bills: Bill[],
   payments: PaymentDue[],
-  payday: IsoDate,
+  through: IsoDate,
   today: IsoDate,
 ): BillDue[] {
   const billDates = bills.flatMap((bill) =>
-    dueBefore(bill, addDays(payday, 1)).map((dueDate) => ({
+    dueBefore(bill, addDays(through, 1)).map((dueDate) => ({
       billId: bill.id,
       name: bill.name,
       dueDate,
@@ -122,7 +132,7 @@ export function billsBefore(
     })),
   )
   const paymentDates = payments
-    .filter((payment) => payment.dueDate <= payday)
+    .filter((payment) => payment.dueDate <= through)
     .map((payment) => ({
       billId: null,
       accountId: payment.accountId,
@@ -330,7 +340,7 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   const pay = await readCurrentPay(db, settings, today)
   const payday = paydayFrom(pay, settings, today)
   const accounts = await listAccounts(db, false)
-  const due = await readBillsAhead(db, accounts, today, payday.date)
+  const due = await readBillsAhead(db, accounts, today, lastDayDue(today, payday))
   const plan = await readPlanState(db, settings, today, due, pay)
   const checking = await spendingAccounts(db, settings, today, accounts)
   const pending = await pendingDeposits(

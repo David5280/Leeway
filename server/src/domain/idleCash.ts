@@ -36,7 +36,7 @@ export interface IdleCashInputs {
   checkingCents: number
   /** Whether any counted checking account has a balance: without one, checkingCents is unknown, not zero. */
   cashKnown: boolean
-  /** Bills due from now until payday, payday itself included. */
+  /** Bills due before payday (cashFlow.ts lastDayDue). */
   billsCents: number
   /** What counted credit cards owe, which checking pays. */
   cardsOwedCents: number

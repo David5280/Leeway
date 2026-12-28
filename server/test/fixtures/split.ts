@@ -59,6 +59,7 @@ export const BASE: SplitFacts = {
   ...CHOICE,
   paycheckCents: 300_000,
   carriedCents: 0,
+  savedCents: 0,
   bills: [{ name: 'Phone', amountCents: 20_000, dueDate: '2026-11-18' }],
   debts: [],
   spending: {

@@ -448,7 +448,7 @@ describe('get_cash_flow', () => {
     expect(flow.billsDueCents).toBe(13000)
   })
 
-  it('counts a bill due on payday itself, since the paycheck may land after it', async () => {
+  it("counts a bill due the day a period's end stands in for payday, since no paycheck lands then", async () => {
     await insertBankAccount(ctx.db, { balanceCents: 500000 })
     // No employer yet: the period's end stands in for payday, and rent is due that day.
     await call('create_bill', {
