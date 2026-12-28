@@ -28,9 +28,9 @@ describe('HomeMoves', () => {
     show(BEST_MOVES)
     const rows = (await card()).querySelectorAll('.list-row')
     expect([...rows].map((row) => row.textContent)).toEqual([
-      'Pay debt with your investmentsSell $1,000 of them, retirement aside. Kept, it might earn $80 to $170.$600less interest',
+      'Pay debt with your investmentsSell $1,000 of them, retirement aside. Kept that long, it might earn $80 to $170. If spending stays as it is, the debt lasts longer: $900 saved, beside $120 to $260.$600less interest on your budgets',
       'Monthly charge, Old CheckingClose the account, or ask the bank what waives it.$144a year',
-      'Get quotes for your insuranceAcme Insurance is $200 a month, up from $160 about a year ago. A quote is free.$480more a year',
+      'Get quotes for your insuranceAcme Insurance is $200 a month, up from $160 about a year ago. Part of that can be a change you made, like a different car or more cover. A quote is free.$480more a year',
     ])
     expect(await card()).toHaveTextContent('Tap for 1 more.')
   })
@@ -38,7 +38,7 @@ describe('HomeMoves', () => {
   it('opens the math behind the first, and the way to each of the others', async () => {
     show(BEST_MOVES)
     const sheet = await openSheet()
-    expect(sheet).toHaveTextContent('Interest saved')
+    expect(sheet).toHaveTextContent('Interest saved on your budgets')
     expect(sheet).toHaveTextContent('Ahead even then')
     expect(sheet).toHaveTextContent('$430')
     expect(
@@ -63,9 +63,19 @@ describe('HomeMoves', () => {
     expect(sheet).toHaveTextContent(amount)
   })
 
-  it('says a loss can lower taxes only when there is one', async () => {
+  it('says what a sale saves at each pace, and what it can mean for taxes', async () => {
     show([{ ...SELL, gainCents: -5_000 } as BestMove])
-    expect(await card()).toHaveTextContent('They are down, and a loss can lower your taxes.')
+    expect(await openSheet()).toHaveTextContent(
+      'It saves less the sooner your debt is gone. If spending stays as it is, it saves $900, beside $120 to $260 left invested that long. They are down on what you paid, and a loss can lower your taxes.',
+    )
+  })
+
+  it('says only the budgets while the usual spending is not known', async () => {
+    show([{ ...SELL, asUsual: null } as BestMove])
+    expect(await card()).not.toHaveTextContent('If spending stays')
+    const sheet = await openSheet()
+    expect(sheet).not.toHaveTextContent('If spending stays')
+    expect(sheet).toHaveTextContent('Tax on a sale is not counted.')
   })
 
   it('is not there with nothing worth doing', async () => {

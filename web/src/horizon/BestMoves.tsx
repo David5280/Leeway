@@ -1,6 +1,6 @@
 // "Money you could keep": the best moves outside the paycheck as bars on one
-// scale, what is sure in full color and what still takes an offer or a quote
-// fainter (lib/bestMoves.ts). Not there with nothing worth doing.
+// scale, what the owner can do today in full color and what still takes an
+// offer or a quote fainter (lib/bestMoves.ts). Not there with nothing worth doing.
 
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
@@ -38,7 +38,7 @@ function Move({ move, most }: { move: BestMove; most: number }) {
       </Link>
       <span aria-hidden="true">
         <span
-          className={`hz-bar${move.sure ? '' : ' hz-longer'}`}
+          className={`hz-bar${move.takesAnOffer ? ' hz-longer' : ''}`}
           style={{ width: `${(move.worthCents / most) * 100}%` }}
         />
       </span>

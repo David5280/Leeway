@@ -5,6 +5,7 @@
 import type { Output } from '../api/client'
 import { paths } from '../routes'
 import { FEE_WORDS } from './feeWords'
+import { ownChangeText } from './ownChange'
 
 export type BestMove = Output<'get_best_moves'>[number]
 type MoveOf<K extends BestMove['kind']> = Extract<BestMove, { kind: K }>
@@ -27,17 +28,23 @@ type ByKind<Result> = { [K in BestMove['kind']]: (move: MoveOf<K>, money: Money)
 export const forMove = <Result>(by: ByKind<Result>, move: BestMove, money: Money): Result =>
   (by[move.kind] as (move: BestMove, money: Money) => Result)(move, money)
 
+/** "$80 to $170", what money left invested might earn. */
+export const rangeOf = ({ low, high }: MoveOf<'sell_to_pay'>['grows'], money: Money) =>
+  `${money(low)} to ${money(high)}`
+
 /** "0% for 15 months, for a 3% fee". */
 const offerWords = ({ offer }: MoveOf<'lower_rate'>) =>
   `${offer.aprBps / 100}% for ${offer.months} months, for a ${offer.feeBps / 100}% fee`
 
 const WORDS: ByKind<MoveWords> = {
-  sell_to_pay: ({ paidCents, gainCents, grows }, money) => ({
+  sell_to_pay: ({ paidCents, grows, asUsual }, money) => ({
     name: 'Pay debt with your investments',
-    about: `Sell ${money(paidCents)} of them, retirement aside. Kept, it might earn ${money(grows.low)} to ${money(grows.high)}.${
-      gainCents !== null && gainCents < 0 ? ' They are down, and a loss can lower your taxes.' : ''
+    about: `Sell ${money(paidCents)} of them, retirement aside. Kept that long, it might earn ${rangeOf(grows, money)}.${
+      asUsual
+        ? ` If spending stays as it is, the debt lasts longer: ${money(asUsual.savesCents)} saved, beside ${rangeOf(asUsual.grows, money)}.`
+        : ''
     }`,
-    worth: 'less interest',
+    worth: 'less interest on your budgets',
     to: paths.cardPayoff(),
   }),
   stop_fee: ({ fee, accountId, accountName }) => ({
@@ -48,7 +55,7 @@ const WORDS: ByKind<MoveWords> = {
   }),
   ask_for_quote: ({ cost, name, monthlyCents, beforeMonthlyCents }, money) => ({
     name: `Get quotes for your ${cost}`,
-    about: `${name} is ${money(monthlyCents)} a month, up from ${money(beforeMonthlyCents)} about a year ago. A quote is free.`,
+    about: `${name} is ${money(monthlyCents)} a month, up from ${money(beforeMonthlyCents)} about a year ago. ${ownChangeText(cost)} A quote is free.`,
     worth: 'more a year',
     to: paths.bills(),
   }),

@@ -1,6 +1,7 @@
 // "Your investments beside your debt": money invested outside retirement, and
-// what the same money does paid to the debt instead: what it saves for certain
-// next to what it might earn by the time the debt is gone. Only a look, with a
+// what the same money does paid to the debt instead: what it saves on the
+// budgets next to what it might earn by the time the debt is gone, then the
+// same if spending stays as it is. Only a look, with a
 // slider so some of it can stay. Not there when the debt charges too little
 // for it to matter, or for an owner who chose to pay only the minimums.
 
@@ -94,12 +95,21 @@ function Does({ paid, doneDate }: { paid: SoldToPay; doneDate: (months: number) 
       <strong className="hz-tone-save">
         <Money cents={paid.savesCents} />
       </strong>{' '}
-      in interest, for certain. Left invested, it might earn <Range of={paid.grows} />.
+      in interest if you keep to your budgets. Left invested that long, it might earn{' '}
+      <Range of={paid.grows} />.
       {sooner > 0 && (
         <>
           {' '}
           Your debt is gone in <strong>{doneDate(paid.monthsPaid)}</strong>, {monthsWords(sooner)}{' '}
           sooner.
+        </>
+      )}
+      {paid.asUsual && (
+        <>
+          {' '}
+          If spending stays as it is, the debt lasts until {doneDate(paid.asUsual.months)}, so it
+          saves about <Money cents={paid.asUsual.savesCents} />, beside{' '}
+          <Range of={paid.asUsual.grows} /> left invested.
         </>
       )}
     </>
@@ -146,7 +156,7 @@ function SideBySide({
   return (
     <div>
       <p className="hz-hint">
-        What the same money does by {until}, when your debt is gone as things are.
+        What the same money does by {until}, when your debt is gone on your budgets.
       </p>
       <ul className="hz-side">
         <li>

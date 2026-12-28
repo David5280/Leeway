@@ -49,7 +49,7 @@ const moves = (sources: Partial<MoveSources> = {}) =>
   })
 
 describe('bestMovesOf', () => {
-  it('puts what is sure first, then the biggest, each as its own page works it out', () => {
+  it('puts what can be done today first, then the biggest, each as its own page works it out', () => {
     const ahead = monthsAhead()
     const sold = sellToPay(ahead, 100_000, 6)!
     const moved = moveDebt(ahead.facts, ahead.choice, COMMON_OFFER)!
@@ -64,11 +64,21 @@ describe('bestMovesOf', () => {
         : ['ask_for_quote', 'lower_rate']),
     ])
     expect(all[0]).toEqual({
-      ...{ kind: 'sell_to_pay', sure: true, worthCents: sold.savesCents, gainCents: -5_000 },
+      ...{
+        kind: 'sell_to_pay',
+        takesAnOffer: false,
+        worthCents: sold.savesCents,
+        gainCents: -5_000,
+      },
       ...sold,
     })
     expect(all.find((move) => move.kind === 'lower_rate')).toEqual({
-      ...{ kind: 'lower_rate', sure: false, worthCents: moved.savesCents, offer: COMMON_OFFER },
+      ...{
+        kind: 'lower_rate',
+        takesAnOffer: true,
+        worthCents: moved.savesCents,
+        offer: COMMON_OFFER,
+      },
       ...moved,
     })
   })
@@ -76,7 +86,7 @@ describe('bestMovesOf', () => {
   it('says what a cost went up by in a year, and keeps a name from a model', () => {
     expect(moves({ costs: [{ ...INTERNET, modelLabel: 'Service payment' }] })).toEqual([
       {
-        ...{ kind: 'ask_for_quote', sure: false, worthCents: 24_000, cost: 'internet' },
+        ...{ kind: 'ask_for_quote', takesAnOffer: true, worthCents: 24_000, cost: 'internet' },
         ...{ key: 'pine', name: 'Pine Internet', modelLabel: 'Service payment' },
         ...{ monthlyCents: 8_000, beforeMonthlyCents: 6_000 },
       },
