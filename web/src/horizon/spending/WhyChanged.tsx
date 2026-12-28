@@ -3,9 +3,10 @@
 // went up reaches right, what went down reaches left.
 
 import type { SpendingDriver, SpendingDrivers } from '../../../../server/src/domain/spendingDrivers'
-import { perMonth } from '../../../../server/src/lib/periods'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
+import { DriverWords } from '../../components/DriverWords'
+import { changeBars, reachOf, SAME_CENTS } from '../../lib/spendingChange'
 import { Legend, type LegendEntry } from '../Legend'
 
 const LEGEND: LegendEntry[] = [
@@ -13,14 +14,13 @@ const LEGEND: LegendEntry[] = [
   ['fun', 'What each costs'],
 ]
 
-/** Under this much a month, the whole is called the same. */
-const SAME_CENTS = 2_000
+const TONES = { often: 'hz-everyday', price: 'hz-fun' }
 
 export function WhyChanged() {
   const { data } = useAction('get_spending_drivers')
   if (!data?.change || data.change.drivers.length === 0) return null
   const { change } = data
-  const reach = Math.max(...change.drivers.map(reachOf))
+  const reach = reachOf(change.drivers)
   return (
     <section className="hz-block" aria-labelledby="why-changed">
       <h2 id="why-changed">
@@ -54,63 +54,24 @@ function Title({ cents }: { cents: SpendingDrivers['changeCents'] }) {
   )
 }
 
-const partsOf = ({ oftenCents, priceCents }: SpendingDriver) => [
-  { tone: 'everyday', cents: oftenCents },
-  { tone: 'fun', cents: priceCents },
-]
-
-/** How far a category reaches to its longer side. */
-function reachOf(driver: SpendingDriver): number {
-  const side = (sign: 1 | -1) =>
-    partsOf(driver).reduce((sum, { cents }) => sum + Math.max(0, sign * cents), 0)
-  return Math.max(side(1), side(-1))
-}
-
 function Driver({ driver, days, reach }: { driver: SpendingDriver; days: number; reach: number }) {
-  const { name, changeCents, now, before } = driver
-  const half = (sign: 1 | -1) =>
-    partsOf(driver)
-      .filter(({ cents }) => sign * cents > 0)
-      .map(({ tone, cents }) => (
-        <span
-          key={tone}
-          className={`hz-bar hz-${tone}`}
-          style={{ width: `${(Math.abs(cents) / reach) * 100}%` }}
-        />
-      ))
+  const half = (way: 1 | -1) =>
+    changeBars(driver, way, reach).map(({ why, widthPercent }) => (
+      <span key={why} className={`hz-bar ${TONES[why]}`} style={{ width: `${widthPercent}%` }} />
+    ))
   return (
     <li>
-      <span>{name}</span>
+      <span>{driver.name}</span>
       <span className="hz-both-ways" aria-hidden="true">
         <span>{half(-1)}</span>
         <span>{half(1)}</span>
       </span>
       <strong>
-        <Money cents={changeCents} sign="change" />
+        <Money cents={driver.changeCents} sign="change" />
       </strong>
       <span className="hz-bar-about">
-        <Often now={perMonth(now.count, days)} before={perMonth(before.count, days)} />{' '}
-        <Each now={now.eachCents} before={before.eachCents} />
+        <DriverWords driver={driver} days={days} />
       </span>
     </li>
   )
 }
-
-const Often = ({ now, before }: { now: number; before: number }) => (
-  <>
-    {now} purchases a month{now === before ? ', as before' : `, was ${before}`}.
-  </>
-)
-
-/** Compared as shown, in whole units, so two amounts that read the same never "changed". */
-const Each = ({ now, before }: { now: number; before: number }) => (
-  <>
-    <Money cents={now} /> each
-    {Math.round(now / 100) !== Math.round(before / 100) && (
-      <>
-        , was <Money cents={before} />
-      </>
-    )}
-    .
-  </>
-)

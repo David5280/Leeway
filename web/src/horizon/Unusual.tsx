@@ -4,12 +4,11 @@
 // nothing when nothing was.
 
 import type { UnusualSpending } from '../../../server/src/domain/unusualSpending'
-import { useAction, useActionMutation } from '../api/hooks'
+import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
-import { ErrorNote } from '../components/ui'
+import { SaveForHolidays } from '../components/SaveForHolidays'
 import { useApp } from '../lib/app'
-import { periodWord, shortDate } from '../lib/format'
-import { suggestionInput } from '../pages/plan/goals/yearly/fundText'
+import { shortDate } from '../lib/format'
 import { Legend, type LegendEntry } from './Legend'
 
 const LEGEND: LegendEntry[] = [
@@ -30,7 +29,7 @@ export function Unusual() {
       </h2>
       {holidays && <Legend entries={LEGEND} />}
       {holidays && <HolidayBars holidays={holidays} />}
-      {holidays?.over && <NextOnes />}
+      {holidays?.over && <SaveForHolidays button="hz-button" hint="hz-hint" />}
       {oneOffs.length > 0 && <OneOffs oneOffs={oneOffs} />}
     </section>
   )
@@ -68,37 +67,6 @@ function HolidayBars({ holidays: { categories } }: { holidays: Holidays }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** What a little from each paycheck makes of the next holidays: the saving Plan suggests, one press to start. */
-function NextOnes() {
-  const { settings } = useApp()
-  const { data } = useAction('list_sinking_funds')
-  const add = useActionMutation('add_sinking_fund')
-  if (add.isSuccess)
-    return <p className="hz-hint">Started. It is with your yearly costs on Plan.</p>
-  const saving = data?.suggestions.find((one) => one.basis === 'holidays')
-  if (!saving) return null
-  return (
-    <>
-      <p>
-        Put away{' '}
-        <strong>
-          <Money cents={saving.perPeriodCents} /> a {periodWord(settings.period.kind)}
-        </strong>{' '}
-        all year and the next ones pay for themselves.
-      </p>
-      <button
-        type="button"
-        className="hz-button"
-        disabled={add.isPending}
-        onClick={() => add.mutate(suggestionInput(saving))}
-      >
-        Save for them
-      </button>
-      <ErrorNote error={add.error} />
-    </>
   )
 }
 

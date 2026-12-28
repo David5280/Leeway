@@ -4,34 +4,11 @@ import { describe, expect, it } from 'vitest'
 import type { UnusualSpending } from '../../../server/src/domain/unusualSpending'
 import type { Settings } from '../api/client'
 import { fakeServer, renderSignedIn, settingsWith } from '../test/fake'
-import { fund, fundsView, suggestion } from '../test/funds'
+import { fund, fundsView } from '../test/funds'
+import { HOLIDAYS, SAVING } from '../test/holidays'
 import { Unusual } from './Unusual'
 
-const HOLIDAYS: NonNullable<UnusualSpending['holidays']> = {
-  start: '2026-11-20',
-  through: '2026-12-25',
-  over: true,
-  spentCents: 139_600,
-  usualCents: 43_200,
-  extraCents: 96_400,
-  categories: [
-    { categoryId: 'gifts', name: 'Gifts', spentCents: 80_000, usualCents: 0, extraCents: 80_000 },
-    {
-      categoryId: 'food',
-      name: 'Food',
-      spentCents: 60_000,
-      usualCents: 40_000,
-      extraCents: 20_000,
-    },
-  ],
-}
 const COUCH = { name: 'Big Couch Co', date: '2026-11-10', amountCents: 90_000, categoryId: null }
-
-/** The saving Plan suggests for them, at a share that is easy to spot. */
-const SAVING = {
-  ...suggestion({ name: 'Holidays', amountCents: 96_400, dueDate: '2027-11-20' }),
-  ...{ key: 'holidays', basis: 'holidays' as const, perPeriodCents: 4_100 },
-}
 
 function open(found: UnusualSpending, suggestions = [SAVING], settings?: Settings) {
   const server = fakeServer({
