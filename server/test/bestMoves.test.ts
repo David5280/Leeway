@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { AvoidableFee } from '../src/domain/avoidableFees.js'
 import { bestMovesOf, type MoveSources } from '../src/domain/bestMoves.js'
+import type { CardYearFee } from '../src/domain/cardYearFees.js'
 import { CARDS, type AheadFacts } from '../src/domain/horizon/ahead.js'
 import type { MonthsAhead } from '../src/domain/horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt } from '../src/domain/horizon/moveDebt.js'
@@ -42,9 +43,16 @@ const INTERNET: ShopAround = {
   ...{ monthlyCents: 8_000, beforeMonthlyCents: 6_000, yearlyCents: 96_000 },
 }
 
+const TRAVEL_CARD: CardYearFee = {
+  ...{ accountId: 'c1', accountName: 'Acme Travel Card', feeCents: 37_000, creditsCents: 12_000 },
+  ...{ paidOn: '2026-04-09', beforeCents: null, nextOn: '2027-04-09', credits: [] },
+  costCents: 25_000,
+}
+
 const moves = (sources: Partial<MoveSources> = {}) =>
   bestMovesOf({
-    ...{ ahead: null, investedCents: 0, gainCents: null, returnPercent: 6, fees: [], costs: [] },
+    ...{ ahead: null, investedCents: 0, gainCents: null, returnPercent: 6 },
+    ...{ fees: [], costs: [], cards: [] },
     ...sources,
   })
 
@@ -89,6 +97,17 @@ describe('bestMovesOf', () => {
         ...{ kind: 'ask_for_quote', takesAnOffer: true, worthCents: 24_000, cost: 'internet' },
         ...{ key: 'pine', name: 'Pine Internet', modelLabel: 'Service payment' },
         ...{ monthlyCents: 8_000, beforeMonthlyCents: 6_000 },
+      },
+    ])
+  })
+
+  it('raises a yearly fee by what is left of it after the credits', () => {
+    const covered = { ...TRAVEL_CARD, creditsCents: 38_000, costCents: -1_000 }
+    expect(moves({ cards: [TRAVEL_CARD, covered] })).toEqual([
+      {
+        ...{ kind: 'drop_card_fee', takesAnOffer: true, worthCents: 25_000 },
+        ...{ accountId: 'c1', accountName: 'Acme Travel Card', nextOn: '2027-04-09' },
+        ...{ feeCents: 37_000, creditsCents: 12_000 },
       },
     ])
   })

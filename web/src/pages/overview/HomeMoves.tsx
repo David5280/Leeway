@@ -7,20 +7,20 @@ import { useAction } from '../../api/hooks'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
-import { useApp } from '../../lib/app'
 import { moveWords, type BestMove } from '../../lib/bestMoves'
 import { BEST_MOVES_TITLE, bestMovesDrill } from '../../lib/drills/bestMoves'
+import { useSay } from '../../lib/useSay'
 
 /** The card shows the first few; its sheet has them all. */
 const SHOWN = 3
 
 export function HomeMoves() {
-  const { money } = useApp()
+  const say = useSay()
   const [first, ...rest] = useAction('get_best_moves').data ?? []
   if (!first) return null
   return (
     <Card
-      drill={bestMovesDrill([first, ...rest], money)}
+      drill={bestMovesDrill([first, ...rest], say)}
       label={BEST_MOVES_TITLE}
       className="stack-sm"
     >
@@ -38,8 +38,8 @@ export function HomeMoves() {
 }
 
 function MoveRow({ move }: { move: BestMove }) {
-  const { money } = useApp()
-  const { name, about, worth } = moveWords(move, money)
+  const say = useSay()
+  const { name, about, worth } = moveWords(move, say)
   return (
     <span className="list-row">
       <span className="grow playbook-row-words">

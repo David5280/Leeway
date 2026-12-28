@@ -5,9 +5,9 @@
 import { Link } from 'react-router-dom'
 import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
-import { useApp } from '../lib/app'
 import { moveWords, worthSentence, type BestMove } from '../lib/bestMoves'
 import { BEST_MOVES_TITLE } from '../lib/drills/bestMoves'
+import { useSay } from '../lib/useSay'
 
 export function BestMoves() {
   const moves = useAction('get_best_moves').data ?? []
@@ -29,8 +29,8 @@ export function BestMoves() {
 }
 
 function Move({ move, most }: { move: BestMove; most: number }) {
-  const { money } = useApp()
-  const words = moveWords(move, money)
+  const say = useSay()
+  const words = moveWords(move, say)
   return (
     <li className="hz-save">
       <Link to={words.to} className="hz-link">

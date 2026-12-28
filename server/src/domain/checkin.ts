@@ -35,6 +35,7 @@ import { readYourPlan } from './savings/moneyPlan.js'
 import { planChoice } from './savings/planSettings.js'
 import { getSavingsGlance, type SavingsGlance } from './savings/report.js'
 import { historyReader } from './recurring.js'
+import { chargesIn } from './recurringSeries.js'
 import type { Settings } from './settings.js'
 import { readSpendingLimit, type SpendingLimit } from './spendingLimit.js'
 import { suggestionsOf, untrackedSeries } from './untrackedRecurring.js'
@@ -105,7 +106,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       goals,
       debtGaps: plans.needsDetails,
       connections,
-      untrackedRecurringCount: recurring.length,
+      untrackedCharges: chargesIn(recurring.map(({ series: found }) => found)),
     },
     money,
   )

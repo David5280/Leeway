@@ -1,11 +1,12 @@
 // The money moves worth making outside the paycheck: selling investments to
 // pay a dearer debt, ending a bank fee, asking for a quote on a cost that went
-// up, moving the cards to a lower rate. Each is worked out where its own page
+// up, a card with no yearly fee, moving the cards to a lower rate. Each is worked out where its own page
 // has it; here they stand side by side, so the biggest one comes first.
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import { readAvoidableFees, type AvoidableFee } from './avoidableFees.js'
+import { readCardYearFees, type CardYearFee } from './cardYearFees.js'
 import type { MonthsAhead } from './horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt, type MovedDebt, type Offer } from './horizon/moveDebt.js'
 import { readHorizon } from './horizon/read.js'
@@ -20,7 +21,7 @@ const LEAST_WORTH_CENTS = 5_000
 interface Move {
   /** What it saves while the owner keeps to their budgets, or for a quote, what the cost went up by in a year. */
   worthCents: number
-  /** Whether it waits on an offer or a quote; otherwise the owner can do it today. */
+  /** Whether it waits on an offer, a quote or a change of card; otherwise the owner can do it today. */
   takesAnOffer: boolean
 }
 
@@ -34,6 +35,10 @@ export type BestMove = Move &
         ShopAround,
         'key' | 'name' | 'modelLabel' | 'monthlyCents'
       >)
+    | ({ kind: 'drop_card_fee' } & Pick<
+        CardYearFee,
+        'accountId' | 'accountName' | 'feeCents' | 'creditsCents' | 'nextOn'
+      >)
     | ({ kind: 'lower_rate'; offer: Offer } & MovedDebt)
   )
 
@@ -45,6 +50,7 @@ export interface MoveSources {
   returnPercent: number
   fees: AvoidableFee[]
   costs: ShopAround[]
+  cards: CardYearFee[]
 }
 
 function sales({ ahead, investedCents, gainCents, returnPercent }: MoveSources): BestMove[] {
@@ -77,6 +83,15 @@ const quotes = ({ costs }: MoveSources): BestMove[] =>
     ]
   })
 
+/** A card whose yearly fee came to more than its credits gave back. */
+const cardsToSwap = ({ cards }: MoveSources): BestMove[] =>
+  cards.map(
+    ({ costCents: worthCents, accountId, accountName, feeCents, creditsCents, nextOn }) => ({
+      ...{ kind: 'drop_card_fee', worthCents, takesAnOffer: true, accountId, accountName },
+      ...{ feeCents, creditsCents, nextOn },
+    }),
+  )
+
 function transfers({ ahead }: MoveSources): BestMove[] {
   const moved = ahead && moveDebt(ahead.facts, ahead.choice, COMMON_OFFER)
   if (!moved) return []
@@ -95,7 +110,7 @@ function transfers({ ahead }: MoveSources): BestMove[] {
 
 /** Every move worth making, those the owner can do today first, then the biggest. Pure. */
 export const bestMovesOf = (sources: MoveSources): BestMove[] =>
-  [sales, feesToStop, quotes, transfers]
+  [sales, feesToStop, quotes, cardsToSwap, transfers]
     .flatMap((movesOf) => movesOf(sources))
     .filter((move) => move.worthCents >= LEAST_WORTH_CENTS)
     .sort((a, b) => Number(a.takesAnOffer) - Number(b.takesAnOffer) || b.worthCents - a.worthCents)
@@ -106,12 +121,13 @@ export async function readBestMoves(
   today: IsoDate,
   now: Date,
 ): Promise<BestMove[]> {
-  const [{ ahead }, outside, { fees }, costs] = await Promise.all([
+  const [{ ahead }, outside, { fees }, costs, cards] = await Promise.all([
     readHorizon(db, settings, today, now),
     readOutsideRetirement(db, today),
     readAvoidableFees(db, today),
     readShopAround(db, today),
+    readCardYearFees(db, today),
   ])
   const { returnPercent } = settings.retirement
-  return bestMovesOf({ ahead, ...outside, returnPercent, fees, costs })
+  return bestMovesOf({ ahead, ...outside, returnPercent, fees, costs, cards })
 }

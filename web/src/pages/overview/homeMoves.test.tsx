@@ -5,7 +5,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BestMove } from '../../lib/bestMoves'
-import { BEST_MOVES, FEE, QUOTE, SELL, TRANSFER } from '../../test/bestMoves'
+import { BEST_MOVES, CARD_FEE, FEE, QUOTE, SELL, TRANSFER } from '../../test/bestMoves'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { HomeMoves } from './HomeMoves'
 
@@ -54,6 +54,7 @@ describe('HomeMoves', () => {
   it.each([
     [FEE, 'In the last year', '$144'],
     [QUOTE, 'More a year', '$480'],
+    [CARD_FEE, 'What holding it cost', '$250'],
     [TRANSFER, 'Saved', '$200'],
   ])('adds up when it is the only one: %#', async (move, label, amount) => {
     show([move])
@@ -76,6 +77,13 @@ describe('HomeMoves', () => {
     const sheet = await openSheet()
     expect(sheet).not.toHaveTextContent('If spending stays')
     expect(sheet).toHaveTextContent('Tax on a sale is not counted.')
+  })
+
+  it("says when a card's next fee comes and what it gave back", async () => {
+    show([CARD_FEE])
+    expect(await card()).toHaveTextContent(
+      "Drop the yearly fee on Acme Travel CardIts $370 fee comes around Apr 9, and it gave back $120 in credits this past year. If its points and perks aren't worth the rest to you, ask the bank to change it.$250a year after credits",
+    )
   })
 
   it('is not there with nothing worth doing', async () => {

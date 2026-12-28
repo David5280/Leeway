@@ -4,7 +4,7 @@
 
 import { daysBetween, type IsoDate } from '../lib/dates.js'
 import { median } from '../lib/money.js'
-import type { Cadence } from '../lib/periods.js'
+import { convertCadence, type Cadence } from '../lib/periods.js'
 import { bankCodeOf } from './bankCode.js'
 import { CADENCE_BANDS, type CadenceBand } from './cadenceBands.js'
 import { merchantKey } from './merchantKey.js'
@@ -53,6 +53,17 @@ export interface RecurringSeries {
   /** Set when the name could be anyone's: what a model is shown instead (modelLabels.ts). */
   modelLabel?: string
 }
+
+/** The ones that cost money: paychecks repeat too, and shape the payday, not the bills. */
+export const chargesIn = (found: RecurringSeries[]): RecurringSeries[] =>
+  found.filter(({ direction }) => direction === 'out')
+
+/** What they come to a month, whatever each one's cadence. */
+export const monthlyCostOf = (found: RecurringSeries[]): number =>
+  found.reduce(
+    (sum, series) => sum + convertCadence(series.typicalAmountCents, series.cadence, 'month'),
+    0,
+  )
 
 /** Share of gaps that must fit the cadence. One skipped or doubled month is tolerated. */
 const REGULAR_SHARE = 0.75

@@ -1,20 +1,18 @@
 // The drill-down for the best moves outside the paycheck: the math behind the
 // first, then the others, each with why and a way to its page. Pure.
 
-import { forMove, moveWords, rangeOf, worthSentence, type BestMove } from '../bestMoves'
+import { forMove, moveWords, rangeOf, worthSentence, type BestMove, type Say } from '../bestMoves'
 import type { DrillDown, DrillItem, DrillMath } from '../drill'
-
-type Money = (cents: number) => string
 
 /** The card's and the drill's one name, so the two always agree. */
 export const BEST_MOVES_TITLE = 'Money you could keep'
 
 const minus = 'minus' as const
 
-function mathOf(move: BestMove, money: Money): DrillMath {
+function mathOf(move: BestMove, say: Say): DrillMath {
   return forMove<DrillMath>(
     {
-      sell_to_pay: ({ savesCents, grows, asUsual, gainCents }) => ({
+      sell_to_pay: ({ savesCents, grows, asUsual, gainCents }, { money }) => ({
         terms: [
           { label: 'Interest saved on your budgets', value: { cents: savesCents } },
           { label: 'what it might earn in good years', value: { cents: grows.high }, op: minus },
@@ -51,6 +49,14 @@ function mathOf(move: BestMove, money: Money): DrillMath {
         result: { label: 'More a year', value: { cents: worthCents } },
         note: 'Compare the same cover or speed, then ask yours to match it.',
       }),
+      drop_card_fee: ({ feeCents, creditsCents, worthCents }) => ({
+        terms: [
+          { label: 'The last yearly fee', value: { cents: feeCents } },
+          { label: 'credits it gave back since', value: { cents: creditsCents }, op: minus },
+        ],
+        result: { label: 'What holding it cost', value: { cents: worthCents } },
+        note: 'Your bank sends no points or lounge visits, so weigh those too. Changing cards at the same bank most often keeps the account open.',
+      }),
       lower_rate: ({ stay, move: moved, savesCents }) => ({
         terms: [
           { label: 'Interest as things are', value: { cents: stay.costCents } },
@@ -65,14 +71,14 @@ function mathOf(move: BestMove, money: Money): DrillMath {
       }),
     },
     move,
-    money,
+    say,
   )
 }
 
 const rowOf =
-  (money: Money) =>
+  (say: Say) =>
   (move: BestMove, index: number): DrillItem => {
-    const words = moveWords(move, money)
+    const words = moveWords(move, say)
     return {
       ...{
         key: `${move.kind} ${index}`,
@@ -83,17 +89,14 @@ const rowOf =
     }
   }
 
-export function bestMovesDrill(
-  [first, ...rest]: [BestMove, ...BestMove[]],
-  money: Money,
-): DrillDown {
-  const { name, to } = moveWords(first, money)
+export function bestMovesDrill([first, ...rest]: [BestMove, ...BestMove[]], say: Say): DrillDown {
+  const { name, to } = moveWords(first, say)
   return {
     title: BEST_MOVES_TITLE,
     subtitle: name,
     figure: { cents: first.worthCents },
-    math: mathOf(first, money),
-    items: { title: 'Also worth doing', rows: rest.map(rowOf(money)) },
+    math: mathOf(first, say),
+    items: { title: 'Also worth doing', rows: rest.map(rowOf(say)) },
     more: { to, label: 'See more on this' },
   }
 }

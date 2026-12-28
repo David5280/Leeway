@@ -39,15 +39,19 @@ async function spend(accountId: string, name: string, cents: number, categoryId?
 }
 
 /** The same charge on the 5th of each month, which find_recurring reads as a series. */
-async function monthlyCharge(accountId: string, name: string) {
+async function monthlyCharge(accountId: string, name: string, bankCode = {}) {
   for (const month of ['2026-08', '2026-09', '2026-10', '2026-11']) {
     await insertBankTransaction(ctx.db, accountId, {
       date: `${month}-05`,
       name,
       amountCents: 1199,
+      ...bankCode,
     })
   }
 }
+
+/** The bank's code for a shop that sells shows, which may be named to an assistant. */
+const STREAMING = { primary: 'ENTERTAINMENT', detailed: 'ENTERTAINMENT_TV_AND_MOVIES' }
 
 describe('get_checkin', () => {
   it('has nothing to flag on a fresh install', async () => {
@@ -162,7 +166,7 @@ describe('get_checkin', () => {
       'Trip passed its target date of 2026-10-31 with $1,000 still to go. Ask whether to move the date or the target.',
       'Payoff plans leave out Rewards card until it has an interest rate and payment. Ask the owner for them (they are on each statement) and save them with update_account.',
       '1 transaction needs a category this period.',
-      '1 repeating charge or deposit is not tracked yet. Tracking bills makes cash flow to payday accurate.',
+      '1 charge repeats, about $11.99 a month, and no bill tracks it, so safe to spend holds nothing back for it. Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.',
     ])
     // Where a message speaks to an assistant, the owner gets their own words (the weekly email).
     expect(attention.filter((a) => a.forOwner).map((a) => a.forOwner)).toEqual([
@@ -170,6 +174,7 @@ describe('get_checkin', () => {
       'A bank stopped syncing. Open Banks in Leeway to see why.',
       'Trip passed its target date of 2026-10-31 with $1,000 still to go. You could move the date or the target.',
       'Payoff plans leave out Rewards card until you add its interest rate and payment, from the statement.',
+      expect.stringContaining('Track each one you keep, and ignore what you cancelled.'),
     ])
   })
 
@@ -199,7 +204,7 @@ describe('get_checkin', () => {
     await insertBankAccount(ctx.db, { name: 'Store card', type: 'credit', balanceCents: 30000 })
     await insertBankAccount(ctx.db, { name: 'Car loan', type: 'loan', balanceCents: 900000 })
     await spend(accountId, 'Corner shop', 500)
-    await monthlyCharge(accountId, 'SPOTIFY')
+    await monthlyCharge(accountId, 'PINE STREAMING', STREAMING)
     await monthlyCharge(accountId, 'GYM CLUB')
 
     const messages = (await call('get_checkin')).attention.map((a) => a.message)
@@ -208,8 +213,29 @@ describe('get_checkin', () => {
         'leave out Test Car loan and Test Store card until they have an interest rate',
       ),
       '3 transactions need a category this period.',
-      '2 repeating charges or deposits are not tracked yet. Tracking bills makes cash flow to payday accurate.',
+      'Pine Streaming and 1 more repeat, about $23.98 a month, and no bill tracks them, so safe to spend holds nothing back for them. Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.',
     ])
+  })
+
+  it('names the first few repeating charges, and leaves paychecks out', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 500000 })
+    for (const name of ['HULU', 'MAX', 'PINE STREAMING', 'OAK SHOWS']) {
+      await monthlyCharge(accountId, name, STREAMING)
+    }
+    // The bank gave no code for this one, so it is only counted.
+    await monthlyCharge(accountId, 'GYM CLUB')
+    for (const month of ['2026-08', '2026-09', '2026-10', '2026-11']) {
+      await insertBankTransaction(ctx.db, accountId, {
+        ...{ date: `${month}-01`, name: 'ACME PAYROLL', amountCents: -200_000 },
+      })
+    }
+    const { attention } = await call('get_checkin')
+    const { message, forOwner } = attention.find((one) => one.tool === 'find_recurring')!
+    expect(message).toMatch(
+      /^[\w ]+ and [\w ]+ and [\w ]+ and 2 more repeat, about \$59\.95 a month/,
+    )
+    expect(forOwner).toContain('Track each one you keep, and ignore what you cancelled.')
+    expect(`${message} ${forOwner}`).not.toMatch(/payroll|gym/i)
   })
 
   it('lists debts so the digits of two names never run together', async () => {
