@@ -196,7 +196,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
 export function usualLeaving(
   monthlyCents: number,
   parts: Partial<UsualPace> = {},
-): UsualPace & { plan: null } {
+): UsualPace & { plan: null; swing: null } {
   const { yearlySavedCents = 0, sentAwayLast = null, bigFunCents, ...rest } = parts
   const held = {
     billsCents: 150_000,
@@ -219,6 +219,7 @@ export function usualLeaving(
     everydayCents: payCents - taken - monthlyCents,
     monthlyCents,
     plan: null,
+    swing: null,
   }
 }
 

@@ -58,7 +58,15 @@ describe('UsualPace', () => {
     expect(said(paced(60_000))).toMatch(
       /^These dates count on your budgets\. The way you usually spend, your debt is paid off in \w+ 2027, for \$\d+ more interest\.$/,
     )
+    expect(said(paced(60_000))).not.toContain('month less')
     expect(owedAt(paced(60_000))!.length).toBeGreaterThan(6)
+  })
+
+  it('says how rough the date is when a little spending moves it far', () => {
+    expect(said(paced(25_000))).toMatch(
+      /interest\. Spending \$100 a month less makes it \w+ \d{4}, and \$100 more makes it \w+ \d{4}\.$/,
+    )
+    expect(said(paced(9_000))).toMatch(/and \$100 more makes it never\.$/)
   })
 
   it('draws it where it ends, or to the edge while it still owes', () => {

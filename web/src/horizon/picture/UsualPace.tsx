@@ -3,6 +3,7 @@
 // only when the two end in different months.
 
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import { SWING_CENTS, type Swing } from '../../../../server/src/domain/horizon/swing'
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
 import { paths } from '../../routes'
@@ -18,7 +19,7 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
   if (usualCents !== null && usualCents <= 0) return <Overspent cents={-usualCents} />
   const gap = outcome.ahead && paceGap(outcome.ahead)
   if (!gap) return null
-  const { id, usualMonth, later, moreInterestCents } = gap
+  const { id, usualMonth, later, moreInterestCents, swing } = gap
   const [what, done] = id === CARDS ? ['your debt', 'paid off'] : [entryName(horizon, id), 'done']
   return (
     <p className="hz-pace">
@@ -36,8 +37,28 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
           )}
         </>
       )}
-      . {later && id === CARDS ? <SeeCloser /> : <SeeMonth />}
+      . <Rough swing={swing} doneDate={doneDate} />
+      {later && id === CARDS ? <SeeCloser /> : <SeeMonth />}
     </p>
+  )
+}
+
+/** How far a little spending moves that date, so a jump from one day to the next is no surprise. */
+function Rough({
+  swing,
+  doneDate,
+}: {
+  swing: Swing | null
+  doneDate: (month: number | null) => string
+}) {
+  if (!swing) return null
+  const { spendingLess, spendingMore } = swing
+  const by = <Money cents={SWING_CENTS} />
+  return (
+    <>
+      Spending {by} a month less makes it <strong>{doneDate(spendingLess)}</strong>, and {by} more
+      makes it <strong>{spendingMore === null ? 'never' : doneDate(spendingMore)}</strong>.{' '}
+    </>
   )
 }
 

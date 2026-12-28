@@ -2,6 +2,7 @@
 // dates count on their budgets. Pure.
 
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
+import type { Swing } from '../../../../server/src/domain/horizon/swing'
 import type { Band } from '../../../../server/src/domain/retirement/projection'
 import type { Outcome } from '../outcome'
 
@@ -14,10 +15,17 @@ export interface PaceGap {
   later: boolean
   /** The interest it costs past the plan's. */
   moreInterestCents: number
+  /** How far a little spending moves the debt's date; null for a goal. */
+  swing: Swing | null
 }
 
 /** The gap between the two; null when they end in the same month or no usual month is known. */
-export function paceGap({ order, now, usual }: NonNullable<Outcome['ahead']>): PaceGap | null {
+export function paceGap({
+  order,
+  now,
+  usual,
+  swing,
+}: NonNullable<Outcome['ahead']>): PaceGap | null {
   if (!usual) return null
   const id = [CARDS, ...order].find((one) => one in now.doneIn && now.doneIn[one] !== 0)
   if (id === undefined) return null
@@ -29,6 +37,7 @@ export function paceGap({ order, now, usual }: NonNullable<Outcome['ahead']>): P
     usualMonth,
     later: (usualMonth ?? Infinity) > (planMonth ?? Infinity),
     moreInterestCents: Math.max(0, usual.interestCents - now.interestCents),
+    swing: id === CARDS ? swing : null,
   }
 }
 

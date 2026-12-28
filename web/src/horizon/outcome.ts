@@ -8,6 +8,7 @@ import { paychecksAfter, type PaychecksAfter } from '../../../server/src/domain/
 import { lookAhead, lookAtUsual, type Ahead } from '../../../server/src/domain/horizon/ahead'
 import { addedLater } from '../../../server/src/domain/horizon/later'
 import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
+import { usualSwing, type Swing } from '../../../server/src/domain/horizon/swing'
 import type { Band } from '../../../server/src/domain/retirement/projection'
 
 export type { Ahead, Horizon, Shared }
@@ -38,6 +39,8 @@ export interface Outcome extends PaychecksAfter {
     planned: Ahead
     /** The same choice on what a usual month leaves; null when that is nothing, or not known. */
     usual: Ahead | null
+    /** How far its payoff date moves with a little more or less spending (swing.ts). */
+    swing: Swing | null
   } | null
   /** What the free money adds by retirement; null until there is a birth year. */
   addedBand: Band | null
@@ -91,12 +94,13 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
   }
   const now = lookAhead(ahead.facts, chosen)
   const usual = ahead.usual && lookAtUsual(ahead.facts, ahead.usual.monthlyCents, chosen)
+  const swing = ahead.usual && usualSwing(ahead.facts, ahead.usual.monthlyCents, chosen)
   return {
     share,
     planToCardsCents,
     changed,
     owedCents,
-    ahead: { order, now, planned: ahead.plan, usual },
+    ahead: { order, now, planned: ahead.plan, usual, swing },
     ...paychecksAfter(stretches, ahead.facts, { toCardsCents: share.toCardsCents, heldCents }),
     addedBand: later && addedLater(later, now),
     usualAddedBand:
