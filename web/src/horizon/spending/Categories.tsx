@@ -5,12 +5,14 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { AgainstUsual } from '../../components/AgainstUsual'
+import { categoryRows, type CategoryRow } from '../../lib/againstUsual'
 import { useApp } from '../../lib/app'
 import { periodLabel } from '../../lib/format'
 import { paths } from '../../routes'
 import type { Horizon } from '../outcome'
 import { Trim } from './Trim'
-import { categoryRows, lengthOf, moneyBack, type CategoryRow, type SpendingLately } from './view'
+import { lengthOf, moneyBack, type SpendingLately } from './view'
 
 const TONE = { everyday: 'hz-everyday', fun: 'hz-fun', unsorted: 'hz-bills' } as const
 /** Listed before the rest are asked for. */
@@ -149,24 +151,6 @@ function CategoryLine({ row, longest }: { row: CategoryRow; longest: number }) {
       <small className={extraCents > 0 ? 'hz-tone-owe' : undefined}>
         <AgainstUsual row={row} />
       </small>
-    </>
-  )
-}
-
-/** How a category compares with its usual, in words. */
-function AgainstUsual({ row: { cents, usualCents, extraCents } }: { row: CategoryRow }) {
-  if (usualCents === null) return null
-  if (usualCents === 0) return 'Not a usual one'
-  if (extraCents > 0) {
-    return (
-      <>
-        <Money cents={extraCents} /> above usual
-      </>
-    )
-  }
-  return (
-    <>
-      <Money cents={usualCents - cents} /> below usual
     </>
   )
 }

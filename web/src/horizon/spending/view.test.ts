@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { categoryRows } from '../../lib/againstUsual'
 import { CLOTHES, EATING_OUT, exampleLately, FOOD, paycheck } from '../../test/spendingLately'
 import {
-  categoryRows,
   climbOf,
   isToday,
   moneyBack,
@@ -9,10 +9,8 @@ import {
   spotAt,
   offsetOf,
   planRecord,
-  runningHigh,
   standingOn,
   todayIn,
-  type CategoryRow,
 } from './view'
 
 const lately = exampleLately()
@@ -85,32 +83,6 @@ describe('standingOn', () => {
   })
 })
 
-describe('categoryRows', () => {
-  it('sets each category beside what as many days usually cost, the most first', () => {
-    const rows = categoryRows(lately, 3)
-    expect(rows.map((row) => [row.name, row.cents, row.usualCents])).toEqual([
-      // Usual for five of fourteen days: $420 of food, $80 out.
-      ['Groceries', 12_000, 15_000],
-      ['Eating out', 9_000, 2_857],
-      ['Not sorted yet', 1_500, 0],
-    ])
-    expect(rows.map((row) => row.extraCents)).toEqual([0, 6_143, 1_500])
-  })
-
-  it('takes a whole paycheck’s usual for a finished one', () => {
-    const clothes = categoryRows(lately, 1).find((row) => row.categoryId === CLOTHES)!
-    expect(clothes).toMatchObject({ cents: 18_000, usualCents: 6_000, extraCents: 12_000 })
-  })
-
-  it('has nothing above usual while usual is not known', () => {
-    const categories = lately.categories.map((one) => ({ ...one, usualCents: null }))
-    const rows = categoryRows({ ...lately, categories }, 3)
-    expect(rows.map((row) => [row.usualCents, row.extraCents])).toEqual(
-      Array.from({ length: 3 }, () => [null, 0]),
-    )
-  })
-})
-
 describe('moneyBack', () => {
   it('is what the rows add up past the total by', () => {
     const refunded = paycheck('2026-08-21', [
@@ -125,32 +97,6 @@ describe('moneyBack', () => {
 
   it('is nothing for a refund the same category made up for', () => {
     expect(moneyBack(lately, 1)).toBe(0)
-  })
-})
-
-describe('runningHigh', () => {
-  const row = (name: string, usualCents: number, cents: number): CategoryRow => ({
-    categoryId: name,
-    name,
-    job: 'fun',
-    cents,
-    usualCents,
-    usualSmallCents: usualCents,
-    extraCents: Math.max(0, cents - usualCents),
-  })
-
-  it('names the one furthest above its usual', () => {
-    const rows = [
-      row('Rent', 100_000, 110_000),
-      row('Games', 2_000, 5_000),
-      row('Out', 5_000, 9_000),
-    ]
-    expect(runningHigh(rows)?.name).toBe('Out')
-  })
-
-  it('leaves small change and small shares alone', () => {
-    expect(runningHigh([row('Gum', 100, 2_000), row('Rent', 100_000, 119_000)])).toBeNull()
-    expect(runningHigh([])).toBeNull()
   })
 })
 
