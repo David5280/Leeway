@@ -7,6 +7,7 @@ import type { Output } from '../api/client'
 import { paths } from '../routes'
 import { FEE_WORDS } from './feeWords'
 import { freeWays } from './payWith'
+import { lossTaxWords } from './saleTax'
 import { ownChangeText } from './shopping'
 
 export type BestMove = Output<'get_best_moves'>[number]
@@ -45,13 +46,16 @@ const offerWords = ({ offer }: MoveOf<'lower_rate'>) =>
   `${offer.aprBps / 100}% for ${offer.months} months, for a ${offer.feeBps / 100}% fee`
 
 const WORDS: ByKind<MoveWords> = {
-  sell_to_pay: ({ paidCents, grows, asUsual }, { money }) => ({
+  sell_to_pay: ({ paidCents, grows, asUsual, lossCountsBy }, { money, date }) => ({
     name: 'Pay debt with your investments',
-    about: `Sell ${money(paidCents)} of them, retirement aside. Kept that long, it might earn ${rangeOf(grows, money)}.${
-      asUsual
-        ? ` If spending stays as it is, the debt lasts longer: ${money(asUsual.savesCents)} saved, beside ${rangeOf(asUsual.grows, money)}.`
-        : ''
-    }`,
+    about: [
+      `Sell ${money(paidCents)} of them, retirement aside. Kept that long, it might earn ${rangeOf(grows, money)}.`,
+      asUsual &&
+        `If spending stays as it is, the debt lasts longer: ${money(asUsual.savesCents)} saved, beside ${rangeOf(asUsual.grows, money)}.`,
+      lossTaxWords({ lossCountsBy }, date),
+    ]
+      .filter(Boolean)
+      .join(' '),
     worth: 'less interest on your budgets',
     to: paths.cardPayoff(),
   }),

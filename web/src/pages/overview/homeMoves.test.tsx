@@ -66,9 +66,10 @@ describe('HomeMoves', () => {
   })
 
   it('says what a sale saves at each pace, and what it can mean for taxes', async () => {
-    show([{ ...SELL, gainCents: -5_000 } as BestMove])
+    show([{ ...SELL, gainCents: -5_000, lossCountsBy: '2026-12-31' } as BestMove])
+    expect(await card()).toHaveTextContent('Sold by Dec 31, a loss can lower this year’s taxes.')
     expect(await openSheet()).toHaveTextContent(
-      'It saves less the sooner your debt is gone. If spending stays as it is, it saves $900, beside $120 to $260 left invested that long. They are down on what you paid, and a loss can lower your taxes.',
+      'It saves less the sooner your debt is gone. If spending stays as it is, it saves $900, beside $120 to $260 left invested that long. Sold by Dec 31, a loss can lower this year’s taxes.',
     )
   })
 

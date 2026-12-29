@@ -101,6 +101,7 @@ describe('get_invested_beside_debt', () => {
     await call('update_account', { id: hidden, hidden: true })
     expect(await call('get_invested_beside_debt')).toEqual({
       ...{ investedCents: 130_000, gainCents: 30_000, returnPercent: 6, paid: null },
+      lossCountsBy: null,
     })
   })
 
@@ -109,7 +110,14 @@ describe('get_invested_beside_debt', () => {
       ...{ name: 'Shares', type: 'investment', subtype: 'brokerage', balanceCents: 40_000 },
     })
     expect(await call('get_invested_beside_debt')).toMatchObject({
-      ...{ investedCents: 40_000, gainCents: null },
+      ...{ investedCents: 40_000, gainCents: null, lossCountsBy: null },
+    })
+  })
+
+  it('counts a loss on the taxes of the year it is sold in', async () => {
+    await invested('brokerage', 70_000)
+    expect(await call('get_invested_beside_debt')).toMatchObject({
+      ...{ gainCents: -30_000, lossCountsBy: '2026-12-31' },
     })
   })
 

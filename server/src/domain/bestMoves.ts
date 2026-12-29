@@ -13,7 +13,7 @@ import type { MonthsAhead } from './horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt, type MovedDebt, type Offer } from './horizon/moveDebt.js'
 import { readHorizon } from './horizon/read.js'
 import { sellToPay, worthSelling, type SoldToPay } from './horizon/sellToPay.js'
-import { readOutsideRetirement } from './investments/outsideRetirement.js'
+import { readOutsideRetirement, type OutsideRetirement } from './investments/outsideRetirement.js'
 import { readPayWith, type ChargingCard, type FreeCard, type PayWith } from './payWith.js'
 import type { Settings } from './settings.js'
 import { readShopAround, type ShopAround } from './shopAround.js'
@@ -30,7 +30,7 @@ interface Move {
 
 export type BestMove = Move &
   (
-    | ({ kind: 'sell_to_pay'; gainCents: number | null } & SoldToPay)
+    | ({ kind: 'sell_to_pay' } & Pick<OutsideRetirement, 'gainCents' | 'lossCountsBy'> & SoldToPay)
     | {
         kind: 'use_free_card'
         /** The cards to keep new purchases off, and what costs nothing instead. */
@@ -52,11 +52,9 @@ export type BestMove = Move &
     | ({ kind: 'lower_rate'; offer: Offer } & MovedDebt)
   )
 
-export interface MoveSources {
+export interface MoveSources extends OutsideRetirement {
   /** Null without a plan to look ahead from. */
   ahead: MonthsAhead | null
-  investedCents: number
-  gainCents: number | null
   returnPercent: number
   payWith: PayWith
   fees: AvoidableFee[]
@@ -64,13 +62,17 @@ export interface MoveSources {
   cards: CardYearFee[]
 }
 
-function sales({ ahead, investedCents, gainCents, returnPercent }: MoveSources): BestMove[] {
+function sales({ ahead, investedCents, returnPercent, ...sources }: MoveSources): BestMove[] {
   // Someone who chose to pay only the minimums has already said no to this.
   if (!ahead || ahead.facts.minimumsOnly) return []
   const sold = sellToPay(ahead, investedCents, returnPercent)
   if (!sold || !worthSelling(sold)) return []
   return [
-    { kind: 'sell_to_pay', worthCents: sold.savesCents, takesAnOffer: false, gainCents, ...sold },
+    {
+      ...{ kind: 'sell_to_pay', worthCents: sold.savesCents, takesAnOffer: false },
+      ...{ gainCents: sources.gainCents, lossCountsBy: sources.lossCountsBy },
+      ...sold,
+    },
   ]
 }
 

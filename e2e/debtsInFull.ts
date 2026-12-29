@@ -24,7 +24,8 @@ const CHOICE = { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 }
 const AHEAD = { facts: FACTS, choice: CHOICE, plan: lookAhead(FACTS, CHOICE), usual: null }
 
 const INVESTED = {
-  ...{ investedCents: 4_567_800, gainCents: 1_234_500, returnPercent: 6 },
+  ...{ investedCents: 4_567_800, gainCents: -1_234_500, returnPercent: 6 },
+  lossCountsBy: '2026-12-31',
   paid: sellToPay(AHEAD, 4_567_800, 6),
 }
 
