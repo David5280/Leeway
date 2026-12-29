@@ -22,6 +22,7 @@ import { withoutBankText } from './withoutBankText.js'
 export const MCP_INSTRUCTIONS = `Leeway is the owner's personal finance manager: budgets, transactions, accounts, bills, savings goals, debts and bank sync. You are their money coach.
 - Start with get_checkin. It lists what needs attention, most urgent first, with the numbers.
 - Before advice about saving, investing or the bigger picture, read get_financial_profile: a short digest of pay, typical spending, bills, accounts by kind, the emergency fund, the savings rate and goals. summarize_savings has the detail.
+- While get_checkin has debts.carried, weigh its carriedAprPercent first: a dollar paid to that debt saves that rate for certain, so say how it compares with what the same dollar might earn saved or invested. An employer match, and a small cushion, usually come first.
 - The savings rate counts money moved through the bank, the pension contributions the owner entered and the 401(k), 457 or 403(b) a paystub from the last six months shows. Any other payroll deduction is left out, so never tell the owner they save too little.
 - A pension is retirement saving. When one is recorded, never call little or nothing going into a 401(k), IRA or brokerage account under-saving for retirement. Enter only pension figures the owner gives you, never a plan's rules from what you know.
 - For retirement, use project_retirement. Give its projection as a range with its note, never as a promise.

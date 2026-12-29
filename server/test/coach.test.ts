@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { carriesMask } from '../src/domain/accountNumber.js'
+import { carriedOf } from '../src/domain/debts.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
 import { SPLIT_VERSION } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
@@ -340,10 +341,28 @@ describe('get_checkin', () => {
         forTrip: false,
       },
     ])
-    expect(checkin.debts).toMatchObject({ owedCents: 200000, minimumsCents: 6000 })
+    expect(checkin.debts).toMatchObject({
+      ...{ owedCents: 200000, minimumsCents: 6000 },
+      carried: { carriedCents: 200000, carriedAprPercent: 24.99 },
+    })
     expect(checkin.debts!.debtFreeDate).toMatch(/^\d{4}-\d{2}-01$/)
     // 500000 in checking less 200000 owed, up from 400000 at the start of the window.
     expect(checkin.netWorth).toEqual({ netWorthCents: 300000, changeCents: -100000, sinceDays: 30 })
+  })
+})
+
+describe('carriedOf', () => {
+  it('adds up what is charged interest and names the highest rate on it', () => {
+    const paidWhole = { carriedCents: 0, aprBps: 2999 }
+    expect(carriedOf([])).toBeNull()
+    expect(carriedOf([paidWhole])).toBeNull()
+    expect(
+      carriedOf([
+        paidWhole,
+        { carriedCents: 50_000, aprBps: 650 },
+        { carriedCents: 20_000, aprBps: 2499 },
+      ]),
+    ).toEqual({ carriedCents: 70_000, carriedAprPercent: 24.99 })
   })
 })
 
