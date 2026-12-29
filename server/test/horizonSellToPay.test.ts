@@ -15,7 +15,7 @@ import { createTestContext, insertBankAccount, resetData } from './helpers.js'
 const monthsAhead = (toCardsCents = 0, usualCents = 10_000): MonthsAhead => {
   const facts: AheadFacts = {
     ...{ debts: [CARD], payoffOrder: 'rate', minimumsOnly: false },
-    ...{ monthlyCents: 30_000, endings: [], goals: [] },
+    ...{ monthlyCents: 30_000, costs: [], endings: [], goals: [] },
   }
   const choice = { order: [CARDS], toCardsCents, toGoalsCents: 0 }
   return { facts, choice, usual: { monthlyCents: usualCents } }

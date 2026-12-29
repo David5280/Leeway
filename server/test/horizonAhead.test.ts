@@ -35,6 +35,7 @@ const facts = (changes: Partial<AheadFacts> = {}): AheadFacts => ({
   payoffOrder: 'rate',
   minimumsOnly: false,
   monthlyCents: 50_000,
+  costs: [],
   endings: [],
   goals: [TRIP, FUND],
   ...changes,

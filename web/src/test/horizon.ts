@@ -123,6 +123,7 @@ const DUE = [
 
 const LATER: LaterFacts = {
   monthlyCents: 110_000,
+  costs: [],
   endings: [],
   age: 36,
   atAge: 65,
@@ -153,6 +154,7 @@ export function exampleHorizon({ now, ...changes }: HorizonChanges = {}): Horizo
     minimumsOnly: false,
     monthlyCents: LATER.monthlyCents,
     endings: LATER.endings,
+    costs: LATER.costs,
     goals: GOALS,
   }
   const { toCardsCents, toSavingsCents } = shareOut(moves, { toCardsCents: null, splurgeCents: 0 })

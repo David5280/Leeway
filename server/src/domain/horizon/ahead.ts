@@ -16,7 +16,8 @@
 // cards stay last in the list.
 // A goal the budget sets money aside for gets that every month as well.
 // A bill with a last payment, like a car loan, frees its money from the month
-// after it (retirement/endings.ts).
+// after it, and a cost that comes once a year is paid from the month it comes
+// in (retirement/freeMoney.ts).
 //
 // It assumes pay, bills and budgets stay as they are and that new card charges
 // are paid off each month, so it is an estimate, and every screen says so.
@@ -32,7 +33,7 @@ import {
   type PayoffRun,
 } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
-import { freeIn, type FreeMoney } from '../retirement/endings.js'
+import { atUsual, freeByMonth, type FreeMoney } from '../retirement/freeMoney.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
 import { Purse } from '../playbook/splitLine.js'
 import { outcomesOf, owedNow, payoffDebts } from '../savings/planOutlook.js'
@@ -203,7 +204,8 @@ export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents
   const goals = aroundCards(started.goals, choice.order)
   const debts = payoffDebts(debtsAfter(facts.debts, choice.toCardsCents, facts.payoffOrder))
   const minimums = startingMinimums(debts)
-  const beyondMinimums = (month: number) => Math.max(0, freeIn(facts, month) - minimums)
+  const freeIn = freeByMonth(facts)
+  const beyondMinimums = (month: number) => Math.max(0, freeIn(month) - minimums)
 
   // What the goals before the cards take is what the cards go without.
   const whileOwing = (month: number) => ({
@@ -232,12 +234,13 @@ export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents
 /** The months ahead under a choice; see the top of this file. */
 export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   const { goals, savedCents, whileOwing, budgetIn, run: plan } = payDown(facts, choice)
+  const freeIn = freeByMonth(facts)
   const leftoverCents = leftoverWhenClear(plan, budgetIn)
   const clearIn = plan.months ?? Infinity
   const { metIn, saved } = fillGoals(goals, (month) => {
     if (month < clearIn) return whileOwing(month)
     if (month === clearIn) return { ...whileOwing(month), leftoverCents }
-    return { freeCents: freeIn(facts, month), leftoverCents: 0, cardsOwe: false }
+    return { freeCents: freeIn(month), leftoverCents: 0, cardsOwe: false }
   })
   return {
     owedByMonth: plan.owedByMonth,
@@ -256,7 +259,7 @@ export const lookAtUsual = (
   usualMonthlyCents: number,
   choice: AheadChoice,
 ): Ahead | null =>
-  usualMonthlyCents > 0 ? lookAhead({ ...facts, monthlyCents: usualMonthlyCents }, choice) : null
+  usualMonthlyCents > 0 ? lookAhead(atUsual(facts, usualMonthlyCents), choice) : null
 
 /** One debt from now until it is gone. */
 export interface DebtAhead extends DebtOutcome {

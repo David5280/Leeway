@@ -18,7 +18,20 @@ const FACTS: AheadFacts = {
       ...{ minimumCents: 123_400, minimumDueCents: 0, dueDate: '2026-12-28', startsCharging: true },
     },
   ],
-  ...{ payoffOrder: 'rate', minimumsOnly: false, monthlyCents: 345_600, endings: [], goals: [] },
+  ...{
+    payoffOrder: 'rate',
+    minimumsOnly: false,
+    monthlyCents: 345_600,
+    costs: [
+      {
+        name: 'Extraordinary Rewards Preferred Annual Membership Fee',
+        amountCents: 98_765,
+        inMonths: 2,
+      },
+    ],
+    endings: [],
+    goals: [],
+  },
 }
 const CHOICE = { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 }
 const AHEAD = { facts: FACTS, choice: CHOICE, plan: lookAhead(FACTS, CHOICE), usual: null }

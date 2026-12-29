@@ -324,6 +324,21 @@ describe('the rest of the page', () => {
   })
 })
 
+describe('yearly costs with nothing saved', () => {
+  it('are named with the month each is paid from, and move the end', async () => {
+    const horizon = slowHorizon()
+    const { months } = payoffOf(horizon, 0)!
+    horizon.ahead!.facts.costs = [
+      { name: 'Club dues', amountCents: 90_000, inMonths: 2 },
+      { name: 'Too late', amountCents: 90_000, inMonths: 600 },
+    ]
+    await openDebts({ horizon })
+    expect(why()).toHaveTextContent('This date counts $900 for Club dues in May 2026.')
+    expect(why()).not.toHaveTextContent('Too late')
+    expect(payoffOf(horizon, 0)!.months).toBeGreaterThan(months!)
+  })
+})
+
 describe('loans paid as bills', () => {
   /** The slow example with a loan that ends in so many months. */
   function withLoan(inMonths: number): Horizon {

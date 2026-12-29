@@ -17,20 +17,6 @@ export interface Ending {
   inSpending: boolean
 }
 
-/** The money free each month, with the payments that end and join it. */
-export interface FreeMoney {
-  /** Free each month now, for cards, goals and savings. */
-  monthlyCents: number
-  /** Payments that end, their money free from the month after the last one. */
-  endings: Pick<Ending, 'name' | 'monthlyCents' | 'inMonths'>[]
-}
-
-/** What is free in a month from now, 1 the next, with every payment that ended before it. */
-export const freeIn = ({ monthlyCents, endings }: FreeMoney, month: number): number =>
-  endings
-    .filter((one) => one.inMonths < month)
-    .reduce((sum, one) => sum + one.monthlyCents, monthlyCents)
-
 /** The bills with a last payment, soonest first. `movesMoney` holds the categories that are no spending. */
 export function endingsOf(
   bills: Bill[],

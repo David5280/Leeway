@@ -11,7 +11,7 @@ import { createTestContext, resetData } from './helpers.js'
 /** $2,000 at 24.99% and $500 free a month, or the changes given. */
 const facts = (changes: Partial<AheadFacts> = {}): AheadFacts => ({
   ...{ debts: [CARD], payoffOrder: 'rate', minimumsOnly: false },
-  ...{ monthlyCents: 50_000, endings: [], goals: [] },
+  ...{ monthlyCents: 50_000, costs: [], endings: [], goals: [] },
   ...changes,
 })
 const CHOICE = { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 }

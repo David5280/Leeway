@@ -14,6 +14,8 @@ import { LoadingOrError, Setting } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { isCounted, isOwed } from '../../lib/accounts'
 import { useApp } from '../../lib/app'
+import { CostsOnTheWay } from '../../lib/CostsOnTheWay'
+import { isoDaysAgo } from '../../lib/dates'
 import { monthYear, parseMoney } from '../../lib/format'
 import { useDebounced } from '../../lib/useDebounced'
 import { DebtTerms } from './DebtTerms'
@@ -77,10 +79,14 @@ function StrategyTile({
  * money plan, each debt listed in the order the owner's own setting clears it.
  */
 function PayoffPlan({ extraCents }: { extraCents: number | null }) {
+  const { timeZone } = useApp().settings
+  const today = isoDaysAgo(0, timeZone)
   const input = extraCents === null ? {} : { extraCents }
   const plans = useAction('plan_debt_payoff', input, { placeholderData: keepPreviousData })
   if (!plans.data) return <LoadingOrError error={plans.error} />
   const data = plans.data
+  // An extra the owner typed is only a try, so nothing of their plan holds for it.
+  const yourPlan = extraCents === null ? data.yourPlan : null
   if (data.debts.length === 0) {
     return <p className="empty">Add an interest rate for a debt above to see a plan.</p>
   }
@@ -102,7 +108,8 @@ function PayoffPlan({ extraCents }: { extraCents: number | null }) {
       </div>
       <span className="small muted">
         Paying <Money cents={plan.monthlyPaymentCents} /> a month in all
-        {extraCents === null && data.yourPlan ? ', the pace your plan keeps.' : '.'}
+        {yourPlan ? ', the pace your plan keeps. ' : '.'}
+        {yourPlan && <CostsOnTheWay costs={yourPlan.costs} today={today} />}
       </span>
       <span className="small">{STRATEGIES.find((s) => s.value === strategy)!.about}</span>
       {order.map((debt, index) => (

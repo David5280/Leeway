@@ -79,7 +79,7 @@ describe('planOption', () => {
     freeLeftCents: 80_000,
     outlooks: cardOutlooks({
       debts: [CARD],
-      free: { monthlyCents: 100_000, endings: [] },
+      free: { monthlyCents: 100_000, costs: [], endings: [] },
       cushionShortCents: 0,
       cushionSharePercent: 50,
       payoffOrder: 'rate',
@@ -262,6 +262,7 @@ describe('get_money_plan', () => {
       months: withSavings!.outlook.months,
       totalInterestCents: withSavings!.outlook.totalInterestCents,
       monthlyPaymentCents: withSavings!.outlook.firstMonthCents,
+      costs: [],
     }
     expect(debts.yourPlan).toEqual(ownDate)
     // With no extra asked, the plans pay what the money plan pays the card this month.
@@ -294,6 +295,37 @@ describe('get_money_plan', () => {
     expect((await call('get_money_plan'))!.debtFreeGoal).toBeNull()
   })
 
+  it('pays a yearly cost on the way, which moves the one debt free date', async () => {
+    const { accountId: checking } = await insertBankAccount(ctx.db, {
+      ...{ subtype: 'checking', balanceCents: 300_000 },
+    })
+    await insertPaychecks(ctx.db, checking, BIWEEKLY, 210_000)
+    for (const date of ['2026-02-01', '2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, { date, name: 'SHOP', amountCents: 150_000 })
+    }
+    const { accountId: card } = await insertBankAccount(ctx.db, {
+      ...{ name: 'Acme Card', type: 'credit', balanceCents: 900_000 },
+    })
+    await call('update_account', { id: card, aprPercent: 24.99 })
+    await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
+    const before = await call('plan_debt_payoff', {})
+    await insertBankTransaction(ctx.db, card, {
+      ...{ date: '2026-02-10', name: 'ANNUAL MEMBERSHIP FEE', amountCents: 400_000 },
+    })
+    const after = await call('plan_debt_payoff', {})
+    expect(after.yourPlan).toMatchObject({
+      months: before.yourPlan!.months! + 1,
+      costs: [{ amountCents: 400_000, inMonths: 3 }],
+    })
+    // The pace is the same, and every place that plans the debt lands on the same date.
+    expect(after.extraCents).toBe(before.extraCents)
+    expect(after[after.chosen].debtFreeDate).toBe(after.yourPlan!.debtFreeDate)
+    expect((await call('get_horizon')).ahead!.plan.doneIn.cards).toBe(after.yourPlan!.months)
+    // An extra the owner names is what they would pay, whatever else comes up.
+    const named = await call('plan_debt_payoff', { extraCents: before.extraCents })
+    expect(named[named.chosen].debtFreeDate).toBe(before.yourPlan!.debtFreeDate)
+  })
+
   it('dates the debts by the minimums alone without a money plan', async () => {
     const { accountId: card } = await insertBankAccount(ctx.db, {
       type: 'credit',
@@ -313,14 +345,14 @@ describe('planDate', () => {
   it('has no date for a plan with no card worth paying down early', () => {
     const outlook = cardOutlooks({
       debts: [],
-      free: { monthlyCents: 100_000, endings: [] },
+      free: { monthlyCents: 100_000, costs: [], endings: [] },
       cushionShortCents: 0,
       cushionSharePercent: 50,
       payoffOrder: 'rate',
       sent: NOTHING_SENT,
       today: TODAY,
     })
-    expect(planDate(outlookOf(outlook, 'statement'))).toBeNull()
+    expect(planDate({ ...outlookOf(outlook, 'statement'), costs: [] })).toBeNull()
     expect(planDate(null)).toBeNull()
   })
 })

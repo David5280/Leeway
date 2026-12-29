@@ -6,6 +6,7 @@
 import type { Horizon } from '../../../server/src/domain/horizon/read'
 import { paychecksAfter, type PaychecksAfter } from '../../../server/src/domain/horizon/afterToday'
 import { lookAhead, lookAtUsual, type Ahead } from '../../../server/src/domain/horizon/ahead'
+import { atUsual } from '../../../server/src/domain/retirement/freeMoney'
 import { addedLater } from '../../../server/src/domain/horizon/later'
 import { shareOut, type Shared } from '../../../server/src/domain/horizon/share'
 import { usualSwing, type Swing } from '../../../server/src/domain/horizon/swing'
@@ -104,9 +105,7 @@ export function outcomeOf(horizon: Horizon, choice: Choice): Outcome {
     ...paychecksAfter(stretches, ahead.facts, { toCardsCents: share.toCardsCents, heldCents }),
     addedBand: later && addedLater(later, now),
     usualAddedBand:
-      later && usual
-        ? addedLater({ ...later, monthlyCents: ahead.usual!.monthlyCents }, usual)
-        : null,
+      later && usual ? addedLater(atUsual(later, ahead.usual!.monthlyCents), usual) : null,
   }
 }
 

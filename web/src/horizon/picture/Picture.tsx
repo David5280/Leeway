@@ -6,6 +6,7 @@
 
 import type { ReactNode } from 'react'
 import { payoffMonth } from '../../../../server/src/domain/payoff'
+import { freeEvenly } from '../../../../server/src/domain/retirement/freeMoney'
 import { RETURN_SPREAD } from '../../../../server/src/domain/retirement/projection'
 import { addDays } from '../../lib/dates'
 import { WIDE } from '../Page'
@@ -201,7 +202,7 @@ function LaterPart({ horizon, outcome, scale, wide, moment, onMoment }: PartProp
       title={`Then until you’re ${facts.atAge}`}
       hint={
         <>
-          If all <Money cents={facts.monthlyCents} /> a month is invested. Drawn on its own scale.
+          If all <Money cents={freeEvenly(facts)} /> a month is invested. Drawn on its own scale.
         </>
       }
     >

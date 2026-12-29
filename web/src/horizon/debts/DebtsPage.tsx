@@ -26,7 +26,15 @@ import { DebtsReadout } from './DebtsReadout'
 import { FallingDebts } from './FallingDebts'
 import { PayMore } from './PayMore'
 import { InvestedBeside } from './InvestedBeside'
-import { gainOf, joiningOf, monthsDrawn, payoffOf, rowsOf, type DebtsAhead } from './payoff'
+import {
+  costsOf,
+  gainOf,
+  joiningOf,
+  monthsDrawn,
+  payoffOf,
+  rowsOf,
+  type DebtsAhead,
+} from './payoff'
 import { WhatToPayWith } from './WhatToPayWith'
 import { WhenGone } from './WhenGone'
 import { WorthItsFee } from './WorthItsFee'
@@ -94,6 +102,7 @@ function UntilGone({
           now={now}
           rows={rows}
           joining={joiningOf(horizon, now)}
+          costs={costsOf(horizon, now)}
         />
         <DebtsReadout today={horizon.today} now={now} month={looked} />
         <section className="hz-wide" aria-labelledby="falling">

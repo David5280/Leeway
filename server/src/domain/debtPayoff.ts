@@ -7,8 +7,8 @@ import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import type { DebtPlans } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
-import { freeIn } from './retirement/endings.js'
-import { readYourPlan } from './savings/moneyPlan.js'
+import { costsWithin, freeByMonth, type YearlyCost } from './retirement/freeMoney.js'
+import { readYourPlan, type YourPlan } from './savings/moneyPlan.js'
 import type { CardOutlook } from './savings/planOutlook.js'
 import type { CardPlan } from './savings/planSettings.js'
 import type { Settings } from './settings.js'
@@ -22,6 +22,8 @@ export interface PlanDate {
   totalInterestCents: number
   /** What the plan pays the cards this month, minimums included. */
   monthlyPaymentCents: number
+  /** The yearly costs it pays before that date, which move it. */
+  costs: YearlyCost[]
 }
 
 export interface DebtPayoff extends DebtPlans {
@@ -32,7 +34,7 @@ export interface DebtPayoff extends DebtPlans {
 }
 
 /** The date the owner's plan clears the cards, when it plans any. Pure. */
-export function planDate(plan: CardOutlook | null): PlanDate | null {
+export function planDate(plan: (CardOutlook & Pick<YourPlan, 'costs'>) | null): PlanDate | null {
   if (!plan || plan.debts.length === 0) return null
   return {
     cardPlan: plan.cardPlan,
@@ -40,7 +42,13 @@ export function planDate(plan: CardOutlook | null): PlanDate | null {
     months: plan.months,
     totalInterestCents: plan.totalInterestCents,
     monthlyPaymentCents: plan.firstMonthCents,
+    costs: costsWithin(plan.costs, plan.months),
   }
+}
+
+/** What the months ahead go by with no money plan: the extra alone. */
+const NO_PLAN: Pick<YourPlan, 'minimumsCents' | 'endings' | 'costs'> = {
+  ...{ minimumsCents: 0, endings: [], costs: [] },
 }
 
 /**
@@ -57,9 +65,13 @@ export async function debtPayoff(
 ): Promise<DebtPayoff> {
   const plan = await readYourPlan(db, settings, today, now)
   const extra = extraCents ?? plan?.extraCents ?? 0
-  // A loan paid as a bill joins in once it ends, as it does in the money plan.
-  const extraIn = (month: number) =>
-    freeIn({ monthlyCents: extra, endings: plan?.endings ?? [] }, month)
+  // Loans that end change what a month has, and so do yearly costs, unless the extra is one the owner names.
+  const { minimumsCents, endings, costs } = plan ?? NO_PLAN
+  const freeIn = freeByMonth({
+    ...{ monthlyCents: extra + minimumsCents, endings },
+    costs: extraCents === undefined ? costs : [],
+  })
+  const extraIn = (month: number) => Math.max(0, freeIn(month) - minimumsCents)
   const { payoffOrder } = settings.savingsPlan
   const plans = await debtPlans(db, extraIn, today, payoffOrder, plan?.debtsLeft)
   return { ...plans, extraCents: extra, yourPlan: planDate(plan) }
