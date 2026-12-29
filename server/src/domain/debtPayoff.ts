@@ -8,6 +8,7 @@ import type { IsoDate } from '../lib/dates.js'
 import type { DebtPlans } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
 import { beyondMinimums, costsWithin, type YearlyCost } from './retirement/freeMoney.js'
+import type { MonthShape } from './savings/monthShape.js'
 import { readYourPlan, type YourPlan } from './savings/moneyPlan.js'
 import type { CardOutlook } from './savings/planOutlook.js'
 import type { CardPlan } from './savings/planSettings.js'
@@ -47,7 +48,7 @@ export function planDate(plan: (CardOutlook & Pick<YourPlan, 'costs'>) | null): 
 }
 
 /** What the months ahead go by with no money plan: the extra alone. */
-const NO_PLAN: Pick<YourPlan, 'minimumsCents' | 'endings' | 'costs'> = {
+const NO_PLAN: Pick<YourPlan, 'minimumsCents' | 'endings' | keyof MonthShape> = {
   ...{ minimumsCents: 0, endings: [], costs: [] },
 }
 
@@ -66,13 +67,14 @@ export async function debtPayoff(
   const plan = await readYourPlan(db, settings, today, now)
   const extra = extraCents ?? plan?.extraCents ?? 0
   // Loans that end change what a month has, and so do yearly costs, unless the extra is one the owner names.
-  const { minimumsCents, endings, costs } = plan ?? NO_PLAN
+  const { minimumsCents, endings, costs, firstMonth } = plan ?? NO_PLAN
   const free = {
     ...{ monthlyCents: extra + minimumsCents, endings },
     costs: extraCents === undefined ? costs : [],
+    firstMonth,
   }
   const extraIn = beyondMinimums(free, minimumsCents)
   const { payoffOrder } = settings.savingsPlan
-  const plans = await debtPlans(db, extraIn, today, payoffOrder, plan?.debtsLeft)
+  const plans = await debtPlans(db, extraIn, today, payoffOrder, plan?.debtsLeft, firstMonth)
   return { ...plans, extraCents: extra, yourPlan: planDate(plan) }
 }

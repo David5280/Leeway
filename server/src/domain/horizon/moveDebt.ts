@@ -6,7 +6,8 @@
 // it out here. Pure.
 
 import { interestOnBalance } from '../cardInterest.js'
-import { MAX_MONTHS, planPayoff, strategyFor } from '../payoff.js'
+import { MAX_MONTHS, planPayoff, stepsIn, strategyFor, type FirstMonth } from '../payoff.js'
+import { amountIn } from '../retirement/freeMoney.js'
 import { payDown, type AheadChoice, type AheadFacts } from './ahead.js'
 
 export interface Offer {
@@ -53,12 +54,12 @@ export function moveDebt(
   const { owing, minimumsCents, budgetIn } = payDown(facts, choice)
   const movedCents = owing.reduce((sum, debt) => sum + debt.balanceCents, 0)
   if (movedCents === 0) return null
-  const extraIn = (month: number) => budgetIn(month) - minimumsCents
-  const stay = planPayoff(owing, extraIn, strategyFor(facts.payoffOrder))
+  const extraIn = (month: number) => budgetIn(month) - amountIn(facts, month, minimumsCents)
+  const stay = planPayoff(owing, extraIn, strategyFor(facts.payoffOrder), facts.firstMonth)
   const laterBps = Math.max(...owing.map((debt) => debt.aprBps))
   const rateIn = (month: number) => (months === null || month <= months ? aprBps : laterBps)
   const feeCents = Math.round((movedCents * feeBps) / BPS)
-  const paid = payOff(movedCents + feeCents, rateIn, budgetIn)
+  const paid = payOff(movedCents + feeCents, rateIn, budgetIn, facts.firstMonth)
   const costCents = feeCents + paid.interestCents
   return {
     movedCents,
@@ -73,13 +74,16 @@ function payOff(
   owedCents: number,
   rateIn: (month: number) => number,
   payIn: (month: number) => number,
+  first: FirstMonth = 1,
 ): { months: number | null; interestCents: number } {
   let owed = owedCents
   let interestCents = 0
   for (let month = 1; month <= MAX_MONTHS; month++) {
-    const charge = interestOnBalance(owed, rateIn(month))
-    interestCents += charge
-    owed = Math.max(0, owed + charge - payIn(month))
+    for (const { months, share } of stepsIn(month, first)) {
+      const charge = Math.round(interestOnBalance(owed, rateIn(month)) * months)
+      interestCents += charge
+      owed = Math.max(0, owed + charge - Math.round(payIn(month) * share))
+    }
     if (owed === 0) return { months: month, interestCents }
   }
   return { months: null, interestCents }

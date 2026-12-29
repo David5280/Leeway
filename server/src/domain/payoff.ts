@@ -64,6 +64,32 @@ export interface PayoffRun extends PayoffPlan {
   owedOnEach: ReadonlyMap<string, number[]>
 }
 
+/**
+ * How many months of pay and interest the first month ahead holds: the next
+ * calendar month, and as much of a month as the paychecks still to come in
+ * this one bring (pay/firstMonth.ts). So a plan of so many months ends in the
+ * same month whichever day it is read on, and the first of the month does not
+ * move it. 1 is a month like every other.
+ */
+export type FirstMonth = number
+
+/** One round of interest and then payments. */
+export interface PayStep {
+  /** How many months of interest and minimums it is. */
+  months: number
+  /** The part it is of all the money the month has. */
+  share: number
+}
+
+/** A month's steps: one, but for a first month that holds more, which begins with what is left of this one. */
+export const stepsIn = (month: number, first: FirstMonth): PayStep[] =>
+  month > 1 || first === 1
+    ? [{ months: 1, share: 1 }]
+    : [
+        { months: first - 1, share: (first - 1) / first },
+        { months: 1, share: 1 / first },
+      ]
+
 /** The plan stops here (50 years): a payment that barely beats interest never finishes. */
 export const MAX_MONTHS = 600
 
@@ -111,7 +137,7 @@ export function startingMinimums(debts: Debt[]): number {
   }, 0)
 }
 
-/** The extra paid each month beyond the minimums: the same every month, or by month (1 is the first). */
+/** The extra paid each month beyond the minimums: the same every month, or in all by month (1 is the first). */
 export type Extra = number | ((month: number) => number)
 
 /**
@@ -124,7 +150,12 @@ export type Extra = number | ((month: number) => number)
  * cushion takes part of the money until it fills. With strategy "minimums"
  * there is no extra and nothing rolls over.
  */
-export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy): PayoffRun {
+export function planPayoff(
+  debts: Debt[],
+  extraCents: Extra,
+  strategy: Strategy,
+  first: FirstMonth = 1,
+): PayoffRun {
   const order = targetOrder(debts, strategy)
   const balances = new Map(debts.map((d) => [d.id, d.balanceCents]))
   const interest = new Map(debts.map((d) => [d.id, 0]))
@@ -133,30 +164,39 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
   const owedNow = () => [...balances.values()].reduce((sum, owed) => sum + Math.max(0, owed), 0)
   const owedByMonth = [owedNow()]
   const minimums = startingMinimums(debts)
-  const extraIn = typeof extraCents === 'number' ? () => extraCents : extraCents
+  const holds = (month: number) => (month === 1 ? first : 1)
+  const extraIn =
+    typeof extraCents === 'number'
+      ? (month: number) => Math.round(extraCents * holds(month))
+      : extraCents
   const budgetIn = (month: number) =>
-    strategy === 'minimums' ? 0 : minimums + Math.max(0, extraIn(month))
+    strategy === 'minimums' ? 0 : Math.round(minimums * holds(month)) + Math.max(0, extraIn(month))
 
-  for (let month = 1; month <= MAX_MONTHS && paidOffAt.size < debts.length; month++) {
-    const budget = budgetIn(month)
+  const payStep = ({ months, share }: PayStep, month: number) => {
     let spent = 0
     for (const debt of order) {
       const owed = balances.get(debt.id)!
       if (owed <= 0) continue
-      const charge = interestOnBalance(owed, debt.aprBps)
+      const monthsInterest = interestOnBalance(owed, debt.aprBps)
+      const charge = Math.round(monthsInterest * months)
       interest.set(debt.id, interest.get(debt.id)! + charge)
-      const payment = minimumDue(debt, owed + charge, charge, month)
+      const due = minimumDue(debt, owed + charge, monthsInterest, month)
+      const payment = Math.min(owed + charge, Math.round(due * months))
       balances.set(debt.id, owed + charge - payment)
       spent += payment
     }
-    // Whatever is left of the monthly budget goes to targets in order.
-    let extra = Math.max(0, budget - spent)
+    // Whatever is left of the money goes to targets in order.
+    let extra = Math.max(0, Math.round(budgetIn(month) * share) - spent)
     for (const debt of order) {
       if (extra === 0) break
       const payment = Math.min(extra, balances.get(debt.id)!)
       balances.set(debt.id, balances.get(debt.id)! - payment)
       extra -= payment
     }
+  }
+
+  for (let month = 1; month <= MAX_MONTHS && paidOffAt.size < debts.length; month++) {
+    for (const step of stepsIn(month, first)) payStep(step, month)
     for (const { id } of order) {
       const owed = balances.get(id)!
       owedOnEach.get(id)!.push(owed)
@@ -176,7 +216,7 @@ export function planPayoff(debts: Debt[], extraCents: Extra, strategy: Strategy)
   const finished = paidOffAt.size === debts.length
   return {
     strategy,
-    monthlyPaymentCents: strategy === 'minimums' ? minimums : budgetIn(1),
+    monthlyPaymentCents: strategy === 'minimums' ? minimums : Math.round(budgetIn(1) / first),
     months: finished ? Math.max(0, ...paidOffAt.values()) : null,
     totalInterestCents: outcomes.reduce((sum, o) => sum + o.interestCents, 0),
     debts: outcomes,

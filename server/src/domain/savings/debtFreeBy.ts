@@ -9,8 +9,9 @@ import { dateParts, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { planPayoff, startingMinimums, strategyFor, type Debt } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
-import { beyondMinimums, type YearlyCost } from '../retirement/freeMoney.js'
+import { beyondMinimums } from '../retirement/freeMoney.js'
 import { payoffDebts } from './planOutlook.js'
+import type { MonthShape } from './monthShape.js'
 import type { PayoffOrder } from './planSettings.js'
 
 /**
@@ -34,12 +35,13 @@ export function monthlyToClear(
   debts: Debt[],
   months: number,
   order: PayoffOrder,
-  costs: YearlyCost[],
+  { costs, firstMonth }: MonthShape,
 ): number {
   const minimums = startingMinimums(debts)
   const clears = (extra: number) => {
-    const free = { monthlyCents: minimums + extra, endings: [], costs }
-    const plan = planPayoff(debts, beyondMinimums(free, minimums), strategyFor(order))
+    const free = { monthlyCents: minimums + extra, endings: [], costs, firstMonth }
+    const extraIn = beyondMinimums(free, minimums)
+    const plan = planPayoff(debts, extraIn, strategyFor(order), firstMonth)
     return plan.months !== null && plan.months <= months
   }
   let low = 0
@@ -59,8 +61,8 @@ export interface DebtFreeFacts {
   debtFreeBy: IsoDate | null
   payoffOrder: PayoffOrder
   payCadence: Cadence
-  /** The yearly costs its months have to pay as they come (yearlyCosts.ts). */
-  yearlyCosts: YearlyCost[]
+  /** What sets the months until then apart: the first one, and the yearly costs to pay as they come. */
+  monthShape: MonthShape
   today: IsoDate
 }
 
@@ -75,7 +77,7 @@ export function debtFreeReserve(facts: DebtFreeFacts): number {
   const debts = payoffDebts(facts.debts)
   const months = monthsUntil(facts.today, facts.debtFreeBy)
   if (debts.length === 0 || months < 1) return 0
-  const monthly = monthlyToClear(debts, months, facts.payoffOrder, facts.yearlyCosts)
+  const monthly = monthlyToClear(debts, months, facts.payoffOrder, facts.monthShape)
   // To the next dollar: a cent short each paycheck can take a month more.
   const perPaycheck = Math.ceil(convertCadence(monthly, 'month', facts.payCadence) / 100) * 100
   const dueNow = facts.debts.reduce((sum, debt) => sum + debt.minimumDueCents, 0)

@@ -36,7 +36,7 @@ import { periodConfig, type Settings } from '../settings.js'
 import { cardOutlooks, inOutlook, payoffDebts, type CardOutlook } from './planOutlook.js'
 import { CARD_PLANS, planChoice, type CardPlan, type PlanChoice } from './planSettings.js'
 import { sentToday, type CardPlanSplits } from './sentToday.js'
-import { readYearlyCosts } from './yearlyCosts.js'
+import { readMonthShape, type MonthShape } from './monthShape.js'
 
 /** One card plan, as it would stand if the owner chose it. */
 export interface PlanOption {
@@ -229,7 +229,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
     monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     // Their payments are lines of the plan until they end, then free as well.
     endings: await readEndings(db, bills, today),
-    costs: await readYearlyCosts(db, settings, today),
+    ...(await readMonthShape(db, settings, today, period.cadence)),
   }
   const plans = onPlans(await listAccounts(db, false))
   const free = besidePlans(lived, plans)
@@ -308,7 +308,7 @@ export const outlookOf = (outlooks: CardOutlook[], cardPlan: CardPlan): CardOutl
   outlooks.find((outlook) => outlook.cardPlan === cardPlan)!
 
 /** When the owner's own card plan clears the cards: the one debt-free date every screen gives. */
-export interface YourPlan extends CardOutlook {
+export interface YourPlan extends CardOutlook, MonthShape {
   /** What it pays a month beyond the minimums, the extra a payoff plan at the same pace takes. */
   extraCents: number
   /** The minimums on the debts worth paying down early. */
@@ -317,8 +317,6 @@ export interface YourPlan extends CardOutlook {
   debtsLeft: SplitDebt[]
   /** The loans that end, each payment then joining what it pays. */
   endings: FreeMoney['endings']
-  /** The yearly costs it pays as they come. */
-  costs: FreeMoney['costs']
 }
 
 /** The owner's own card plan as of today; null without a pay schedule, a usual paycheck or enough to plan from. */
@@ -336,8 +334,10 @@ export async function readYourPlan(
   const minimumsCents = startingMinimums(payoffDebts(debtsLeft))
   // A yearly cost next month takes from that month alone, never from the pace.
   const extraIn = (money: FreeMoney) => beyondMinimums(money, minimumsCents)(1)
-  const costCents = extraIn({ ...free, costs: [] }) - extraIn(free)
+  const costCents = Math.round(
+    (extraIn({ ...free, costs: [] }) - extraIn(free)) / (free.firstMonth ?? 1),
+  )
   const extraCents = Math.max(0, outlook.firstMonthCents - minimumsCents) + costCents
-  const { endings, costs } = free
-  return { ...outlook, extraCents, minimumsCents, debtsLeft, endings, costs }
+  const { endings, costs, firstMonth } = free
+  return { ...outlook, extraCents, minimumsCents, debtsLeft, endings, costs, firstMonth }
 }

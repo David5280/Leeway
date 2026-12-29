@@ -14,6 +14,7 @@ import {
   startingMinimums,
   strategyFor,
   type Extra,
+  type FirstMonth,
 } from './payoff.js'
 import type { SplitDebt } from './playbook/split.js'
 import { splitDebts } from './playbook/splitDebts.js'
@@ -30,6 +31,8 @@ export async function debtPlans(
   order: PayoffOrder,
   /** What is owed once the money plan's payment today is in; all of it without one. */
   debtsLeft?: SplitDebt[],
+  /** What the first month ahead holds. */
+  first?: FirstMonth,
 ): Promise<DebtPlans> {
   const [{ debts, needsDetails }, carried] = await Promise.all([
     listDebts(db),
@@ -45,7 +48,11 @@ export async function debtPlans(
     .filter((debt) => debt.balanceCents > 0)
   const plan = (strategy: 'avalanche' | 'snowball' | 'minimums') => {
     // The month by month paths are for the pages that draw one; the debt plans only compare.
-    const { owedByMonth: _all, owedOnEach: _each, ...result } = planPayoff(owing, extra, strategy)
+    const {
+      owedByMonth: _all,
+      owedOnEach: _each,
+      ...result
+    } = planPayoff(owing, extra, strategy, first)
     return { ...result, debtFreeDate: payoffMonth(today, result.months) }
   }
   return {

@@ -27,7 +27,7 @@
 // again (keptPlans.ts).
 
 import type { IsoDate } from '../../lib/dates.js'
-import type { YearlyCost } from '../retirement/freeMoney.js'
+import type { MonthShape } from '../savings/monthShape.js'
 import type { PlanChoice } from '../savings/planSettings.js'
 import { debtLines, payCards } from './splitCards.js'
 import { line, Purse, total } from './splitLine.js'
@@ -195,8 +195,8 @@ export interface SplitFacts extends PlanChoice {
    * fun money, so they are paid off by the owner's date (debtFreeBy.ts); 0 without one.
    */
   debtFreeReserveCents: number
-  /** The yearly costs the months until that date have to pay as they come; none without a date. */
-  yearlyCosts: YearlyCost[]
+  /** What sets the months until that date apart (monthShape.ts); plain ones without a date. */
+  monthShape: MonthShape
   /** What a later paycheck needs from this one, and its payday; null when each covers its own. */
   keepAhead: { cents: number; payday: IsoDate } | null
 }
