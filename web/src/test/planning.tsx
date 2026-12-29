@@ -299,7 +299,7 @@ export function planServer(handlers: Handlers, routes: Record<string, () => Resp
       get_bill_days: () => [],
       get_card_year_fees: () => [],
       get_invested_beside_debt: () => ({
-        ...{ investedCents: 0, gainCents: null, returnPercent: 6, paid: null },
+        ...{ investedCents: 0, gainCents: null, lossCountsBy: null, returnPercent: 6, paid: null },
       }),
       list_payment_plans: () => ({ plans: [], asking: null, purchases: [] }),
       get_shop_around: () => [],

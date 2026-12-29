@@ -3,6 +3,7 @@
 
 import { forMove, moveWords, rangeOf, worthSentence, type BestMove, type Say } from '../bestMoves'
 import type { DrillDown, DrillItem, DrillMath } from '../drill'
+import { lossTaxWords } from '../saleTax'
 
 /** The card's and the drill's one name, so the two always agree. */
 export const BEST_MOVES_TITLE = 'Money you could keep'
@@ -12,7 +13,7 @@ const minus = 'minus' as const
 function mathOf(move: BestMove, say: Say): DrillMath {
   return forMove<DrillMath>(
     {
-      sell_to_pay: ({ savesCents, grows, asUsual, gainCents }, { money }) => ({
+      sell_to_pay: ({ savesCents, grows, asUsual, lossCountsBy }, { money, date }) => ({
         terms: [
           { label: 'Interest saved on your budgets', value: { cents: savesCents } },
           { label: 'what it might earn in good years', value: { cents: grows.high }, op: minus },
@@ -22,9 +23,7 @@ function mathOf(move: BestMove, say: Say): DrillMath {
           'It saves less the sooner your debt is gone.',
           asUsual &&
             `If spending stays as it is, it saves ${money(asUsual.savesCents)}, beside ${rangeOf(asUsual.grows, money)} left invested that long.`,
-          gainCents !== null && gainCents < 0
-            ? 'They are down on what you paid, and a loss can lower your taxes.'
-            : 'Tax on a sale is not counted.',
+          lossTaxWords({ lossCountsBy }, date) || 'Tax on a sale is not counted.',
           'Keeping some because you enjoy it is fine too.',
         ]
           .filter(Boolean)

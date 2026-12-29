@@ -69,7 +69,7 @@ const NOTHING_CHARGES: PayWith = { charging: [], free: [], checking: true, yearl
 
 const moves = (sources: Partial<MoveSources> = {}) =>
   bestMovesOf({
-    ...{ ahead: null, investedCents: 0, gainCents: null, returnPercent: 6 },
+    ...{ ahead: null, investedCents: 0, gainCents: null, lossCountsBy: null, returnPercent: 6 },
     ...{ payWith: NOTHING_CHARGES, fees: [], costs: [], cards: [] },
     ...sources,
   })
@@ -80,7 +80,7 @@ describe('bestMovesOf', () => {
     const sold = sellToPay(ahead, 100_000, 6)!
     const moved = moveDebt(ahead.facts, ahead.choice, COMMON_OFFER)!
     const all = moves({
-      ...{ ahead, investedCents: 100_000, gainCents: -5_000 },
+      ...{ ahead, investedCents: 100_000, gainCents: -5_000, lossCountsBy: '2026-12-31' },
       ...{ fees: [FEE], costs: [INTERNET] },
     })
     expect(all.map((move) => move.kind)).toEqual([
@@ -95,6 +95,7 @@ describe('bestMovesOf', () => {
         takesAnOffer: false,
         worthCents: sold.savesCents,
         gainCents: -5_000,
+        lossCountsBy: '2026-12-31',
       },
       ...sold,
     })

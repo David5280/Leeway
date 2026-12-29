@@ -23,7 +23,10 @@ function show(
 ) {
   const paid = horizon.ahead && sellToPay(horizon.ahead, investedCents, 6)
   const server = fakeServer({
-    get_invested_beside_debt: () => ({ investedCents, gainCents, returnPercent: 6, paid }),
+    get_invested_beside_debt: () => ({
+      ...{ investedCents, gainCents, returnPercent: 6, paid },
+      lossCountsBy: (gainCents ?? 0) < 0 ? '2026-12-31' : null,
+    }),
   })
   renderSignedIn(<InvestedBeside horizon={horizon} />)
   return server
@@ -90,7 +93,7 @@ describe('InvestedBeside', () => {
   it('says a loss can lower them', async () => {
     show(owing(), { gainCents: -4_500 })
     expect(await section()).toHaveTextContent(
-      'All of it is down $45 on what you paid, and a loss can lower your taxes.',
+      'All of it is down $45 on what you paid. Sold by Dec 31, a loss can lower this year’s taxes.',
     )
   })
 

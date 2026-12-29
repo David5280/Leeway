@@ -12,12 +12,15 @@ import {
   type SoldToPay,
 } from '../../../../server/src/domain/horizon/sellToPay'
 import type { Band } from '../../../../server/src/domain/retirement/projection'
+import type { Output } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
+import { lossTaxWords } from '../../lib/saleTax'
 import { monthsWords } from '../Moved'
 import type { Horizon } from '../outcome'
 import { useDoneDate } from '../../lib/useDoneDate'
+import { useSay } from '../../lib/useSay'
 
 /** The slider moves in this many steps, to the dollar. */
 const STEPS = 20
@@ -27,7 +30,7 @@ export function InvestedBeside({ horizon: { today, ahead } }: { horizon: Horizon
   const doneDate = useDoneDate(today)
   const [chosen, setChosen] = useState<number | null>(null)
   if (!data?.paid || !ahead || ahead.facts.minimumsOnly) return null
-  const { paid: all, gainCents, returnPercent } = data
+  const { paid: all, returnPercent } = data
   if (!worthSelling(all)) return null
   const shown = sellToPay(ahead, chosen ?? all.paidCents, returnPercent)
   return (
@@ -41,8 +44,8 @@ export function InvestedBeside({ horizon: { today, ahead } }: { horizon: Horizon
           {shown ? <Does paid={shown} doneDate={doneDate} /> : 'All of it stays invested.'}
         </p>
         <Amount cents={shown?.paidCents ?? 0} mostCents={all.paidCents} onChoose={setChosen}>
-          <Tax gainCents={gainCents} /> Retirement, health and college accounts are left out, as
-          taking money out of those costs you. Keeping some because you enjoy it is fine too.
+          <Tax sale={data} /> Retirement, health and college accounts are left out, as taking money
+          out of those costs you. Keeping some because you enjoy it is fine too.
         </Amount>
       </div>
       <SideBySide all={all} shown={shown} until={doneDate(all.months)} />
@@ -123,13 +126,14 @@ const Range = ({ of: { low, high } }: { of: Band }) => (
 )
 
 /** What a sale can mean at tax time, by whether it is up or down on what was paid. */
-function Tax({ gainCents }: { gainCents: number | null }) {
+function Tax({ sale }: { sale: Output<'get_invested_beside_debt'> }) {
+  const { date } = useSay()
+  const { gainCents } = sale
   if (!gainCents) return <>Selling something that went up can bring tax, not counted here.</>
   if (gainCents < 0) {
     return (
       <>
-        All of it is down <Money cents={-gainCents} /> on what you paid, and a loss can lower your
-        taxes.
+        All of it is down <Money cents={-gainCents} /> on what you paid. {lossTaxWords(sale, date)}
       </>
     )
   }
