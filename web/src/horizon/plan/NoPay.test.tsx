@@ -1,21 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { essentials, fundChoice, offerView } from '../../test/emergency'
-import { fakeServer, renderSignedIn } from '../../test/fake'
+import { essentials, offerView } from '../../test/emergency'
+import { account, fakeServer, renderSignedIn } from '../../test/fake'
 import { exampleHorizon, usualLeaving } from '../../test/horizon'
 import { NoPay } from './NoPay'
 
 /** $6,000 in checking, on $2,000 a month of essentials. */
-const FUND = offerView({
-  essentials: essentials({ cents: 200_000 }),
-  accounts: [fundChoice({ id: 'check', name: 'Everyday', balanceCents: 600_000 })],
+const FUND = offerView({ essentials: essentials({ cents: 200_000 }) })
+const CHECKING = account({
+  ...{ id: 'check', name: 'Everyday', subtype: 'checking', balanceCents: 600_000 },
 })
 
 function show(fund: typeof FUND | null) {
   const { today, ahead } = exampleHorizon()
   const server = fakeServer({
     get_emergency_fund: () => fund,
-    list_bills: () => ({ bills: [], ended: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
+    list_accounts: () => [CHECKING],
   })
   renderSignedIn(<NoPay today={today} ahead={{ ...ahead!, usual: usualLeaving(80_000) }} />)
   return server
@@ -45,7 +45,7 @@ describe('NoPay', () => {
 
   it('is not there while essentials are not known', async () => {
     const server = show(null)
-    await waitFor(() => expect(server.actions('list_bills')).toHaveLength(1))
+    await waitFor(() => expect(server.actions('list_accounts')).toHaveLength(1))
     expect(screen.queryByRole('region')).toBeNull()
   })
 })

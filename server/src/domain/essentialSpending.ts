@@ -129,6 +129,23 @@ export function essentialBillsCents(
   return sum(essential.map((bill) => bill.monthlyCents))
 }
 
+/**
+ * Bills a month that have to be paid and essentials do not count: one filed
+ * elsewhere, or under nothing. Subscriptions can stop, so they are never in it.
+ */
+export function billsLeftOutCents(
+  bills: EssentialBill[],
+  categories: Category[],
+  essentialIds: string[] | null,
+): number {
+  const count = essentialCount(categories, essentialIds)
+  // All spending counting holds every bill.
+  if (count.whole === null) return 0
+  const counted = essentialBills(bills, count).filter((bill) => bill.categoryId !== null)
+  const left = bills.filter((bill) => bill.kind === 'bill' && !counted.includes(bill))
+  return sum(left.map((bill) => bill.monthlyCents))
+}
+
 /** What essential bills cost past what recent months show, and the categories it is in. */
 export interface BillsPast {
   cents: number

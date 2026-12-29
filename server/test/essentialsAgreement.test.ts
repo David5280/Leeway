@@ -74,7 +74,7 @@ describe('essentials in the fund and the profile', () => {
     const { essentials } = (await call('get_emergency_fund'))!
     expect(essentials).toMatchObject({
       ...{ cents: 190_000, from: 'spending' },
-      ...{ categories: ['Rent'], partlyCounted: ['Debt payments'] },
+      ...{ categories: ['Rent'], partlyCounted: ['Debt payments'], otherBillsCents: 0 },
     })
     const { digest } = await call('get_financial_profile')
     expect(digest).toContain('months of essentials ($1,900 a month)')

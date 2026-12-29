@@ -18,6 +18,7 @@ export function essentials(fields: Partial<Essentials> = {}): Essentials {
     categories: ['Rent', 'Groceries'],
     categoryIds: ['cat-rent', 'cat-groceries'],
     partlyCounted: [],
+    otherBillsCents: 0,
     picked: false,
     ...fields,
   }

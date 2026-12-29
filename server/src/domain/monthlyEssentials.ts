@@ -20,6 +20,7 @@ import type { DateRange } from './categoryTotals.js'
 import { essentialCentsOf, readEssentialMonths, type EssentialMonth } from './essentialMonths.js'
 import { essentialIdsOf } from './essentials.js'
 import {
+  billsLeftOutCents,
   billsPastSpending,
   currentEssentials,
   essentialBillsCents,
@@ -44,6 +45,8 @@ export interface MonthlyEssentials extends EssentialsMeasure {
    * essentials; null alongside categories.
    */
   partlyCounted: string[] | null
+  /** Bills a month that have to be paid beyond these; 0 when all spending counts or bills size it. */
+  otherBillsCents: number
   /** Whether the owner picked the essential categories, rather than Leeway finding them. */
   picked: boolean
 }
@@ -142,7 +145,10 @@ export async function readEssentials(
   // The bills are a total, with no categories behind it.
   if (measure.from === 'bills') {
     return {
-      essentials: { ...base, categories: null, categoryIds: null, partlyCounted: null },
+      essentials: {
+        ...{ ...base, categories: null, categoryIds: null, partlyCounted: null },
+        otherBillsCents: 0,
+      },
       choice,
     }
   }
@@ -153,6 +159,7 @@ export async function readEssentials(
     categories: counted && counted.map((c) => c.name),
     categoryIds: counted && counted.map((c) => c.id),
     partlyCounted: counted && partlyCounted(categories, months, picked, past.categoryIds),
+    otherBillsCents: billsLeftOutCents(bills, categories, picked),
   }
   return { essentials, choice }
 }
