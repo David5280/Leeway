@@ -2,8 +2,9 @@
 // of the payoff plans for them (payoffPlans.ts works them out).
 
 import type { Db } from '../db/pool.js'
-import { accountNames } from './accounts.js'
 import type { IsoDate } from '../lib/dates.js'
+import { sum } from '../lib/money.js'
+import { accountNames } from './accounts.js'
 import type { Debt, PayoffPlan } from './payoff.js'
 
 export interface DebtSummary extends Debt {
@@ -15,6 +16,22 @@ export interface DebtSummary extends Debt {
 export interface PlannedDebt extends DebtSummary {
   /** Carried from the latest statement: the part the plans pay down. */
   carriedCents: number
+}
+
+/** What is carried in all, and the highest rate any of it is charged. */
+export interface Carried {
+  carriedCents: number
+  carriedAprPercent: number
+}
+
+/** Null while every card is paid in full, so nothing is charged interest. */
+export function carriedOf(debts: Pick<PlannedDebt, 'carriedCents' | 'aprBps'>[]): Carried | null {
+  const charged = debts.filter((debt) => debt.carriedCents > 0)
+  if (charged.length === 0) return null
+  return {
+    carriedCents: sum(charged.map((debt) => debt.carriedCents)),
+    carriedAprPercent: Math.max(...charged.map((debt) => debt.aprBps)) / 100,
+  }
 }
 
 export interface DebtGap {

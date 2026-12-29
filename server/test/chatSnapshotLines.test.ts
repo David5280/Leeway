@@ -150,6 +150,7 @@ describe('bills, debts and the trend', () => {
     const debts = {
       owedCents: 185_000,
       minimumsCents: 4_500,
+      carried: { carriedCents: 185_000, carriedAprPercent: 24.99 },
       cardPlan: null,
       debtFreeDate: '2033-09-01',
       totalInterestCents: 182_400,

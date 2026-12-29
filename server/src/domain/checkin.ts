@@ -13,6 +13,7 @@ import { getCashFlow } from './cashFlow.js'
 import { attentionItems, type AttentionItem } from './coach.js'
 import { listConnections } from './connections.js'
 import { limitWarning } from './limitPace.js'
+import { carriedOf } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
 import { planDate } from './debtPayoff.js'
 import { fundViewOf } from './emergencyGoal.js'
@@ -197,6 +198,8 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
         : {
             owedCents: plans.debts.reduce((sum, d) => sum + d.balanceCents, 0),
             minimumsCents: plans.minimumsCents,
+            /** What is charged interest and the highest rate on it; null with nothing carried. */
+            carried: carriedOf(plans.debts),
             // The owner's own plan, the date every screen gives; null cardPlan is minimums only.
             cardPlan: yourPlan?.cardPlan ?? null,
             debtFreeDate: (yourPlan ?? plans.minimumsOnly).debtFreeDate,
