@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { CategoryTotal } from '../src/domain/budget.js'
 import type { Category } from '../src/domain/categories.js'
 import {
+  billsPastSpending,
   essentialBillsCents,
   essentialSpending,
   partlyCounted,
@@ -184,14 +185,50 @@ describe('essential bills', () => {
     bill('Concert series', 10_000, { categoryId: 'Entertainment' }),
     bill('Card payoff', 50_000, { categoryId: 'Debt payments' }),
     bill('Student loan', 30_000, { categoryId: 'Debt payments' }),
+    bill('Pine loan payment', 20_000, { categoryId: 'Debt payments' }),
   ]
 
   it('counts bills with no category or an essential one, and essential costs by name, never subscriptions', () => {
-    expect(essentialBillsCents(bills, starters, null)).toBe(150_000 + 9_000 + 30_000)
+    expect(essentialBillsCents(bills, starters, null)).toBe(150_000 + 9_000 + 50_000)
   })
 
   it("counts only the owner's picked categories and bills with none, by name nowhere", () => {
     expect(essentialBillsCents(bills, starters, ['Entertainment'])).toBe(150_000 + 10_000)
+  })
+
+  describe('past what recent months show', () => {
+    /** A month with this much spent in Utilities and this much of loans in Debt payments. */
+    const spent = (utilities: number, loans: number): MonthSpending => {
+      const loan = { categoryId: 'Debt payments', amountCents: loans, count: 1 }
+      return {
+        totals: [{ categoryId: 'Utilities', amountCents: utilities, count: 1 }, loan],
+        essentialCoded: [loan],
+      }
+    }
+    const past = (months: MonthSpending[], picked: string[] | null = null) =>
+      billsPastSpending(bills, starters, months, picked)
+
+    it('adds a loan no payment shows yet, leaving out a bill with no category', () => {
+      expect(past([spent(9_000, 0)])).toEqual({ cents: 50_000, categoryIds: ['Debt payments'] })
+    })
+
+    it('counts the higher of the two, so a payment is never counted twice', () => {
+      // Two of three months held the first loan: 20,000 a month of the 50,000 now.
+      const months = [spent(9_000, 0), spent(9_000, 30_000), spent(9_000, 30_000)]
+      expect(past(months).cents).toBe(30_000)
+      expect(past([spent(12_000, 50_000)])).toEqual({ cents: 0, categoryIds: [] })
+    })
+
+    it('raises a price that rose in a category counted whole', () => {
+      expect(past([spent(6_000, 60_000)])).toEqual({ cents: 3_000, categoryIds: ['Utilities'] })
+    })
+
+    it("keeps to the owner's pick, and adds nothing without months or essentials", () => {
+      expect(past([spent(0, 0)], ['Utilities']).cents).toBe(9_000)
+      expect(past([]).cents).toBe(0)
+      const plain = [{ id: 'fun', name: 'Fun', kind: 'expense', providerCategories: [] }] as never
+      expect(billsPastSpending(bills, plain, [spent(0, 0)], null).cents).toBe(0)
+    })
   })
 
   it('counts every bill but subscriptions when all spending counts', () => {

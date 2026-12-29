@@ -1,7 +1,7 @@
 // Essential spending in a typical month, read from stored data: recent whole
 // months of the essential categories (essentialSpending.ts holds what
-// counts), or the essential tracked bills before those say anything
-// (savings/emergency.ts holds the rule). The emergency fund is sized by it,
+// counts), each at no less than its tracked bills cost now, or the bills
+// alone before those months say anything (savings/emergency.ts holds the rule). The emergency fund is sized by it,
 // on its card, in its goal's target, in the financial profile and in the
 // check-in, so all of them say the same. With it comes the owner's own pick
 // of essentials, kept even when bills size the fund or nothing does, so the
@@ -19,7 +19,12 @@ import { listCategories, type Category } from './categories.js'
 import type { DateRange } from './categoryTotals.js'
 import { essentialCentsOf, readEssentialMonths, type EssentialMonth } from './essentialMonths.js'
 import { essentialIdsOf } from './essentials.js'
-import { currentEssentials, essentialBillsCents, partlyCounted } from './essentialSpending.js'
+import {
+  billsPastSpending,
+  currentEssentials,
+  essentialBillsCents,
+  partlyCounted,
+} from './essentialSpending.js'
 import { firstTransactionDay } from './monthlyTotals.js'
 import { essentialsFrom, type EssentialsMeasure } from './savings/emergency.js'
 import type { Settings } from './settings.js'
@@ -125,8 +130,11 @@ export async function readEssentials(
     pickedIds: ownPick && [...ownPick],
     spentIds: spentIn(categories, months),
   }
+  const spentCents = averageEssentials(categories, months, picked)
+  const past = billsPastSpending(bills, categories, months, picked)
   const measure = essentialsFrom(
-    averageEssentials(categories, months, picked),
+    // With nothing spent the bills size it alone, so nothing is added to them.
+    spentCents ? spentCents + past.cents : spentCents,
     essentialBillsCents(bills, categories, picked),
   )
   if (measure === null) return { essentials: null, choice }
@@ -144,7 +152,7 @@ export async function readEssentials(
     ...base,
     categories: counted && counted.map((c) => c.name),
     categoryIds: counted && counted.map((c) => c.id),
-    partlyCounted: counted && partlyCounted(categories, months, picked),
+    partlyCounted: counted && partlyCounted(categories, months, picked, past.categoryIds),
   }
   return { essentials, choice }
 }

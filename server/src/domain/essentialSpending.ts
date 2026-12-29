@@ -10,10 +10,11 @@
 // paid for. Where nothing reads as essential, all spending counts instead,
 // card payments included (essentialMonths.ts). Pure.
 
+import { sum } from '../lib/money.js'
 import type { CategoryTotal } from './budget.js'
 import type { Bill } from './bills.js'
 import type { Category } from './categories.js'
-import { essentialIdsOf, nameIsEssential } from './essentials.js'
+import { essentialIdsOf, nameIsEssential, nameSaysLoan } from './essentials.js'
 
 /** A stretch's totals by category, beside the part of each that is essential by its code. */
 export interface MonthSpending {
@@ -88,31 +89,80 @@ export function partlyCounted(
   categories: Category[],
   months: MonthSpending[],
   essentialIds: string[] | null,
+  /** Categories whose bills count past what the months show (billsPastSpending). */
+  withBills: string[] = [],
 ): string[] {
   const { inPart } = essentialCount(categories, essentialIds)
   const coded = months.flatMap((month) => month.essentialCoded)
   return categories
-    .filter((c) => inPart.has(c.id) && sumIn(coded, new Set([c.id])) > 0)
+    .filter((c) => inPart.has(c.id))
+    .filter((c) => withBills.includes(c.id) || sumIn(coded, new Set([c.id])) > 0)
     .map((c) => c.name)
 }
 
+type EssentialBill = Pick<Bill, 'kind' | 'categoryId' | 'name' | 'monthlyCents'>
+
 /**
- * Tracked bills a month that are essential, which size the fund before a
- * whole month of spending says. A subscription never is. A bill counts when
- * it has no category, or its category counts whole; in Leeway's own find, a
- * bill named as an essential cost ("Student loan") counts in any category,
- * as a loan payment does.
+ * The tracked bills that are essential. A subscription never is. A bill
+ * counts when it has no category, or its category counts whole; in Leeway's
+ * own find, one named as an essential cost or a loan ("Student loan",
+ * "Smith loan payment") counts in any category, as a loan payment does.
  */
+function essentialBills<B extends EssentialBill>(
+  bills: B[],
+  { whole, inPart }: EssentialCount,
+): B[] {
+  return bills.filter((bill) => {
+    if (bill.kind === 'subscription') return false
+    if (bill.categoryId === null || whole === null || whole.has(bill.categoryId)) return true
+    return inPart.has(bill.categoryId) && (nameIsEssential(bill.name) || nameSaysLoan(bill.name))
+  })
+}
+
+/** Essential bills a month, which size the fund before a whole month of spending says. */
 export function essentialBillsCents(
-  bills: Pick<Bill, 'kind' | 'categoryId' | 'name' | 'monthlyCents'>[],
+  bills: EssentialBill[],
   categories: Category[],
   essentialIds: string[] | null,
 ): number {
-  const { whole, inPart } = essentialCount(categories, essentialIds)
-  const essential = (bill: (typeof bills)[number]) => {
-    if (bill.kind === 'subscription') return false
-    if (bill.categoryId === null || whole === null || whole.has(bill.categoryId)) return true
-    return inPart.has(bill.categoryId) && nameIsEssential(bill.name)
+  const essential = essentialBills(bills, essentialCount(categories, essentialIds))
+  return sum(essential.map((bill) => bill.monthlyCents))
+}
+
+/** What essential bills cost past what recent months show, and the categories it is in. */
+export interface BillsPast {
+  cents: number
+  categoryIds: string[]
+}
+
+/**
+ * What the essential bills cost a month past what these months show spent in
+ * their categories: a loan that began since, one paid through an app no bank
+ * code names, or a price that rose. Each category counts the higher of the
+ * two, so a payment is never counted twice. A bill with no category is left
+ * out, since nothing says where its payments are filed.
+ */
+export function billsPastSpending(
+  bills: EssentialBill[],
+  categories: Category[],
+  months: MonthSpending[],
+  essentialIds: string[] | null,
+): BillsPast {
+  const count = essentialCount(categories, essentialIds)
+  const { whole } = count
+  // All spending counting holds every bill paid already.
+  if (whole === null || months.length === 0) return { cents: 0, categoryIds: [] }
+  const essential = essentialBills(bills, count)
+  const shownIn = (id: string) => {
+    const counted = months.flatMap((month) => (whole.has(id) ? month.totals : month.essentialCoded))
+    return Math.round(sumIn(counted, new Set([id])) / months.length)
   }
-  return bills.filter(essential).reduce((sum, bill) => sum + bill.monthlyCents, 0)
+  const past = categories
+    .map(({ id }) => {
+      const inIt = essential.filter((bill) => bill.categoryId === id)
+      return { id, cents: sum(inIt.map((bill) => bill.monthlyCents)) - shownIn(id) }
+    })
+    // Most categories hold no bill, and spending past a bill counts already.
+    .filter(({ cents }) => cents > 0)
+  return { cents: sum(past.map(({ cents }) => cents)), categoryIds: past.map(({ id }) => id) }
 }
