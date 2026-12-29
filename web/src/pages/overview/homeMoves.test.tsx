@@ -5,7 +5,16 @@ import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BestMove } from '../../lib/bestMoves'
-import { BEST_MOVES, CARD_FEE, FEE, FREE_CARD, QUOTE, SELL, TRANSFER } from '../../test/bestMoves'
+import {
+  BEST_MOVES,
+  CARD_FEE,
+  FEE,
+  FREE_CARD,
+  QUOTE,
+  REFUND,
+  SELL,
+  TRANSFER,
+} from '../../test/bestMoves'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { HomeMoves } from './HomeMoves'
 
@@ -57,6 +66,7 @@ describe('HomeMoves', () => {
     [QUOTE, 'More a year', '$480'],
     [CARD_FEE, 'What holding it cost', '$250'],
     [TRANSFER, 'Saved', '$200'],
+    [REFUND, 'Interest if it comes Apr 20 again', '$90'],
   ])('adds up when it is the only one: %#', async (move, label, amount) => {
     show([move])
     expect(await card()).not.toHaveTextContent('more.')
@@ -71,6 +81,19 @@ describe('HomeMoves', () => {
     expect(await openSheet()).toHaveTextContent(
       'It saves less the sooner your debt is gone. If spending stays as it is, it saves $900, beside $120 to $260 left invested that long. Sold by Dec 31, a loss can lower this year’s taxes.',
     )
+  })
+
+  it('says what filing early could do, and that no refund is certain', async () => {
+    show([REFUND])
+    expect(await card()).toHaveTextContent(
+      'File your taxes earlyYour last refund, $1,400, came Apr 20. File online once every W-2 is in, and the next could land around Feb 22. One like it, put to your debt, ends it 3 months sooner. It may be more or less this time.$90less interest',
+    )
+    expect(await openSheet()).toHaveTextContent(
+      'No refund is certain, so no plan here counts on one.',
+    )
+    cleanup()
+    show([{ ...REFUND, monthsWith: 14 } as BestMove])
+    expect(await card()).not.toHaveTextContent('sooner')
   })
 
   it('says only the budgets while the usual spending is not known', async () => {

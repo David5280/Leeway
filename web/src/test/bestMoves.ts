@@ -37,5 +37,10 @@ export const TRANSFER: BestMove = {
   stay: { months: 12, costCents: 29_000 },
   move: { months: 12, costCents: 9_000, feeCents: 9_000 },
 }
+export const REFUND: BestMove = {
+  ...{ kind: 'file_early', takesAnOffer: true, worthCents: 9_000, savesCents: 9_000 },
+  ...{ refundCents: 140_000, cameOn: '2026-04-20', usualOn: '2027-04-20', soonOn: '2027-02-22' },
+  ...{ lateInterestCents: 41_000, soonInterestCents: 32_000, months: 14, monthsWith: 11 },
+}
 
 export const BEST_MOVES: BestMove[] = [SELL, FEE, QUOTE, TRANSFER]

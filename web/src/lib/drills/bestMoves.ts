@@ -79,6 +79,24 @@ function mathOf(move: BestMove, say: Say): DrillMath {
         result: { label: 'Saved', value: { cents: savesCents } },
         note: 'It works only if you qualify and nothing new goes on the old cards. A bank seldom takes a balance from its own cards.',
       }),
+      file_early: (
+        { lateInterestCents, soonInterestCents, savesCents, usualOn, soonOn },
+        { date },
+      ) => ({
+        terms: [
+          {
+            label: `Interest if it comes ${date(usualOn)} again`,
+            value: { cents: lateInterestCents },
+          },
+          {
+            label: `if it comes around ${date(soonOn)}`,
+            value: { cents: soonInterestCents },
+            op: minus,
+          },
+        ],
+        result: { label: 'Saved', value: { cents: savesCents } },
+        note: 'No refund is certain, so no plan here counts on one. If you turn out to owe, you can still file early and pay by the April deadline.',
+      }),
     },
     move,
     say,
