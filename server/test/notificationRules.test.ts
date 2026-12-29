@@ -13,6 +13,7 @@ import {
   billCandidates,
   budgetCandidates,
   largeChargeCandidates,
+  limitCandidates,
   type DueBill,
 } from '../src/domain/notifications/words.js'
 
@@ -123,6 +124,27 @@ function category(more: Partial<CategoryBudget>): CategoryBudget {
     ...more,
   }
 }
+
+describe('spending money', () => {
+  it('is told once a paycheck when it runs short, and once more when it is spent', () => {
+    const warning = { level: 'short', message: 'Runs out Nov 21.', pushBody: 'Short.' } as const
+    const [short] = limitCandidates(warning, '2026-11-13')
+    expect(short).toEqual({
+      kind: 'spending_money',
+      subject: 'short:2026-11-13',
+      title: 'Spending money running short',
+      message: 'Runs out Nov 21.',
+      pushBody: 'Short.',
+      link: '/spending',
+    })
+    const [past] = limitCandidates({ ...warning, level: 'past' }, '2026-11-13')
+    expect(past).toMatchObject({ subject: 'past:2026-11-13', title: 'Spending money spent' })
+  })
+
+  it('says nothing while it lasts', () => {
+    expect(limitCandidates(null, '2026-11-13')).toEqual([])
+  })
+})
 
 describe('budgets', () => {
   it('flags a spending category once it reaches the threshold, once per period', () => {

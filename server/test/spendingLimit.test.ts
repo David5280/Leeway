@@ -10,6 +10,8 @@ import { readPlanState } from '../src/domain/playbook/planHold.js'
 import { SPLIT_VERSION, type SplitLine } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
 import type { RecentSpending } from '../src/domain/projection.js'
+import { getNotificationSettings } from '../src/domain/notifications/settings.js'
+import { gatherCandidates } from '../src/domain/notifications/sources.js'
 import { getSettings } from '../src/domain/settings.js'
 import { chargesAhead, limitOf, type SpendingLimit } from '../src/domain/spendingLimit.js'
 import { sum } from '../src/lib/money.js'
@@ -101,6 +103,22 @@ describe('get_spending_limit, by the paycheck plan', () => {
     })
     expect(await planLeft()).toBe(60_000 - 78_500)
     expect((await spendable()).planLeftCents).toBe(limit!.leftCents)
+  })
+
+  it('warns once past it, in the check-in and the inbox, unless that alert is off', async () => {
+    await keepPlan([ESSENTIALS, FUN])
+    await spend('2026-11-15', 62_500)
+    const message =
+      "Spending is $25 past this paycheck's spending money. Anything more through Nov 26 comes out of the next one."
+    const told = { topic: 'budget', priority: 'soon', tool: 'get_spending_limit', message }
+    expect((await call('get_checkin')).attention).toContainEqual(told)
+    const choices = await getNotificationSettings(ctx.db)
+    const isIt = ({ kind }: { kind: string }) => kind === 'spending_money'
+    expect((await gatherCandidates(ctx, choices)).filter(isIt)).toMatchObject([
+      { subject: 'past:2026-11-13', message },
+    ])
+    const off = { ...choices, kinds: { ...choices.kinds, spending_money: false } }
+    expect((await gatherCandidates(ctx, off)).filter(isIt)).toEqual([])
   })
 
   it('comes down with a refund, and never below nothing spent', async () => {

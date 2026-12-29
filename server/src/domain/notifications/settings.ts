@@ -13,6 +13,7 @@ export const NOTIFICATION_KINDS = [
   'overdraft_fee',
   'low_balance',
   'over_budget',
+  'spending_money',
   'bill_due',
   'bill_change',
   'charged_again',

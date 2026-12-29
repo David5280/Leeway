@@ -6,17 +6,18 @@ import type { AppContext } from '../../context.js'
 import type { Db } from '../../db/pool.js'
 import { addDays, todayIn, type IsoDate } from '../../lib/dates.js'
 import { DAY_MS } from '../../lib/time.js'
-import { formatCents } from '../../lib/money.js'
-import { shortDate } from '../../lib/words.js'
 import { ALERT_KINDS, type AlertFormat } from '../accountAlerts.js'
+import { alertFormat } from '../alertFormat.js'
 import { listAccounts } from '../accounts.js'
 import { listAlerts } from '../alerts.js'
 import { listBills } from '../bills.js'
 import { budgetSummary } from '../budgetReport.js'
 import { listConnections } from '../connections.js'
 import type { LeakReader } from '../leaks/leakSource.js'
+import { limitWarning } from '../limitPace.js'
 import type { HistoryReader } from '../recurring.js'
-import { getSettings, type Settings } from '../settings.js'
+import { getSettings } from '../settings.js'
+import { readSpendingLimit } from '../spendingLimit.js'
 import { readPaydayCandidates } from './payday.js'
 import type { NotificationSettings } from './settings.js'
 import {
@@ -25,6 +26,7 @@ import {
   billCandidates,
   budgetCandidates,
   largeChargeCandidates,
+  limitCandidates,
   type Candidate,
   type LargeCharge,
 } from './words.js'
@@ -73,13 +75,6 @@ export async function recentLargeCharges(
   return rows
 }
 
-function formatFor(settings: Settings): AlertFormat {
-  return {
-    money: (cents) => formatCents(cents, settings.currency, settings.locale),
-    date: (date) => shortDate(date, settings.locale),
-  }
-}
-
 /** Reads a notifier run shares, so the costly ones happen once (notifier.ts). */
 export interface SharedReads {
   /** Shares its read with the run's other alert lists (leakSource.ts). */
@@ -98,7 +93,7 @@ export async function gatherCandidates(
   const now = ctx.now()
   const settings = await getSettings(db)
   const today = todayIn(settings.timeZone, now)
-  const format = formatFor(settings)
+  const format = alertFormat(settings)
   const on = choices.kinds
   const found: Candidate[][] = []
 
@@ -114,6 +109,10 @@ export async function gatherCandidates(
     found.push(
       budgetCandidates(budget.categories, budget.period.start, choices.overBudgetPercent, format),
     )
+  }
+  if (on.spending_money) {
+    const limit = await readSpendingLimit(db, settings, now, history)
+    if (limit) found.push(limitCandidates(limitWarning(limit, format), limit.start))
   }
   if (on.bill_due) {
     found.push(billCandidates(await listBills(db, today), choices.billDueDays, format))

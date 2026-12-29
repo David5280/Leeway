@@ -8,7 +8,6 @@
 import type { BudgetSummary } from './budget.js'
 import { cashAfterBills, type CashFlow } from './cashFlow.js'
 import { dailyRoom, spendingRoom, type Spendable } from './spendable.js'
-import type { SpendingLimit } from './spendingLimit.js'
 import { owedOnCards, untilWords } from './spendableNote.js'
 
 export type Verdict = 'yes' | 'tight' | 'no'
@@ -69,20 +68,8 @@ interface Weighed {
   cashFlow: CashFlow
   budget: BudgetSummary
   room: Spendable
-  /** What a day usually costs until the limit ends (usualDayCents); null when unknown. */
+  /** What a day usually costs until the limit ends (limitPace.ts); null when unknown. */
   usualDayCents: number | null
-}
-
-/**
- * What the owner usually spends on each day still to come before the limit
- * ends, repeating charges among them, as the limit projects it; null with no
- * limit, or on its last day.
- */
-export function usualDayCents(limit: SpendingLimit | null): number | null {
-  if (limit === null) return null
-  const daysAhead = limit.days - limit.cumulative.length
-  if (daysAhead <= 0) return null
-  return Math.round((limit.projectedCents - limit.spentCents) / daysAhead)
 }
 
 /**

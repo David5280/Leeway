@@ -4,6 +4,7 @@
 // passed, and the pace on both follows it, so every "over" is this one. Pure,
 // so each case is tested alone.
 
+import { daysToGo, lessPerDayCents } from '../../../server/src/domain/limitPace'
 import type { Output } from '../api/client'
 
 export type SpendingLimit = NonNullable<Output<'get_spending_limit'>>
@@ -103,10 +104,9 @@ export function landsPast(limit: SpendingLimit, money: Money): string | null {
  * nothing is spent.
  */
 export function limitNote(limit: SpendingLimit, money: Money): string | null {
-  const { by, spentCents, leftCents, limitCents, projectedCents, cumulative, days } = limit
+  const { by, spentCents, leftCents, limitCents } = limit
   if (spentCents <= 0) return null
-  // Today counts as a day to spend, as in every money a day.
-  const toGo = days - cumulative.length + 1
+  const toGo = daysToGo(limit)
   if (leftCents < 0) {
     const top = limitPlaces(limit)[0]
     const whole = by === 'plan' ? 'the whole plan' : 'all your budgets'
@@ -117,8 +117,7 @@ export function limitNote(limit: SpendingLimit, money: Money): string | null {
   const past = landsPast(limit, money)
   const left = `${toGo} ${dayWord(toGo)} left`
   if (past) {
-    const less = Math.ceil((projectedCents - limitCents) / toGo)
-    return `${past} About ${money(less)} a day less over the ${left} keeps you inside.`
+    return `${past} About ${money(lessPerDayCents(limit))} a day less over the ${left} keeps you inside.`
   }
   return `That leaves ${money(Math.floor(leftCents / toGo))} a day for the ${left}, and your recent pace fits.`
 }

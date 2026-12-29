@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { account, alertsFor, budgetFor, fakeServer, renderSignedIn } from '../test/fake'
 import { homeAlertHandlers } from '../test/homeAlerts'
 import { exampleHorizon, type HorizonChanges } from '../test/horizon'
+import type { SpendingLimit } from '../lib/spendingLimit'
+import { planLimit } from '../test/limit'
 import { HorizonPage } from './HorizonPage'
 
 const OVERDRAWN = account({ id: 'a', name: 'Everyday', balanceCents: -4_210 })
@@ -27,11 +29,13 @@ async function openHome(
   accounts = [OVERDRAWN],
   connections: unknown[] = [],
   changes: HorizonChanges = {},
+  limit: SpendingLimit | null = null,
 ) {
   const server = fakeServer({
     get_horizon: () => exampleHorizon(changes),
     get_budget: () => budgetFor([], []),
     list_connections: () => connections,
+    get_spending_limit: () => limit,
     ...homeAlertHandlers(alertsFor(accounts)).handlers,
   })
   renderSignedIn(<HorizonPage />)
@@ -62,6 +66,16 @@ describe('what needs the owner on the new Home', () => {
   it('still says so before checking can be seen', async () => {
     await openHome([], [LOGGED_OUT], { now: { cashKnown: false } })
     expect(await headsUp()).toHaveTextContent('First Bank needs you to log in again')
+  })
+
+  it('says when the spending money will not last to payday, and what a day less does', async () => {
+    // $400 of $600 gone by the 5th day, and $900 by the end at the usual pace.
+    const short = planLimit([8_000, 16_000, 24_000, 32_000, 40_000], { projectedCents: 90_000 })
+    await openHome([], [], {}, short)
+    const row = within(await headsUp()).getByRole('link')
+    expect(row).toHaveTextContent("this paycheck's spending money runs out around Nov 21.")
+    expect(row).toHaveTextContent('About $30 a day less makes it last through Nov 26.')
+    expect(row).toHaveAttribute('href', '/spending')
   })
 
   it('shows nothing when nothing needs them', async () => {

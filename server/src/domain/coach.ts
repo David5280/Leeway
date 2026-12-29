@@ -10,6 +10,7 @@ import type { Connection } from './connections.js'
 import type { DebtGap } from './debts.js'
 import { MIN_RECENT_DAYS } from './goalHistory.js'
 import type { Goal } from './goalProgress.js'
+import type { LimitWarning } from './limitPace.js'
 import { monthlyCostOf, type RecurringSeries } from './recurringSeries.js'
 
 /** now: act today. soon: this week. fyi: worth a mention, nothing urgent. */
@@ -31,6 +32,8 @@ export interface AttentionItem {
 export interface CoachSources {
   accountAlerts: AccountAlert[]
   budget: BudgetReport
+  /** The paycheck's spending money running short, or spent; null when it lasts. */
+  limitWarning: LimitWarning | null
   cashFlow: CashFlow
   bills: Bill[]
   goals: Goal[]
@@ -142,6 +145,13 @@ const ALERT_PRIORITY: Record<BudgetReport['alerts'][number]['level'], Priority> 
   over: 'soon',
   warning: 'soon',
   pace: 'fyi',
+}
+
+/** The spending money as a whole says more than any one category's budget, so it comes first. */
+function limitItems({ limitWarning }: CoachSources): AttentionItem[] {
+  if (limitWarning === null) return []
+  const { message } = limitWarning
+  return [{ priority: 'soon', topic: 'budget', message, tool: 'get_spending_limit' }]
 }
 
 function budgetItems({ budget }: CoachSources): AttentionItem[] {
@@ -263,6 +273,7 @@ export function attentionItems(sources: CoachSources, money: Money): AttentionIt
     ...bankItems(sources),
     ...cashItems(sources, money),
     ...billItems(sources, money),
+    ...limitItems(sources),
     ...budgetItems(sources),
     ...goalItems(sources, money),
     ...debtItems(sources),

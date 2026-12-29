@@ -383,8 +383,8 @@ describe('AlertsWidget', () => {
     const server = fakeServer({}, failing('list_connections', 'Could not read banks'))
     const budget = budgetFor(categories, [{ categoryId: dining.id, amountCents: 24000 }])
     renderSignedIn(<AlertsWidget budget={budget} />)
-    // The banks, the account alerts and AI usage are each asked for; none answers.
-    await waitFor(() => expect(server.calls).toHaveLength(3))
+    // The banks, the account alerts, the spending limit and AI usage are each asked for; none answers.
+    await waitFor(() => expect(server.calls).toHaveLength(4))
     expect(await shown()).toHaveTextContent('Dining out is over budget by $40')
   })
 
@@ -400,9 +400,9 @@ describe('AlertsWidget', () => {
       { categoryId: null, amountCents: 4500 },
     ])
     renderSignedIn(<AlertsWidget budget={budget} />)
-    // The banks and AI usage answer; the home list is still on its way, and
+    // The others answer; the home list is still on its way, and
     // showing now would flash the row hidden today: so nothing shows.
-    await waitFor(() => expect(server.calls).toHaveLength(2))
+    await waitFor(() => expect(server.calls).toHaveLength(3))
     expect(screen.queryByRole('region', { name: 'Heads up' })).not.toBeInTheDocument()
     release()
     expect(await shown()).toHaveTextContent('1 transaction ($45) needs a category.')

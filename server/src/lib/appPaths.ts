@@ -5,6 +5,8 @@
 // links already stored or sent keep working.
 
 export const APP_PATHS = {
+  /** Spending: what is left to spend, and what it goes to. */
+  spending: '/spending',
   /** Bills and ahead, under Spending: bills, subscriptions and what is due before payday. */
   bills: '/spending/bills',
   /** All activity, under Spending. */
@@ -35,7 +37,7 @@ export const APP_PATHS = {
 export const LINKABLE_SCREENS = {
   Home: '/',
   'Compare accounts': '/accounts/compare',
-  Spending: '/spending',
+  Spending: APP_PATHS.spending,
   'All activity': APP_PATHS.activity,
   'Bills and ahead': APP_PATHS.bills,
   'Your plan': APP_PATHS.plan,

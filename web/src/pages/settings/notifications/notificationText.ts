@@ -25,6 +25,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     hint: "Money available below an account's warning, set in Accounts",
   },
   over_budget: { label: 'Budgets', hint: 'A category reaching the share of its budget below' },
+  spending_money: {
+    label: 'Spending money',
+    hint: 'The spending money from a paycheck on pace to run out before payday, or spent',
+  },
   bill_due: { label: 'Bills due', hint: 'A bill not on autopay, coming due, until it is paid' },
   bill_change: {
     label: 'Bill amount changes',

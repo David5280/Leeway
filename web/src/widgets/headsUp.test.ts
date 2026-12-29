@@ -20,13 +20,14 @@ const alert = (fields: Partial<AccountAlert>): AccountAlert => ({
 })
 
 describe('headsUpItems', () => {
-  it('puts a budget gone over before a yearly charge that has not come yet', () => {
+  it('puts the spending money first among budgets, and a budget gone over before a yearly charge that has not come yet', () => {
     const items = headsUpItems({
       accountAlerts: [
         alert({}),
         alert({ kind: 'renewal', severity: 'info', message: 'Acme Club is likely due again.' }),
       ],
       connections: [],
+      limitWarning: { level: 'short', message: 'It runs out around Nov 22.', pushBody: '' },
       budget: {
         alerts: [{ categoryId: 'food', level: 'over', message: 'Food is $58 over its budget.' }],
         totals: { uncategorizedCount: 1, uncategorizedCents: 900 },
@@ -35,6 +36,7 @@ describe('headsUpItems', () => {
     })
     expect(items.map((item) => item.text)).toEqual([
       'Everyday is down to $20.',
+      'It runs out around Nov 22.',
       'Food is $58 over its budget.',
       'Acme Club is likely due again.',
       '1 transaction ($9) needs a category.',

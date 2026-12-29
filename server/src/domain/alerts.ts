@@ -6,8 +6,6 @@
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
-import { formatCents } from '../lib/money.js'
-import { shortDate } from '../lib/words.js'
 import {
   accountAlerts,
   alertCountsLine,
@@ -17,6 +15,7 @@ import {
   type FeeCandidate,
 } from './accountAlerts.js'
 import { isShared } from './accountSharing.js'
+import { alertFormat } from './alertFormat.js'
 import { listAccounts, type Account } from './accounts.js'
 import { billChangeAlerts, listBillChanges } from './billChangeSource.js'
 import { withoutDoublePaid } from './leaks/doublePaidBills.js'
@@ -98,10 +97,7 @@ export async function listAlerts(
   ])
   const picked = selectAccounts(accounts, accountIds)
   const names = new Map(picked.filter(isShared).map((account) => [account.id, account.name]))
-  const format = {
-    money: (cents: number) => formatCents(cents, settings.currency, settings.locale),
-    date: (date: IsoDate) => shortDate(date, settings.locale),
-  }
+  const format = alertFormat(settings)
   const told = found && doublesTold ? withoutDoublePaid(changes, found.doubles, today) : changes
   // Bill changes, then leaks, are the last kinds (ALERT_KINDS), so they go after the rest.
   return [
@@ -125,14 +121,10 @@ function readLeaks(db: Db, today: IsoDate, leaks: boolean | LeakReader) {
 export function alertsFor(
   accounts: Account[],
   charges: FeeCandidate[],
-  { currency, locale }: Pick<Settings, 'currency' | 'locale'>,
+  settings: Pick<Settings, 'currency' | 'locale'>,
   nextFees?: ReadonlyMap<string, NextFee>,
 ): AccountAlert[] {
-  const format = {
-    money: (cents: number) => formatCents(cents, currency, locale),
-    date: (date: IsoDate) => shortDate(date, locale),
-  }
-  return accountAlerts(accounts.filter(isShared), charges, format, nextFees)
+  return accountAlerts(accounts.filter(isShared), charges, alertFormat(settings), nextFees)
 }
 
 /**

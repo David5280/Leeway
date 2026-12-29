@@ -12,6 +12,7 @@ import type { IsoDate } from '../../lib/dates.js'
 import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import type { SpendAlertLevel } from '../ai/alerts.js'
 import type { CategoryBudget } from '../budgetCategory.js'
+import type { LimitWarning } from '../limitPace.js'
 import type { NotificationKind } from './settings.js'
 
 /** A notification the current data calls for, before it is stored. */
@@ -166,6 +167,25 @@ export function budgetCandidates(
         link: APP_PATHS.category(row.categoryId),
       }
     })
+}
+
+/**
+ * A paycheck's spending money on pace to run out, then spent: each told once
+ * a paycheck, so a pace that comes and goes is not news again.
+ */
+export function limitCandidates(warning: LimitWarning | null, start: IsoDate): Candidate[] {
+  if (warning === null) return []
+  const { level, message, pushBody } = warning
+  return [
+    {
+      kind: 'spending_money',
+      subject: `${level}:${start}`,
+      title: level === 'past' ? 'Spending money spent' : 'Spending money running short',
+      message,
+      pushBody,
+      link: APP_PATHS.spending,
+    },
+  ]
 }
 
 /** A bill, as the rule needs it (see bills.ts). */
