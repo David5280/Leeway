@@ -60,6 +60,18 @@ describe('get_shop_around', () => {
     })
   })
 
+  it('gives the price Bills gives once a bill tracks it', async () => {
+    await pay('PINE INTERNET', INTERNET, [...Array(10).fill(70), 120, 110])
+    expect(await costs()).toMatchObject([{ monthlyCents: 7_000 }])
+    await call('create_bill', {
+      ...{ name: 'Internet', matchPattern: 'pine internet', amountCents: 11_500 },
+      ...{ cadence: 'month', anchorDate: '2026-12-03' },
+    })
+    expect(await costs()).toMatchObject([
+      { monthlyCents: 11_500, beforeMonthlyCents: 7_000, yearlyCents: 138_000 },
+    ])
+  })
+
   it('gives no price from a year ago before one was seen', async () => {
     await pay('ACME INSURANCE', INSURANCE, [100, 100, 100, 100])
     expect(await costs()).toMatchObject([{ beforeMonthlyCents: null, yearlyCents: 120_000 }])

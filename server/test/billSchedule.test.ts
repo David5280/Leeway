@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dueBefore, hasEnded, scheduleOf, type BillInput } from '../src/domain/bills.js'
+import {
+  dueAmountCents,
+  dueBefore,
+  hasEnded,
+  scheduleOf,
+  type BillInput,
+} from '../src/domain/bills.js'
 
 const TODAY = '2026-11-17'
 
@@ -143,5 +149,22 @@ describe('a bill that ends', () => {
     const last = { lastDueOn: '2026-11-01' }
     expect(hasEnded(loan(last))).toBe(false)
     expect(hasEnded(loan({ ...last, lastPaidDate: '2026-10-30' }))).toBe(true)
+  })
+})
+
+describe('dueAmountCents', () => {
+  const on = (dueDate: string, fields: Partial<BillInput> & { learnedAverageCents?: number }) =>
+    dueAmountCents(bill({ amountCents: 30_000, ...fields }), dueDate, TODAY)
+
+  it('takes a seasonal bill at its latest amount for a season, then at its average', () => {
+    const heating = { averageCents: 18_000 }
+    expect(on('2026-12-01', heating)).toBe(30_000)
+    expect(on('2027-02-15', heating)).toBe(30_000)
+    expect(on('2027-02-16', heating)).toBe(18_000)
+    expect(on('2027-11-01', { learnedAverageCents: 20_000 })).toBe(20_000)
+  })
+
+  it('takes a steady bill at its amount however far ahead', () => {
+    expect(on('2027-11-01', {})).toBe(30_000)
   })
 })
