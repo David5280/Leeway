@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recentDays, recentOf } from '../src/domain/projection.js'
+import { recentDays, usualOf, usualTotals } from '../src/domain/projection.js'
 import type { PastTransaction } from '../src/domain/recurringSeries.js'
 import {
   daysIn,
@@ -107,26 +107,32 @@ describe('oneOffsIn', () => {
 describe('recentDays', () => {
   const FIRST = '2026-01-01'
 
-  it('is the last four weeks, today included, away from a season and during one', () => {
-    expect(recentDays('2026-10-28', FIRST)).toEqual([{ start: '2026-10-01', end: '2026-10-29' }])
-    expect(recentDays('2026-12-10', FIRST)).toEqual([{ start: '2026-11-13', end: '2026-12-11' }])
+  it('is the four weeks before today, away from a season and during one', () => {
+    expect(recentDays('2026-10-28', FIRST)).toEqual([{ start: '2026-09-30', end: '2026-10-28' }])
+    expect(recentDays('2026-12-10', FIRST)).toEqual([{ start: '2026-11-12', end: '2026-12-10' }])
   })
 
   it('skips a season once it is over', () => {
-    expect(recentDays('2026-12-26', FIRST)).toEqual([
+    expect(recentDays('2026-12-27', FIRST)).toEqual([
       { start: '2026-10-24', end: '2026-11-20' },
       { start: '2026-12-26', end: '2026-12-27' },
     ])
   })
 
+  it('has no days to go by on the first day of a history', () => {
+    expect(recentDays('2026-10-28', '2026-10-28')).toEqual([
+      { start: '2026-10-28', end: '2026-10-28' },
+    ])
+  })
+
   it('counts the season when the history holds little else', () => {
     expect(recentDays('2026-12-28', '2026-11-18')).toEqual([
-      { start: '2026-12-01', end: '2026-12-29' },
+      { start: '2026-11-30', end: '2026-12-28' },
     ])
   })
 })
 
-describe('recentOf without what is not usual', () => {
+describe('usual spending without what is not usual', () => {
   const ranges = [
     { start: '2026-10-24', end: '2026-11-20' },
     { start: '2026-12-26', end: '2026-12-27' },
@@ -139,12 +145,12 @@ describe('recentOf without what is not usual', () => {
 
   it('adds the ranges up, and takes out only the one-offs in them', () => {
     const oneOffs = [buy('2026-11-02', 90_000), buy('2026-12-10', 50_000)]
-    const recent = recentOf([[total(120_000, 10)], [total(4_000, 1)]], [], oneOffs, ranges)
+    const recent = usualOf([[total(120_000, 10)], [total(4_000, 1)]], [], oneOffs, ranges)
     expect(recent).toMatchObject({ days: 28, totals: [total(34_000, 10)] })
   })
 
   it('never turns spending into income when a split charge is taken out whole', () => {
-    const recent = recentOf([[total(30_000, 3)], []], [], [buy('2026-11-02', 90_000)], ranges)
-    expect(recent.totals).toEqual([total(0, 2)])
+    const totals = usualTotals([[total(30_000, 3)], []], [], [buy('2026-11-02', 90_000)], ranges)
+    expect(totals).toEqual([total(0, 2)])
   })
 })

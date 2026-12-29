@@ -99,6 +99,10 @@ export interface CategoryTotal {
   count: number
 }
 
+/** Totals as amounts by category, as a period's rows look them up. */
+const centsByCategory = (totals: CategoryTotal[]): Map<string | null, number> =>
+  new Map(totals.map((total) => [total.categoryId, total.amountCents]))
+
 function daysElapsedIn(period: Period, today: IsoDate): number {
   if (today < period.start) return 0
   if (today >= period.end) return period.days
@@ -137,7 +141,8 @@ export function computeBudget(input: {
     isCurrent: today >= period.start && today < period.end,
     recent: recent && {
       days: recent.days,
-      byCategory: new Map(recent.totals.map((t) => [t.categoryId, t.amountCents])),
+      byCategory: centsByCategory(recent.totals),
+      today: centsByCategory(recent.today),
       scheduled: scheduledBefore(recent.scheduled, period.end),
     },
   }

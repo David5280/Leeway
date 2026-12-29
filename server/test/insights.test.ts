@@ -249,7 +249,8 @@ describe('insights', () => {
     expect(pace.cumulative).toHaveLength(17)
     expect(pace.cumulative[0]).toEqual({ date: '2026-11-01', cents: 0 })
     expect(pace.cumulative.at(-1)).toEqual({ date: '2026-11-17', cents: 8000 })
-    expect(pace.projectedCents).toBe(Math.round((8000 / 17) * 30))
+    // $80 over the 16 days before today is $5 a day, for today and the 13 days after it.
+    expect(pace.projectedCents).toBe(8000 + 14 * 500)
   })
 
   it('expects usual spending after the holidays, not another December', async () => {

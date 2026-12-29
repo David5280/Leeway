@@ -380,7 +380,7 @@ describe('can_i_afford', () => {
       expect(await check(20_000)).toMatchObject({
         verdict: 'tight',
         reasons: [
-          'It fits if the days after it cost about $55.71 each. Yours usually cost about $67.50.',
+          'It fits if the days after it cost about $55.71 each. Yours usually cost about $70.',
         ],
       })
     })

@@ -13,6 +13,7 @@ import {
   type IsoDate,
 } from '../lib/dates.js'
 import { perMonth, shiftPeriod } from '../lib/periods.js'
+import type { CategoryTotal } from './budget.js'
 import { currentPeriod, recentSpending } from './budgetReport.js'
 import { categoryTotals, categoryTotalsByRange, sumTotals } from './categoryTotals.js'
 import { chooseCategory, loadOwnAccounts, type Categorizable } from './categorize.js'
@@ -228,9 +229,8 @@ export async function spendingPace(
   const isCurrent = today >= period.start && today < period.end
   const recent = isCurrent ? await recentSpending(db, settings, today) : null
   const followed = (categoryId: string | null) => categoryId !== null && budgets.has(categoryId)
-  const recentCents =
-    recent &&
-    recent.totals.filter((t) => followed(t.categoryId)).reduce((sum, t) => sum + t.amountCents, 0)
+  const inFollowed = (totals: CategoryTotal[]) =>
+    totals.filter((t) => followed(t.categoryId)).reduce((sum, t) => sum + t.amountCents, 0)
   // Repeating charges due before the period ends, in the categories followed (projection.ts).
   const scheduled = recent ? [...scheduledBefore(recent.scheduled, period.end)] : []
   const scheduledCents = scheduled
@@ -248,8 +248,9 @@ export async function spendingPace(
           spentCents: running,
           daysElapsed: elapsed,
           periodDays: period.days,
-          recentCents,
+          recentCents: recent && inFollowed(recent.totals),
           recentDays: recent?.days ?? 0,
+          todayCents: recent ? inFollowed(recent.today) : 0,
           scheduledCents,
         })
       : running,

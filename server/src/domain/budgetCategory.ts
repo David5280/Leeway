@@ -56,13 +56,14 @@ export interface PeriodPosition {
   daysElapsed: number
   isCurrent: boolean
   /**
-   * Net amount per category over the recent days, repeating charges taken
-   * out, how many days, and what the repeating charges still come to before
-   * the period ends; null without history.
+   * Net amount per category over the recent days before today and for today
+   * so far, repeating charges taken out, how many days, and what the
+   * repeating charges still come to before the period ends; null without history.
    */
   recent: {
     days: number
     byCategory: Map<string | null, number>
+    today: Map<string | null, number>
     scheduled: Map<string | null, number>
   } | null
 }
@@ -120,6 +121,7 @@ export function landsAt(
     periodDays: period.days,
     recentCents: recent && read(recent.byCategory),
     recentDays: recent?.days ?? 0,
+    todayCents: recent ? read(recent.today) : 0,
     scheduledCents: recent ? read(recent.scheduled) : 0,
   })
 }

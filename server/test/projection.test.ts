@@ -3,7 +3,7 @@ import { computeBudget } from '../src/domain/budget.js'
 import type { Category } from '../src/domain/categories.js'
 import {
   projectSpending,
-  recentOf,
+  usualOf,
   scheduledBefore,
   type ScheduledCharge,
 } from '../src/domain/projection.js'
@@ -13,18 +13,36 @@ import { periodContaining } from '../src/lib/periods.js'
 
 describe('projectSpending', () => {
   it('keeps one big purchase on day 1 from being stretched across the period', () => {
-    // $1,000 on day 1 of 30, after four weeks of about $10 a day.
+    // $1,000 on day 1 of 30, after four weeks of $10 a day.
     const projected = projectSpending({
       spentCents: 100000,
       daysElapsed: 1,
       periodDays: 30,
-      recentCents: 100000 + 27 * 1000,
+      recentCents: 28 * 1000,
       recentDays: 28,
+      todayCents: 100000,
       scheduledCents: 0,
     })
-    expect(projected).toBe(100000 + Math.round((127000 / 28) * 29))
     // This period's own rate alone would have said $30,000.
-    expect(projected).toBeLessThan(250000)
+    expect(projected).toBe(100000 + 29 * 1000)
+  })
+
+  it('lands in the same place from morning to night on a usual day', () => {
+    // $10 a day, on day 10 of 30, with nothing, some and all of the day's spending in.
+    const at = (todayCents: number) =>
+      projectSpending({
+        spentCents: 9000 + todayCents,
+        daysElapsed: 10,
+        periodDays: 30,
+        recentCents: 28 * 1000,
+        recentDays: 28,
+        todayCents,
+        scheduledCents: 0,
+      })
+    expect([at(0), at(400), at(1000)]).toEqual([30000, 30000, 30000])
+    // A dearer day adds what it cost past a usual one, and a refund takes off its own amount alone.
+    expect(at(2500)).toBe(31500)
+    expect(at(-500)).toBe(29500)
   })
 
   it('uses the days there are when the history is shorter than four weeks', () => {
@@ -33,10 +51,12 @@ describe('projectSpending', () => {
       daysElapsed: 17,
       periodDays: 30,
       recentCents: 7000,
-      recentDays: 8,
+      recentDays: 7,
+      todayCents: 0,
       scheduledCents: 0,
     })
-    expect(projected).toBe(7000 + Math.round((7000 / 8) * 13))
+    // $10 a day for what is left of today and the 13 days after it.
+    expect(projected).toBe(7000 + 14 * 1000)
   })
 
   it('falls back to this period’s own rate with no history', () => {
@@ -45,26 +65,29 @@ describe('projectSpending', () => {
       daysElapsed: 10,
       periodDays: 30,
       recentDays: 0,
+      todayCents: 0,
       scheduledCents: 0,
     }
     expect(projectSpending({ ...input, recentCents: null })).toBe(18000)
     expect(projectSpending({ ...input, daysElapsed: 0, recentCents: null })).toBe(6000)
   })
 
-  it('adds nothing on the last day, and nothing for recent refunds', () => {
+  it('adds only the rest of today on the last day, and nothing for recent refunds', () => {
     const last = {
       spentCents: 6000,
       daysElapsed: 30,
       periodDays: 30,
       recentDays: 28,
+      todayCents: 400,
       scheduledCents: 0,
     }
-    expect(projectSpending({ ...last, recentCents: 28000 })).toBe(6000)
+    expect(projectSpending({ ...last, recentCents: 28000 })).toBe(6600)
     expect(projectSpending({ ...last, daysElapsed: 20, recentCents: -500 })).toBe(6000)
   })
 
   it('adds the repeating charges still to come on top of the steady rate', () => {
-    const input = { spentCents: 6000, daysElapsed: 10, periodDays: 30, recentDays: 28 }
+    const usual = { recentDays: 28, todayCents: 1000 }
+    const input = { spentCents: 6000, daysElapsed: 10, periodDays: 30, ...usual }
     // $10 a day for 20 days, and a $410.35 car payment due before the end.
     expect(projectSpending({ ...input, recentCents: 28000, scheduledCents: 41035 })).toBe(
       6000 + 20000 + 41035,
@@ -100,7 +123,7 @@ function found(
   }
 }
 
-describe('recentOf', () => {
+describe('usualOf', () => {
   it('takes repeating charges out of the recent totals and keeps them on their schedule', () => {
     const totals = [
       { categoryId: 'car', amountCents: 82070, count: 2 },
@@ -108,7 +131,7 @@ describe('recentOf', () => {
       { categoryId: 'pay', amountCents: -601000, count: 2 },
     ]
     // Two car payments fall inside the four weeks, and one before them; two paychecks too.
-    const recent = recentOf(
+    const recent = usualOf(
       [totals],
       [
         found('car', ['2026-10-09', '2026-11-09', '2026-12-08'], 41035),
@@ -206,6 +229,7 @@ describe('computeBudget with recent spending', () => {
       { categoryId: 'pay', amountCents: -300000, count: 2 },
       { categoryId: 'transfers', amountCents: 90000, count: 1 },
     ],
+    today: [{ categoryId: 'groceries', amountCents: 30000, count: 1 }],
     scheduled: [],
   }
 
@@ -224,6 +248,7 @@ describe('computeBudget with recent spending', () => {
     // Day 1 of 31: 30 days left at $20 a day, not $300 times 31.
     expect(groceries.projectedCents).toBe(30000 + 30 * 2000)
     // All spending adds the uncategorized $5 a day; the paycheck and the transfer are not spending.
+    // Today's groceries are past a usual day's spending already, so today adds nothing.
     expect(summary.totals.projectedCents).toBe(30000 + 30 * 2500)
     expect(summary.totals.projectedBudgetedCents).toBe(30000 + 30 * 2000)
   })
@@ -241,6 +266,7 @@ describe('computeBudget with recent spending', () => {
         days: 28,
         // The paychecks repeat, so they are on their schedule and out of the totals.
         totals: recent.totals.filter((t) => t.categoryId !== 'pay'),
+        today: [],
         scheduled: [
           { categoryId: 'car', cadence: 'month', nextDate: '2026-12-14', amountCents: 41035 },
           { categoryId: 'pay', cadence: 'biweek', nextDate: '2026-12-11', amountCents: -300500 },
@@ -251,8 +277,9 @@ describe('computeBudget with recent spending', () => {
     expect(row('car').projectedCents).toBe(41035)
     // Two paydays fall in December, received as positive amounts.
     expect(row('pay').projectedCents).toBe(2 * 300500)
-    // All spending: groceries and uncategorized at their rate, plus the car payment; never pay.
-    expect(summary.totals.projectedCents).toBe(30 * 2500 + 41035)
+    // All spending: groceries and uncategorized at their rate, today included as nothing is
+    // spent yet, plus the car payment; never pay.
+    expect(summary.totals.projectedCents).toBe(31 * 2500 + 41035)
   })
 
   it('shows a past period as what it came to', () => {

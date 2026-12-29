@@ -77,14 +77,14 @@ describe('the answer', () => {
     expect(heading).toHaveTextContent('You can spend $375 before Fri, Nov 27')
     expect(why()).toBe(
       'That is $38 a day. At your recent pace you’d end $50 past your plan. ' +
-        'Eating out usually takes about $51 over the 9 days left, ' +
+        'Eating out usually takes about $57 over the 10 days left, ' +
         'so holding off on $50 of it keeps you inside.',
     )
   })
 
   it('says so when even going without the biggest thing would not be enough', async () => {
     await openSpending({ lately: runningWith({ projectedCents: 70_000 }) })
-    expect(why()).toContain('so going without it would still leave you $49 past.')
+    expect(why()).toContain('so going without it would still leave you $43 past.')
   })
 
   it('says how much the pace leaves inside the plan', async () => {

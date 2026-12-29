@@ -33,8 +33,8 @@ export function easing({ stretches, categories }: SpendingLately): Easing | null
   const { limitCents, projectedCents } = running
   if (limitCents === null || projectedCents === null || projectedCents <= limitCents) return null
   const pastCents = projectedCents - limitCents
-  // Counted as the projection counts them: the days after today.
-  const days = lengthOf(running) - running.days.length
+  // Counted as the projection counts them: today and the days after it.
+  const days = lengthOf(running) - running.days.length + 1
   const toCome = (one: SpendingCategory) =>
     Math.round(((one.usualCents ?? 0) * days) / lengthOf(running))
   const biggest = categories

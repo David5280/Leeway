@@ -11,7 +11,7 @@ import type { CategoryTotal } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange } from './categoryTotals.js'
 import { paysBill } from './paysBill.js'
-import { recentOf } from './projection.js'
+import { usualOf, usualTotals } from './projection.js'
 import type { Settings } from './settings.js'
 import { readSpendingHistory } from './spendingHistory.js'
 import {
@@ -117,7 +117,7 @@ export async function readHolidays(
     today,
     categories: await listCategories(db),
     // Bills and repeating charges are owed whatever the season; a big gift counts toward it.
-    spent: recentOf([spent], past.found, bills, [season]).totals,
-    usual: recentOf(usual, past.found, [...bills, ...oneOffs], usualRanges),
+    spent: usualTotals([spent], past.found, bills, [season]),
+    usual: usualOf(usual, past.found, [...bills, ...oneOffs], usualRanges),
   })
 }

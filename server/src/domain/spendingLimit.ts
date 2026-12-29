@@ -82,7 +82,11 @@ type Totals = Pick<CategoryTotal, 'categoryId' | 'amountCents'>[]
  * The repeating charges still to come before `end`, less the bills the plan
  * pays on lines of their own. Pure.
  */
-export function chargesAhead(recent: RecentSpending, end: IsoDate, paidApart: Totals): Totals {
+export function chargesAhead(
+  recent: Pick<RecentSpending, 'scheduled'>,
+  end: IsoDate,
+  paidApart: Totals,
+): Totals {
   const ahead = scheduledBefore(recent.scheduled, end)
   for (const { categoryId, amountCents } of paidApart) {
     const cents = ahead.get(categoryId)
@@ -122,6 +126,7 @@ async function planSpending(source: Source): Promise<Spending | null> {
       periodDays: daysBetween(window.start, window.end),
       recentCents: recent && everyday(recent.totals),
       recentDays: recent?.days ?? 0,
+      todayCents: recent ? everyday(recent.today) : 0,
       scheduledCents: recent ? everyday(chargesAhead(recent, window.end, billsAhead)) : 0,
     }),
     byDay: spent,

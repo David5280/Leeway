@@ -18,7 +18,7 @@ import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
 import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
-import { recentDays, recentOf, type RecentSpending } from './projection.js'
+import { recentDays, usualOf, usualTotals, type RecentSpending } from './projection.js'
 import { findSeries, historyReader, type HistoryReader } from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
@@ -74,8 +74,16 @@ export async function recentSpending(
   const past = await readSpendingHistory(db, settings, today, readHistory)
   if (past === null) return null
   const ranges = recentDays(today, past.first)
-  const totals = await categoryTotalsByRange(db, ranges, settings.includePending)
-  return recentOf(totals, past.found, past.oneOffs, ranges)
+  const soFar = { start: today, end: addDays(today, 1) }
+  const [ofToday = [], ...totals] = await categoryTotalsByRange(
+    db,
+    [soFar, ...ranges],
+    settings.includePending,
+  )
+  return {
+    ...usualOf(totals, past.found, past.oneOffs, ranges),
+    today: usualTotals([ofToday], past.found, past.oneOffs, [soFar]),
+  }
 }
 
 /**

@@ -52,22 +52,23 @@ async function projections() {
 
 describe('projections from recent spending', () => {
   it('run on the last 28 days, across the period boundary, and agree everywhere', async () => {
-    await spend('2026-10-01', 50000) // before the 28 days (Oct 21 to Nov 17): left out
+    await spend('2026-10-01', 50000) // before the 28 days (Oct 20 to Nov 16): left out
     await spend('2026-10-25', 14000)
     await spend('2026-11-02', 14000)
     const recent = await recentSpending(ctx.db, await getSettings(ctx.db), '2026-11-17')
     expect(recent).toEqual({
       days: 28,
       totals: [{ categoryId: food.id, amountCents: 28000, count: 2 }],
+      today: [],
       scheduled: [],
     })
-    // $140 spent this month plus $10 a day (28 days, $280) for the 13 days left.
-    expect(await projections()).toEqual([27000, 27000, 27000])
+    // $140 spent this month plus $10 a day (28 days, $280) for today and the 13 days after it.
+    expect(await projections()).toEqual([28000, 28000, 28000])
   })
 
   it('keep a monthly charge on its schedule instead of spreading it over the days', async () => {
     const car = await call('create_category', { name: 'Car', budgetCents: 50000 })
-    // Paid on the 20th: Oct 20 is inside the 28 days, and the next falls on Nov 20, this month.
+    // Paid on the 20th: Oct 20 is the first of the 28 days, and the next falls on Nov 20, this month.
     for (const date of ['2026-08-20', '2026-09-20', '2026-10-20']) {
       const id = await insertBankTransaction(ctx.db, accountId, {
         date,
@@ -81,16 +82,19 @@ describe('projections from recent spending', () => {
     const row = budget.categories.find((c: { categoryId: string }) => c.categoryId === car.id)
     // Nothing paid yet this month, one payment to come; no daily rate from the October one.
     expect(row.projectedCents).toBe(41035)
-    // Food runs at $5 a day (its $140 over 28 days) for the 13 days left.
-    expect(budget.totals.projectedCents).toBe(14000 + 6500 + 41035)
+    // Food runs at $5 a day (its $140 over 28 days) for today and the 13 days after it.
+    expect(budget.totals.projectedCents).toBe(14000 + 7000 + 41035)
     // The pace chart follows both budgeted categories the same way.
-    expect((await call('get_spending_pace')).projectedCents).toBe(14000 + 6500 + 41035)
+    expect((await call('get_spending_pace')).projectedCents).toBe(14000 + 7000 + 41035)
   })
 
   it('use the days there are when the history is shorter', async () => {
     await spend('2026-11-10', 7000)
-    // Eight days of history (Nov 10 to 17) at $8.75 a day.
-    expect(await projections()).toEqual([18375, 18375, 18375])
+    // Seven whole days of history (Nov 10 to 16) at $10 a day.
+    expect(await projections()).toEqual([21000, 21000, 21000])
+    // What is spent today is part of its usual day, so the month still lands there.
+    await spend('2026-11-17', 800)
+    expect(await projections()).toEqual([21000, 21000, 21000])
   })
 
   it('have nothing to go on before the first transaction', async () => {

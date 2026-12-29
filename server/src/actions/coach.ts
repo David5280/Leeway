@@ -33,7 +33,7 @@ async function checkToday(
   const money = (cents: number) => formatCents(cents, settings.currency, settings.locale)
   return affordability(
     amountCents,
-    { cashFlow, budget, room: budget.spendable!, usualDayCents: usualDayCents(limit) },
+    { cashFlow, budget, room: budget.spendable!, usualDayCents: limit && usualDayCents(limit) },
     categoryId,
     money,
     settings.locale,

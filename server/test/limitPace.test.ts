@@ -38,21 +38,20 @@ function plan(gone: number, spentCents: number, projectedCents: number) {
 }
 
 describe('the pace', () => {
-  it('spreads what is still expected over the days after today, while there are any', () => {
-    expect(usualDayCents(plan(4, 20_000, 80_000))).toBe(10_000)
-    expect(usualDayCents(plan(10, 20_000, 20_000))).toBeNull()
-    expect(usualDayCents(null)).toBeNull()
+  it('spreads what is still expected over the days left, counting today', () => {
+    expect(usualDayCents(plan(4, 20_000, 90_000))).toBe(10_000)
+    expect(usualDayCents(plan(10, 20_000, 23_000))).toBe(3_000)
   })
 
   it('runs out on the first day the money left does not cover', () => {
-    // $400 left on Nov 4 at $100 a day covers Nov 5 to 8.
-    const short = plan(4, 20_000, 80_000)
-    expect(runsOutOn(short)).toBe('2026-11-09')
-    // $200 to save over today and the six days after it, to the next dollar.
+    // $400 left on Nov 4 at $100 a day covers Nov 4 to 7.
+    const short = plan(4, 20_000, 90_000)
+    expect(runsOutOn(short)).toBe('2026-11-08')
+    // $300 to save over today and the six days after it, to the next dollar.
     expect(daysToGo(short)).toBe(7)
-    expect(lessPerDayCents(short)).toBe(2_900)
-    // Nothing left today: tomorrow is not covered.
-    expect(runsOutOn(plan(4, 60_000, 80_000))).toBe('2026-11-05')
+    expect(lessPerDayCents(short)).toBe(4_300)
+    // Nothing left: today is not covered.
+    expect(runsOutOn(plan(4, 60_000, 80_000))).toBe('2026-11-04')
   })
 
   it('has no such day while it lasts, once it is spent, or on the last day', () => {
@@ -65,10 +64,10 @@ describe('the pace', () => {
 
 describe('the warning', () => {
   it('says when it runs out, and how much less a day makes it last', () => {
-    expect(limitWarning(plan(4, 20_000, 80_000), FORMAT)).toEqual({
+    expect(limitWarning(plan(4, 20_000, 90_000), FORMAT)).toEqual({
       level: 'short',
       message:
-        "At the usual pace, this paycheck's spending money runs out around 11-09. About $29 a day less makes it last through 11-10.",
+        "At the usual pace, this paycheck's spending money runs out around 11-08. About $43 a day less makes it last through 11-10.",
       pushBody: "This paycheck's spending money may run out before payday.",
     })
   })
