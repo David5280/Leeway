@@ -63,7 +63,8 @@
   background: var(--surface-2);
 }
 
-/* One part of what moved net worth, from where the last one ended (WhatMoved.tsx). */
+/* A bar in the color of money kept or owed: a part of what moved net worth, from
+   where the last one ended (WhatMoved.tsx), or a month on a card (WhatToPayWith.tsx). */
 .move-step {
   display: block;
   height: 100%;

@@ -5,10 +5,13 @@
 // card is free, as then it makes no difference.
 
 import { useAction } from '../../api/hooks'
-import { Money } from '../../components/design/Money'
-import { useApp } from '../../lib/app'
-import { shortDate } from '../../lib/format'
-import { freeWays, type PayWith } from '../payWith'
+import {
+  ChargesFromDayOne,
+  FREE_CARD_NOTE,
+  FreeWhile,
+  WhyItMatters,
+} from '../../components/PayWithWords'
+import { payWithWords, type PayWith } from '../../lib/payWith'
 import { SideRow } from './SideRow'
 
 export function WhatToPayWith() {
@@ -26,31 +29,15 @@ export function WhatToPayWith() {
 }
 
 function Answer({ ways }: { ways: PayWith }) {
-  const use = freeWays(ways)
   return (
     <>
       <p className="hz-lately-said">
-        <strong>{use ? `Use ${use} for now` : 'Every card you have charges from day one'}</strong>
+        <strong>{payWithWords(ways)}</strong>
       </p>
       <p>
-        A card that carries a balance charges interest on new purchases from the day you make them.
-        {ways.yearlyCents > 0 && (
-          <>
-            {' '}
-            What you usually put there costs at least{' '}
-            <strong className="hz-tone-owe">
-              <Money cents={ways.yearlyCents} /> a year
-            </strong>
-            , even if you pay each month’s off by its end.
-          </>
-        )}
+        <WhyItMatters yearlyCents={ways.yearlyCents} tone="hz-tone-owe" />
       </p>
-      {ways.free.length > 0 && (
-        <p className="hz-lately-next">
-          A free card stays free only while you pay the amount shown by its day, so put on it what
-          you can cover.
-        </p>
-      )}
+      {ways.free.length > 0 && <p className="hz-lately-next">{FREE_CARD_NOTE}</p>}
     </>
   )
 }
@@ -70,14 +57,7 @@ function UsualMonth({ ways: { charging, free } }: { ways: PayWith }) {
             most={most}
             tone="hz-owe"
           >
-            {card.perHundredCents === null ? (
-              'Charges from day one. Add its rate below to see what that costs.'
-            ) : (
-              <>
-                Charges from day one: <Money cents={card.perHundredCents} precision="cents" /> a
-                month on each $100
-              </>
-            )}
+            <ChargesFromDayOne card={card} />
           </SideRow>
         ))}
         {free.map((card) => (
@@ -94,17 +74,5 @@ function UsualMonth({ ways: { charging, free } }: { ways: PayWith }) {
       </ul>
       <p className="hz-hint">Most cards work this way. Points aren’t counted.</p>
     </div>
-  )
-}
-
-/** What keeps a card free: its open statement by a date, or each one as it comes. */
-function FreeWhile({ card: { statementCents, payBy } }: { card: PayWith['free'][number] }) {
-  const { locale } = useApp().settings
-  if (payBy === null) return 'Free while you pay each statement in full'
-  return (
-    <>
-      Free if you pay <Money cents={statementCents} precision="cents" /> by{' '}
-      {shortDate(payBy, locale)}
-    </>
   )
 }

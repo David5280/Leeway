@@ -4,7 +4,7 @@ import { fakeServer, renderSignedIn } from '../test/fake'
 import { exampleHorizon } from '../test/horizon'
 import { payWith } from '../test/payWith'
 import { HorizonPage } from './HorizonPage'
-import { freeWays, type PayWith } from './payWith'
+import type { PayWith } from '../lib/payWith'
 
 /** Home with a price typed into the splurge box. */
 async function buy(price: string, ways: PayWith) {
@@ -38,17 +38,5 @@ describe('how to pay for a splurge', () => {
     const server = await buy('5000', payWith())
     expect(screen.getByRole('status')).toHaveTextContent('Not before Mar 20.')
     expect(server.actions('get_pay_with')).toHaveLength(0)
-  })
-})
-
-describe('freeWays', () => {
-  const [everyday] = payWith().free
-  it('lists the free ways to pay in words', () => {
-    expect(freeWays(payWith())).toBe('Everyday card or checking')
-    expect(freeWays(payWith({ free: [everyday!, { ...everyday!, name: 'Beta' }] }))).toBe(
-      'Everyday card, Beta or checking',
-    )
-    expect(freeWays(payWith({ free: [] }))).toBe('checking')
-    expect(freeWays(payWith({ free: [], checking: false }))).toBeNull()
   })
 })

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { payWith } from '../../test/payWith'
-import type { PayWith } from '../payWith'
+import type { PayWith } from '../../lib/payWith'
 import { WhatToPayWith } from './WhatToPayWith'
 
 function show(ways: PayWith) {

@@ -1,7 +1,7 @@
 // What to pay with as get_pay_with returns it: one card that carries a
 // balance, one that is free until its statement is due, and checking.
 
-import type { PayWith } from '../horizon/payWith'
+import type { PayWith } from '../lib/payWith'
 
 export function payWith(fields: Partial<PayWith> = {}): PayWith {
   return {

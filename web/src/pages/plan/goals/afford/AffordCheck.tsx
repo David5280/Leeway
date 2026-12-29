@@ -1,6 +1,7 @@
 // "Can I afford it?" on Goals: type a thing and its price, and Leeway answers
 // in plain words from its own check (when_can_i_afford, which carries
-// can_i_afford's verdict), never an AI, so it works with no AI key. A "tight"
+// can_i_afford's verdict), never an AI, so it works with no AI key. One
+// that fits is told which way of paying costs no interest. A "tight"
 // or "not yet" answer offers "Save for it", which opens a purchase goal
 // filled in from what was typed and the day saving would get there.
 
@@ -10,6 +11,7 @@ import { AmountNote, useAmountField } from '../../../../components/AmountNote'
 import { Card } from '../../../../components/design/Card'
 import { SectionHead } from '../../../../components/design/SectionHead'
 import { ErrorNote, Setting } from '../../../../components/ui'
+import { WayToPay } from '../../../../components/WayToPay'
 import { useApp } from '../../../../lib/app'
 import { longDate, parseMoney, periodWord } from '../../../../lib/format'
 import type { GoalDraft } from '../GoalForm'
@@ -39,6 +41,7 @@ function Answer({
           {reason}
         </p>
       ))}
+      {plan.today.verdict !== 'no' && <WayToPay cents={asked.amountCents} className="small" />}
       {answer.when && <p className="small">{answer.when}</p>}
       {answer.saveFor && (
         <div className="row">
