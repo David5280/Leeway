@@ -88,6 +88,21 @@ describe('projections from recent spending', () => {
     expect((await call('get_spending_pace')).projectedCents).toBe(14000 + 7000 + 41035)
   })
 
+  it('expect no more of a charge the owner cancelled, nor a daily rate from it', async () => {
+    for (const date of ['2026-08-20', '2026-09-20', '2026-10-20']) {
+      const id = await insertBankTransaction(ctx.db, accountId, {
+        date,
+        name: 'Hulu',
+        amountCents: 2000,
+      })
+      await call('categorize_transactions', { ids: [id], categoryId: food.id })
+    }
+    expect(await projections()).toEqual([2000, 2000, 2000])
+    const [{ key }] = await call('find_recurring')
+    await call('dismiss_recurring', { key, cancelled: true })
+    expect(await projections()).toEqual([0, 0, 0])
+  })
+
   it('use the days there are when the history is shorter', async () => {
     await spend('2026-11-10', 7000)
     // Seven whole days of history (Nov 10 to 16) at $10 a day.
