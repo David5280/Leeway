@@ -16,6 +16,24 @@ function priceWords({ charge, before }: DueRenewal, money: AlertFormat['money'])
 }
 
 /**
+ * What to do while there is time. A card's fee can be ended without closing
+ * the card, so it is weighed against what the card gave back.
+ */
+function adviceFor({ charge, creditsCents }: DueRenewal, money: AlertFormat['money']): string {
+  if (creditsCents === null) return 'Put money aside for it, or cancel before then.'
+  if (creditsCents >= charge.amountCents) return "The card's credits since then covered it."
+  const back =
+    creditsCents > 0
+      ? `It gave back ${money(creditsCents)} in credits since. If its perks aren't worth the rest`
+      : "If its perks aren't worth that"
+  return `${back}, ask the bank before then about a card with no yearly fee.`
+}
+
+/** What is due again, named only when the name is safe to show. */
+const whatIsDue = ({ creditsCents }: DueRenewal, merchant: string | null): string =>
+  creditsCents === null ? (merchant ?? 'A yearly charge') : "A card's yearly fee"
+
+/**
  * "Acme Club is likely due again around Mar 1: $130 last time, up from $120.
  * Put money aside for it, or cancel before then."
  */
@@ -25,7 +43,7 @@ export function renewalAlert(
   { money, date }: AlertFormat,
 ): AccountAlert {
   const { charge, dueDate, before } = renewal
-  const due = `${merchant ?? 'A yearly charge'} is likely due again around ${date(dueDate)}`
+  const due = `${whatIsDue(renewal, merchant)} is likely due again around ${date(dueDate)}`
   return {
     kind: 'renewal',
     severity: 'info',
@@ -34,7 +52,7 @@ export function renewalAlert(
     amountCents: charge.amountCents,
     count: 1,
     date: dueDate,
-    message: `${due}: ${priceWords(renewal, money)}. Put money aside for it, or cancel before then.`,
+    message: `${due}: ${priceWords(renewal, money)}. ${adviceFor(renewal, money)}`,
     summary: `${due}, ${money(charge.amountCents)} last time.`,
     charge: {
       id: charge.id,

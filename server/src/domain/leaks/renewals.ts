@@ -1,10 +1,11 @@
 // Yearly charges about to come back: a membership, a policy, a registration
 // the owner has not planned for (sinkingFunds/suggest.ts), told while there is
 // still time to put money aside or cancel, with what it cost last time and the
-// year before.
+// year before. A card's yearly fee comes with the credits the card gave back.
 
 import type { Db } from '../../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
+import { isYearlyFee, readCardYearFees } from '../cardYearFees.js'
 import { countedSql } from '../counted.js'
 import { merchantKey } from '../merchantKey.js'
 import type { StoredTransaction } from '../recurring.js'
@@ -30,6 +31,8 @@ export interface DueRenewal {
   dueDate: IsoDate
   /** The charge a year before last time's, or null when none is stored. */
   before: EarlierCharge | null
+  /** For a card's yearly fee, the credits the card has given back since; null for any other charge. */
+  creditsCents: number | null
 }
 
 /**
@@ -56,6 +59,17 @@ async function yearBefore(db: Db, charge: StoredTransaction): Promise<EarlierCha
   return rows.length === 1 ? rows[0]! : null
 }
 
+/** What the card gave back since this charge, when it is that card's yearly fee; null for any other. */
+async function creditsSince(
+  db: Db,
+  today: IsoDate,
+  { name, accountId }: StoredTransaction,
+): Promise<number | null> {
+  if (!isYearlyFee(name)) return null
+  const cards = await readCardYearFees(db, today)
+  return cards.find((card) => card.accountId === accountId)?.creditsCents ?? null
+}
+
 /** The yearly charges likely due within RENEWAL_NOTICE_DAYS, soonest first. */
 export async function renewalsDue(
   db: Db,
@@ -70,6 +84,7 @@ export async function renewalsDue(
       charge,
       dueDate: fund.dueDate,
       before: await yearBefore(db, charge),
+      creditsCents: await creditsSince(db, today, charge),
     })),
   )
 }

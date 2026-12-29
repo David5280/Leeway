@@ -14,6 +14,8 @@ import { merchantDisplayName } from './transactionName.js'
 /** The price of holding a card, in the words banks use: "ANNUAL MEMBERSHIP FEE". */
 const YEARLY_FEE = /\b(?:annual|yearly)\b.*\bfee\b|\bmembership\s+fee\b/i
 
+export const isYearlyFee = (bankText: string): boolean => YEARLY_FEE.test(bankText)
+
 /** Money a card gives back as a perk: "TRAVEL CREDIT $300/YEAR". */
 const CREDIT = /\bcredits?\b/i
 /** Credits that are no perk: money moved, or lent while a dispute is looked into. */
@@ -80,7 +82,7 @@ const isPerk = ({ name, amountCents }: CardLine): boolean =>
 /** One card's fee and credits; null without a fee in about the past year, or once it was given back. */
 function feeOf(lines: CardLine[], accountName: string, today: IsoDate): CardYearFee | null {
   const fees = lines
-    .filter((line) => YEARLY_FEE.test(line.name))
+    .filter((line) => isYearlyFee(line.name))
     .sort((a, b) => b.date.localeCompare(a.date))
   const [last, before] = fees.filter((line) => line.amountCents > 0)
   if (!last || last.date < addMonths(today, -FEE_MONTHS)) return null
