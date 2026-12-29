@@ -8,11 +8,19 @@ import type { DueRenewal } from '../src/domain/leaks/renewals.js'
 import { refreshInbox } from '../src/domain/notifications/notifier.js'
 import { actionCaller } from './actionCaller.js'
 import { everyday, leakFormat } from './fixtures/leaks.js'
-import { createTestContext, insertBankTransaction, resetData } from './helpers.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
 
 describe('the words', () => {
   const place = { accountId: 'card', accountName: 'Card', merchant: 'Acme Club' }
-  const renewal = (before: DueRenewal['before']): DueRenewal => ({
+  const renewal = (
+    before: DueRenewal['before'],
+    creditsCents: number | null = null,
+  ): DueRenewal => ({
     charge: {
       id: 'last',
       date: '2026-03-01',
@@ -25,6 +33,7 @@ describe('the words', () => {
     },
     dueDate: '2027-03-01',
     before,
+    creditsCents,
   })
 
   it('say when it is likely, how the price moved, and that there is time', () => {
@@ -58,6 +67,30 @@ describe('the words', () => {
     expect(unnamed.summary).toBe(
       'A yearly charge is likely due again around Mar 1, $130 last time.',
     )
+  })
+})
+
+describe('the words for a card’s yearly fee', () => {
+  const said = (creditsCents: number) => {
+    const card = { accountId: 'card', accountName: 'Card', merchant: null }
+    const charge = {
+      ...{ id: 'last', date: '2026-03-01', name: 'ANNUAL MEMBERSHIP FEE', merchantName: null },
+      ...{ amountCents: 13_000, categoryId: null },
+      ...{ providerCategoryPrimary: null, providerCategoryDetailed: null },
+    }
+    const renewal = { charge, dueDate: '2027-03-01', before: null, creditsCents }
+    return renewalAlert(renewal, card, leakFormat)
+  }
+
+  it('weigh it against the credits, while there is time to change cards', () => {
+    expect(said(5_000).message).toBe(
+      "A card's yearly fee is likely due again around Mar 1: $130 last time. It gave back $50 in credits since. If its perks aren't worth the rest, ask the bank before then about a card with no yearly fee.",
+    )
+    expect(said(0).message).toContain("last time. If its perks aren't worth that, ask the bank")
+  })
+
+  it('ask for nothing once the credits covered it', () => {
+    expect(said(13_000).message).toContain("last time. The card's credits since then covered it.")
   })
 })
 
@@ -102,6 +135,17 @@ describe('a yearly charge about to come back', () => {
     })
     expect(alert!.message).toContain('around Dec 17')
     expect(JSON.stringify(alert)).not.toContain('4417')
+  })
+
+  it('says what a card gave back since its fee', async () => {
+    const { accountId: card } = await insertBankAccount(ctx.db, { type: 'credit' })
+    const add = (date: string, name: string, amountCents: number) =>
+      insertBankTransaction(ctx.db, card, { date, name, amountCents })
+    await add('2025-12-10', 'ANNUAL MEMBERSHIP FEE', 13_000)
+    await add('2026-04-01', 'TRAVEL CREDIT', -5_000)
+    const [fee, ...more] = await renewals()
+    expect(more).toEqual([])
+    expect(fee!.message).toContain('It gave back $50 in credits since.')
   })
 
   it('waits until a month before, and goes once the day has passed', async () => {
