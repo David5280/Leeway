@@ -12,6 +12,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 let ctx: AppContext
 const owner = actionCaller(() => ctx)
@@ -128,7 +129,7 @@ describe('track_recurring', () => {
     const [found] = (await assistant.call('find_recurring')).filter((s) => s.direction === 'out')
     const bill = await assistant.call('track_recurring', { key: found!.key })
     expect(bill).toMatchObject({ name: 'Comcast', amountCents: 8000, reads: 'shown_name' })
-    expect(JSON.stringify(bill)).not.toContain('4417')
+    expect(withoutUuids(JSON.stringify(bill))).not.toContain('4417')
     expect((await assistant.call('find_recurring')).map((s) => s.name)).not.toContain('Comcast')
   })
 

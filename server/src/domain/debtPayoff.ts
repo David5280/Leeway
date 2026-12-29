@@ -7,7 +7,7 @@ import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import type { DebtPlans } from './debts.js'
 import { debtPlans } from './payoffPlans.js'
-import { costsWithin, freeByMonth, type YearlyCost } from './retirement/freeMoney.js'
+import { beyondMinimums, costsWithin, type YearlyCost } from './retirement/freeMoney.js'
 import { readYourPlan, type YourPlan } from './savings/moneyPlan.js'
 import type { CardOutlook } from './savings/planOutlook.js'
 import type { CardPlan } from './savings/planSettings.js'
@@ -67,11 +67,11 @@ export async function debtPayoff(
   const extra = extraCents ?? plan?.extraCents ?? 0
   // Loans that end change what a month has, and so do yearly costs, unless the extra is one the owner names.
   const { minimumsCents, endings, costs } = plan ?? NO_PLAN
-  const freeIn = freeByMonth({
+  const free = {
     ...{ monthlyCents: extra + minimumsCents, endings },
     costs: extraCents === undefined ? costs : [],
-  })
-  const extraIn = (month: number) => Math.max(0, freeIn(month) - minimumsCents)
+  }
+  const extraIn = beyondMinimums(free, minimumsCents)
   const { payoffOrder } = settings.savingsPlan
   const plans = await debtPlans(db, extraIn, today, payoffOrder, plan?.debtsLeft)
   return { ...plans, extraCents: extra, yourPlan: planDate(plan) }

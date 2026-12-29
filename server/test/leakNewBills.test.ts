@@ -8,6 +8,7 @@ import { refreshInbox } from '../src/domain/notifications/notifier.js'
 import { actionCaller } from './actionCaller.js'
 import { everyday, leakFormat } from './fixtures/leaks.js'
 import { createTestContext, insertBankTransaction, resetData } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 const POWER = 'RENT_AND_UTILITIES_GAS_AND_ELECTRICITY'
 
@@ -49,7 +50,7 @@ describe('a bill charged for the first time', () => {
       charge: { id: first, previousCents: null, previousId: null },
     })
     expect(alert!.message).toContain('for the first time: $120 on Nov 12. If it will keep coming')
-    expect(JSON.stringify(alert)).not.toContain('4417')
+    expect(withoutUuids(JSON.stringify(alert))).not.toContain('4417')
   })
 
   it('names the merchant only when it is safe to', () => {

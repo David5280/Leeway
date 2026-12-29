@@ -18,6 +18,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 const card = (fields: Partial<InterestAccount> = {}): InterestAccount => ({
   id: 'card-1',
@@ -169,7 +170,7 @@ describe('get_card_interest', () => {
     // $3,000 at 18%: $45 a month.
     expect(interest).toMatchObject({ monthlyInterestCents: 4_500, missingApr: 1 })
     expect(interest.cards).toHaveLength(2)
-    expect(JSON.stringify(interest)).not.toContain('7781')
+    expect(withoutUuids(JSON.stringify(interest))).not.toContain('7781')
   })
 
   it('leaves out a card the owner re-kinded as a loan, as Accounts does', async () => {

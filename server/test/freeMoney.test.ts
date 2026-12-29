@@ -2,7 +2,12 @@
 // and yearly costs. Every name and amount is made up.
 
 import { describe, expect, it } from 'vitest'
-import { freeByMonth, freeEvenly, type FreeMoney } from '../src/domain/retirement/freeMoney.js'
+import {
+  beyondMinimums,
+  freeByMonth,
+  freeEvenly,
+  type FreeMoney,
+} from '../src/domain/retirement/freeMoney.js'
 
 const FREE: FreeMoney = { monthlyCents: 50_000, endings: [], costs: [] }
 const CAR = { name: 'Car', monthlyCents: 30_000, inMonths: 2 }
@@ -41,6 +46,19 @@ describe('freeByMonth', () => {
   it('answers for any month first', () => {
     const freeIn = freeByMonth({ ...FREE, costs: [cost(20_000, 2)] })
     expect([freeIn(3), freeIn(2), freeIn(1)]).toEqual([50_000, 30_000, 50_000])
+  })
+})
+
+describe('beyondMinimums', () => {
+  it('is what a month has past the minimums, never below 0', () => {
+    expect(beyondMinimums(FREE, 20_000)(1)).toBe(30_000)
+    expect(beyondMinimums(FREE, 60_000)(1)).toBe(0)
+  })
+
+  it('never pays a cost with the minimums: what the rest cannot cover waits a month', () => {
+    const free = { ...FREE, costs: [cost(45_000, 1)] }
+    // $300 of the $450 goes in the first month, beside the $200 of minimums, and $150 in the next.
+    expect([1, 2, 3].map(beyondMinimums(free, 20_000))).toEqual([0, 15_000, 30_000])
   })
 })
 

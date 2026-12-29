@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { previewing } from '../src/actions/playbook.js'
 import { planPayoff, startingMinimums } from '../src/domain/payoff.js'
 import { convertCadence } from '../src/lib/periods.js'
+import { beyondMinimums } from '../src/domain/retirement/freeMoney.js'
 import { splitPaycheck, type SplitFacts } from '../src/domain/playbook/split.js'
 import {
   debtFreeReserve,
@@ -20,6 +21,9 @@ import { payoffDebts } from '../src/domain/savings/planOutlook.js'
 import { settingsSchema } from '../src/domain/settings.js'
 import { BASE, CARD, STORE_CARD } from './fixtures/split.js'
 
+/** $600 that comes in the second month. */
+const FEE = { name: 'Card fee', amountCents: 60_000, inMonths: 2 }
+
 const DEBTS = payoffDebts([CARD, STORE_CARD])
 
 const FACTS: DebtFreeFacts = {
@@ -27,6 +31,7 @@ const FACTS: DebtFreeFacts = {
   debtFreeBy: '2027-06-01',
   payoffOrder: 'rate',
   payCadence: 'biweek',
+  yearlyCosts: [],
   today: '2026-12-14',
 }
 
@@ -41,23 +46,47 @@ describe('monthsUntil', () => {
 
 describe('monthlyToClear', () => {
   it('finds the least a month that clears every card in time, and a dollar less does not', () => {
-    const monthly = monthlyToClear(DEBTS, 6, 'rate')
+    const monthly = monthlyToClear(DEBTS, 6, 'rate', [])
     const extra = monthly - startingMinimums(DEBTS)
     expect(planPayoff(DEBTS, extra, 'avalanche').months).toBeLessThanOrEqual(6)
     expect(planPayoff(DEBTS, extra - 100, 'avalanche').months).toBeGreaterThan(6)
   })
 
   it('asks more for a sooner month, and plans the smallest balance first when asked', () => {
-    expect(monthlyToClear(DEBTS, 3, 'rate')).toBeGreaterThan(monthlyToClear(DEBTS, 6, 'rate'))
-    expect(monthlyToClear(DEBTS, 6, 'balance')).toBeGreaterThan(0)
+    const inSix = monthlyToClear(DEBTS, 6, 'rate', [])
+    expect(monthlyToClear(DEBTS, 3, 'rate', [])).toBeGreaterThan(inSix)
+    expect(monthlyToClear(DEBTS, 6, 'balance', [])).toBeGreaterThan(0)
+  })
+
+  it('asks more when a yearly cost comes on the way, enough to pay both in time', () => {
+    const without = monthlyToClear(DEBTS, 6, 'rate', [])
+    const monthly = monthlyToClear(DEBTS, 6, 'rate', [FEE])
+    // The $600 over six months is $100 each, and a little interest while the cards wait for it.
+    expect(monthly - without).toBeGreaterThan(10_000)
+    expect(monthly - without).toBeLessThan(12_000)
+    const minimums = startingMinimums(DEBTS)
+    const free = { monthlyCents: monthly, endings: [], costs: [FEE] }
+    expect(planPayoff(DEBTS, beyondMinimums(free, minimums), 'avalanche').months).toBe(6)
+  })
+
+  it('asks no more for a cost that comes after the date', () => {
+    const later = { ...FEE, inMonths: 7 }
+    expect(monthlyToClear(DEBTS, 6, 'rate', [later])).toBe(monthlyToClear(DEBTS, 6, 'rate', []))
   })
 })
 
 describe('debtFreeReserve', () => {
   it("holds each paycheck's share of the monthly need, less the minimums already due", () => {
-    const monthly = monthlyToClear(DEBTS, 6, 'rate')
-    // A biweekly paycheck's share, less Acme's $50 due before payday.
-    expect(debtFreeReserve(FACTS)).toBe(convertCadence(monthly, 'month', 'biweek') - 5_000)
+    const monthly = monthlyToClear(DEBTS, 6, 'rate', [])
+    // A biweekly paycheck's share to the next dollar, less Acme's $50 due before payday.
+    const share = Math.ceil(convertCadence(monthly, 'month', 'biweek') / 100) * 100
+    expect(debtFreeReserve(FACTS)).toBe(share - 5_000)
+  })
+
+  it('holds more with a yearly cost on the way', () => {
+    expect(debtFreeReserve({ ...FACTS, yearlyCosts: [FEE] })).toBeGreaterThan(
+      debtFreeReserve(FACTS),
+    )
   })
 
   it('holds nothing without a date, once its month has come, or with no card worth paying early', () => {

@@ -22,6 +22,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 describe('splitSetAsides', () => {
   it("gives each set-aside one paycheck's share and drops one that holds nothing", () => {
@@ -208,7 +209,7 @@ describe('get_payday_playbook split', () => {
     expect(split?.carriedCents).toBe(90_000)
     const total = split!.lines.reduce((sum, line) => sum + line.amountCents, 0)
     expect(total).toBe(300_000)
-    expect(JSON.stringify(split)).not.toContain('4321')
+    expect(withoutUuids(JSON.stringify(split))).not.toContain('4321')
   })
 
   it("moves the saving job's amount into savings, the one figure both read", async () => {

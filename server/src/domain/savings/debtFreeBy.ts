@@ -9,6 +9,7 @@ import { dateParts, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { planPayoff, startingMinimums, strategyFor, type Debt } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
+import { beyondMinimums, type YearlyCost } from '../retirement/freeMoney.js'
 import { payoffDebts } from './planOutlook.js'
 import type { PayoffOrder } from './planSettings.js'
 
@@ -24,23 +25,33 @@ export function monthsUntil(today: IsoDate, by: IsoDate): number {
 }
 
 /**
- * The least paid to the cards a month, minimums included, that pays every
- * one off within `months`: found by halving, since paying more never takes
- * longer. Paying every balance at once always gets there.
+ * The least set aside for the cards a month, minimums included, that pays
+ * every one off within `months` and the yearly costs that come before then:
+ * found by halving, since paying more never takes longer. Paying every
+ * balance and cost at once always gets there.
  */
-export function monthlyToClear(debts: Debt[], months: number, order: PayoffOrder): number {
+export function monthlyToClear(
+  debts: Debt[],
+  months: number,
+  order: PayoffOrder,
+  costs: YearlyCost[],
+): number {
+  const minimums = startingMinimums(debts)
   const clears = (extra: number) => {
-    const plan = planPayoff(debts, extra, strategyFor(order))
+    const free = { monthlyCents: minimums + extra, endings: [], costs }
+    const plan = planPayoff(debts, beyondMinimums(free, minimums), strategyFor(order))
     return plan.months !== null && plan.months <= months
   }
   let low = 0
-  let high = debts.reduce((sum, debt) => sum + debt.balanceCents, 0)
+  let high =
+    debts.reduce((sum, debt) => sum + debt.balanceCents, 0) +
+    costs.reduce((sum, cost) => sum + cost.amountCents, 0)
   while (low < high) {
     const mid = Math.floor((low + high) / 2)
     if (clears(mid)) high = mid
     else low = mid + 1
   }
-  return startingMinimums(debts) + low
+  return minimums + low
 }
 
 export interface DebtFreeFacts {
@@ -48,6 +59,8 @@ export interface DebtFreeFacts {
   debtFreeBy: IsoDate | null
   payoffOrder: PayoffOrder
   payCadence: Cadence
+  /** The yearly costs its months have to pay as they come (yearlyCosts.ts). */
+  yearlyCosts: YearlyCost[]
   today: IsoDate
 }
 
@@ -62,8 +75,9 @@ export function debtFreeReserve(facts: DebtFreeFacts): number {
   const debts = payoffDebts(facts.debts)
   const months = monthsUntil(facts.today, facts.debtFreeBy)
   if (debts.length === 0 || months < 1) return 0
-  const monthly = monthlyToClear(debts, months, facts.payoffOrder)
-  const perPaycheck = convertCadence(monthly, 'month', facts.payCadence)
+  const monthly = monthlyToClear(debts, months, facts.payoffOrder, facts.yearlyCosts)
+  // To the next dollar: a cent short each paycheck can take a month more.
+  const perPaycheck = Math.ceil(convertCadence(monthly, 'month', facts.payCadence) / 100) * 100
   const dueNow = facts.debts.reduce((sum, debt) => sum + debt.minimumDueCents, 0)
   return Math.max(0, perPaycheck - dueNow)
 }

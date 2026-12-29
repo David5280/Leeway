@@ -326,6 +326,39 @@ describe('get_money_plan', () => {
     expect(named[named.chosen].debtFreeDate).toBe(before.yourPlan!.debtFreeDate)
   })
 
+  it('holds enough for a debt free date and the yearly cost on the way to it', async () => {
+    const { accountId: checking } = await insertBankAccount(ctx.db, {
+      ...{ subtype: 'checking', balanceCents: 210_000 },
+    })
+    await insertPaychecks(ctx.db, checking, BIWEEKLY, 210_000)
+    for (const date of ['2026-02-01', '2026-09-10', '2026-10-10', '2026-11-10']) {
+      await insertBankTransaction(ctx.db, checking, { date, name: 'SHOP', amountCents: 150_000 })
+    }
+    const food = await call('create_category', { name: 'Food', budgetCents: 50_000 })
+    await call('create_category', { name: 'Hobbies', budgetCents: 200_000 })
+    const { accountId: card } = await insertBankAccount(ctx.db, {
+      ...{ name: 'Acme Card', type: 'credit', balanceCents: 900_000 },
+    })
+    await call('update_account', { id: card, aprPercent: 24.99 })
+    await call('update_settings', {
+      savingsPlan: { cardPlan: 'statement', essentialCategoryIds: [food.id] },
+    })
+    const goalNow = async () =>
+      (await call('get_money_plan', { debtFreeBy: '2027-03-01' }))!.debtFreeGoal
+    const before = await goalNow()
+    await insertBankTransaction(ctx.db, card, {
+      ...{ date: '2026-02-10', name: 'ANNUAL MEMBERSHIP FEE', amountCents: 60_000 },
+    })
+    const after = await goalNow()
+    expect(before).toMatchObject({ onTrack: true })
+    expect(after).toMatchObject({ onTrack: true })
+    // The fee comes out of fun money too, a share from each paycheck until then.
+    expect(after!.fromFunCents).toBeGreaterThan(before!.fromFunCents)
+    // As things stand it takes a month longer.
+    const [, statement] = (await call('get_money_plan'))!.options
+    expect(statement!.outlook.debtFreeDate).toBe('2027-04-01')
+  })
+
   it('dates the debts by the minimums alone without a money plan', async () => {
     const { accountId: card } = await insertBankAccount(ctx.db, {
       type: 'credit',

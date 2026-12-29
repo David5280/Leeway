@@ -13,6 +13,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 // The test clock reads 2026-11-19 at noon in Denver.
 let ctx: AppContext
@@ -75,7 +76,7 @@ describe('the payers the profile names', () => {
       [null, 'biweek', 400_000],
       ['Bluth Co Payroll', 'biweek', 130_446],
     ])
-    expect(JSON.stringify(result.pay)).not.toContain('4821')
+    expect(withoutUuids(JSON.stringify(result.pay))).not.toContain('4821')
   })
 
   // A household or a sole trader paying by direct deposit under their own

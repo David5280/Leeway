@@ -20,6 +20,7 @@ import { listGoals } from '../goals.js'
 import { getFinancialProfile, type FinancialProfile } from '../profile/profile.js'
 import { essentialsFrom } from '../savings/emergency.js'
 import { planChoice } from '../savings/planSettings.js'
+import { readYearlyCosts } from '../savings/yearlyCosts.js'
 import type { Settings } from '../settings.js'
 import { paycheckShare, type PaycheckPlan, type PlanLine } from './plan.js'
 import type { SplitBill, SplitFacts, SplitSetAside } from './split.js'
@@ -163,6 +164,7 @@ export async function readSplitFacts(
   const choice = planChoice(settings.savingsPlan)
   const sent = await alreadySent(db, settings, plan, today)
   const debts = withSent(await splitDebts(db, plan.periodStart, plan.nextPayday, today), sent)
+  const yearlyCosts = choice.debtFreeBy ? await readYearlyCosts(db, settings, today) : []
   const facts: SplitFacts = {
     paycheckCents: plan.paycheckCents,
     carriedCents: period.carriedCents ?? 0,
@@ -180,7 +182,8 @@ export async function readSplitFacts(
       (await readFundHome(db, settings, today)).homed,
     ),
     goals: splitGoals(goals),
-    debtFreeReserveCents: debtFreeReserve({ ...choice, debts, payCadence, today }),
+    debtFreeReserveCents: debtFreeReserve({ ...choice, debts, payCadence, yearlyCosts, today }),
+    yearlyCosts,
     keepAhead: null,
   }
   const steady = steadyPaycheck(facts, { bills, payCadence, today })
