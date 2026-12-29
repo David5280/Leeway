@@ -93,6 +93,7 @@ describe('the emergency fund offer', () => {
       categories: null,
       categoryIds: null,
       partlyCounted: null,
+      otherBillsCents: 0,
       picked: false,
     })
   })

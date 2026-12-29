@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { essentials, fundChoice, offerView } from '../../test/emergency'
+import { essentials, offerView } from '../../test/emergency'
+import { account } from '../../test/fake'
 import { exampleHorizon, usualLeaving } from '../../test/horizon'
-import { bill } from '../../test/planning'
 import type { Horizon } from '../outcome'
 import { between, lasting, noPay } from './lasting'
 
@@ -25,26 +25,22 @@ function ahead(changes: Partial<Ahead> = {}): Ahead {
   }
 }
 
-/** $6,000 in checking and $500 saved, on $2,000 of essentials in rent and groceries. */
-const fund = offerView({
-  essentials: essentials({ cents: 200_000, categoryIds: ['cat-rent'] }),
-  accounts: [
-    fundChoice({ id: 'saved', name: 'Rainy Day', balanceCents: 50_000 }),
-    fundChoice({ id: 'check', name: 'Everyday', balanceCents: 600_000 }),
-    fundChoice({ id: 'over', name: 'Old', balanceCents: -5_000 }),
-    fundChoice({ id: 'new', name: 'New', balanceCents: null }),
-  ],
-})
+/** $2,000 of essentials, and a $600 loan they leave out. */
+const fund = offerView({ essentials: essentials({ cents: 200_000, otherBillsCents: 60_000 }) })
 
-const BILLS = [
-  bill({ name: 'Rent', amountCents: 90_000, anchorDate: '2026-12-01', categoryId: 'cat-rent' }),
-  bill({ name: 'Loan', amountCents: 60_000, anchorDate: '2026-12-01' }),
-  bill({ name: 'TV', amountCents: 2_000, anchorDate: '2026-12-01', kind: 'subscription' }),
+/** $6,000 in checking and $500 saved; the others hold nothing to live on. */
+const ACCOUNTS = [
+  account({ id: 'saved', name: 'Rainy Day', subtype: 'savings', balanceCents: 50_000 }),
+  account({ id: 'check', name: 'Everyday', subtype: 'checking', balanceCents: 600_000 }),
+  account({ id: 'over', name: 'Old', subtype: 'checking', balanceCents: -5_000 }),
+  account({ id: 'new', name: 'New', subtype: 'checking', balanceCents: null }),
+  account({ id: 'hidden', name: 'Hidden', balanceCents: 70_000, hidden: true }),
+  account({ id: 'ira', name: 'IRA', type: 'investment', subtype: 'ira', balanceCents: 900_000 }),
 ]
 
 describe('noPay', () => {
   it('counts essentials, the bills they leave out and the minimums, on what there is now', () => {
-    const read = noPay(ahead(), fund, BILLS)!
+    const read = noPay(ahead(), fund, ACCOUNTS)!
     // $2,000 of essentials, the $600 loan they leave out, and $400 of minimums.
     expect(read.leastCents).toBe(300_000)
     expect(read.standings[0]).toEqual({
@@ -55,7 +51,7 @@ describe('noPay', () => {
   })
 
   it('goes on to what is left once the cards are paid today, then to a full fund and no cards', () => {
-    const { standings, fullIn } = noPay(ahead(), fund, BILLS)!
+    const { standings, fullIn } = noPay(ahead(), fund, ACCOUNTS)!
     expect(standings.map(({ at, cents }) => [at, cents])).toEqual([
       ['now', 650_000],
       ['paid', 550_000],
@@ -68,7 +64,7 @@ describe('noPay', () => {
 
   it('keeps the minimums in the last when the cards take longer than the fund', () => {
     const slow = ahead({ plan: { ...ahead().plan, doneIn: { cards: null, fund: 14 } } })
-    expect(noPay(slow, fund, BILLS)!.standings[2]!.leastDays).toBe(121)
+    expect(noPay(slow, fund, ACCOUNTS)!.standings[2]!.leastDays).toBe(121)
   })
 
   it('leaves out what does not happen: nothing to pay today, or a fund never filled', () => {
@@ -76,28 +72,27 @@ describe('noPay', () => {
       choice: { ...ahead().choice, toCardsCents: 0 },
       plan: { ...ahead().plan, doneIn: { cards: 6, fund: null } },
     })
-    expect(noPay(still, fund, BILLS)!.standings.map((one) => one.at)).toEqual(['now'])
+    expect(noPay(still, fund, ACCOUNTS)!.standings.map((one) => one.at)).toEqual(['now'])
   })
 
   it('never says living as usual outlasts the musts', () => {
     const dear = offerView({ ...fund, essentials: essentials({ cents: 900_000 }) })
-    const [now] = noPay(ahead(), dear, [])!.standings
+    const [now] = noPay(ahead(), dear, ACCOUNTS)!.standings
     expect(now!.usualDays).toBe(now!.leastDays)
   })
 
-  it('adds no bill to essentials sized by the bills themselves', () => {
-    const byBills = offerView({
-      ...fund,
-      essentials: essentials({ cents: 200_000, from: 'bills', categoryIds: null }),
-    })
-    expect(noPay(ahead(), byBills, BILLS)!.leastCents).toBe(240_000)
+  it('leaves out money on its way out of checking, which is spent already', () => {
+    const leaving = ACCOUNTS.map((one) =>
+      one.id === 'check' ? { ...one, leavingCents: 200_000 } : one,
+    )
+    expect(noPay(ahead(), fund, leaving)!.standings[0]!.cents).toBe(450_000)
   })
 
   it('is null with no cash, no essentials or no usual month', () => {
-    expect(noPay(ahead(), offerView({ ...fund, accounts: [] }), BILLS)).toBeNull()
-    expect(noPay(ahead(), offerView({ ...fund, essentials: null }), BILLS)).toBeNull()
-    expect(noPay(ahead(), null, BILLS)).toBeNull()
-    expect(noPay(ahead({ usual: null }), fund, BILLS)).toBeNull()
+    expect(noPay(ahead(), fund, [])).toBeNull()
+    expect(noPay(ahead(), offerView({ ...fund, essentials: null }), ACCOUNTS)).toBeNull()
+    expect(noPay(ahead(), null, ACCOUNTS)).toBeNull()
+    expect(noPay(ahead({ usual: null }), fund, ACCOUNTS)).toBeNull()
   })
 })
 

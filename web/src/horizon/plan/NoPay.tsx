@@ -14,8 +14,8 @@ import { between, lasting, noPay, type NoPay as Read, type Standing } from './la
 
 export function NoPay({ today, ahead }: { today: string; ahead: NonNullable<Horizon['ahead']> }) {
   const fund = useAction('get_emergency_fund').data
-  const bills = useAction('list_bills').data
-  const read = fund && bills ? noPay(ahead, fund, bills.bills) : null
+  const accounts = useAction('list_accounts').data
+  const read = fund && accounts ? noPay(ahead, fund, accounts) : null
   if (!read) return null
   const now = read.standings[0]!
   const longest = Math.max(...read.standings.map((one) => one.leastDays))

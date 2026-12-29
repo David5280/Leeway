@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { CategoryTotal } from '../src/domain/budget.js'
 import type { Category } from '../src/domain/categories.js'
 import {
+  billsLeftOutCents,
   billsPastSpending,
   essentialBillsCents,
   essentialSpending,
@@ -229,6 +230,14 @@ describe('essential bills', () => {
       const plain = [{ id: 'fun', name: 'Fun', kind: 'expense', providerCategories: [] }] as never
       expect(billsPastSpending(bills, plain, [spent(0, 0)], null).cents).toBe(0)
     })
+  })
+
+  it('says what the bills left out cost, a loan already counted never among them', () => {
+    // Rent has no category here, so nothing says essential spending holds it.
+    expect(billsLeftOutCents(bills, starters, null)).toBe(150_000 + 10_000 + 50_000)
+    expect(billsLeftOutCents(bills, starters, ['Entertainment'])).toBe(150_000 + 9_000 + 100_000)
+    const plain = [{ id: 'fun', name: 'Fun', kind: 'expense', providerCategories: [] }] as never
+    expect(billsLeftOutCents(bills, plain, null)).toBe(0)
   })
 
   it('counts every bill but subscriptions when all spending counts', () => {
