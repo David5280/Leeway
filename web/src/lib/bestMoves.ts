@@ -2,9 +2,11 @@
 // to do, why, and what its amount means. Home says them the same in both
 // looks. Pure.
 
+import { listed } from '../../../server/src/lib/words'
 import type { Output } from '../api/client'
 import { paths } from '../routes'
 import { FEE_WORDS } from './feeWords'
+import { freeWays } from './payWith'
 import { ownChangeText } from './shopping'
 
 export type BestMove = Output<'get_best_moves'>[number]
@@ -53,6 +55,15 @@ const WORDS: ByKind<MoveWords> = {
     worth: 'less interest on your budgets',
     to: paths.cardPayoff(),
   }),
+  use_free_card: (move) => {
+    const carries = move.charging.length === 1 ? 'It carries' : 'They carry'
+    return {
+      name: `Keep new purchases off ${listed(move.charging.map((card) => card.name))}`,
+      about: `${carries} a balance, and most cards then charge interest from the day you buy. Use ${freeWays(move)} for now.`,
+      worth: 'a year at least',
+      to: paths.cardPayoff(),
+    }
+  },
   stop_fee: ({ fee, accountId, accountName }) => ({
     name: `${FEE_WORDS[fee].name}, ${accountName}`,
     about: FEE_WORDS[fee].stop,

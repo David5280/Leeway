@@ -10,6 +10,7 @@ import { CARDS, type AheadFacts } from '../src/domain/horizon/ahead.js'
 import type { MonthsAhead } from '../src/domain/horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt } from '../src/domain/horizon/moveDebt.js'
 import { sellToPay } from '../src/domain/horizon/sellToPay.js'
+import type { PayWith } from '../src/domain/payWith.js'
 import type { ShopAround } from '../src/domain/shopAround.js'
 import { actionCaller } from './actionCaller.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
@@ -49,10 +50,27 @@ const TRAVEL_CARD: CardYearFee = {
   costCents: 25_000,
 }
 
+/** $1,000 a month on a card that carries a balance, with a paid-off one beside it. */
+const PAY_WITH: PayWith = {
+  charging: [
+    {
+      ...{ accountId: 'c2', name: 'Old Card', aprPercent: 24, perHundredCents: 200 },
+      ...{ monthlyCents: 100_000, yearlyCents: 12_000 },
+    },
+    {
+      ...{ accountId: 'c3', name: 'Store Card', aprPercent: null, perHundredCents: null },
+      ...{ monthlyCents: 0, yearlyCents: null },
+    },
+  ],
+  free: [{ accountId: 'c4', name: 'Paid Card', monthlyCents: 0, statementCents: 0, payBy: null }],
+  ...{ checking: true, yearlyCents: 12_000 },
+}
+const NOTHING_CHARGES: PayWith = { charging: [], free: [], checking: true, yearlyCents: 0 }
+
 const moves = (sources: Partial<MoveSources> = {}) =>
   bestMovesOf({
     ...{ ahead: null, investedCents: 0, gainCents: null, returnPercent: 6 },
-    ...{ fees: [], costs: [], cards: [] },
+    ...{ payWith: NOTHING_CHARGES, fees: [], costs: [], cards: [] },
     ...sources,
   })
 
@@ -99,6 +117,18 @@ describe('bestMovesOf', () => {
         ...{ monthlyCents: 8_000, beforeMonthlyCents: 6_000 },
       },
     ])
+  })
+
+  it('keeps new purchases off a card that charges at once, while another way costs nothing', () => {
+    expect(moves({ payWith: PAY_WITH })).toEqual([
+      {
+        ...{ kind: 'use_free_card', takesAnOffer: false, worthCents: 12_000, checking: true },
+        // A card with no rate yet has no cost to name.
+        charging: [{ accountId: 'c2', name: 'Old Card' }],
+        free: [{ accountId: 'c4', name: 'Paid Card' }],
+      },
+    ])
+    expect(moves({ payWith: { ...PAY_WITH, free: [], checking: false } })).toEqual([])
   })
 
   it('raises a yearly fee by what is left of it after the credits', () => {
@@ -160,6 +190,9 @@ describe('get_best_moves', () => {
       ...{ name: 'Acme Card', type: 'credit', balanceCents: 1_800_000 },
     })
     await call('update_account', { id: card.accountId, aprPercent: 24.99 })
+    await insertBankTransaction(ctx.db, card.accountId, {
+      ...{ date: '2026-10-20', name: 'ACME STORE', amountCents: 240_000 },
+    })
     await insertBankAccount(ctx.db, {
       ...{ name: 'Shares', type: 'investment', subtype: 'brokerage', balanceCents: 130_000 },
     })
@@ -170,9 +203,11 @@ describe('get_best_moves', () => {
 
     const found = await call('get_best_moves')
     const { paid } = await call('get_invested_beside_debt')
+    const { yearlyCents } = await call('get_pay_with')
     const { result } = await call('try_lower_rate', { aprPercent: 0, months: 15, feePercent: 3 })
     expect(found.map((move) => [move.kind, move.worthCents])).toEqual([
       ['sell_to_pay', paid!.savesCents],
+      ['use_free_card', yearlyCents],
       ['stop_fee', 6_000],
       ['lower_rate', result!.savesCents],
     ])

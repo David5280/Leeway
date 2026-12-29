@@ -30,6 +30,17 @@ function mathOf(move: BestMove, say: Say): DrillMath {
           .filter(Boolean)
           .join(' '),
       }),
+      use_free_card: ({ worthCents }) => ({
+        terms: [
+          {
+            label: 'Interest on a usual month of purchases',
+            value: { cents: worthCents / 12, precision: 'cents' },
+          },
+          { label: 'months', value: { text: '12' }, op: 'times' },
+        ],
+        result: { label: 'In a year', value: { cents: worthCents } },
+        note: 'That is with each month paid off by its end, and more when it stays longer. Another card is free only while you pay its statements in full. Points are not counted.',
+      }),
       stop_fee: ({ worthCents, count }) => ({
         terms: [
           { label: 'Charged on average', value: { cents: worthCents / count, precision: 'cents' } },

@@ -1,7 +1,9 @@
 // The money moves worth making outside the paycheck: selling investments to
-// pay a dearer debt, ending a bank fee, asking for a quote on a cost that went
-// up, a card with no yearly fee, moving the cards to a lower rate. Each is worked out where its own page
-// has it; here they stand side by side, so the biggest one comes first.
+// pay a dearer debt, keeping new purchases off a card that charges on them at
+// once, ending a bank fee, asking for a quote on a cost that went up, a card
+// with no yearly fee, moving the cards to a lower rate. Each is worked out
+// where its own page has it; here they stand side by side, so the biggest one
+// comes first.
 
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
@@ -12,6 +14,7 @@ import { COMMON_OFFER, moveDebt, type MovedDebt, type Offer } from './horizon/mo
 import { readHorizon } from './horizon/read.js'
 import { sellToPay, worthSelling, type SoldToPay } from './horizon/sellToPay.js'
 import { readOutsideRetirement } from './investments/outsideRetirement.js'
+import { readPayWith, type ChargingCard, type FreeCard, type PayWith } from './payWith.js'
 import type { Settings } from './settings.js'
 import { readShopAround, type ShopAround } from './shopAround.js'
 
@@ -28,6 +31,13 @@ interface Move {
 export type BestMove = Move &
   (
     | ({ kind: 'sell_to_pay'; gainCents: number | null } & SoldToPay)
+    | {
+        kind: 'use_free_card'
+        /** The cards to keep new purchases off, and what costs nothing instead. */
+        charging: Pick<ChargingCard, 'accountId' | 'name'>[]
+        free: Pick<FreeCard, 'accountId' | 'name'>[]
+        checking: boolean
+      }
     | ({ kind: 'stop_fee' } & Pick<AvoidableFee, 'accountId' | 'accountName' | 'count'> & {
           fee: AvoidableFee['kind']
         })
@@ -48,6 +58,7 @@ export interface MoveSources {
   investedCents: number
   gainCents: number | null
   returnPercent: number
+  payWith: PayWith
   fees: AvoidableFee[]
   costs: ShopAround[]
   cards: CardYearFee[]
@@ -60,6 +71,22 @@ function sales({ ahead, investedCents, gainCents, returnPercent }: MoveSources):
   if (!sold || !worthSelling(sold)) return []
   return [
     { kind: 'sell_to_pay', worthCents: sold.savesCents, takesAnOffer: false, gainCents, ...sold },
+  ]
+}
+
+const named = ({ accountId, name }: ChargingCard | FreeCard) => ({ accountId, name })
+
+/** Paying another way, while a card that carries a balance charges on what is bought with it. */
+function freeCards({
+  payWith: { charging, free, checking, yearlyCents },
+}: MoveSources): BestMove[] {
+  if (free.length === 0 && !checking) return []
+  return [
+    {
+      ...{ kind: 'use_free_card', worthCents: yearlyCents, takesAnOffer: false, checking },
+      charging: charging.filter((card) => card.yearlyCents).map(named),
+      free: free.map(named),
+    },
   ]
 }
 
@@ -110,7 +137,7 @@ function transfers({ ahead }: MoveSources): BestMove[] {
 
 /** Every move worth making, those the owner can do today first, then the biggest. Pure. */
 export const bestMovesOf = (sources: MoveSources): BestMove[] =>
-  [sales, feesToStop, quotes, cardsToSwap, transfers]
+  [sales, freeCards, feesToStop, quotes, cardsToSwap, transfers]
     .flatMap((movesOf) => movesOf(sources))
     .filter((move) => move.worthCents >= LEAST_WORTH_CENTS)
     .sort((a, b) => Number(a.takesAnOffer) - Number(b.takesAnOffer) || b.worthCents - a.worthCents)
@@ -121,13 +148,14 @@ export async function readBestMoves(
   today: IsoDate,
   now: Date,
 ): Promise<BestMove[]> {
-  const [{ ahead }, outside, { fees }, costs, cards] = await Promise.all([
+  const [{ ahead }, outside, payWith, { fees }, costs, cards] = await Promise.all([
     readHorizon(db, settings, today, now),
     readOutsideRetirement(db, today),
+    readPayWith(db, today),
     readAvoidableFees(db, today),
     readShopAround(db, today),
     readCardYearFees(db, today),
   ])
   const { returnPercent } = settings.retirement
-  return bestMovesOf({ ahead, ...outside, returnPercent, fees, costs, cards })
+  return bestMovesOf({ ahead, ...outside, returnPercent, payWith, fees, costs, cards })
 }
