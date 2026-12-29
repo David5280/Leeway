@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { NetWorth } from '../../api/client'
-import { cashFlow } from '../../test/planning'
+import { cashFlow, STREAMING } from '../../test/planning'
 import { mathSentence } from '../drill'
 import { money as formatMoney } from '../money'
 import { cashFlowDrill, merchantsDrill, netWorthDrill } from './plan'
@@ -153,6 +153,20 @@ describe('cashFlowDrill', () => {
     expect(past.math.note).toBe(
       'Nothing is safe to spend until payday: all of checking is already spoken for.',
     )
+  })
+
+  it('takes out the bills that still go on cards, and lists each with its card', () => {
+    const drill = cashFlowDrill(
+      cashFlow({ cardBills: [STREAMING], cardBillsCents: 1600, safeCents: 142_400 }),
+      date,
+    )
+    expect(said(drill)).toBe(
+      'Safe to spend $1,424 = In checking $1,500 minus bills due before payday $60 minus bills that still go on your cards $16',
+    )
+    expect(drill.items!.rows.map(({ label, detail }) => [label, detail])).toEqual([
+      ['Streaming', 'Due on 2026-11-18, on Acme Card'],
+      ['Phone', 'Due on 2026-11-20'],
+    ])
   })
 
   it('leaves card charges out of the math while the bills alone fall short', () => {

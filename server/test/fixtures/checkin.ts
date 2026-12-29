@@ -48,6 +48,8 @@ export function checkin(
       cardCharges: [],
       cardChargesCents: 0,
       cardChargesSince: '2026-11-01',
+      cardBills: [],
+      cardBillsCents: 0,
       uncoveredCents: 0,
       safeCents: 0,
       shortfallCents: 0,

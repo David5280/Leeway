@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BudgetSummary } from '../src/domain/budget.js'
-import { accountCash, daysToSpend, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
+import { accountCash, daysToSpend, safeToSpend } from '../src/domain/cashFlow.js'
 import type { Payday } from '../src/domain/pay/payday.js'
 import { withRoom } from '../src/domain/budgetRoom.js'
 import { settingsSchema } from '../src/domain/settings.js'
@@ -286,6 +287,56 @@ describe('spendable', () => {
         cards: [{ accountId: 'acme', name: 'Acme Card', amountCents: 5_000 }],
       })
       expect(unknown).toMatchObject({ safeCents: 0, uncoveredCents: 0, cashKnown: false })
+    })
+  })
+
+  describe('with bills still to go on a card before payday', () => {
+    /** The $178 in checking, a streaming bill this size, and this much on the card since Nov 13. */
+    const riding = (billCents: number, chargedCents = 0) =>
+      safeToSpend(
+        [everyday],
+        [],
+        payday(),
+        TODAY,
+        undefined,
+        {
+          since: '2026-11-13',
+          cards: [{ accountId: 'acme', name: 'Acme Card', amountCents: chargedCents }],
+        },
+        [
+          {
+            ...bill('Streaming', '2026-11-20', billCents),
+            billId: 'streaming',
+            cardId: 'acme',
+            cardName: 'Acme Card',
+          },
+        ],
+      )
+
+    it('takes them out before they are charged, never as a shortfall', () => {
+      expect(room(140_400, riding(7_800))).toMatchObject({
+        leadCents: 10_000,
+        cardBillsCents: 7_800,
+        shortfallCents: 0,
+        note: 'Your budget has $1,404 left, but you have $100 you can safely spend before payday on Nov 30. That is after $78 for bills that still go on your cards.',
+      })
+      expect(room(0, riding(7_800, 5_000)).note).toBe(
+        'You can safely spend $50 before payday on Nov 30. That is after $50 you still owe on card charges since Nov 13 and $78 for bills that still go on your cards.',
+      )
+    })
+
+    it('leaves the same once one is charged', () => {
+      expect(riding(0, 7_800).safeCents).toBe(riding(7_800).safeCents)
+    })
+
+    it('says so when they use up the cash, alone or beside the charges', () => {
+      expect(riding(30_000)).toMatchObject({ safeCents: 0, uncoveredCents: 12_200 })
+      expect(room(0, riding(30_000)).note).toBe(
+        'Nothing is safe to spend before payday on Nov 30: the $300 for bills that still go on your cards is $122 more than checking has left.',
+      )
+      expect(room(0, riding(10_000, 12_800)).note).toBe(
+        'Nothing is safe to spend before payday on Nov 30: the $128 you still owe on card charges since Nov 13 is $50 more than checking has left, after $100 for bills that still go on your cards.',
+      )
     })
   })
 

@@ -4,7 +4,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { belowZero, coverAmount, type SavingsSource } from '../src/domain/belowZero.js'
-import { safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
+import { safeToSpend } from '../src/domain/cashFlow.js'
 import type { Payday } from '../src/domain/pay/payday.js'
 import { actionCaller } from './actionCaller.js'
 import { createTestContext, insertBankAccount, resetData } from './helpers.js'

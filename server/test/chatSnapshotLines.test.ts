@@ -32,6 +32,7 @@ function spendable(fields: Partial<Spendable> = {}): Spendable {
     planHeldCents: 0,
     cardChargesCents: 0,
     cardChargesSince: '2026-11-06',
+    cardBillsCents: 0,
     uncoveredCents: 0,
     budgetLeftCents: 57_000,
     planLeftCents: null,

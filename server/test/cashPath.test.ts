@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { cashPath, lowestPoint } from '../src/domain/cashPath.js'
-import type { BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
 
 const bill = (name: string, dueDate: string, amountCents: number, overdue = false): BillDue => ({
   billId: name,

@@ -8,7 +8,7 @@
 // afterToday.ts leaves out what today's payment has covered.
 
 import { addDays, addMonths, type IsoDate } from '../../lib/dates.js'
-import type { BillDue } from '../cashFlow.js'
+import type { BillDue } from '../billsAhead.js'
 
 /** The stretches run at least this many days ahead, on to the next payday. */
 export const LEAST_DAYS_AHEAD = 35

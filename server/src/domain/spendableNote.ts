@@ -4,6 +4,7 @@
 
 import { addDays } from '../lib/dates.js'
 import { listed, shortDate } from '../lib/words.js'
+import { onCardsCents, onCardsWords } from './onCards.js'
 import type { Spendable } from './spendable.js'
 
 export type Money = (cents: number) => string
@@ -36,6 +37,7 @@ export type NoteFacts = Until &
     | 'planHeldCents'
     | 'cardChargesCents'
     | 'cardChargesSince'
+    | 'cardBillsCents'
     | 'uncoveredCents'
     | 'budgetLeftCents'
     | 'planLeftCents'
@@ -54,7 +56,7 @@ export function roomOf(facts: Pick<NoteFacts, 'planLeftCents' | 'budgetLeftCents
 
 /**
  * The one line beside the lead figure: the cash falling short of the bills,
- * card charges leaving nothing safe to spend, the room (the paycheck plan's,
+ * what goes on cards leaving nothing safe to spend, the room (the paycheck plan's,
  * or else the budget's) being more than the cash, the room overspent while
  * the cash still has some, or, with no room, an overdraft; null when none.
  * Exported so a summary can write it again with its own money format.
@@ -87,7 +89,7 @@ export function spendableNote(facts: NoteFacts, money: Money, locale: string): s
   // While the cash leads with no budget to compare, what is taken out of it
   // needs its why; an overdraft too, as its figure is red. Otherwise the
   // overdrawn account's own alert says it.
-  if (facts.planHeldCents + facts.cardChargesCents > 0) {
+  if (facts.planHeldCents + onCardsCents(facts) > 0) {
     return `You can safely spend ${safe} ${until}.${after}`
   }
   if (facts.overdraftCents === 0) return null
@@ -112,39 +114,39 @@ function roomLeft(
   return `Your budget has ${money(room.cents)} left${afterGoals ? ' after goals' : ''}`
 }
 
-/** "you still owe on card charges since Dec 11": a purchase check says it too (afford.ts). */
-export const owedOnCards = (
-  { cardChargesSince }: Pick<NoteFacts, 'cardChargesSince'>,
-  locale: string,
-): string => `you still owe on card charges since ${shortDate(cardChargesSince, locale)}`
-
-/** "your money plan holds for cards, savings and later bills". */
-const PLAN_HOLDS = 'your money plan holds for cards, savings and later bills'
+/** "$50 your money plan holds for cards, savings and later bills"; nothing while it holds none. */
+const planWords = ({ planHeldCents }: Pick<NoteFacts, 'planHeldCents'>, money: Money): string[] =>
+  planHeldCents > 0
+    ? [`${money(planHeldCents)} your money plan holds for cards, savings and later bills`]
+    : []
 
 /**
- * Why nothing is safe to spend once card charges have used up the cash, as
- * the end of a sentence; null while some is, or without charges to blame.
+ * Why nothing is safe to spend once cards have used up the cash, as the end
+ * of a sentence; null while some is, or without cards to blame. The card
+ * charges are to blame first, or else the bills still to be charged.
  */
 function nothingSafe(facts: NoteFacts, until: string, money: Money, locale: string): string | null {
-  const { cardChargesCents, uncoveredCents, planHeldCents } = facts
-  if (facts.safeCents > 0 || cardChargesCents === 0) return null
-  const charges = `${money(cardChargesCents)} ${owedOnCards(facts, locale)}`
+  const [blamed, ...others] = onCardsWords(facts, money, locale)
+  if (facts.safeCents > 0 || blamed === undefined) return null
+  const { cardChargesCents, cardBillsCents, uncoveredCents } = facts
+  const blamedCents = cardChargesCents > 0 ? cardChargesCents : cardBillsCents
   const why = () => {
-    // The bills and the plan alone used it all, so none of the charges fit.
-    if (uncoveredCents >= cardChargesCents) return `checking has nothing left for the ${charges}`
-    if (uncoveredCents === 0) return `the ${charges} takes all that checking has left`
-    return `the ${charges} is ${money(uncoveredCents)} more than checking has left`
+    // The rest alone used it all, so none of it fits.
+    if (uncoveredCents >= blamedCents) return `checking has nothing left for the ${blamed}`
+    if (uncoveredCents === 0) return `the ${blamed} takes all that checking has left`
+    return `the ${blamed} is ${money(uncoveredCents)} more than checking has left`
   }
-  const plan = planHeldCents > 0 ? `, after ${money(planHeldCents)} ${PLAN_HOLDS}` : ''
-  return `nothing is safe to spend ${until}: ${why()}${plan}.`
+  const before = [...others, ...planWords(facts, money)]
+  const after = before.length > 0 ? `, after ${listed(before)}` : ''
+  return `nothing is safe to spend ${until}: ${why()}${after}.`
 }
 
 /** What safe to spend already has out of it, as a sentence of its own; empty when only the bills are. */
 function afterWords(facts: NoteFacts, money: Money, locale: string): string {
-  const parts = [
-    facts.cardChargesCents > 0 && `${money(facts.cardChargesCents)} ${owedOnCards(facts, locale)}`,
-    facts.planHeldCents > 0 && `${money(facts.planHeldCents)} ${PLAN_HOLDS}`,
-    facts.overdraftCents > 0 && `${money(facts.overdraftCents)} to bring an overdraft back to zero`,
-  ].filter((part) => part !== false)
+  const overdraft =
+    facts.overdraftCents > 0
+      ? [`${money(facts.overdraftCents)} to bring an overdraft back to zero`]
+      : []
+  const parts = [...onCardsWords(facts, money, locale), ...planWords(facts, money), ...overdraft]
   return parts.length > 0 ? ` That is after ${listed(parts)}.` : ''
 }

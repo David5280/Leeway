@@ -111,15 +111,20 @@ describe('get_horizon', () => {
     expect(now.shortCents).toBe(0)
   })
 
-  it('counts a bill charged to a card with no budget for it, in every paycheck ahead', async () => {
+  it('counts a bill charged to a card in the paycheck it falls in, and in every month ahead', async () => {
     await paidOwner()
     await call('create_category', { name: 'Groceries', budgetCents: 40_000 })
     const cardId = await card('Acme Card')
     const read = async () => {
       const { ahead, paychecks } = await call('get_horizon')
+      const { stretches } = paychecks!
       return {
         free: ahead!.facts.monthlyCents,
-        everyday: paychecks!.stretches[1]!.everydayCents,
+        everyday: stretches.map((stretch) => stretch.everydayCents),
+        // The dates it is due on, each in the stretch that holds the day.
+        insured: stretches.flatMap(({ due, from, to }) =>
+          due.filter(({ name, date }) => name === 'Insurance' && date >= from && date <= to),
+        ),
       }
     }
     const before = await read()
@@ -129,8 +134,10 @@ describe('get_horizon', () => {
       [cardId],
     )
     const after = await read()
-    // $260 a month is $119.59 of each paycheck every two weeks, and all of it in a month, to the cent or so.
-    expect(after.everyday - before.everyday).toBe(11_959)
+    expect(before.insured).toEqual([])
+    expect(after.insured[0]).toMatchObject({ date: '2026-12-01', amountCents: 26_000 })
+    expect(after.everyday).toEqual(before.everyday)
+    // A month pays all of it, to the cent or so.
     expect(before.free - after.free).toBeCloseTo(26_000, -1)
   })
 

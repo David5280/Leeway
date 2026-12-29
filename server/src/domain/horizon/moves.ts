@@ -22,6 +22,7 @@
 import { daysBetween, type IsoDate } from '../../lib/dates.js'
 import type { CashFlow } from '../cashFlow.js'
 import { yearlyInterest } from '../idleCash.js'
+import { onCardsCents } from '../onCards.js'
 import { planHolds } from '../playbook/planHold.js'
 import type { TrackedLine } from '../playbook/progress.js'
 import type { SplitDebt, SplitKind } from '../playbook/split.js'
@@ -55,7 +56,13 @@ export interface MoveFacts {
   saving: SavingFacts
   flow: Pick<
     CashFlow,
-    'cashKnown' | 'cashCents' | 'overdraftCents' | 'billsDue' | 'cardChargesCents' | 'nextPayday'
+    | 'cashKnown'
+    | 'cashCents'
+    | 'overdraftCents'
+    | 'billsDue'
+    | 'cardChargesCents'
+    | 'cardBillsCents'
+    | 'nextPayday'
   >
 }
 
@@ -150,7 +157,7 @@ function keptInChecking({ flow, lines }: MoveFacts): number {
   const billsCents = flow.billsDue
     .filter((bill) => !bill.overdue && !bill.accountId)
     .reduce((sum, bill) => sum + bill.amountCents, 0)
-  return billsCents + flow.cardChargesCents + leftOf(lines, 'essentials', 'set_aside', 'next_bills')
+  return billsCents + onCardsCents(flow) + leftOf(lines, 'essentials', 'set_aside', 'next_bills')
 }
 
 /** Today's moves, best first; see the top of this file. */

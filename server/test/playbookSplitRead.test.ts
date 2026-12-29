@@ -220,7 +220,7 @@ describe('get_payday_playbook split', () => {
     expect(toSavings.doneCents).toBe(saving?.doneCents ?? 0)
   })
 
-  it('takes a bill out of its budget only when the bill has a line of its own', async () => {
+  it('gives a bill its own line and takes it out of its budget, on a card or not', async () => {
     const checking = await paidChecking()
     const card = await owingCard()
     const { id } = await call('create_category', { name: 'Utilities', budgetCents: 40_000 })
@@ -238,12 +238,10 @@ describe('get_payday_playbook split', () => {
       }
     }
     const budget = convertBudget(40_000, 'month', 'biweek')
-    expect(await essentials(checking)).toEqual({
-      bills: 1,
-      cents: budget - convertCadence(10_000, 'month', 'biweek'),
-    })
-    // Charged to a card, it is spent from the budget as any purchase is.
-    expect(await essentials(card)).toEqual({ bills: 0, cents: budget })
+    const planned = { bills: 1, cents: budget - convertCadence(10_000, 'month', 'biweek') }
+    expect(await essentials(checking)).toEqual(planned)
+    // The paycheck pays for it all the same, by the card's next payment.
+    expect(await essentials(card)).toEqual(planned)
   })
 
   it('has no split while no pay is known', async () => {

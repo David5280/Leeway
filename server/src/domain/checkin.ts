@@ -153,6 +153,9 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
       cardChargesCents: cashFlow.cardChargesCents,
       cardCharges: cashFlow.cardCharges,
       cardChargesSince: cashFlow.cardChargesSince,
+      /** The bills still to be charged to a card before payday, held out of safeCents too. */
+      cardBillsCents: cashFlow.cardBillsCents,
+      cardBills: cashFlow.cardBills,
       /** How far all of it outruns the cash; 0 when it fits. */
       uncoveredCents: cashFlow.uncoveredCents,
       safeCents: cashFlow.safeCents,

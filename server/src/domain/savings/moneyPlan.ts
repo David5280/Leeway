@@ -30,7 +30,6 @@ import {
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
 import { steadyPaycheck } from '../playbook/steady.js'
-import { readSteadyBills } from '../playbook/steadyBills.js'
 import type { FreeMoney } from '../retirement/endings.js'
 import { readEndings } from '../retirement/readEndings.js'
 import { periodConfig, type Settings } from '../settings.js'
@@ -218,8 +217,9 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   if (!facts) return null
   const choice = planChoice(settings.savingsPlan)
   const current = shown ?? splitPaycheck({ ...facts, ...choice })
+  const bills = await listBills(db, today)
   const steady = steadyPaycheck(facts, {
-    bills: await readSteadyBills(db, today),
+    bills,
     payCadence: period.cadence,
     today,
   })
@@ -227,7 +227,7 @@ export async function readPlanBasis(db: Db, settings: Settings, today: IsoDate, 
   const lived: FreeMoney = {
     monthlyCents: convertCadence(outlookFree(steady, facts.debts), period.cadence, 'month'),
     // Their payments are lines of the plan until they end, then free as well.
-    endings: await readEndings(db, await listBills(db, today), today),
+    endings: await readEndings(db, bills, today),
   }
   const plans = onPlans(await listAccounts(db, false))
   const free = besidePlans(lived, plans)

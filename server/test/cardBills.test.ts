@@ -7,7 +7,12 @@ import { getForecast } from '../src/domain/calendar/forecast.js'
 import { billsFromCash, billsOnCards } from '../src/domain/cardBills.js'
 import { getCashFlow } from '../src/domain/cashFlow.js'
 import { getSettings } from '../src/domain/settings.js'
-import { createTestContext, insertBankAccount, resetData } from './helpers.js'
+import {
+  createTestContext,
+  insertBankAccount,
+  insertBankTransaction,
+  resetData,
+} from './helpers.js'
 
 const NOW = new Date('2026-11-17T18:00:00Z')
 const TODAY = '2026-11-17'
@@ -54,18 +59,61 @@ describe('bills charged to a card', () => {
     const card = await insertBankAccount(ctx.db, { name: 'Card', type: 'credit', hidden: true })
     const bill = (name: string, amountCents: number, accountId: string) =>
       ctx.db.query(
-        `INSERT INTO bills (name, amount_cents, cadence, anchor_date, account_id)
-         VALUES ($1, $2, 'month', '2026-11-20', $3)`,
+        `INSERT INTO bills (name, amount_cents, cadence, anchor_date, account_id, match_pattern)
+         VALUES ($1, $2, 'month', '2026-11-20', $3, lower($1))`,
         [name, amountCents, accountId],
       )
     await bill('Rent', 50_000, checking.accountId)
     await bill('Streaming', 1_599, card.accountId)
   })
 
-  it('holds back only the bills paid from checking in safe to spend', async () => {
-    const flow = await getCashFlow(ctx.db, await getSettings(ctx.db), TODAY)
+  /** Shows the card again, owed the charge the last test puts on it. */
+  const countCard = async (): Promise<string> => {
+    const { rows } = await ctx.db.query<{ id: string }>(
+      `UPDATE accounts SET hidden = false, subtype = 'credit card', balance_cents = 1599
+       WHERE type = 'credit' RETURNING id`,
+    )
+    return rows[0]!.id
+  }
+
+  const flowNow = async () => getCashFlow(ctx.db, await getSettings(ctx.db), TODAY)
+
+  it('counts only the bills paid from checking as leaving it, and takes both out of safe to spend', async () => {
+    await countCard()
+    const flow = await flowNow()
     expect(flow.billsDue.map((bill) => bill.name)).toEqual(['Rent'])
     expect(flow.billsDueCents).toBe(50_000)
+    expect(flow.cardBills).toEqual([
+      expect.objectContaining({
+        name: 'Streaming',
+        dueDate: '2026-11-20',
+        amountCents: 1_599,
+        cardName: 'Test Card',
+      }),
+    ])
+    expect(flow.safeCents).toBe(100_000 - 50_000 - 1_599)
+  })
+
+  it('leaves a hidden card out of safe to spend, bill and charges alike', async () => {
+    const flow = await flowNow()
+    expect(flow.cardBills).toEqual([])
+    expect(flow.safeCents).toBe(100_000 - 50_000)
+  })
+
+  it('leaves what is safe to spend where it was once the card is charged', async () => {
+    const cardId = await countCard()
+    const before = await flowNow()
+    // The charge posts a few days early, and the bill reads as paid.
+    await insertBankTransaction(ctx.db, cardId, {
+      date: TODAY,
+      name: 'STREAMING CO',
+      amountCents: 1_599,
+      primary: 'ENTERTAINMENT',
+    })
+    const after = await flowNow()
+    expect(after.cardBills).toEqual([])
+    expect(after.cardChargesCents).toBe(1_599)
+    expect(after.safeCents).toBe(before.safeCents)
   })
 
   it('leaves them out of the weeks ahead', async () => {

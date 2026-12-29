@@ -1,9 +1,9 @@
 // Bills charged to a credit card. Their money leaves checking only when the
 // card is paid, and the card's payment is already counted (its minimum due),
-// so counting the bill as well would take the same money twice. Anything
-// that plans cash out of checking (safe to spend, the six weeks ahead, the
-// paycheck plan) asks this module which bills to count, and the weeks ahead
-// asks which ride on a card, to show them under it.
+// so counting the bill among what leaves checking would take the same money
+// twice. The two lists of what is due (billsAhead.ts) ask this module which
+// bills are which. The paycheck plan gives every bill a line, on a card or
+// not: the paycheck it falls in pays for it either way (playbook/plan.ts).
 
 import { listAccounts, type Account } from './accounts.js'
 import type { Db } from '../db/pool.js'

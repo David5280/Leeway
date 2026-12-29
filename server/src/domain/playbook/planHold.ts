@@ -16,7 +16,7 @@
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 // Type only: cashFlow.ts reads the hold, so a value import would be a cycle.
-import type { BillDue } from '../cashFlow.js'
+import type { BillDue } from '../billsAhead.js'
 import type { CurrentPay } from '../pay/current.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'

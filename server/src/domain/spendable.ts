@@ -27,7 +27,9 @@ export interface Spendable {
   cardChargesCents: number
   /** The payday the card charges are counted from. */
   cardChargesSince: IsoDate
-  /** How far the bills, overdrafts, the plan's hold and the card charges together outrun the cash; 0 when they fit. */
+  /** The bills still to be charged to a card before payday, taken out of safe to spend too. */
+  cardBillsCents: number
+  /** How far the bills, overdrafts, the plan's hold and what goes on cards together outrun the cash; 0 when they fit. */
   uncoveredCents: number
   /** Left in the budgets after what goals hold back; null when nothing is budgeted. */
   budgetLeftCents: number | null
@@ -138,6 +140,7 @@ export function spendable(
     planHeldCents: cashFlow.planHeldCents,
     cardChargesCents: cashFlow.cardChargesCents,
     cardChargesSince: cashFlow.cardChargesSince,
+    cardBillsCents: cashFlow.cardBillsCents,
     uncoveredCents: cashFlow.uncoveredCents,
     budgetLeftCents,
     planLeftCents,

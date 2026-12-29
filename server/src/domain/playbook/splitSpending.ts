@@ -2,9 +2,8 @@
 // (split.ts): essentials and fun money, from the budgets. Pure.
 //
 // Each flexible budget (closeOut.ts isFlexible) counts one paycheck's share,
-// less the share of any bill paid from cash and filed under it, since that
-// bill is a line of its own (one charged to a card is not, so its budget keeps
-// it). Essential categories (essentials.ts) make essentials, and so do bank
+// less the share of any tracked bill filed under it, since every bill is a
+// line of its own, on a card or not. Essential categories (essentials.ts) make essentials, and so do bank
 // fees and card interest, a cost of carrying debt rather than a choice; the
 // rest make fun money. Without budgets, essentials is what is usually spent
 // beyond the bills and there is no fun money line.
@@ -17,7 +16,7 @@ import type { SplitSpending } from './split.js'
 
 export interface SpendingInputs {
   categories: Category[]
-  /** The tracked bills paid from cash (cardBills.ts), the ones the split gives a line. */
+  /** The tracked bills, each a line of the split when it is due. */
   bills: Pick<Bill, 'categoryId' | 'monthlyCents'>[]
   /** The essential categories; null counts every one as essential. */
   essentialIds: Set<string> | null

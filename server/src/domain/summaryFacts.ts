@@ -59,10 +59,11 @@ function spendNow(checkin: Checkin, money: Money, settings: FactSettings) {
 }
 
 /** What the cash that is safe to spend is after: the bills, and whichever else is held back. */
-function takenOut({ planHeldCents, cardChargesCents }: Spendable): string {
+function takenOut({ planHeldCents, cardChargesCents, cardBillsCents }: Spendable): string {
   const parts = [
     'bills',
     cardChargesCents > 0 && 'what is still owed on card charges since payday',
+    cardBillsCents > 0 && 'the bills still to go on cards',
     planHeldCents > 0 && 'the money plan',
   ]
   return listed(parts.filter((part) => part !== false))
@@ -85,6 +86,10 @@ function cashInChecking({ cashFlow }: Checkin, money: Money, date: (iso: IsoDate
     ),
     // Already spent on cards, so already out of safe to spend.
     stillOwedOnCardChargesSincePayday: money(cashFlow.cardChargesCents),
+    // Not charged yet, and due before payday, so out of safe to spend already.
+    billsStillToGoOnCards: cashFlow.cardBills.map(
+      (bill) => `${bill.name} ${money(bill.amountCents)}`,
+    ),
     shortfall: cashFlow.shortfallCents > 0 ? money(cashFlow.shortfallCents) : null,
   }
 }

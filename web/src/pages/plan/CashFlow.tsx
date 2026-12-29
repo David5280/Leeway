@@ -9,7 +9,7 @@
 // With no checking balance known yet, there is no cash to judge: the card
 // says so, with no figure, line or warning that would read as $0.
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Card } from '../../components/design/Card'
 import type { CashFlow } from '../../api/client'
 import { useAction } from '../../api/hooks'
@@ -18,7 +18,7 @@ import { useApp } from '../../lib/app'
 import { dayLabel, shortDate } from '../../lib/format'
 import { Money } from '../../components/design/Money'
 import { CashLine } from '../../components/charts/CashLine'
-import { dueKey, dueWords } from '../../lib/billsDue'
+import { dueBeforePayday, dueKey, dueWords } from '../../lib/billsDue'
 import { cashFlowDrill } from '../../lib/drills/plan'
 import { BelowZeroWarning } from './BelowZeroWarning'
 
@@ -102,27 +102,26 @@ function UnknownCash({ flow }: { flow: CashFlow }) {
 /**
  * What else comes out of what the bills leave, so the lowest point and safe
  * to spend add up: the line shows what must leave checking before payday,
- * not the cards' new charges, due later, nor the plan's share, a choice.
+ * not what goes on cards, due later, nor the plan's share, a choice.
  */
 function SpokenFor({ flow }: { flow: CashFlow }) {
   const { settings } = useApp()
-  const { cardChargesCents, planHeldCents } = flow
-  if ((cardChargesCents === 0 && planHeldCents === 0) || flow.belowZero) return null
+  const since = shortDate(flow.cardChargesSince, settings.locale)
+  const parts = [
+    { cents: flow.cardChargesCents, words: `is owed on card charges since ${since}` },
+    { cents: flow.cardBillsCents, words: 'is for bills that still go on your cards' },
+    { cents: flow.planHeldCents, words: 'is held by your plan for cards, savings and later bills' },
+  ].filter(({ cents }) => cents > 0)
+  if (parts.length === 0 || flow.belowZero) return null
   return (
     <span className="small">
-      {cardChargesCents > 0 && (
-        <>
-          You still owe <Money cents={cardChargesCents} /> on card charges since{' '}
-          {shortDate(flow.cardChargesSince, settings.locale)}
-          {planHeldCents > 0 && ' and your'}
-        </>
-      )}
-      {planHeldCents > 0 && (
-        <>
-          {cardChargesCents === 0 && 'Your'} plan holds <Money cents={planHeldCents} />
-          {cardChargesCents === 0 && ' of that'} for cards, savings and later bills
-        </>
-      )}
+      {flow.safeCents > 0 ? 'Of that, ' : 'But '}
+      {parts.map(({ cents, words }, index) => (
+        <Fragment key={words}>
+          {index > 0 && (index === parts.length - 1 ? ' and ' : ', ')}
+          <Money cents={cents} /> {words}
+        </Fragment>
+      ))}
       {flow.safeCents > 0 ? (
         <>
           , leaving <Money cents={flow.safeCents} /> safe to spend.
@@ -154,7 +153,7 @@ function CashDetails({ flow }: { flow: CashFlow }) {
   return (
     <>
       {flow.cashKnown && <CashPathChart flow={flow} />}
-      {flow.billsDue.map((bill) => (
+      {dueBeforePayday(flow).map((bill) => (
         <div key={dueKey(bill)} className="list-row">
           <span className="num small muted" style={{ width: 56, flex: 'none' }}>
             {shortDate(bill.dueDate, settings.locale)}
@@ -163,6 +162,7 @@ function CashDetails({ flow }: { flow: CashFlow }) {
             {bill.name}
             {/* A card's payment counts its minimum: the least that has to leave checking. */}
             {bill.accountId && <span className="small muted"> minimum</span>}
+            {bill.cardName && <span className="small muted"> on {bill.cardName}</span>}
             {bill.overdue && <span className="small over"> No payment found</span>}
           </span>
           <Money cents={bill.amountCents} precision="cents" />
