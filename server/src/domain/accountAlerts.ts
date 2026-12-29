@@ -31,17 +31,19 @@ export const ALERT_KINDS = [
   'price_rise',
   'renewal',
   'new_bill',
+  'time_to_file',
 ] as const
 
 export type AlertKind = (typeof ALERT_KINDS)[number]
 
-/** The kinds about one charge (leaks/), each news once per charge. */
+/** The kinds about one charge (leaks/), or the last tax refund (tax/fileAlert.ts), each news once for it. */
 export const CHARGE_KINDS: readonly AlertKind[] = [
   'charged_again',
   'duplicate_charge',
   'price_rise',
   'renewal',
   'new_bill',
+  'time_to_file',
 ]
 
 /** urgent: money is going wrong now. warning: worth a look soon. info: worth knowing. */
@@ -56,16 +58,17 @@ export interface AccountAlert {
    * The amount the alert is about: how far overdrawn or over the limit, the
    * balance left for a low balance, the fees charged, what a changed bill
    * cost, what a duplicated charge was for each time, a risen price, what a
-   * yearly charge was last time, a new bill's first charge, or what something
-   * cancelled charged.
+   * yearly charge was last time, a new bill's first charge, what something
+   * cancelled charged, or the last tax refund.
    */
   amountCents: number
   /** Fees counted, or times a duplicated charge was made; 1 for every other kind. */
   count: number
   /**
    * The latest fee's date, the changed or leaking charge's, an overdue
-   * payment's due date, about when a yearly charge is due again, or about
-   * when a monthly bank charge would overdraw a low account; null otherwise.
+   * payment's due date, about when a yearly charge is due again, a monthly
+   * bank charge would overdraw a low account, or a refund filed for now would
+   * land; null otherwise.
    */
   date: IsoDate | null
   /** The alert in a sentence, for the app and assistants. */
@@ -78,7 +81,7 @@ export interface AccountAlert {
   /** For a bill change: the bill, and what it usually costs. */
   bill?: { id: string; name: string; usualCents: number }
   /**
-   * For one of CHARGE_KINDS: the latest charge it is about (its transaction's
+   * For one of CHARGE_KINDS: the latest charge, or the refund, it is about (its transaction's
    * id), the merchant as the app shows it or null when the alert names no one
    * (leakNames.ts), and for a price rise or a yearly charge what it cost a
    * cycle before, and that earlier charge.

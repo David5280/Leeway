@@ -125,6 +125,27 @@ describe('readNextRefund', () => {
     })
   })
 
+  it('is an alert through February, once it is time to file, until one comes', async () => {
+    const id = await refund('2026-04-20', 150_000)
+    const alertsOn = async (day: string) => {
+      ctx.setNow(new Date(`${day}T18:00:00Z`))
+      return (await call('list_alerts', {})).filter((alert) => alert.kind === 'time_to_file')
+    }
+    expect(await alertsOn('2027-01-31')).toEqual([])
+    expect(await alertsOn('2027-02-01')).toMatchObject([
+      {
+        ...{ severity: 'info', accountId, amountCents: 150_000, date: '2027-02-22' },
+        message:
+          'Your W-2s should be in, so you can file your taxes. Your last refund, $1,500, came Apr 20. File online now and one could land around Feb 22. It may be more or less this time.',
+        summary: 'You can file your taxes now. Your last refund, $1,500, came Apr 20.',
+        charge: { id, merchant: null },
+      },
+    ])
+    expect(await alertsOn('2027-03-04')).toEqual([])
+    await refund('2027-02-18', 90_000)
+    expect(await alertsOn('2027-02-19')).toEqual([])
+  })
+
   it('is over once this season’s has come, and leaves a small one alone', async () => {
     await refund('2026-04-20', 150_000)
     await refund('2027-02-18', 90_000)

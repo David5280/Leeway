@@ -70,6 +70,10 @@ const ALERT_WORDS: Record<
     title: 'A new bill?',
     push: () => 'Something that looks like a bill was charged for the first time.',
   },
+  time_to_file: {
+    title: 'Time to file your taxes',
+    push: () => 'Your W-2s should be in. Filing now can bring a refund sooner.',
+  },
 }
 
 /**

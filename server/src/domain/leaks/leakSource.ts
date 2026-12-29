@@ -2,7 +2,8 @@
 // priceRises.ts), the yearly charges about to come back (renewals.ts) and the
 // bills charged for the first time (newBills.ts) and what charged after it was
 // cancelled (chargedAgain.ts), and words them as account alerts
-// (leakAlerts.ts, renewalAlert.ts, newBillAlert.ts). Only
+// (leakAlerts.ts, renewalAlert.ts, newBillAlert.ts), with the time to file
+// taxes beside them (tax/fileAlert.ts), as money lost to waiting. Only
 // charges a merchant made are read (merchantCharges.ts), so a payment to a
 // person, and so their name, never reaches an alert. Even then an alert names
 // the merchant only when the bank's data says it is one (leakNames.ts).
@@ -15,6 +16,8 @@ import { listEveryBill } from '../bills.js'
 import { readCancelled } from '../cancelled.js'
 import { countedSql } from '../counted.js'
 import { historyReader, type HistoryReader, type StoredTransaction } from '../recurring.js'
+import { fileAlert } from '../tax/fileAlert.js'
+import { readTimeToFile, type TimeToFile } from '../tax/lastRefund.js'
 import { untrackedSeries, type UntrackedSeries } from '../untrackedRecurring.js'
 import { chargedAgainAlert, findChargedAgain, type ChargedAgain } from './chargedAgain.js'
 import {
@@ -45,6 +48,8 @@ export interface Leaks {
   newBills: StoredTransaction[]
   /** Charges from what the owner said they cancelled. */
   chargedAgain: ChargedAgain[]
+  /** The last tax refund while filing now would bring the next one sooner. */
+  timeToFile: TimeToFile | null
   /**
    * The name an alert may show for each charge read, by the charge's id, or
    * null when it should name no one (leakNames.ts). Read while the bank's
@@ -145,7 +150,7 @@ export async function listLeaks(
     series = untrackedSeries(db, today, history),
   }: LeakReads = {},
 ): Promise<Leaks> {
-  const [coded, found, masks, renewals, past, bills, cancelled] = await Promise.all([
+  const [coded, found, masks, renewals, past, bills, cancelled, timeToFile] = await Promise.all([
     postedCharges(db, today),
     series,
     accountMasks(db),
@@ -153,6 +158,7 @@ export async function listLeaks(
     history(),
     listEveryBill(db, today),
     readCancelled(db),
+    readTimeToFile(db, today),
   ])
   // Only what a merchant charged, never money sent to a person.
   const newBills = findNewBills(past, bills, masks, today).filter((one) =>
@@ -177,6 +183,7 @@ export async function listLeaks(
     renewals,
     newBills,
     chargedAgain,
+    timeToFile,
     names: leakNames(named, masks),
   }
 }
@@ -200,7 +207,15 @@ export function leakReader(db: Db, today: IsoDate, history: HistoryReader): Leak
  * one for it, and no one otherwise.
  */
 export function leakAlerts(
-  { duplicates, rises, renewals, newBills, chargedAgain, names }: Omit<Leaks, 'doubles'>,
+  {
+    duplicates,
+    rises,
+    renewals,
+    newBills,
+    chargedAgain,
+    timeToFile,
+    names,
+  }: Omit<Leaks, 'doubles'>,
   accountNames: Map<string, string>,
   format: AlertFormat,
 ): AccountAlert[] {
@@ -237,5 +252,7 @@ export function leakAlerts(
     const place = placeOf(one.charge)
     return place ? [chargedAgainAlert(one, place, format)] : []
   })
-  return [...again, ...doubles, ...risen, ...returning, ...first]
+  const refundTo = timeToFile && accountNames.get(timeToFile.accountId)
+  const taxes = timeToFile && refundTo ? [fileAlert(timeToFile, refundTo, format)] : []
+  return [...again, ...doubles, ...risen, ...returning, ...first, ...taxes]
 }

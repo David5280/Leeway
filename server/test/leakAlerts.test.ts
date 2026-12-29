@@ -109,6 +109,7 @@ describe('leak wording', () => {
       rises: [rise],
       renewals: [],
       newBills: [],
+      timeToFile: null,
       chargedAgain: [],
       names: new Map(),
     }
@@ -132,6 +133,7 @@ describe('leak wording', () => {
       rises: [rise],
       renewals: [],
       newBills: [],
+      timeToFile: null,
       chargedAgain: [],
       names,
     }

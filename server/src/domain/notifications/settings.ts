@@ -21,6 +21,7 @@ export const NOTIFICATION_KINDS = [
   'price_rise',
   'renewal',
   'new_bill',
+  'time_to_file',
   'large_transaction',
   'payday',
   'bank_login',
