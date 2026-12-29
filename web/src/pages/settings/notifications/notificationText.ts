@@ -54,6 +54,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     label: 'New bills',
     hint: 'What looks like a bill, charged for the first time and not tracked yet',
   },
+  time_to_file: {
+    label: 'Tax time',
+    hint: 'A reminder in February, when filing can bring a refund sooner than last year',
+  },
   large_transaction: {
     label: 'Large charges',
     hint: 'A single charge of at least the amount below',

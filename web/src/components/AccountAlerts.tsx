@@ -30,6 +30,7 @@ export const ALERT_LABELS: Record<AccountAlert['kind'], string> = {
   price_rise: 'Price',
   renewal: 'Yearly',
   new_bill: 'New bill',
+  time_to_file: 'Taxes',
 }
 
 /** How an alert reads: urgent ones in the problem tone, a bill costing more as a warning, less as news. */
