@@ -1,25 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { SpendingDriver } from '../../../../server/src/domain/spendingDrivers'
 import { fakeServer, renderSignedIn } from '../../test/fake'
+import { driversOf, EATING_OUT_UP, GROCERIES_DOWN } from '../../test/drivers'
 import { WhyChanged } from './WhyChanged'
 
-const EATING_OUT: SpendingDriver = {
-  ...{ categoryId: 'eating-out', name: 'Eating out', changeCents: 12_000 },
-  ...{ oftenCents: 9_000, priceCents: 3_000 },
-  ...{ now: { count: 17, eachCents: 2_400 }, before: { count: 11, eachCents: 2_100 } },
-}
-const GROCERIES: SpendingDriver = {
-  ...{ categoryId: 'groceries', name: 'Groceries', changeCents: -4_000 },
-  ...{ oftenCents: -6_000, priceCents: 2_000 },
-  ...{ now: { count: 11, eachCents: 6_010 }, before: { count: 11, eachCents: 5_990 } },
-}
-
-async function show(changeCents: number, drivers = [EATING_OUT, GROCERIES]) {
-  const since = { now: '2026-09-22', before: '2026-07-28' }
-  fakeServer({
-    get_spending_drivers: () => ({ change: { days: 56, since, changeCents, drivers } }),
-  })
+async function show(changeCents: number, drivers = [EATING_OUT_UP, GROCERIES_DOWN]) {
+  fakeServer({ get_spending_drivers: () => driversOf(changeCents, drivers) })
   renderSignedIn(<WhyChanged />)
   return screen.findByRole('region')
 }

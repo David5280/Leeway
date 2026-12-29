@@ -5,8 +5,9 @@
 // budget, changed in place with a tap, and income and transfers. After them
 // come bills and subscriptions (this period only: they are about what is due
 // now), the latest few transactions, then spending over the last few
-// periods, the top merchants and what each tag came to, each drawn in place
-// (TrendCards.tsx, TagsCard.tsx).
+// periods, why it changed (WhyChanged.tsx), what the holidays cost
+// (Holidays.tsx), the top merchants and what each tag came to, each drawn in
+// place (TrendCards.tsx, TagsCard.tsx).
 // The arrows by the title step back to earlier periods, and Activity's
 // spending over time follows them. Each category opens its own page a tap
 // deeper; every transaction is under Activity. Spending never shows a figure
@@ -19,6 +20,7 @@ import { LoadingOrError } from '../components/ui'
 import { Suggestions } from './budgets/Suggestions'
 import { BillsCard } from './spending/BillsCard'
 import { BudgetsByCategory } from './spending/BudgetsByCategory'
+import { HolidaysCard } from './spending/Holidays'
 import { LandingCard } from './spending/Landing'
 import { LatestTransactions } from './spending/LatestTransactions'
 import { useSpendingPeriod } from './spending/period'
@@ -28,6 +30,7 @@ import { SpendingHeader } from './spending/SpendingHeader'
 import { SpendingLead } from './spending/SpendingLead'
 import { TagsCard } from './spending/TagsCard'
 import { MerchantsCard, SpendingTrendCard } from './spending/TrendCards'
+import { WhyChangedCard } from './spending/WhyChanged'
 
 export function Spending() {
   const [period, setPeriod] = useSpendingPeriod()
@@ -61,6 +64,12 @@ export function Spending() {
           {period === 0 && <BillsCard />}
           <LatestTransactions period={period} budget={budget.data} />
           <SpendingTrendCard period={period} budget={budget.data} />
+          {period === 0 && (
+            <>
+              <WhyChangedCard />
+              <HolidaysCard />
+            </>
+          )}
           <MerchantsCard period={period} budget={budget.data} />
           <TagsCard budget={budget.data} />
         </>

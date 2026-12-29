@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { budgetFor, category, failing, heldToCash, holdRequest, transaction } from '../../test/fake'
 import { planLimit } from '../../test/limit'
 import { groceries, renderSpending, serveSpending } from '../../test/spending'
+import { driversOf, EATING_OUT_UP } from '../../test/drivers'
 import { exampleLately } from '../../test/spendingLately'
 import { LATEST } from './LatestTransactions'
 
@@ -39,6 +40,7 @@ const SECTIONS = [
   'Bills and subscriptions',
   'Latest transactions',
   'Spending over time',
+  'Why it changed',
   'Top merchants',
 ]
 
@@ -47,9 +49,13 @@ const lead = (name = 'Spent this month') => within(region(name))
 
 describe('the Spending tab', () => {
   it('reads top to bottom as the map gives it', async () => {
-    serveSpending(undefined, { get_spending_lately: () => exampleLately() })
+    serveSpending(undefined, {
+      get_spending_lately: () => exampleLately(),
+      get_spending_drivers: () => driversOf(12_000, [EATING_OUT_UP]),
+    })
     renderSpending()
     await screen.findByRole('region', { name: 'Against your usual' })
+    await screen.findByRole('region', { name: 'Why it changed' })
     const names = screen
       .getAllByRole('region')
       .map((one) => one.getAttribute('aria-label'))

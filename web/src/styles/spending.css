@@ -136,3 +136,73 @@
   color: var(--tone-action);
   font-weight: 600;
 }
+
+/* Why spending changed (WhyChanged.tsx): falls reach left and rises right from
+   a line in the middle, in one color for how often and one for what each costs. */
+.change-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.change-lane > span {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.change-lane > :first-child {
+  flex-direction: row-reverse;
+  border-right: 2px solid var(--ink);
+}
+
+.change-lane > span > span {
+  border-radius: 2px;
+}
+
+.change-often {
+  --c: var(--tone-action);
+}
+
+.change-price {
+  --c: var(--tone-muted);
+}
+
+.change-lane .change-often,
+.change-lane .change-price {
+  background: var(--c);
+}
+
+.change-key {
+  gap: 4px 16px;
+}
+
+.change-key > [class]::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--c);
+  content: '';
+}
+
+/* What the holidays cost (Holidays.tsx): each category's usual part, then what
+   the holidays put on top, on one scale. */
+.holiday-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.holiday-bar > span {
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.holiday-usual {
+  --c: var(--tone-muted);
+}
+
+.holiday-extra {
+  --c: var(--tone-warn);
+}
