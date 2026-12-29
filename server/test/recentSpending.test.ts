@@ -103,6 +103,38 @@ describe('projections from recent spending', () => {
     expect(await projections()).toEqual([0, 0, 0])
   })
 
+  describe('with a tracked bill filed under Food', () => {
+    const mealKit = () =>
+      call('create_bill', {
+        ...{ name: 'Meal kit', amountCents: 5600, cadence: 'month', categoryId: food.id },
+        ...{ anchorDate: '2026-10-25', matchPattern: 'meal kit' },
+      })
+    const paid = async (date: string, amountCents: number) => {
+      const id = await insertBankTransaction(ctx.db, accountId, {
+        date,
+        name: 'Meal kit',
+        amountCents,
+      })
+      await call('categorize_transactions', { ids: [id], categoryId: food.id })
+    }
+
+    it('count it on its due date, never a share of its last payment each day', async () => {
+      await spend('2026-10-01', 100) // before the 28 days, so all of them count
+      await spend('2026-11-02', 14000)
+      await paid('2026-10-25', 4200)
+      // Due Nov 25, at what the next one is likely to be, over Food's $5 a day for 14 days.
+      await mealKit()
+      expect(await projections()).toEqual([26600, 26600, 26600])
+    })
+
+    it('count it once when its charges already read as repeating', async () => {
+      for (const date of ['2026-08-25', '2026-09-25', '2026-10-25']) await paid(date, 5600)
+      expect(await projections()).toEqual([5600, 5600, 5600])
+      await mealKit()
+      expect(await projections()).toEqual([5600, 5600, 5600])
+    })
+  })
+
   it('use the days there are when the history is shorter', async () => {
     await spend('2026-11-10', 7000)
     // Seven whole days of history (Nov 10 to 16) at $10 a day.

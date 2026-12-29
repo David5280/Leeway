@@ -50,7 +50,7 @@ describe('a household with a few months of history', () => {
       'As of 2026-11-17. Amounts in USD.',
       'Can spend now: $570, $41 a day, before payday on Nov 20.',
       // Money back that is not sorted yet nets out of the period, but never adds room to the limit.
-      'Spending limit (the budgets, after goals, Nov 1 to Nov 30, 14 days to go): $2,330 spent of $2,900, $570 left; heading for $2,465.',
+      'Spending limit (the budgets, after goals, Nov 1 to Nov 30, 14 days to go): $2,330 spent of $2,900, $570 left; heading for $2,525.',
       'This budget period (Nov 1 to Nov 30, 13 days left): $2,180 spent, bills included; $2,330 by this day last period.',
       'Bills due by payday: $60.',
       // The household's own money plan clears the card: the date every screen gives.

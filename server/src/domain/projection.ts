@@ -14,6 +14,7 @@
 
 import { addDays, maxDate, minDate, type IsoDate } from '../lib/dates.js'
 import { addCadence, type Cadence } from '../lib/periods.js'
+import type { Bill } from './bills.js'
 import type { CategoryTotal } from './budget.js'
 import type { DateRange } from './categoryTotals.js'
 import type { Found, PastTransaction } from './recurringSeries.js'
@@ -29,7 +30,20 @@ export interface ScheduledCharge {
   nextDate: IsoDate
   /** Signed as stored: positive for money out, negative for money in. */
   amountCents: number
+  /** The day the last one falls due, for a bill that ends; absent for one that goes on. */
+  lastDate?: IsoDate | null
 }
+
+/** A tracked bill as it comes next: on its own due date, whatever its charges so far say. */
+export const billCharge = (
+  bill: Pick<Bill, 'categoryId' | 'cadence' | 'nextDueDate' | 'amountCents' | 'lastDueOn'>,
+): ScheduledCharge => ({
+  categoryId: bill.categoryId,
+  cadence: bill.cadence,
+  nextDate: bill.nextDueDate,
+  amountCents: bill.amountCents,
+  lastDate: bill.lastDueOn,
+})
 
 /**
  * Net amount per category over the recent days, repeating charges and one-off
@@ -181,7 +195,9 @@ export function scheduledBefore(
   const byCategory = new Map<string | null, number>()
   for (const charge of scheduled) {
     let cents = 0
-    for (let n = 0; addCadence(charge.nextDate, charge.cadence, n) < end; n++) {
+    const last = charge.lastDate ?? null
+    const comes = (date: IsoDate) => date < end && (last === null || date <= last)
+    for (let n = 0; comes(addCadence(charge.nextDate, charge.cadence, n)); n++) {
       cents += charge.amountCents
     }
     if (cents !== 0) {
