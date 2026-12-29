@@ -3,6 +3,7 @@
 import type { Db } from '../db/pool.js'
 import type { IsoDate } from '../lib/dates.js'
 import { formatCents } from '../lib/money.js'
+import { alertFormat } from './alertFormat.js'
 import { listAccounts } from './accounts.js'
 import { listAlerts } from './alerts.js'
 import { listBills } from './bills.js'
@@ -11,6 +12,7 @@ import { withRoom } from './budgetRoom.js'
 import { getCashFlow } from './cashFlow.js'
 import { attentionItems, type AttentionItem } from './coach.js'
 import { listConnections } from './connections.js'
+import { limitWarning } from './limitPace.js'
 import { debtPlans } from './payoffPlans.js'
 import { planDate } from './debtPayoff.js'
 import { fundViewOf } from './emergencyGoal.js'
@@ -101,6 +103,7 @@ export async function getCheckin(db: Db, settings: Settings, now: Date, today: I
     {
       accountAlerts: alerts,
       budget,
+      limitWarning: limitWarning(limit, alertFormat(settings)),
       cashFlow,
       bills,
       goals,

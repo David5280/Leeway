@@ -1,11 +1,12 @@
 // Actions for coaching: a full check-in in one call, and "can I afford this?".
 
 import { z } from 'zod'
-import { affordability, usualDayCents } from '../domain/afford.js'
+import { affordability } from '../domain/afford.js'
 import { budgetSummaryWithRoom } from '../domain/budgetRoom.js'
 import { getCheckin } from '../domain/checkin.js'
 import { goalReading } from '../domain/goalProgress.js'
 import { listGoals } from '../domain/goals.js'
+import { usualDayCents } from '../domain/limitPace.js'
 import { planPurchase } from '../domain/purchasePlan.js'
 import { periodConfig, type Settings } from '../domain/settings.js'
 import { readSpendingLimit } from '../domain/spendingLimit.js'

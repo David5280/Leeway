@@ -1,12 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { carriesMask } from '../src/domain/accountNumber.js'
-import { usualDayCents } from '../src/domain/afford.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
 import { SPLIT_VERSION } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
 import { ESTIMATE_CAVEAT } from '../src/domain/purchasePlan.js'
-import type { SpendingLimit } from '../src/domain/spendingLimit.js'
 import { addDays } from '../src/lib/dates.js'
 import { actionCaller } from './actionCaller.js'
 import { CHOICE } from './fixtures/split.js'
@@ -582,20 +580,6 @@ describe('can_i_afford', () => {
     expect(three.reasons[0]).toBe(
       'It fits the budgets only by using the $300 set aside for your goals and yearly costs.',
     )
-  })
-})
-
-describe('usualDayCents', () => {
-  it('spreads what is still expected over the days after today, while there are any', () => {
-    const day = { date: '2026-11-01', cents: 0 }
-    const limit = (gone: number) =>
-      ({
-        ...{ days: 10, spentCents: 20_000, projectedCents: 80_000 },
-        cumulative: Array.from({ length: gone }, () => day),
-      }) as SpendingLimit
-    expect(usualDayCents(limit(4))).toBe(10_000)
-    expect(usualDayCents(limit(10))).toBeNull()
-    expect(usualDayCents(null)).toBeNull()
   })
 })
 

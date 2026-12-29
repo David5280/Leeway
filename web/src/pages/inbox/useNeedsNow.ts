@@ -5,6 +5,7 @@
 import type { AccountAlert, Output } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { useApp } from '../../lib/app'
+import { useLimitWarning } from '../../lib/useLimitWarning'
 import { headsUpItems, type HeadsUpItem } from '../../widgets/headsUp'
 
 export interface NeedsNow {
@@ -22,11 +23,13 @@ export function useNeedsNow(): { now: NeedsNow | null; error: Error | null } {
   const budget = useAction('get_budget', { offset: 0 })
   const connections = useAction('list_connections')
   const aiAlert = useAction('get_ai_usage').data?.alert ?? null
+  const limit = useLimitWarning()
   if (!alerts.data || !budget.data) return { now: null, error: alerts.error ?? budget.error }
   // The account alerts have rows of their own, so they are not listed again here.
   const others = headsUpItems({
     accountAlerts: [],
     connections: connections.data ?? [],
+    limitWarning: limit.warning,
     budget: budget.data,
     money,
   })

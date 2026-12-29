@@ -143,6 +143,7 @@ describe('the old Plan sections', () => {
 
 describe("the server's links into the app", () => {
   it('are the same addresses the app builds', () => {
+    expect(APP_PATHS.spending).toBe(paths.spending())
     expect(APP_PATHS.bills).toBe(paths.bills())
     expect(APP_PATHS.activity).toBe(paths.activity())
     expect(APP_PATHS.plan).toBe(paths.plan())

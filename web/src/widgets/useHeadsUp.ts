@@ -7,6 +7,7 @@ import { useHomeAlerts, type HomeAlerts } from '../api/homeAlerts'
 import { useAction } from '../api/hooks'
 import { ALERT_ROWS, moreAlerts } from '../lib/alertRows'
 import { useApp } from '../lib/app'
+import { useLimitWarning } from '../lib/useLimitWarning'
 import { headsUpItems, type HeadsUpBudget, type HeadsUpItem } from './headsUp'
 
 /** The home list while it cannot be read: the other rows still show. */
@@ -34,13 +35,15 @@ export function useHeadsUp(budget: HeadsUpBudget | undefined): HeadsUp | null {
   const aiUsage = useAction('get_ai_usage')
   // Every account alert less those put away, and the other rows hidden today.
   const homeList = useHomeAlerts()
-  const waiting = connections.isPending || homeList.isPending || aiUsage.isPending
+  const limit = useLimitWarning()
+  const waiting = connections.isPending || homeList.isPending || aiUsage.isPending || limit.waiting
   if (waiting || !budget) return null
 
   const { alerts, hidden, hiddenItems } = homeList.data ?? NOTHING_HIDDEN
   const every = headsUpItems({
     accountAlerts: alerts,
     connections: connections.data ?? [],
+    limitWarning: limit.warning,
     budget,
     money,
   })

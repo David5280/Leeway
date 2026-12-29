@@ -2,6 +2,7 @@
 // syncing, budgets, then what is only worth knowing. Shared by the Overview's
 // Heads up card and the Alerts page, so both say the same thing once.
 
+import type { LimitWarning } from '../../../server/src/domain/limitPace'
 import type { AccountAlert, Budget, Connection } from '../api/client'
 import {
   ALERT_LABELS as ACCOUNT_ALERT_LABELS,
@@ -41,6 +42,7 @@ export interface HeadsUpBudget {
 export function headsUpItems({
   accountAlerts,
   connections,
+  limitWarning,
   budget,
   money,
 }: {
@@ -49,6 +51,8 @@ export function headsUpItems({
     Connection,
     'id' | 'status' | 'institutionName' | 'liabilities' | 'investments'
   >[]
+  /** The paycheck's spending money running short, or spent; null when it lasts. */
+  limitWarning: LimitWarning | null
   budget: HeadsUpBudget
   money: (cents: number) => string
 }): HeadsUpItem[] {
@@ -81,6 +85,17 @@ export function headsUpItems({
         level: 'Bank',
         to: settingsPath('banks'),
       })
+  }
+  // The spending money as a whole says more than any one category's budget, so it comes first.
+  if (limitWarning) {
+    items.push({
+      key: `spending-${limitWarning.level}`,
+      source: 'budget',
+      tone: limitWarning.level === 'past' ? 'over' : 'warn',
+      text: limitWarning.message,
+      level: 'Spending',
+      to: paths.spending(),
+    })
   }
   for (const alert of budget.alerts) {
     items.push({
