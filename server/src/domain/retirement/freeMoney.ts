@@ -15,6 +15,13 @@ export interface YearlyCost {
   modelLabel?: string
 }
 
+/** Money that comes in once on top of the pay, like a tax refund. */
+export interface Arrival {
+  amountCents: number
+  /** Months from today until it comes. */
+  inMonths: number
+}
+
 export interface FreeMoney {
   /** Free each month now, for cards, goals and savings, before any yearly cost. */
   monthlyCents: number
@@ -22,6 +29,8 @@ export interface FreeMoney {
   endings: Pick<Ending, 'name' | 'monthlyCents' | 'inMonths'>[]
   /** Paid from the month each comes in, and the months after it when that one is not enough. */
   costs: YearlyCost[]
+  /** Free as well in the month each comes in; none when left out. */
+  arrivals?: Arrival[]
   /** How many months the first one ahead holds; 1 when left out. */
   firstMonth?: FirstMonth
 }
@@ -35,12 +44,15 @@ export const amountIn = (
   monthlyCents: number,
 ): number => (month === 1 ? Math.round(monthlyCents * firstMonth) : monthlyCents)
 
-/** What a month holds once every payment that ended before it has joined. */
-function withEndings(free: FreeMoney, month: number): number {
+/** What a month holds, with every payment that ended before it and what arrives in it. */
+function comesIn(free: FreeMoney, month: number): number {
   const monthlyCents = free.endings
     .filter((one) => one.inMonths < month)
     .reduce((sum, one) => sum + one.monthlyCents, free.monthlyCents)
-  return amountIn(free, month, monthlyCents)
+  const arriving = (free.arrivals ?? [])
+    .filter((one) => Math.max(1, one.inMonths) === month)
+    .reduce((sum, one) => sum + one.amountCents, 0)
+  return amountIn(free, month, monthlyCents) + arriving
 }
 
 /** What comes due in a month: this month's costs count in the next, the first one planned. */
@@ -56,14 +68,14 @@ const comingIn = (costs: YearlyCost[], month: number): number =>
  * month: the rest of it waits for the next month.
  */
 export function freeByMonth(free: FreeMoney, keepCents = 0): (month: number) => number {
-  if (free.costs.length === 0) return (month) => withEndings(free, month)
+  if (free.costs.length === 0) return (month) => comesIn(free, month)
   // Worked out as far as asked (index 0 is month 1), with what the costs are still owed.
   const known: number[] = []
   let owedCents = 0
   return (month) => {
     while (known.length < month) {
       const next = known.length + 1
-      const has = withEndings(free, next)
+      const has = comesIn(free, next)
       owedCents += comingIn(free.costs, next)
       const paid = Math.min(owedCents, Math.max(0, has - amountIn(free, next, keepCents)))
       owedCents -= paid

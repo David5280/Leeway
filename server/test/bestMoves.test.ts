@@ -9,6 +9,7 @@ import type { CardYearFee } from '../src/domain/cardYearFees.js'
 import { CARDS, type AheadFacts } from '../src/domain/horizon/ahead.js'
 import type { MonthsAhead } from '../src/domain/horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt } from '../src/domain/horizon/moveDebt.js'
+import { refundEarly } from '../src/domain/horizon/refundEarly.js'
 import { sellToPay } from '../src/domain/horizon/sellToPay.js'
 import type { PayWith } from '../src/domain/payWith.js'
 import type { ShopAround } from '../src/domain/shopAround.js'
@@ -70,7 +71,14 @@ const NOTHING_CHARGES: PayWith = { charging: [], free: [], checking: true, yearl
 const moves = (sources: Partial<MoveSources> = {}) =>
   bestMovesOf({
     ...{ ahead: null, investedCents: 0, gainCents: null, lossCountsBy: null, returnPercent: 6 },
-    ...{ payWith: NOTHING_CHARGES, fees: [], costs: [], cards: [] },
+    ...{
+      payWith: NOTHING_CHARGES,
+      fees: [],
+      costs: [],
+      cards: [],
+      refund: null,
+      today: '2026-12-15',
+    },
     ...sources,
   })
 
@@ -141,6 +149,18 @@ describe('bestMovesOf', () => {
         ...{ feeCents: 37_000, creditsCents: 12_000 },
       },
     ])
+  })
+
+  it('files early for a refund like the last one while it would pay debt', () => {
+    const last = { refundCents: 150_000, cameOn: '2026-04-20' }
+    const refund = { ...last, usualOn: '2027-04-20', soonOn: '2027-02-22', mayBeTaxed: null }
+    const owing = monthsAhead({ debts: [{ ...CARD, paydownCents: 400_000 }] })
+    const early = refundEarly(owing, refund, '2026-12-15')!
+    expect(moves({ ahead: owing, refund }).find((move) => move.kind === 'file_early')).toEqual({
+      ...{ kind: 'file_early', takesAnOffer: true, worthCents: early.savesCents },
+      ...early,
+    })
+    expect(moves({ refund })).toEqual([])
   })
 
   it('leaves out what is not worth the time', () => {

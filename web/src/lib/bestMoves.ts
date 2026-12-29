@@ -2,7 +2,7 @@
 // to do, why, and what its amount means. Home says them the same in both
 // looks. Pure.
 
-import { listed } from '../../../server/src/lib/words'
+import { listed, plural } from '../../../server/src/lib/words'
 import type { Output } from '../api/client'
 import { paths } from '../routes'
 import { FEE_WORDS } from './feeWords'
@@ -44,6 +44,17 @@ export const rangeOf = ({ low, high }: MoveOf<'sell_to_pay'>['grows'], money: Mo
 /** "0% for 15 months, for a 3% fee". */
 const offerWords = ({ offer }: MoveOf<'lower_rate'>) =>
   `${offer.aprBps / 100}% for ${offer.months} months, for a ${offer.feeBps / 100}% fee`
+
+/** What a refund does to the debt's end; nothing when it is less than a month. */
+const refundEnds = ({ months, monthsWith }: MoveOf<'file_early'>) =>
+  months > monthsWith &&
+  `One like it, put to your debt, ends it ${plural(months - monthsWith, 'month')} sooner.`
+
+/** Why it may differ: a large sum from outside is taxed if it came out of a retirement account. */
+const refundDoubt = (taxed: MoveOf<'file_early'>['mayBeTaxed'], { money, date }: Say) =>
+  taxed
+    ? `If the ${money(taxed.amountCents)} that came in ${date(taxed.cameOn)} was from a retirement account, tax on it could shrink the refund or leave you owing.`
+    : 'It may be more or less this time.'
 
 const WORDS: ByKind<MoveWords> = {
   sell_to_pay: ({ paidCents, grows, asUsual, lossCountsBy }, { money, date }) => ({
@@ -90,6 +101,18 @@ const WORDS: ByKind<MoveWords> = {
     name: 'Move your cards to a lower rate',
     about: `What a card at ${offerWords(move)}, would save.`,
     worth: 'if you qualify',
+    to: paths.cardPayoff(),
+  }),
+  file_early: (move, { money, date }) => ({
+    name: 'File your taxes early',
+    about: [
+      `Your last refund, ${money(move.refundCents)}, came ${date(move.cameOn)}. File online once every W-2 is in, and the next could land around ${date(move.soonOn)}.`,
+      refundEnds(move),
+      refundDoubt(move.mayBeTaxed, { money, date }),
+    ]
+      .filter(Boolean)
+      .join(' '),
+    worth: 'less interest',
     to: paths.cardPayoff(),
   }),
 }

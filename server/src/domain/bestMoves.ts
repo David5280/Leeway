@@ -1,7 +1,8 @@
 // The money moves worth making outside the paycheck: selling investments to
 // pay a dearer debt, keeping new purchases off a card that charges on them at
 // once, ending a bank fee, asking for a quote on a cost that went up, a card
-// with no yearly fee, moving the cards to a lower rate. Each is worked out
+// with no yearly fee, moving the cards to a lower rate, filing taxes early for
+// a refund that pays debt. Each is worked out
 // where its own page has it; here they stand side by side, so the biggest one
 // comes first.
 
@@ -12,11 +13,13 @@ import { readCardYearFees, type CardYearFee } from './cardYearFees.js'
 import type { MonthsAhead } from './horizon/changedMonth.js'
 import { COMMON_OFFER, moveDebt, type MovedDebt, type Offer } from './horizon/moveDebt.js'
 import { readHorizon } from './horizon/read.js'
+import { refundEarly, type RefundEarly } from './horizon/refundEarly.js'
 import { sellToPay, worthSelling, type SoldToPay } from './horizon/sellToPay.js'
 import { readOutsideRetirement, type OutsideRetirement } from './investments/outsideRetirement.js'
 import { readPayWith, type ChargingCard, type FreeCard, type PayWith } from './payWith.js'
 import type { Settings } from './settings.js'
 import { readShopAround, type ShopAround } from './shopAround.js'
+import { readNextRefund, type NextRefund } from './tax/lastRefund.js'
 
 /** Less than this is not worth the owner's time. */
 const LEAST_WORTH_CENTS = 5_000
@@ -24,7 +27,7 @@ const LEAST_WORTH_CENTS = 5_000
 interface Move {
   /** What it saves while the owner keeps to their budgets, or for a quote, what the cost went up by in a year. */
   worthCents: number
-  /** Whether it waits on an offer, a quote or a change of card; otherwise the owner can do it today. */
+  /** Whether it waits on an offer, a quote, a change of card or a tax form; otherwise the owner can do it today. */
   takesAnOffer: boolean
 }
 
@@ -50,6 +53,7 @@ export type BestMove = Move &
         'accountId' | 'accountName' | 'feeCents' | 'creditsCents' | 'nextOn'
       >)
     | ({ kind: 'lower_rate'; offer: Offer } & MovedDebt)
+    | ({ kind: 'file_early' } & RefundEarly)
   )
 
 export interface MoveSources extends OutsideRetirement {
@@ -60,6 +64,9 @@ export interface MoveSources extends OutsideRetirement {
   fees: AvoidableFee[]
   costs: ShopAround[]
   cards: CardYearFee[]
+  /** Null without one to plan by, or once filing now gains nothing. */
+  refund: NextRefund | null
+  today: IsoDate
 }
 
 function sales({ ahead, investedCents, returnPercent, ...sources }: MoveSources): BestMove[] {
@@ -137,9 +144,16 @@ function transfers({ ahead }: MoveSources): BestMove[] {
   ]
 }
 
+/** Filing taxes early, while a refund like the last one would pay debt sooner. */
+function refunds({ ahead, refund, today }: MoveSources): BestMove[] {
+  const early = ahead && refund && refundEarly(ahead, refund, today)
+  if (!early) return []
+  return [{ kind: 'file_early', worthCents: early.savesCents, takesAnOffer: true, ...early }]
+}
+
 /** Every move worth making, those the owner can do today first, then the biggest. Pure. */
 export const bestMovesOf = (sources: MoveSources): BestMove[] =>
-  [sales, freeCards, feesToStop, quotes, cardsToSwap, transfers]
+  [sales, freeCards, feesToStop, quotes, cardsToSwap, transfers, refunds]
     .flatMap((movesOf) => movesOf(sources))
     .filter((move) => move.worthCents >= LEAST_WORTH_CENTS)
     .sort((a, b) => Number(a.takesAnOffer) - Number(b.takesAnOffer) || b.worthCents - a.worthCents)
@@ -150,14 +164,17 @@ export async function readBestMoves(
   today: IsoDate,
   now: Date,
 ): Promise<BestMove[]> {
-  const [{ ahead }, outside, payWith, { fees }, costs, cards] = await Promise.all([
+  const [{ ahead }, outside, payWith, { fees }, costs, cards, refund] = await Promise.all([
     readHorizon(db, settings, today, now),
     readOutsideRetirement(db, today),
     readPayWith(db, today),
     readAvoidableFees(db, today),
     readShopAround(db, today),
     readCardYearFees(db, today),
+    readNextRefund(db, today),
   ])
   const { returnPercent } = settings.retirement
-  return bestMovesOf({ ahead, ...outside, returnPercent, payWith, fees, costs, cards })
+  return bestMovesOf({
+    ...{ ahead, ...outside, returnPercent, payWith, fees, costs, cards, refund, today },
+  })
 }
