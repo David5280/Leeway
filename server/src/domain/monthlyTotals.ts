@@ -202,13 +202,13 @@ function flowTotals(
 export async function spendingByRange(
   db: Db,
   ranges: DateRange[],
+  includePending: boolean,
 ): Promise<{ spentCents: number; totals: CategoryTotal[] }[]> {
-  // Posted only: a typical month goes by what has settled.
   const categories = await listCategories(db)
-  const totalsByRange = await categoryTotalsByRange(db, ranges, false, null, {
+  const totalsByRange = await categoryTotalsByRange(db, ranges, includePending, null, {
     cardPayments: 'skipCardSide',
   })
-  const unfiled = await unfiledFlows(db, ranges, false)
+  const unfiled = await unfiledFlows(db, ranges, includePending)
   return ranges.map((_, i) => {
     const totals = totalsByRange[i]!
     const flows = flowTotals(sumTotals(categories, totals), totals, unfiled[i]!)
