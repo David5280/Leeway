@@ -6,7 +6,7 @@ import { periodContaining, shiftPeriod, type Period } from '../lib/periods.js'
 import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
-import { billCategoryIds } from './bills.js'
+import { billCategoryIds, listBills } from './bills.js'
 import { readCancelled } from './cancelled.js'
 import {
   categoryTotals,
@@ -19,8 +19,14 @@ import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
 import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
-import { recentDays, usualOf, usualTotals, type RecentSpending } from './projection.js'
-import { findSeries, historyReader, type HistoryReader } from './recurring.js'
+import { paysBill } from './paysBill.js'
+import { billCharge, recentDays, usualOf, usualTotals, type RecentSpending } from './projection.js'
+import {
+  findSeries,
+  historyReader,
+  type HistoryReader,
+  type StoredTransaction,
+} from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
 import { periodConfig, type Settings } from './settings.js'
@@ -63,7 +69,9 @@ export async function setAsides(db: Db, settings: Settings, today: IsoDate): Pro
  * Spending per category over the recent days, the rate projections run on,
  * with repeating charges kept on their schedule instead and what is not usual
  * left out (projection.ts, usualSpending.ts), and with it whatever the owner
- * cancelled (cancelled.ts), as neither comes again. A shorter history uses the
+ * cancelled (cancelled.ts), as neither comes again. A tracked bill comes on
+ * its own due date, so its payments leave the rate too (paysBill.ts), and
+ * a series they make is not counted beside it. A shorter history uses the
  * days it has, from the first transaction that counts; with none yet there is
  * nothing to go on (null).
  */
@@ -73,23 +81,31 @@ export async function recentSpending(
   today: IsoDate,
   readHistory?: HistoryReader,
 ): Promise<RecentSpending | null> {
-  const [past, cancelled] = await Promise.all([
+  const [past, cancelled, bills] = await Promise.all([
     readSpendingHistory(db, settings, today, readHistory),
     readCancelled(db),
+    listBills(db, today),
   ])
   if (past === null) return null
-  const stopped = past.found.filter(({ series }) => cancelled.has(series.key))
-  const found = past.found.filter((one) => !stopped.includes(one))
-  const over = [...past.oneOffs, ...stopped.flatMap(({ charges }) => charges)]
   const ranges = recentDays(today, past.first)
   const soFar = { start: today, end: addDays(today, 1) }
+  const pays = (charge: StoredTransaction) => paysBill(charge, bills, past.masks)
+  const apart = past.found.filter(({ series, last }) => cancelled.has(series.key) || pays(last))
+  const found = past.found.filter((one) => !apart.includes(one))
+  const over = [
+    ...past.oneOffs,
+    ...apart.flatMap(({ charges }) => charges),
+    ...past.everyday.filter((charge) => charge.date >= ranges[0]!.start && pays(charge)),
+  ]
   const [ofToday = [], ...totals] = await categoryTotalsByRange(
     db,
     [soFar, ...ranges],
     settings.includePending,
   )
+  const usual = usualOf(totals, found, over, ranges)
   return {
-    ...usualOf(totals, found, over, ranges),
+    ...usual,
+    scheduled: [...usual.scheduled, ...bills.map(billCharge)],
     today: usualTotals([ofToday], found, over, [soFar]),
   }
 }

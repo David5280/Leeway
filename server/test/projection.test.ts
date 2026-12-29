@@ -191,6 +191,15 @@ describe('scheduledBefore', () => {
   it('leaves out a series next due on the end or after it', () => {
     expect(scheduledBefore([charge({ nextDate: '2026-12-25' })], '2026-12-25').size).toBe(0)
   })
+
+  it('stops at the last date of a bill that ends', () => {
+    const weekly = charge({ nextDate: '2026-11-20', cadence: 'week', amountCents: 1_000 })
+    const upTo = (lastDate: string | null) => [
+      ...scheduledBefore([{ ...weekly, lastDate }], '2026-12-05').values(),
+    ]
+    expect(upTo('2026-11-27')).toEqual([2_000])
+    expect(upTo(null)).toEqual([3_000])
+  })
 })
 
 function category(id: string, fields: Partial<Category> = {}): Category {
