@@ -1,11 +1,11 @@
 // "Money you could keep" on Home: the best moves outside the paycheck, with
 // the math behind the first in its sheet.
 
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BestMove } from '../../lib/bestMoves'
-import { BEST_MOVES, CARD_FEE, FEE, QUOTE, SELL, TRANSFER } from '../../test/bestMoves'
+import { BEST_MOVES, CARD_FEE, FEE, FREE_CARD, QUOTE, SELL, TRANSFER } from '../../test/bestMoves'
 import { fakeServer, renderSignedIn } from '../../test/fake'
 import { HomeMoves } from './HomeMoves'
 
@@ -52,6 +52,7 @@ describe('HomeMoves', () => {
   })
 
   it.each([
+    [FREE_CARD, 'Interest on a usual month of purchases', '$10.00'],
     [FEE, 'In the last year', '$144'],
     [QUOTE, 'More a year', '$480'],
     [CARD_FEE, 'What holding it cost', '$250'],
@@ -77,6 +78,19 @@ describe('HomeMoves', () => {
     const sheet = await openSheet()
     expect(sheet).not.toHaveTextContent('If spending stays')
     expect(sheet).toHaveTextContent('Tax on a sale is not counted.')
+  })
+
+  it('says which cards to keep new purchases off, and what costs nothing instead', async () => {
+    show([FREE_CARD])
+    expect(await card()).toHaveTextContent(
+      'Keep new purchases off Old CardIt carries a balance, and most cards then charge interest from the day you buy. Use Paid Card or checking for now.$120a year at least',
+    )
+    cleanup()
+    const charging = ['Old Card', 'Store Card'].map((name) => ({ accountId: name, name }))
+    show([{ ...FREE_CARD, charging } as BestMove])
+    expect(await card()).toHaveTextContent(
+      'Keep new purchases off Old Card and Store CardThey carry a balance',
+    )
   })
 
   it("says when a card's next fee comes and what it gave back", async () => {

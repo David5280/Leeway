@@ -13,6 +13,11 @@ export const SELL: BestMove = {
     grows: { low: 12_000, mid: 19_000, high: 26_000 },
   },
 }
+export const FREE_CARD: BestMove = {
+  ...{ kind: 'use_free_card', takesAnOffer: false, worthCents: 12_000, checking: true },
+  charging: [{ accountId: 'c2', name: 'Old Card' }],
+  free: [{ accountId: 'c4', name: 'Paid Card' }],
+}
 export const FEE: BestMove = {
   ...{ kind: 'stop_fee', takesAnOffer: false, worthCents: 14_400, fee: 'monthly', count: 12 },
   ...{ accountId: 'a1', accountName: 'Old Checking' },
