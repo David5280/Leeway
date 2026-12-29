@@ -73,6 +73,6 @@ export const BASE: SplitFacts = {
   emergency: MET_FUND,
   goals: [],
   debtFreeReserveCents: 0,
-  yearlyCosts: [],
+  monthShape: { costs: [] },
   keepAhead: null,
 }

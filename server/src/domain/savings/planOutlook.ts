@@ -131,13 +131,15 @@ export function extraWithCushion(
 function outlookRun(facts: OutlookFacts, cardPlan: CardPlan): PayoffRun {
   const { toCardsCents, toCushionCents } = facts.sent[cardPlan]
   const debts = payoffDebts(debtsAfter(facts.debts, toCardsCents, facts.payoffOrder))
-  if (cardPlan === 'minimums') return planPayoff(debts, 0, 'minimums')
+  const { firstMonth } = facts.free
+  if (cardPlan === 'minimums') return planPayoff(debts, 0, 'minimums', firstMonth)
   const poolIn = beyondMinimums(facts.free, startingMinimums(debts))
   const shortCents = cardPlan === 'split' ? facts.cushionShortCents - toCushionCents : 0
   return planPayoff(
     debts,
     extraWithCushion(poolIn, shortCents, facts.cushionSharePercent),
     strategyFor(facts.payoffOrder),
+    firstMonth,
   )
 }
 

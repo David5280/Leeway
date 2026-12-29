@@ -33,7 +33,13 @@ import {
   type PayoffRun,
 } from '../payoff.js'
 import type { SplitDebt } from '../playbook/split.js'
-import { atUsual, beyondMinimums, freeByMonth, type FreeMoney } from '../retirement/freeMoney.js'
+import {
+  amountIn,
+  atUsual,
+  beyondMinimums,
+  freeByMonth,
+  type FreeMoney,
+} from '../retirement/freeMoney.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
 import { Purse } from '../playbook/splitLine.js'
 import { outcomesOf, owedNow, payoffDebts } from '../savings/planOutlook.js'
@@ -100,6 +106,8 @@ interface Goals {
 
 /** The free money a month has for the goals. */
 interface MonthMoney {
+  /** A monthly amount as this month holds it (freeMoney.ts amountIn). */
+  inMonth: (monthlyCents: number) => number
   /** For the goals before the cards, and, once the cards are clear, the ones after them too. */
   freeCents: number
   /** What the cards leave as they clear, for the goals after them. */
@@ -129,11 +137,11 @@ function fillGoals(
   }
   noteMet(0)
   for (let month = 1; month <= MAX_MONTHS && metIn.size < goals.length; month++) {
-    const { freeCents, leftoverCents, cardsOwe } = moneyIn(month)
+    const { inMonth, freeCents, leftoverCents, cardsOwe } = moneyIn(month)
     let saved = 0
     const fill = (goal: AheadGoal, purse: Purse, sharePercent: number) => {
       const need = left.get(goal.id)!
-      const setAside = Math.min(need, goal.setAsideMonthlyCents)
+      const setAside = Math.min(need, inMonth(goal.setAsideMonthlyCents))
       const most = Math.floor((purse.left * sharePercent) / 100)
       const got = setAside + purse.take(Math.min(need - setAside, most))
       left.set(goal.id, need - got)
@@ -208,6 +216,7 @@ export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents
 
   // What the goals before the cards take is what the cards go without.
   const whileOwing = (month: number) => ({
+    inMonth: (monthlyCents: number) => amountIn(facts, month, monthlyCents),
     freeCents: spareIn(month),
     leftoverCents: 0,
     cardsOwe: true,
@@ -215,7 +224,8 @@ export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents
   const { taken } = fillGoals({ ...goals, afterCards: [] }, whileOwing)
   const minimumsOnly = facts.minimumsOnly && goals.afterCards.length === 0
   const plannedIn = (month: number) => (minimumsOnly ? 0 : spareIn(month) - (taken[month - 1] ?? 0))
-  const extraIn = (month: number) => Math.max(0, plannedIn(month) + moreMonthlyCents)
+  const extraIn = (month: number) =>
+    Math.max(0, plannedIn(month) + amountIn(facts, month, moreMonthlyCents))
   const strategy =
     minimumsOnly && moreMonthlyCents <= 0 ? 'minimums' : strategyFor(facts.payoffOrder)
   return {
@@ -224,8 +234,8 @@ export function payDown(facts: AheadFacts, choice: AheadChoice, moreMonthlyCents
     whileOwing,
     owing: debts,
     minimumsCents: minimums,
-    budgetIn: (month) => minimums + extraIn(month),
-    run: planPayoff(debts, extraIn, strategy),
+    budgetIn: (month) => amountIn(facts, month, minimums) + extraIn(month),
+    run: planPayoff(debts, extraIn, strategy, facts.firstMonth),
   }
 }
 
@@ -238,7 +248,7 @@ export function lookAhead(facts: AheadFacts, choice: AheadChoice): Ahead {
   const { metIn, saved } = fillGoals(goals, (month) => {
     if (month < clearIn) return whileOwing(month)
     if (month === clearIn) return { ...whileOwing(month), leftoverCents }
-    return { freeCents: freeIn(month), leftoverCents: 0, cardsOwe: false }
+    return { ...whileOwing(month), freeCents: freeIn(month), cardsOwe: false }
   })
   return {
     owedByMonth: run.owedByMonth,

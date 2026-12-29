@@ -310,12 +310,12 @@ describe('get_money_plan', () => {
     await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
     const before = await call('plan_debt_payoff', {})
     await insertBankTransaction(ctx.db, card, {
-      ...{ date: '2026-02-10', name: 'ANNUAL MEMBERSHIP FEE', amountCents: 400_000 },
+      ...{ date: '2026-02-10', name: 'ANNUAL MEMBERSHIP FEE', amountCents: 300_000 },
     })
     const after = await call('plan_debt_payoff', {})
     expect(after.yourPlan).toMatchObject({
       months: before.yourPlan!.months! + 1,
-      costs: [{ amountCents: 400_000, inMonths: 3 }],
+      costs: [{ amountCents: 300_000, inMonths: 3 }],
     })
     // The pace is the same, and every place that plans the debt lands on the same date.
     expect(after.extraCents).toBe(before.extraCents)

@@ -2,6 +2,7 @@
 // go: a payment that ends joins it, and a cost that comes once a year is paid
 // from it in the month it comes. One reading for every date the plan gives. Pure.
 
+import type { FirstMonth } from '../payoff.js'
 import type { Ending } from './endings.js'
 
 /** A cost that comes once a year, with no bill and nothing saved for it. */
@@ -21,15 +22,26 @@ export interface FreeMoney {
   endings: Pick<Ending, 'name' | 'monthlyCents' | 'inMonths'>[]
   /** Paid from the month each comes in, and the months after it when that one is not enough. */
   costs: YearlyCost[]
+  /** How many months the first one ahead holds; 1 when left out. */
+  firstMonth?: FirstMonth
 }
 
 const MONTHS_A_YEAR = 12
 
+/** A monthly amount in this month ahead: the first one can hold more than a month of it. */
+export const amountIn = (
+  { firstMonth = 1 }: Pick<FreeMoney, 'firstMonth'>,
+  month: number,
+  monthlyCents: number,
+): number => (month === 1 ? Math.round(monthlyCents * firstMonth) : monthlyCents)
+
 /** What a month holds once every payment that ended before it has joined. */
-const withEndings = ({ monthlyCents, endings }: FreeMoney, month: number): number =>
-  endings
+function withEndings(free: FreeMoney, month: number): number {
+  const monthlyCents = free.endings
     .filter((one) => one.inMonths < month)
-    .reduce((sum, one) => sum + one.monthlyCents, monthlyCents)
+    .reduce((sum, one) => sum + one.monthlyCents, free.monthlyCents)
+  return amountIn(free, month, monthlyCents)
+}
 
 /** What comes due in a month: this month's costs count in the next, the first one planned. */
 const comingIn = (costs: YearlyCost[], month: number): number =>
@@ -53,7 +65,7 @@ export function freeByMonth(free: FreeMoney, keepCents = 0): (month: number) => 
       const next = known.length + 1
       const has = withEndings(free, next)
       owedCents += comingIn(free.costs, next)
-      const paid = Math.min(owedCents, Math.max(0, has - keepCents))
+      const paid = Math.min(owedCents, Math.max(0, has - amountIn(free, next, keepCents)))
       owedCents -= paid
       known.push(has - paid)
     }
@@ -64,7 +76,7 @@ export function freeByMonth(free: FreeMoney, keepCents = 0): (month: number) => 
 /** What each month has for the debts beyond their minimums, never below 0. */
 export function beyondMinimums(free: FreeMoney, minimumsCents: number): (month: number) => number {
   const freeIn = freeByMonth(free, minimumsCents)
-  return (month) => Math.max(0, freeIn(month) - minimumsCents)
+  return (month) => Math.max(0, freeIn(month) - amountIn(free, month, minimumsCents))
 }
 
 /** The same money on what a usual month leaves, which has a share of the yearly costs taken out already. */

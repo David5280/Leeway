@@ -247,7 +247,7 @@ describe('get_horizon', () => {
 
   it('is done sooner on every screen with a loan that ends on the way', async () => {
     await paidOwner()
-    await card('Acme Card', 2_500_000)
+    await card('Acme Card', 2_700_000)
     await call('update_settings', { savingsPlan: { cardPlan: 'statement' } })
     const loan = await call('create_bill', {
       name: 'Boat loan',
