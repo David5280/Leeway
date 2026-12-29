@@ -1,5 +1,5 @@
-// A short note at the foot of the screen after a one-tap change, with a way
-// to take it back: "Comcast tracked as a bill  Undo". It goes by itself after a
+// A short note at the foot of the screen after a one-tap change, most with a
+// way to take it back: "City Power tracked as a bill  Undo". It goes by itself after a
 // few seconds, or at once on Undo or its close button. Screen readers hear it
 // as a status, without moving focus.
 
@@ -16,8 +16,9 @@ export function Toast({
   onClose,
 }: {
   message: string
-  actionLabel: string
-  onAction: () => void
+  /** What the button that takes it back says; without the two there is no button. */
+  actionLabel?: string
+  onAction?: () => void
   onClose: () => void
 }) {
   useEffect(() => {
@@ -27,9 +28,11 @@ export function Toast({
   return (
     <div className="toast" role="status">
       <span className="grow">{message}</span>
-      <button type="button" className="linkbtn strong tap" onClick={onAction}>
-        {actionLabel}
-      </button>
+      {actionLabel && (
+        <button type="button" className="linkbtn strong tap" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
       <button type="button" className="toast-close tap" aria-label="Close" onClick={onClose}>
         <Icon name="close" size={16} />
       </button>

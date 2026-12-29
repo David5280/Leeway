@@ -1,7 +1,8 @@
 // Reads what the leak checks need, finds the leaks (duplicates.ts,
 // priceRises.ts), the yearly charges about to come back (renewals.ts) and the
-// bills charged for the first time (newBills.ts), and words them as account
-// alerts (leakAlerts.ts, renewalAlert.ts, newBillAlert.ts). Only
+// bills charged for the first time (newBills.ts) and what charged after it was
+// cancelled (chargedAgain.ts), and words them as account alerts
+// (leakAlerts.ts, renewalAlert.ts, newBillAlert.ts). Only
 // charges a merchant made are read (merchantCharges.ts), so a payment to a
 // person, and so their name, never reaches an alert. Even then an alert names
 // the merchant only when the bank's data says it is one (leakNames.ts).
@@ -11,9 +12,11 @@ import { addDays, type IsoDate } from '../../lib/dates.js'
 import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import { accountMasks } from '../accounts.js'
 import { listEveryBill } from '../bills.js'
+import { readCancelled } from '../cancelled.js'
 import { countedSql } from '../counted.js'
 import { historyReader, type HistoryReader, type StoredTransaction } from '../recurring.js'
 import { untrackedSeries, type UntrackedSeries } from '../untrackedRecurring.js'
+import { chargedAgainAlert, findChargedAgain, type ChargedAgain } from './chargedAgain.js'
 import {
   DUPLICATE_HISTORY_DAYS,
   findDoubleCharges,
@@ -40,6 +43,8 @@ export interface Leaks {
   renewals: DueRenewal[]
   /** First charges that look like bills nothing tracks yet. */
   newBills: StoredTransaction[]
+  /** Charges from what the owner said they cancelled. */
+  chargedAgain: ChargedAgain[]
   /**
    * The name an alert may show for each charge read, by the charge's id, or
    * null when it should name no one (leakNames.ts). Read while the bank's
@@ -140,17 +145,21 @@ export async function listLeaks(
     series = untrackedSeries(db, today, history),
   }: LeakReads = {},
 ): Promise<Leaks> {
-  const [coded, found, masks, renewals, past, bills] = await Promise.all([
+  const [coded, found, masks, renewals, past, bills, cancelled] = await Promise.all([
     postedCharges(db, today),
     series,
     accountMasks(db),
     history().then((past) => renewalsDue(db, today, past)),
     history(),
     listEveryBill(db, today),
+    readCancelled(db),
   ])
   // Only what a merchant charged, never money sent to a person.
   const newBills = findNewBills(past, bills, masks, today).filter((one) =>
     isMerchantCharge(codedLine(one)),
+  )
+  const chargedAgain = findChargedAgain(past, cancelled, bills, masks, today).filter(({ charge }) =>
+    isMerchantCharge(codedLine(charge)),
   )
   const repeating = codedSeries(found)
   const named = [
@@ -158,6 +167,7 @@ export async function listLeaks(
     ...repeating.flatMap(({ lines }) => lines),
     ...renewals.map(({ charge }) => codedLine(charge)),
     ...newBills.map(codedLine),
+    ...chargedAgain.map(({ charge }) => codedLine(charge)),
   ]
   const charges = coded.map(withoutCodes)
   return {
@@ -166,6 +176,7 @@ export async function listLeaks(
     rises: findPriceRises(repeating.map(asRepeating), today),
     renewals,
     newBills,
+    chargedAgain,
     names: leakNames(named, masks),
   }
 }
@@ -189,7 +200,7 @@ export function leakReader(db: Db, today: IsoDate, history: HistoryReader): Leak
  * one for it, and no one otherwise.
  */
 export function leakAlerts(
-  { duplicates, rises, renewals, newBills, names }: Omit<Leaks, 'doubles'>,
+  { duplicates, rises, renewals, newBills, chargedAgain, names }: Omit<Leaks, 'doubles'>,
   accountNames: Map<string, string>,
   format: AlertFormat,
 ): AccountAlert[] {
@@ -222,5 +233,9 @@ export function leakAlerts(
     const place = placeOf(charge)
     return place ? [newBillAlert(charge, place, format)] : []
   })
-  return [...doubles, ...risen, ...returning, ...first]
+  const again = chargedAgain.flatMap((one) => {
+    const place = placeOf(one.charge)
+    return place ? [chargedAgainAlert(one, place, format)] : []
+  })
+  return [...again, ...doubles, ...risen, ...returning, ...first]
 }

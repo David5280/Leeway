@@ -25,6 +25,7 @@ export const ALERT_LABELS: Record<AccountAlert['kind'], string> = {
   overdraft_fee: 'Fee',
   low_balance: 'Low',
   bill_change: 'Bill',
+  charged_again: 'Cancelled',
   duplicate_charge: 'Twice',
   price_rise: 'Price',
   renewal: 'Yearly',

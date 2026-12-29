@@ -49,6 +49,7 @@ export function BillForm({
   onSubmit,
   onCancel,
   onDelete,
+  onCancelled,
 }: {
   bill?: Bill
   initial: BillFields
@@ -58,6 +59,8 @@ export function BillForm({
   onSubmit: (fields: BillFields) => void
   onCancel: () => void
   onDelete?: () => void
+  /** The owner cancelled it: it comes off the list, and Leeway warns if it charges again. */
+  onCancelled?: () => void
 }) {
   const [fields, setFields] = useState(initial)
   const [amount, setAmount] = useState(typedAmount(initial.amountCents || null))
@@ -186,7 +189,17 @@ export function BillForm({
             Delete
           </button>
         )}
+        {onCancelled && (
+          <button type="button" className="btn" onClick={onCancelled} disabled={busy}>
+            I cancelled it
+          </button>
+        )}
       </div>
+      {onCancelled && (
+        <span className="small muted">
+          Tell Leeway you cancelled it, and it warns you if you are charged again.
+        </span>
+      )}
     </form>
   )
 }

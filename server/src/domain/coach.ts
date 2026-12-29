@@ -235,8 +235,8 @@ function untrackedItems({ untrackedCharges }: CoachSources, money: Money): Atten
     {
       priority: 'fyi',
       topic: 'cleanup',
-      message: `${what} Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.`,
-      forOwner: `${what} Track each one you keep, and ignore what you cancelled.`,
+      message: `${what} Ask whether each is still wanted: track it as a bill, or dismiss it, with cancelled true if they cancelled it.`,
+      forOwner: `${what} Track each one you keep, and say which you cancelled.`,
       tool: 'find_recurring',
     },
   ]

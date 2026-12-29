@@ -30,6 +30,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     label: 'Bill amount changes',
     hint: 'A bill that cost well more or less than usual',
   },
+  charged_again: {
+    label: 'Charged after you cancelled',
+    hint: 'Something you told Leeway you cancelled that charged you again',
+  },
   duplicate_charge: {
     label: 'Charged twice',
     hint: 'The same charge at one place more than once in a few days',

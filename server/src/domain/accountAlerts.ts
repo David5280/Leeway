@@ -3,7 +3,8 @@
 // the owner's warning, and overdraft fees the bank charged lately; a bill that
 // cost more or less than usual is one too (billChanges.ts), and so are money
 // leaks: a charge made twice and a repeating charge whose price went up, and a
-// yearly charge about to come back (leaks/). Pure: the accounts and recent
+// yearly charge about to come back, or something cancelled that charged again
+// (leaks/). Pure: the accounts and recent
 // charges come in, alerts come out, nothing is read here.
 // Alerts are worked out fresh from current balances, never stored.
 
@@ -25,6 +26,7 @@ export const ALERT_KINDS = [
   'overdraft_fee',
   'low_balance',
   'bill_change',
+  'charged_again',
   'duplicate_charge',
   'price_rise',
   'renewal',
@@ -35,6 +37,7 @@ export type AlertKind = (typeof ALERT_KINDS)[number]
 
 /** The kinds about one charge (leaks/), each news once per charge. */
 export const CHARGE_KINDS: readonly AlertKind[] = [
+  'charged_again',
   'duplicate_charge',
   'price_rise',
   'renewal',
@@ -53,7 +56,8 @@ export interface AccountAlert {
    * The amount the alert is about: how far overdrawn or over the limit, the
    * balance left for a low balance, the fees charged, what a changed bill
    * cost, what a duplicated charge was for each time, a risen price, what a
-   * yearly charge was last time, or a new bill's first charge.
+   * yearly charge was last time, a new bill's first charge, or what something
+   * cancelled charged.
    */
   amountCents: number
   /** Fees counted, or times a duplicated charge was made; 1 for every other kind. */

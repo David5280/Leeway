@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   'over_budget',
   'bill_due',
   'bill_change',
+  'charged_again',
   'duplicate_charge',
   'price_rise',
   'renewal',
