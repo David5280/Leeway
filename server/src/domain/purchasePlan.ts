@@ -82,6 +82,8 @@ export function planPurchase(inputs: PurchaseInputs): PurchasePlan {
       message: `It fits today. ${check.reasons[0]}`,
     }
   }
+  // Tight still fits, so it is never called out of reach.
+  const opening = check.verdict === 'tight' ? 'It is tight today' : 'Not today'
   const rate = savingRate(inputs)
   if (rate.cents === null) {
     return {
@@ -90,8 +92,7 @@ export function planPurchase(inputs: PurchaseInputs): PurchasePlan {
       basis: null,
       periodsNeeded: null,
       affordableBy: null,
-      message:
-        'Not today, and a typical period leaves nothing over after spending and goals, or no employer is paying yet. Ask how much the owner could put aside each period, or save for it with a purchase goal.',
+      message: `${opening}, and a typical period leaves nothing over after spending and goals, or no employer is paying yet. Ask how much the owner could put aside each period, or save for it with a purchase goal.`,
     }
   }
   const toSave = Math.max(0, amountCents - inputs.savedCents)
@@ -107,6 +108,6 @@ export function planPurchase(inputs: PurchaseInputs): PurchasePlan {
     basis: rate.basis,
     periodsNeeded,
     affordableBy,
-    message: `Not today. ${from} ${money(rate.cents)} each budget period, it is affordable by ${affordableBy} (${periodsNeeded} ${periodsNeeded === 1 ? 'period' : 'periods'}).${caveat}`,
+    message: `${opening}. ${from} ${money(rate.cents)} each budget period, it is affordable by ${affordableBy} (${periodsNeeded} ${periodsNeeded === 1 ? 'period' : 'periods'}).${caveat}`,
   }
 }

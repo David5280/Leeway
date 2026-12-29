@@ -1,13 +1,14 @@
 // Actions for coaching: a full check-in in one call, and "can I afford this?".
 
 import { z } from 'zod'
-import { affordability } from '../domain/afford.js'
+import { affordability, usualDayCents } from '../domain/afford.js'
 import { budgetSummaryWithRoom } from '../domain/budgetRoom.js'
 import { getCheckin } from '../domain/checkin.js'
 import { goalReading } from '../domain/goalProgress.js'
 import { listGoals } from '../domain/goals.js'
 import { planPurchase } from '../domain/purchasePlan.js'
 import { periodConfig, type Settings } from '../domain/settings.js'
+import { readSpendingLimit } from '../domain/spendingLimit.js'
 import { readUsualMonth, surplusPerPeriod } from '../domain/surplus.js'
 import type { AppContext } from '../context.js'
 import { formatCents } from '../lib/money.js'
@@ -27,10 +28,11 @@ async function checkToday(
 ) {
   // The budget with what can be spent now beside it, as the Overview's hero reads it.
   const { budget, cashFlow } = await budgetSummaryWithRoom(ctx.db, settings, ctx.now())
+  const limit = await readSpendingLimit(ctx.db, settings, ctx.now())
   const money = (cents: number) => formatCents(cents, settings.currency, settings.locale)
   return affordability(
     amountCents,
-    { cashFlow, budget, room: budget.spendable! },
+    { cashFlow, budget, room: budget.spendable!, usualDayCents: usualDayCents(limit) },
     categoryId,
     money,
     settings.locale,
@@ -55,7 +57,7 @@ export const canIAffordAction = defineAction({
   name: 'can_i_afford',
   title: 'Can I afford this?',
   description:
-    "Checks a purchase made today against what is safe to spend until payday (cash in checking after the bills due by then, any overdraft and what was put on cards since payday), its category's budget, the spending limit (get_spending_limit; limitLeftCents is what is left of it once bought), and what goals set aside from the budget hold back. verdict is 'yes', 'tight' (fits, but pushes a budget or the limit over, dips into money held for goals, or more than halves what can be spent a day) or 'no' (the bills due before payday, or what is already on cards since the last one, would not be covered). perDayBeforeCents is get_budget's spendable.perDayCents, the figure the owner sees, and perDayAfterCents the same once this is bought. With no checking balance (cashKnown false) only the budget is weighed, leftAfterBillsCents is null and the reasons say so. Give categoryId to check that category's budget too. reasons explain the verdict in plain words. For 'when could I afford it?', use when_can_i_afford. Nothing is bought or recorded.",
+    "Checks a purchase made today against what is safe to spend until payday (cash in checking after the bills due by then, any overdraft and what was put on cards since payday), its category's budget, the spending limit (get_spending_limit; limitLeftCents is what is left of it once bought), and what goals set aside from the budget hold back. verdict is 'yes', 'tight' (fits, but pushes a budget or the limit over, dips into money held for goals, leaves less a day than their days usually cost, or more than halves what can be spent a day) or 'no' (the bills due before payday, or what is already on cards since the last one, would not be covered). perDayBeforeCents is get_budget's spendable.perDayCents, the figure the owner sees, and perDayAfterCents the same once this is bought. With no checking balance (cashKnown false) only the budget is weighed, leftAfterBillsCents is null and the reasons say so. Give categoryId to check that category's budget too. reasons explain the verdict in plain words. For 'when could I afford it?', use when_can_i_afford. Nothing is bought or recorded.",
   input: purchaseInput,
   scope: 'read',
   surface: 'all',

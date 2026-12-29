@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AppContext } from '../src/context.js'
 import { carriesMask } from '../src/domain/accountNumber.js'
+import { usualDayCents } from '../src/domain/afford.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
 import { SPLIT_VERSION } from '../src/domain/playbook/split.js'
 import { line } from '../src/domain/playbook/splitLine.js'
 import { ESTIMATE_CAVEAT } from '../src/domain/purchasePlan.js'
+import type { SpendingLimit } from '../src/domain/spendingLimit.js'
+import { addDays } from '../src/lib/dates.js'
 import { actionCaller } from './actionCaller.js'
 import { CHOICE } from './fixtures/split.js'
 import {
@@ -360,6 +363,42 @@ describe('can_i_afford', () => {
     expect(result.reasons).toEqual(['What you can spend a day would drop from $150 to $50.'])
   })
 
+  describe('against how fast the owner usually spends', () => {
+    /** $70 on each of the 28 days before today, still running, and $980 of a budget left for 14 days. */
+    beforeEach(async () => {
+      const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 1_000_000 })
+      const days = Array.from({ length: 28 }, (_, back) => addDays('2026-11-16', -back))
+      for (const [n, date] of days.entries())
+        await insertBankTransaction(ctx.db, accountId, {
+          date,
+          name: `SHOP ${n}`,
+          amountCents: 7_000,
+        })
+      await call('create_category', { name: 'Shopping', budgetCents: 210_000 })
+    })
+    const check = (amountCents: number) => call('can_i_afford', { amountCents })
+
+    it('is tight when the days left would have to cost less than usual', async () => {
+      expect(await check(20_000)).toMatchObject({
+        verdict: 'tight',
+        reasons: [
+          'It fits if the days after it cost about $55.71 each. Yours usually cost about $67.50.',
+        ],
+      })
+    })
+
+    it('lets a purchase no bigger than a usual day by, since that day holds it', async () => {
+      expect(await check(6_000)).toMatchObject({ verdict: 'yes' })
+    })
+
+    it('says only how far past the limit it goes once it does', async () => {
+      const { verdict, reasons } = await check(100_000)
+      expect(verdict).toBe('tight')
+      expect(reasons[0]).toContain('would go $20 over')
+      expect(reasons.join(' ')).not.toContain('It fits if')
+    })
+  })
+
   it('says no when the bills before payday would not be covered', async () => {
     await paidBiweekly(150000)
     await call('create_bill', {
@@ -543,6 +582,20 @@ describe('can_i_afford', () => {
     expect(three.reasons[0]).toBe(
       'It fits the budgets only by using the $300 set aside for your goals and yearly costs.',
     )
+  })
+})
+
+describe('usualDayCents', () => {
+  it('spreads what is still expected over the days after today, while there are any', () => {
+    const day = { date: '2026-11-01', cents: 0 }
+    const limit = (gone: number) =>
+      ({
+        ...{ days: 10, spentCents: 20_000, projectedCents: 80_000 },
+        cumulative: Array.from({ length: gone }, () => day),
+      }) as SpendingLimit
+    expect(usualDayCents(limit(4))).toBe(10_000)
+    expect(usualDayCents(limit(10))).toBeNull()
+    expect(usualDayCents(null)).toBeNull()
   })
 })
 
