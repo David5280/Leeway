@@ -163,6 +163,9 @@ export function nameIsEssential(name: string): boolean {
   return essentialWords > 0
 }
 
+/** Whether a bill's name says it is a loan, paid in fixed installments, whoever lent it. */
+export const nameSaysLoan = (name: string): boolean => /\b(loan|mortgage)s?\b/i.test(name)
+
 /**
  * Whether one spending category reads as essential: by its bank codes when it
  * has any (all of them essential), otherwise by its name.

@@ -21,18 +21,20 @@ async function said(horizon: Horizon): Promise<string | null> {
 describe('UsualDebtDate', () => {
   it('gives the later date and what it costs', async () => {
     expect(await said(pacedHorizon(60_000))).toMatch(
-      /^That counts on your budgets\. The way you usually spend, it is \w+ 2027, for \$\d+ more interest\.$/,
+      /^That counts on your budgets\. The way you usually spend, it is \w+ 2027, for \$\d+ more interest\. $/,
     )
   })
 
-  it('says what a little less spending does when that moves it far', async () => {
+  it('says how far a little spending moves it either way', async () => {
     expect(await said(pacedHorizon(25_000))).toMatch(
-      /more interest\. Spending \$100 a month less makes it \w+ \d{4}\.$/,
+      /more interest\. Spending \$100 a month less makes it \w+ \d{4}, and \$100 more means it is \w+ \d{4}\. $/,
     )
   })
 
-  it('leaves that out when the minimums alone set the date', async () => {
-    expect(await said(pacedHorizon(1_000))).toMatch(/more interest\.$/)
+  it('gives only the later side when the minimums alone set the date', async () => {
+    expect(await said(pacedHorizon(1_000))).toMatch(
+      /more interest\. Spending \$100 a month more means it is never paid off\. $/,
+    )
   })
 
   it('says so when a usual month leaves nothing', async () => {

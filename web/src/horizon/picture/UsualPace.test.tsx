@@ -56,9 +56,9 @@ describe('UsualPace', () => {
 
   it('says how rough the date is when a little spending moves it far', () => {
     expect(said(paced(25_000))).toMatch(
-      /interest\. Spending \$100 a month less makes it \w+ \d{4}, and \$100 more makes it \w+ \d{4}\.$/,
+      /interest\. Spending \$100 a month less makes it \w+ \d{4}, and \$100 more means it is \w+ \d{4}\.$/,
     )
-    expect(said(paced(9_000))).toMatch(/and \$100 more makes it never\.$/)
+    expect(said(paced(9_000))).toMatch(/Spending \$100 a month more means it is never paid off\.$/)
   })
 
   it('draws it where it ends, or to the edge while it still owes', () => {

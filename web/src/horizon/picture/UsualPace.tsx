@@ -3,9 +3,9 @@
 // only when the two end in different months.
 
 import { CARDS } from '../../../../server/src/domain/horizon/ahead'
-import { SWING_CENTS, type Swing } from '../../../../server/src/domain/horizon/swing'
 import { Link } from 'react-router-dom'
 import { Money } from '../../components/design/Money'
+import { SwingWords } from '../../components/SwingWords'
 import { paths } from '../../routes'
 import type { Horizon, Outcome } from '../outcome'
 import { PARTS } from '../useArrival'
@@ -37,28 +37,9 @@ export function UsualPace({ horizon, outcome }: { horizon: Horizon; outcome: Out
           )}
         </>
       )}
-      . <Rough swing={swing} doneDate={doneDate} />
+      . <SwingWords swing={swing} usualMonth={usualMonth} doneDate={doneDate} />
       {later && id === CARDS ? <SeeCloser /> : <SeeMonth />}
     </p>
-  )
-}
-
-/** How far a little spending moves that date, so a jump from one day to the next is no surprise. */
-function Rough({
-  swing,
-  doneDate,
-}: {
-  swing: Swing | null
-  doneDate: (month: number | null) => string
-}) {
-  if (!swing) return null
-  const { spendingLess, spendingMore } = swing
-  const by = <Money cents={SWING_CENTS} />
-  return (
-    <>
-      Spending {by} a month less makes it <strong>{doneDate(spendingLess)}</strong>, and {by} more
-      makes it <strong>{spendingMore === null ? 'never' : doneDate(spendingMore)}</strong>.{' '}
-    </>
   )
 }
 

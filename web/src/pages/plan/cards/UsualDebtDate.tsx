@@ -4,9 +4,9 @@
 // It sits inside a card's button, so it is built of spans.
 
 import { CARDS } from '../../../../../server/src/domain/horizon/ahead'
-import { SWING_CENTS } from '../../../../../server/src/domain/horizon/swing'
 import { useAction } from '../../../api/hooks'
 import { Money } from '../../../components/design/Money'
+import { SwingWords } from '../../../components/SwingWords'
 import { AS_PLANNED, outcomeOf, type Horizon } from '../../../horizon/outcome'
 import { useDoneDate } from '../../../lib/useDoneDate'
 import { paceGap, type PaceGap } from '../../../horizon/picture/pace'
@@ -29,21 +29,15 @@ export function UsualDebtDate() {
   return <Later gap={gap} horizon={horizon} />
 }
 
-/** The later date with what it costs, and what a little less spending does to it. */
+/** The later date with what it costs, and how far a little spending moves it. */
 function Later({ gap, horizon }: { gap: PaceGap; horizon: Horizon }) {
   const doneDate = useDoneDate(horizon.today)
   const { usualMonth, moreInterestCents, swing } = gap
-  const sooner = swing?.spendingLess ?? null
   return (
     <span className="small">
       That counts on your budgets. The way you usually spend, it is <b>{doneDate(usualMonth)}</b>,
-      for <Money cents={moreInterestCents} /> more interest.
-      {sooner !== null && sooner < (usualMonth ?? Infinity) && (
-        <>
-          {' '}
-          Spending <Money cents={SWING_CENTS} /> a month less makes it <b>{doneDate(sooner)}</b>.
-        </>
-      )}
+      for <Money cents={moreInterestCents} /> more interest.{' '}
+      <SwingWords swing={swing} usualMonth={usualMonth} doneDate={doneDate} />
     </span>
   )
 }

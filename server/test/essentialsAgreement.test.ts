@@ -63,6 +63,23 @@ async function bothReadings() {
 }
 
 describe('essentials in the fund and the profile', () => {
+  it('counts a loan tracked as a bill whose payments no bank code names', async () => {
+    const rent = await call('create_category', { name: 'Rent' })
+    const debts = await call('create_category', { name: 'Debt payments' })
+    await monthly([['Landlord', 150_000, rent.id, null]])
+    await call('create_bill', {
+      ...{ name: 'Pine loan payment', amountCents: 40_000, categoryId: debts.id },
+      ...{ cadence: 'month', anchorDate: '2026-12-05' },
+    })
+    const { essentials } = (await call('get_emergency_fund'))!
+    expect(essentials).toMatchObject({
+      ...{ cents: 190_000, from: 'spending' },
+      ...{ categories: ['Rent'], partlyCounted: ['Debt payments'] },
+    })
+    const { digest } = await call('get_financial_profile')
+    expect(digest).toContain('months of essentials ($1,900 a month)')
+  })
+
   it("agree on the owner's pick, leaving out a payment to a card Leeway cannot see", async () => {
     const rent = await call('create_category', { name: 'Rent' })
     const debts = await call('create_category', { name: 'Debt payments' })
