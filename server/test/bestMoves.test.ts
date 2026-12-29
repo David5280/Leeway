@@ -55,11 +55,11 @@ const PAY_WITH: PayWith = {
   charging: [
     {
       ...{ accountId: 'c2', name: 'Old Card', aprPercent: 24, perHundredCents: 200 },
-      ...{ monthlyCents: 100_000, yearlyCents: 12_000 },
+      ...{ monthlyCents: 100_000, yearlyCents: 12_000, bills: [] },
     },
     {
       ...{ accountId: 'c3', name: 'Store Card', aprPercent: null, perHundredCents: null },
-      ...{ monthlyCents: 0, yearlyCents: null },
+      ...{ monthlyCents: 0, yearlyCents: null, bills: [] },
     },
   ],
   free: [{ accountId: 'c4', name: 'Paid Card', monthlyCents: 0, statementCents: 0, payBy: null }],

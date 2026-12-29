@@ -29,6 +29,7 @@ describe('payWith', () => {
     bankDetails: { ...NO_DETAILS, kind: 'credit' as const, ...details },
     paidCents: 0,
     monthlyCents: 60_000,
+    bills: [{ id: 'gym', name: 'Gym', monthlyCents: 4_000 }],
     ...fields,
   })
   /** One that charged interest on its last statement, still unpaid. */
@@ -52,6 +53,7 @@ describe('payWith', () => {
           monthlyCents: 60_000,
           // $12 a month on $600, for half of each month.
           yearlyCents: 7_200,
+          bills: [{ id: 'gym', name: 'Gym', monthlyCents: 4_000 }],
         },
       ],
       free: [],
@@ -176,5 +178,24 @@ describe('get_pay_with', () => {
     expect(ways.charging[0]!.monthlyCents).toBe(Math.round((300_000 * 365.25) / 12 / 91))
     expect(ways.charging[0]).toMatchObject({ aprPercent: 24, perHundredCents: 200 })
     expect(ways.yearlyCents).toBe(ways.charging[0]!.yearlyCents)
+  })
+
+  it('lists the bills that go on a card that charges, the dearest first, and no other', async () => {
+    const checking = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    const cardId = await carryingCard()
+    const bill = (name: string, amountCents: number, accountId: string) =>
+      ctx.db.query(
+        `INSERT INTO bills (name, amount_cents, cadence, anchor_date, account_id)
+         VALUES ($1, $2, 'month', '2027-02-01', $3)`,
+        [name, amountCents, accountId],
+      )
+    await bill('Music', 1_100, cardId)
+    await bill('Insurance', 12_000, cardId)
+    await bill('Rent', 150_000, checking.accountId)
+    const [charging] = (await call('get_pay_with')).charging
+    expect(charging!.bills).toEqual([
+      { id: expect.any(String), name: 'Insurance', monthlyCents: 12_000 },
+      { id: expect.any(String), name: 'Music', monthlyCents: 1_100 },
+    ])
   })
 })
