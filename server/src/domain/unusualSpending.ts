@@ -7,6 +7,7 @@ import type { Db } from '../db/pool.js'
 import { addDays, dateParts, daysBetween, type IsoDate } from '../lib/dates.js'
 import { listEveryBill } from './bills.js'
 import { readHolidays, type HolidaySpending } from './holidays.js'
+import { notBought } from './notBought.js'
 import { paysBill } from './paysBill.js'
 import type { Settings } from './settings.js'
 import { readSpendingHistory } from './spendingHistory.js'
@@ -51,7 +52,7 @@ export async function readUnusualSpending(
   const tracked = await listEveryBill(db, today)
   const since = addDays(today, -ONE_OFF_SHOWN_DAYS)
   const oneOffs = past.oneOffs
-    .filter((one) => one.date >= since && !paysBill(one, tracked, masks))
+    .filter((one) => one.date >= since && !notBought(one) && !paysBill(one, tracked, masks))
     .reverse()
     .slice(0, MOST_LISTED)
     .map((one) => ({

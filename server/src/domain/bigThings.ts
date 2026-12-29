@@ -11,10 +11,10 @@ import { listEveryBill } from './bills.js'
 import { merchantKey } from './merchantKey.js'
 import { neutralLabel } from './modelLabels.js'
 import { firstTransactionDay } from './monthlyTotals.js'
+import { notBought } from './notBought.js'
 import { paysBill } from './paysBill.js'
 import { shopsIn } from './peopleContext.js'
 import { historyBetween, type StoredTransaction } from './recurring.js'
-import { NOT_BOUGHT } from './spendingDrivers.js'
 import { merchantDisplayName } from './transactionName.js'
 import { ONE_OFF_LEAST_CENTS } from './usualSpending.js'
 
@@ -69,7 +69,7 @@ async function bigIn(db: Db, history: StoredTransaction[], end: IsoDate, today: 
     (one) =>
       one.date <= end &&
       one.amountCents >= ONE_OFF_LEAST_CENTS &&
-      !NOT_BOUGHT.has(one.providerCategoryPrimary ?? '') &&
+      !notBought(one) &&
       !paysBill(one, bills, masks),
   )
 }

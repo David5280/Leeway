@@ -10,6 +10,7 @@ import { listEveryBill } from './bills.js'
 import type { CategoryTotal } from './budget.js'
 import { listCategories, type Category } from './categories.js'
 import { categoryTotalsByRange } from './categoryTotals.js'
+import { notBought } from './notBought.js'
 import { paysBill } from './paysBill.js'
 import { usualOf, usualTotals } from './projection.js'
 import type { Settings } from './settings.js'
@@ -103,10 +104,10 @@ export async function readHolidays(
   if (!past || daysIn(usualRanges) < LEAST_USUAL_DAYS) return null
   const tracked = await listEveryBill(db, today)
   // The repeating charges already found hold the rest of the bills' payments.
-  const bills = [...past.oneOffs, ...past.everyday].filter((one) =>
-    paysBill(one, tracked, past.masks),
+  const owed = [...past.oneOffs, ...past.everyday].filter(
+    (one) => notBought(one) || paysBill(one, tracked, past.masks),
   )
-  const oneOffs = past.oneOffs.filter((one) => !bills.includes(one))
+  const oneOffs = past.oneOffs.filter((one) => !owed.includes(one))
   const [spent = [], ...usual] = await categoryTotalsByRange(
     db,
     [season, ...usualRanges],
@@ -116,8 +117,8 @@ export async function readHolidays(
     season,
     today,
     categories: await listCategories(db),
-    // Bills and repeating charges are owed whatever the season; a big gift counts toward it.
-    spent: usualTotals([spent], past.found, bills, [season]),
-    usual: usualOf(usual, past.found, [...bills, ...oneOffs], usualRanges),
+    // Bills, card interest and repeating charges are owed whatever the season; a big gift counts toward it.
+    spent: usualTotals([spent], past.found, owed, [season]),
+    usual: usualOf(usual, past.found, [...owed, ...oneOffs], usualRanges),
   })
 }
