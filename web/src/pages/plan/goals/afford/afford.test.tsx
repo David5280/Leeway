@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { affordPlan, checkOf } from '../../../../test/afford'
 import { failing, type Handlers } from '../../../../test/fake'
+import { payWith } from '../../../../test/payWith'
 import { planServer, renderPlanning } from '../../../../test/planning'
 import type { PurchasePlan } from './affordText'
 
@@ -50,6 +51,23 @@ describe('Can I afford it?', () => {
     expect(within(said).getByText('Yes.')).toHaveClass('good')
     expect(within(said).queryByRole('button', { name: 'Save for it' })).toBeNull()
     expect(server.actions('when_can_i_afford')).toEqual([{ amountCents: 5_000 }])
+  })
+
+  it('says which way of paying costs no interest, only for what fits', async () => {
+    const ways = { get_pay_with: () => payWith() }
+    const { user } = show(affordPlan(checkOf(20_000, 'yes', [FITS])), ways)
+    await ask(user, '', '200')
+    expect(await screen.findByText(/^Pay with/)).toHaveTextContent(
+      'Pay with Everyday card or checking: on Old card it costs $4.66 a month until it is paid off.',
+    )
+  })
+
+  it('names no way to pay for what does not fit', async () => {
+    const ways = { get_pay_with: () => payWith() }
+    const { server, user } = show(affordPlan(checkOf(120_000, 'no', [SHORT])), ways)
+    await ask(user, '', '1200')
+    expect(await answer()).toHaveTextContent(SHORT)
+    expect(server.actions('get_pay_with')).toHaveLength(0)
   })
 
   it('says not yet, when saving gets there, and starts a goal filled in from it', async () => {
