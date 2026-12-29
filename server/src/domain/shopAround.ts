@@ -10,10 +10,12 @@ import { median } from '../lib/money.js'
 import { convertCadence, PER_YEAR } from '../lib/periods.js'
 import { accountMasks } from './accounts.js'
 import { isUnder } from './bankCode.js'
+import { listEveryBill } from './bills.js'
 import { neutralLabel } from './modelLabels.js'
 import { shopsIn } from './peopleContext.js'
 import { findSeries, recentHistory, type Found, type StoredTransaction } from './recurring.js'
 import { seriesCodeOf } from './recurringSeries.js'
+import { chargeKeys, patternFinds } from './untrackedRecurring.js'
 
 export type ShopKind = 'insurance' | 'internet' | 'phone'
 
@@ -26,6 +28,7 @@ const KIND_CODES: [ShopKind, string][] = [
 
 /** Less than this a year saves too little to be worth the calls. */
 const LEAST_YEARLY_CENTS = 20_000
+const MONTHS_A_YEAR = 12
 /** Payments at least this long before the latest are from around a year ago. */
 const YEAR_AGO_DAYS = 270
 /** One old payment can be part of a month, so it takes two to say what it cost. */
@@ -37,7 +40,7 @@ export interface ShopAround {
   /** Set when the name could be anyone's: what a model is shown instead (modelLabels.ts). */
   modelLabel?: string
   kind: ShopKind
-  /** A month of it as it is now. */
+  /** A month of it as it is now, what its bill says when one tracks it. */
   monthlyCents: number
   /** A month of it around a year ago; null when that was not seen. */
   beforeMonthlyCents: number | null
@@ -59,12 +62,18 @@ function yearAgo({ charges, last }: Found<StoredTransaction>): number | null {
 export async function readShopAround(db: Db, today: IsoDate): Promise<ShopAround[]> {
   const history = await recentHistory(db, today)
   const shops = shopsIn(history)
-  const found = findSeries(history, today, await accountMasks(db))
+  const masks = await accountMasks(db)
+  const bills = await listEveryBill(db, today)
+  const found = findSeries(history, today, masks)
   return found
     .flatMap((one): ShopAround[] => {
       const { series, charges, last } = one
       const kind = kindOf(seriesCodeOf(charges))
-      const yearlyCents = Math.round(series.typicalAmountCents * PER_YEAR[series.cadence])
+      // A tracked bill follows its latest payments, so its price is the one Bills gives.
+      const bill = bills.find((each) => patternFinds(each, chargeKeys(last, masks)))
+      const yearlyCents = bill
+        ? bill.monthlyCents * MONTHS_A_YEAR
+        : Math.round(series.typicalAmountCents * PER_YEAR[series.cadence])
       if (!kind || series.direction !== 'out' || yearlyCents < LEAST_YEARLY_CENTS) return []
       const aMonth = (cents: number) => convertCadence(cents, series.cadence, 'month')
       const before = yearAgo(one)
@@ -75,7 +84,7 @@ export async function readShopAround(db: Db, today: IsoDate): Promise<ShopAround
           name: series.name,
           ...(modelLabel && { modelLabel }),
           kind,
-          monthlyCents: aMonth(series.typicalAmountCents),
+          monthlyCents: bill?.monthlyCents ?? aMonth(series.typicalAmountCents),
           beforeMonthlyCents: before === null ? null : aMonth(before),
           yearlyCents,
           payments: charges.map(({ date, amountCents }) => ({ date, amountCents })),

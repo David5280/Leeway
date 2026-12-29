@@ -134,6 +134,17 @@ function previousIsOpen(bill: BillRow, today: IsoDate): IsoDate | null {
 const overYearCents = (bill: BillRow) =>
   bill.averageCents ?? bill.learnedAverageCents ?? bill.amountCents
 
+/** How far ahead the latest amount still holds: about a season. */
+const SAME_SEASON_DAYS = 90
+
+/**
+ * What a payment due on `dueDate` is likely to be. A bill that swings with the
+ * season, like heating, stays near its latest amount for a season; past that,
+ * its average over a year, or one cold month would be charged all year.
+ */
+export const dueAmountCents = (bill: BillRow, dueDate: IsoDate, today: IsoDate): number =>
+  dueDate <= addDays(today, SAME_SEASON_DAYS) ? bill.amountCents : overYearCents(bill)
+
 /** Where a bill stands today: its next unpaid due date and a status for it. */
 export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
   const overdue = previousIsOpen(bill, today)

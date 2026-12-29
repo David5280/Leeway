@@ -122,6 +122,20 @@ describe('get_paycheck_year', () => {
     expect(parts.reduce((sum, one) => sum + one.amountCents, 0)).toBe(90_000)
   })
 
+  it('charges a heating bill its winter amount for a season, not all year', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)
+    await call('create_category', { name: 'Groceries', budgetCents: 40_000 })
+    await call('create_bill', {
+      ...{ name: 'Heating', matchPattern: 'heating', amountCents: 30_000, averageCents: 18_000 },
+      ...{ cadence: 'month', anchorDate: '2026-12-01' },
+    })
+    const { year } = await call('get_paycheck_year')
+    const amounts = year!.paychecks.flatMap((one) => one.bills).map((one) => one.amountCents)
+    expect(amounts.slice(0, 3)).toEqual([30_000, 30_000, 30_000])
+    expect(new Set(amounts.slice(3))).toEqual(new Set([18_000]))
+  })
+
   it('reaches a year ahead, with every date a bill is due on', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
     await insertPaychecks(ctx.db, accountId, BIWEEKLY, 210_000)

@@ -20,7 +20,7 @@ import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
 import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
-import { dueBefore, listBills, type Bill } from './bills.js'
+import { dueAmountCents, dueBefore, listBills, type Bill } from './bills.js'
 import { readBillsFromCash } from './cardBills.js'
 import { chargesToCover, readNewCharges, type CardCharge, type CardCharges } from './cardCharges.js'
 import { readFundHome } from './emergencyGoal.js'
@@ -113,7 +113,8 @@ export function lastDayDue(today: IsoDate, { date, source }: Pick<Payday, 'date'
 
 /**
  * Every unpaid bill date up to and including `through`, and every card
- * payment due by then, soonest first. A payment counts at what is still
+ * payment due by then, soonest first, each bill at what it is likely to be
+ * that far ahead (dueAmountCents). A card payment counts at what is still
  * owed toward its minimum, the least that has to leave checking.
  */
 export function billsBefore(
@@ -127,7 +128,7 @@ export function billsBefore(
       billId: bill.id,
       name: bill.name,
       dueDate,
-      amountCents: bill.amountCents,
+      amountCents: dueAmountCents(bill, dueDate, today),
       overdue: dueDate < today,
     })),
   )
@@ -147,10 +148,11 @@ export function billsBefore(
 }
 
 /**
- * Every bill, card payment and month of a payment plan to pay from cash through `through` (billsBefore),
- * read fresh: the one list behind the bills before payday on every screen
- * and the weeks ahead (calendar/forecast.ts). A bill charged to a card leaves
- * checking as the card's payment, so it is counted there, once.
+ * Every bill, card payment and month of a payment plan to pay from cash
+ * through `through` (billsBefore), read fresh: the one list behind the bills
+ * before payday on every screen and the weeks ahead (calendar/forecast.ts). A
+ * bill charged to a card leaves checking as the card's payment, so it is
+ * counted there, once.
  */
 export async function readBillsAhead(
   db: Db,
