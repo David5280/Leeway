@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import { readBestMoves } from '../domain/bestMoves.js'
 import { moveDebt } from '../domain/horizon/moveDebt.js'
+import { payOverTime } from '../domain/horizon/payOverTime.js'
 import { readPaycheckYear } from '../domain/horizon/paycheckYear.js'
 import { raiseWays } from '../domain/horizon/raise.js'
 import { readHorizon } from '../domain/horizon/read.js'
@@ -89,6 +90,24 @@ export const tryLowerRateAction = defineAction({
   },
 })
 
+export const tryPayOverTimeAction = defineAction({
+  name: 'try_pay_over_time',
+  title: 'See what paying over time could do',
+  description:
+    'What spreading a purchase over equal monthly payments at 0% would do, for "should I finance it?" or "is a payment plan worth it?". monthlyCents is each payment for months; debtGoneIn gives the months until the debt is gone without it and with it (0 when none is owed, null for never at this pace), and addedInterestCents what that debt charges on top because less goes to it. result is null with no plan yet. Read can_i_afford beside it for paying all of it now. It holds only at 0% with every payment on time: many store offers charge all the interest back when one is missed, so say so, and a plan with interest costs more than this. The choice is theirs, never scold. An estimate on their budgets. Nothing is changed.',
+  input: z.object({
+    amountCents: z.number().int().min(1).max(100_000_000),
+    months: z.number().int().min(2).max(60).default(12),
+  }),
+  scope: 'read',
+  surface: 'all',
+  run: async (ctx, { amountCents, months }) => {
+    const { settings, today } = await settingsAndToday(ctx)
+    const { ahead } = await readHorizon(ctx.db, settings, today, ctx.now())
+    return { result: ahead && payOverTime(ahead, amountCents, months) }
+  },
+})
+
 export const tryRaiseAction = defineAction({
   name: 'try_raise',
   title: 'See what a raise could do',
@@ -169,6 +188,7 @@ export const horizonActions = [
   getHorizonAction,
   getUnusualSpendingAction,
   tryLowerRateAction,
+  tryPayOverTimeAction,
   tryRaiseAction,
   getInvestedBesideDebtAction,
   getPaycheckYearAction,

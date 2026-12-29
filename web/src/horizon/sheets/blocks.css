@@ -60,6 +60,7 @@
 }
 
 .hz .hz-chip[aria-pressed='true'] {
+  border-color: var(--ink);
   background: var(--surface);
 }
 

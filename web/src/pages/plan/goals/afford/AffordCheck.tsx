@@ -2,8 +2,9 @@
 // in plain words from its own check (when_can_i_afford, which carries
 // can_i_afford's verdict), never an AI, so it works with no AI key. One
 // that fits is told which way of paying costs no interest. A "tight"
-// or "not yet" answer offers "Save for it", which opens a purchase goal
-// filled in from what was typed and the day saving would get there.
+// or "not yet" answer says what a 0% payment plan would do instead, and
+// offers "Save for it", which opens a purchase goal filled in from what was
+// typed and the day saving would get there.
 
 import { useState, type FormEvent } from 'react'
 import { useAction } from '../../../../api/hooks'
@@ -14,7 +15,9 @@ import { ErrorNote, Setting } from '../../../../components/ui'
 import { WayToPay } from '../../../../components/WayToPay'
 import { useApp } from '../../../../lib/app'
 import { longDate, parseMoney, periodWord } from '../../../../lib/format'
+import { LEAST_TO_SPREAD_CENTS } from '../../../../lib/payOverTime'
 import type { GoalDraft } from '../GoalForm'
+import { AffordOverTime } from './AffordOverTime'
 import { affordAnswer, goalDraftFor, type Asked, type PurchasePlan } from './affordText'
 
 /** The answer under the form, read out as it arrives. */
@@ -43,6 +46,9 @@ function Answer({
       ))}
       {plan.today.verdict !== 'no' && <WayToPay cents={asked.amountCents} className="small" />}
       {answer.when && <p className="small">{answer.when}</p>}
+      {plan.today.verdict !== 'yes' && asked.amountCents >= LEAST_TO_SPREAD_CENTS && (
+        <AffordOverTime cents={asked.amountCents} />
+      )}
       {answer.saveFor && (
         <div className="row">
           <button

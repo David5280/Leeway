@@ -1,14 +1,17 @@
 // "Try a splurge": what buying something would really cost, said once and
 // plainly. It names what gives way, and what that does to the date the cards
 // are paid off, then leaves the choice to the owner. It is firm only when the
-// money is not there before payday.
+// money is not there before payday. One that takes more than fun money is also
+// shown on a store's payment plan (SplurgeOverTime.tsx).
 
 import { useId, useState } from 'react'
 import { Money } from '../components/design/Money'
 import { WayToPay } from '../components/WayToPay'
 import { useApp } from '../lib/app'
 import { parseMoney, shortDate } from '../lib/format'
+import { LEAST_TO_SPREAD_CENTS } from '../lib/payOverTime'
 import { Moved } from './Moved'
+import { SplurgeOverTime } from './SplurgeOverTime'
 import { paysDifferently, type Choice, type Horizon, type Outcome } from './outcome'
 
 export function Splurge({
@@ -54,9 +57,17 @@ export function Splurge({
           {outcome.share.splurge.beyondCents === 0 && <WayToPay cents={choice.splurgeCents} />}
         </p>
       )}
+      {worthSpreading(outcome, choice.splurgeCents) && (
+        <SplurgeOverTime horizon={horizon} cents={choice.splurgeCents} />
+      )}
     </div>
   )
 }
+
+/** Whether a payment plan is worth a look: a price big enough, that takes more than fun money. */
+const worthSpreading = ({ share: { splurge } }: Outcome, cents: number): boolean =>
+  cents >= LEAST_TO_SPREAD_CENTS &&
+  splurge.beyondCents + splurge.fromSavingsCents + splurge.fromCardsCents > 0
 
 /** The true price of a splurge: where its money comes from, and what that moves. */
 function Price({ horizon, outcome }: { horizon: Horizon; outcome: Outcome }) {

@@ -176,6 +176,25 @@ describe('a splurge', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pay off Everyday card')
   })
 
+  it('shows the same purchase on a payment plan, for the length pressed', async () => {
+    const user = userEvent.setup()
+    await openHorizon()
+    buy('900')
+    const lengths = screen.getByRole('group', { name: 'Or pay over time' })
+    expect(within(lengths).getByRole('button', { name: '12 months' })).toBePressed()
+    expect(screen.getByText(/^At 0% for 12 months/)).toHaveTextContent('it is $75 a month')
+    await user.click(within(lengths).getByRole('button', { name: '6 months' }))
+    expect(screen.getByText(/^At 0% for 6 months/)).toHaveTextContent('it is $150 a month')
+  })
+
+  it('offers no payment plan for what fun money covers, or for a small price', async () => {
+    await openHorizon({ now: { funLeftCents: 0 } })
+    buy('99')
+    expect(screen.queryByRole('group', { name: 'Or pay over time' })).toBeNull()
+    buy('100')
+    expect(screen.getByRole('group', { name: 'Or pay over time' })).toBeVisible()
+  })
+
   it('takes savings first, and says what that delays', async () => {
     await openHorizon({
       now: { moves: [FREE_MOVE, move({ kind: 'save', name: 'Lake trip', amountCents: 40_000 })] },
