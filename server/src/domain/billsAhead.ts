@@ -6,7 +6,7 @@
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import type { Account } from './accounts.js'
-import { dueAmountCents, dueBefore, listBills, type Bill } from './bills.js'
+import { dueAmountCents, dueBefore, isOverdue, listBills, type Bill } from './bills.js'
 import { billsOnCards, readBillsFromCash } from './cardBills.js'
 import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
 import { planPaymentsDue } from './paymentPlans/ahead.js'
@@ -56,7 +56,7 @@ export function billsBefore(
       name: bill.name,
       dueDate,
       amountCents: dueAmountCents(bill, dueDate, today),
-      overdue: dueDate < today,
+      overdue: isOverdue(bill, dueDate, today),
     })),
   )
   const paymentDates = payments

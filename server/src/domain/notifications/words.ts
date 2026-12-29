@@ -11,6 +11,7 @@ import { APP_PATHS } from '../../lib/appPaths.js'
 import type { IsoDate } from '../../lib/dates.js'
 import type { AccountAlert, AlertFormat } from '../accountAlerts.js'
 import type { SpendAlertLevel } from '../ai/alerts.js'
+import type { BillStatus } from '../bills.js'
 import type { CategoryBudget } from '../budgetCategory.js'
 import type { LimitWarning } from '../limitPace.js'
 import type { NotificationKind } from './settings.js'
@@ -196,7 +197,7 @@ export interface DueBill {
   autopay: boolean
   nextDueDate: IsoDate
   daysUntilDue: number
-  status: 'paid' | 'overdue' | 'due_soon' | 'upcoming'
+  status: BillStatus
 }
 
 /** "is due tomorrow", "is due in 3 days", "was due yesterday", "was due 3 days ago". */

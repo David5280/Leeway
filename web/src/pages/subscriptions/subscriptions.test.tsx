@@ -202,6 +202,12 @@ describe('the subscriptions on Bills and subscriptions', () => {
     expect(within(row).getByText(/Monthly, overdue since/)).toHaveClass('over')
   })
 
+  it('says a renewal on autopay went by while its payment is on the way', async () => {
+    renderPage([sub('Tunes', 12, { status: 'on_its_way' })])
+    const row = await screen.findByRole('link', { name: /Tunes/ })
+    expect(within(row).getByText(/Monthly, renewed/)).toHaveClass('muted')
+  })
+
   it('opens a subscription right here, from its row or its address', async () => {
     renderPage([sub('Spotify', 12)], [], '/spending/bills?bill=bill-spotify')
     expect(await screen.findByRole('form', { name: 'Edit Spotify' })).toBeVisible()

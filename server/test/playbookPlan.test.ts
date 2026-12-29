@@ -140,6 +140,13 @@ describe('periodBills', () => {
     ])
   })
 
+  it('never calls an autopay bill overdue while its payment is on the way', () => {
+    const power = billOf({ anchorDate: '2026-10-14', matchPattern: 'NETCO', autopay: true })
+    expect(periodBills([power], periodStart, nextPayday, today)).toEqual([
+      expect.objectContaining({ dueDate: '2026-11-14', paid: false, overdue: false }),
+    ])
+  })
+
   it('marks a passed due date paid only when its payment was seen', () => {
     const seen = billOf({
       anchorDate: '2026-10-14',

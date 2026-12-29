@@ -51,6 +51,7 @@ function ListCard({ icon, title, rows }: { icon: IconName; title: string; rows: 
 
 const BILL_STATUS: Record<Bill['status'], string> = {
   paid: 'Paid',
+  on_its_way: 'Payment on its way',
   overdue: 'Overdue',
   due_soon: 'Due soon',
   upcoming: 'Upcoming',

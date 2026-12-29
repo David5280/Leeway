@@ -7,6 +7,7 @@
 
 import { Link } from 'react-router-dom'
 import type { CSSProperties } from 'react'
+import type { Bill } from '../../api/client'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
 import { SectionHead } from '../../components/design/SectionHead'
@@ -45,11 +46,16 @@ export function SubscriptionRows({ subs, onAdd }: { subs: Subscriptions; onAdd: 
   )
 }
 
+/** What its next due date is: a renewal that has come and gone unpaid never "renews" on a past day. */
+const PAST_WORDS: Partial<Record<Bill['status'], string>> = {
+  on_its_way: 'renewed',
+  overdue: 'overdue since',
+}
+
 function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number }) {
   const { money, settings } = useApp()
   const today = isoDaysAgo(0, settings.timeZone)
   const { bill } = one
-  // A renewal that has come and gone unpaid says so, not "renews" on a past day.
   const overdue = bill.status === 'overdue'
   return (
     <Link to={paths.bills(bill.id)} className="sub-row clickrow">
@@ -65,7 +71,7 @@ function SubscriptionRow({ one, biggest }: { one: Subscription; biggest: number 
                 at <Money cents={bill.amountCents} precision="cents" />
               </>
             )}
-            , {overdue ? 'overdue since' : 'renews'}{' '}
+            , {PAST_WORDS[bill.status] ?? 'renews'}{' '}
             {relativeDay(bill.nextDueDate, today, settings.locale)}
           </span>
           <UsualDay billId={bill.id} />
