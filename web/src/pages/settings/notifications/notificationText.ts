@@ -29,7 +29,10 @@ export const KIND_TEXT: Record<NotificationKind, { label: string; hint: string }
     label: 'Spending money',
     hint: 'The spending money from a paycheck on pace to run out before payday, or spent',
   },
-  bill_due: { label: 'Bills due', hint: 'A bill not on autopay, coming due, until it is paid' },
+  bill_due: {
+    label: 'Bills due',
+    hint: 'A bill not on autopay coming due, or any bill overdue, until it is paid',
+  },
   bill_change: {
     label: 'Bill amount changes',
     hint: 'A bill that cost well more or less than usual',

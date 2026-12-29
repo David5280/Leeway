@@ -131,24 +131,35 @@ const mayNotShowYet = (bill: BillRow, due: IsoDate, today: IsoDate): boolean =>
   (bill.matchPattern !== null || bill.categoryId !== null)
 
 /**
+ * Whether an autopay bill's payment showed for the due date before this one.
+ * If so, one that never shows now likely failed, which nobody is there to
+ * notice. After a whole cycle unseen it is taken as paid some other way.
+ */
+const showedLastTime = (bill: BillRow, due: IsoDate): boolean =>
+  covers(bill, lastBefore(bill.anchorDate, bill.cadence, due))
+
+/**
  * Whether the most recent past due date still needs paying. An autopay bill
- * is taken as paid once its payment has had time to show (mayNotShowYet). One
- * with no match pattern stays open until a payment in its
- * category at its amount shows up or the owner marks it paid, so its money is
- * still held back; only due dates from before it was tracked are taken as
- * paid, since Leeway may never have seen them.
+ * is taken as paid once its payment has had time to show (mayNotShowYet),
+ * unless the one before it did show (showedLastTime). One with no match
+ * pattern stays open until a payment in its category at its amount shows up or
+ * the owner marks it paid, so its money is still held back; only due dates
+ * from before it was tracked are taken as paid, since Leeway may never have
+ * seen them.
  */
 function previousIsOpen(bill: BillRow, today: IsoDate): IsoDate | null {
   if (bill.anchorDate >= today) return null
   const previous = lastBefore(bill.anchorDate, bill.cadence, today)
-  if (bill.autopay && !mayNotShowYet(bill, previous, today)) return null
+  if (bill.autopay && !mayNotShowYet(bill, previous, today) && !showedLastTime(bill, previous)) {
+    return null
+  }
   if (!bill.matchPattern && previous < bill.trackedOn) return null
   return covers(bill, previous) ? null : previous
 }
 
-/** Whether a due date still owed has passed. Autopay pays itself, so its payment is only on the way. */
+/** Whether a due date still owed is late. An autopay payment is only on its way at first. */
 export const isOverdue = (bill: Pick<Bill, 'autopay'>, due: IsoDate, today: IsoDate): boolean =>
-  !bill.autopay && due < today
+  daysBetween(due, today) > (bill.autopay ? SHOWS_WITHIN_DAYS : 0)
 
 /** What one comes to over a year: the owner's average, else the one worked out, else its amount. */
 const overYearCents = (bill: BillRow) =>
@@ -187,7 +198,9 @@ export function scheduleOf(bill: BillRow, today: IsoDate): Bill {
 }
 
 function statusOf(bill: BillRow, today: IsoDate, daysUntilDue: number): BillStatus {
-  if (daysUntilDue < 0) return bill.autopay ? 'on_its_way' : 'overdue'
+  if (daysUntilDue < 0) {
+    return isOverdue(bill, addDays(today, daysUntilDue), today) ? 'overdue' : 'on_its_way'
+  }
   if (daysUntilDue <= DUE_SOON_DAYS) return 'due_soon'
   // The latest due date (today or earlier) was paid, and the next is not close.
   const latestDue = lastBefore(bill.anchorDate, bill.cadence, addDays(today, 1))

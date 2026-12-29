@@ -169,7 +169,10 @@ export function BillForm({
           onChange={(categoryId) => set({ categoryId })}
         />
       </Setting>
-      <Setting label="Autopay" hint="Paid automatically, so it is never flagged as missed">
+      <Setting
+        label="Autopay"
+        hint="Paid automatically, so it is only flagged when a payment stops showing"
+      >
         <Switch label="Autopay" checked={fields.autopay} onChange={(autopay) => set({ autopay })} />
       </Setting>
       <ErrorNote error={error} />

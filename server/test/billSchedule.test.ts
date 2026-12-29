@@ -67,9 +67,14 @@ describe('scheduleOf', () => {
     expect(rent).toMatchObject({ nextDueDate: '2026-11-01', daysUntilDue: -16, status: 'overdue' })
   })
 
-  it('never calls an autopay bill overdue', () => {
-    const rent = scheduleOf(bill({ autopay: true, lastPaidDate: '2026-10-01' }), TODAY)
-    expect(rent).toMatchObject({ nextDueDate: '2026-12-01', status: 'upcoming' })
+  it('calls an autopay bill overdue only when its payments stopped showing', () => {
+    const failed = scheduleOf(bill({ autopay: true, lastPaidDate: '2026-10-01' }), TODAY)
+    expect(failed).toMatchObject({ nextDueDate: '2026-11-01', status: 'overdue' })
+    // Unseen for longer, or never seen: paid some way Leeway does not see.
+    for (const lastPaidDate of ['2026-09-01', null]) {
+      const rent = scheduleOf(bill({ autopay: true, lastPaidDate }), TODAY)
+      expect(rent).toMatchObject({ nextDueDate: '2026-12-01', status: 'upcoming' })
+    }
   })
 
   it('holds an autopay bill just due until its payment shows, for five days at most', () => {
