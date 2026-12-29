@@ -13,6 +13,8 @@ import type { IsoDate } from '../lib/dates.js'
 import { DAYS_PER_MONTH } from '../lib/periods.js'
 import { listAccounts, type Account } from './accounts.js'
 import { isCounted } from './accountSharing.js'
+import { listBills, type Bill } from './bills.js'
+import { billsOnCards } from './cardBills.js'
 import { isPaymentSql } from './cardCharges.js'
 import { interestOnBalance } from './cardInterest.js'
 import type { DateRange } from './categoryTotals.js'
@@ -37,7 +39,12 @@ export interface ChargingCard {
   monthlyCents: number
   /** What those cost in a year, even when each month's are paid off. */
   yearlyCents: number | null
+  /** The bills charged to it, the dearest a month first: one change to each moves it for good. */
+  bills: BillOnCard[]
 }
+
+/** A tracked bill that goes on a card, and what it comes to in a month. */
+export type BillOnCard = Pick<Bill, 'id' | 'name' | 'monthlyCents'>
 
 /** A card whose purchases cost nothing while each statement is paid in full. */
 export interface FreeCard {
@@ -68,13 +75,16 @@ type CardFacts = Pick<
   | 'bankDetails'
   | 'minimumPaymentCents'
   | 'paymentPlans'
-> & { paidCents: number; monthlyCents: number }
+> & { paidCents: number; monthlyCents: number; bills: BillOnCard[] }
 
 /**
  * A usual month of purchases, each month's paid off by its end, waits half a
  * month on average: half a month's interest, twelve times a year.
  */
 const yearOfInterest = (monthInterestCents: number) => monthInterestCents * 6
+
+const most = (a: { monthlyCents: number }, b: { monthlyCents: number }) =>
+  b.monthlyCents - a.monthlyCents
 
 /** Sorts the owner's cards into those that charge on a new purchase and those that do not. Pure. */
 export function payWith(cards: CardFacts[], checking: boolean, today: IsoDate): PayWith {
@@ -102,10 +112,9 @@ export function payWith(cards: CardFacts[], checking: boolean, today: IsoDate): 
       perHundredCents: costOf(EACH_CENTS),
       monthlyCents,
       yearlyCents: monthInterest === null ? null : yearOfInterest(monthInterest),
+      bills: card.bills,
     })
   }
-  const most = (a: { monthlyCents: number }, b: { monthlyCents: number }) =>
-    b.monthlyCents - a.monthlyCents
   return {
     charging: charging.sort(most),
     free: free.sort(most),
@@ -133,6 +142,20 @@ async function readPurchases(
   return new Map(rows.map((row) => [row.accountId, row.cents]))
 }
 
+/** The tracked bills on each of these cards, by account id, the dearest a month first. */
+async function readBillsOn(
+  db: Db,
+  cards: Account[],
+  today: IsoDate,
+): Promise<Map<string, BillOnCard[]>> {
+  const bills = billsOnCards(await listBills(db, today), cards).sort(most)
+  const byCard = new Map<string, BillOnCard[]>(cards.map((card) => [card.id, []]))
+  for (const { accountId, id, name, monthlyCents } of bills) {
+    byCard.get(accountId)!.push({ id, name, monthlyCents })
+  }
+  return byCard
+}
+
 /** What to pay with today. The usual month is the last three ordinary ones, the holidays aside. */
 export async function readPayWith(db: Db, today: IsoDate): Promise<PayWith> {
   const accounts = (await listAccounts(db)).filter(isCounted)
@@ -147,8 +170,10 @@ export async function readPayWith(db: Db, today: IsoDate): Promise<PayWith> {
       )
     : new Map<string, number>()
   const perMonth = DAYS_PER_MONTH / (usual?.days ?? 1)
+  const bills = await readBillsOn(db, cards, today)
   const facts = cards.map((card) => ({
     ...card,
+    bills: bills.get(card.id)!,
     paidCents: paid.get(card.id) ?? 0,
     monthlyCents: Math.max(0, Math.round((purchases.get(card.id) ?? 0) * perMonth)),
   }))

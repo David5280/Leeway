@@ -49,6 +49,10 @@ const LONG_WAYS: PayWith = {
       perHundredCents: 250,
       monthlyCents: 1_250_000,
       yearlyCents: 187_440,
+      bills: [
+        { id: 'a', name: 'Consolidated Insurance And Assistance Group', monthlyCents: 123_400 },
+        { id: 'b', name: 'Metropolitan Water And Sewer Authority', monthlyCents: 111_100 },
+      ],
     },
   ],
   free: [

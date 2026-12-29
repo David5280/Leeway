@@ -10,6 +10,7 @@ import { Card } from '../../../components/design/Card'
 import { Money } from '../../../components/design/Money'
 import { SectionHead } from '../../../components/design/SectionHead'
 import {
+  BillsToSwitch,
   ChargesFromDayOne,
   FREE_CARD_NOTE,
   FreeWhile,
@@ -29,6 +30,7 @@ export function WhatToPayWithCard() {
       <p>
         <WhyItMatters yearlyCents={yearlyCents} tone="warn" />
       </p>
+      <BillsToSwitch ways={ways} />
       <span className="small muted">What a usual month puts on each, the holidays aside.</span>
       <ul className="payoff-rows">
         {charging.map((card) => (

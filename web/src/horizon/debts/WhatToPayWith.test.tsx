@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { fakeServer, renderSignedIn } from '../../test/fake'
-import { payWith } from '../../test/payWith'
+import { payWith, payWithBills } from '../../test/payWith'
+import { billPath } from '../../lib/calendar'
 import type { PayWith } from '../../lib/payWith'
 import { WhatToPayWith } from './WhatToPayWith'
 
@@ -53,9 +54,23 @@ describe('WhatToPayWith', () => {
     expect(said).not.toHaveTextContent('stays free only')
   })
 
+  it('names the bills that go on it, each a tap from its page, while there is a free way to pay', async () => {
+    show(payWithBills())
+    const said = await section()
+    expect(said).toHaveTextContent(
+      'Start with the bills that go there, about $131 a month. Change how each is paid once, and it stops costing interest.',
+    )
+    expect(within(said).getByRole('link', { name: /Insurance.*\$120/ })).toHaveAttribute(
+      'href',
+      billPath('insurance'),
+    )
+  })
+
   it('says so when no way to pay is free', async () => {
-    show(payWith({ free: [], checking: false }))
-    expect(await section()).toHaveTextContent('Every card you have charges from day one')
+    show(payWithBills({ free: [], checking: false }))
+    const said = await section()
+    expect(said).toHaveTextContent('Every card you have charges from day one')
+    expect(said).not.toHaveTextContent('Start with the bills')
   })
 
   it('is not there while no card charges', async () => {

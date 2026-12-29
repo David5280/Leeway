@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { billPath } from '../../../lib/calendar'
 import type { PayWith } from '../../../lib/payWith'
 import { fakeServer, renderSignedIn } from '../../../test/fake'
-import { payWith } from '../../../test/payWith'
+import { payWith, payWithBills } from '../../../test/payWith'
 import { WhatToPayWithCard } from './WhatToPayWith'
 
 function show(ways: PayWith) {
@@ -24,6 +25,18 @@ describe('What to pay with, on paying off your debts', () => {
     expect(old!.querySelector('.move-problem')).toHaveStyle({ width: '100%' })
     expect(everyday).toHaveTextContent('Everyday card$600Free if you pay $1,800.00 by Apr 4')
     expect(everyday!.querySelector('.move-in')).toHaveStyle({ width: '50%' })
+  })
+
+  it('names the bills that go on it, each a tap from its page, while there is a free way to pay', async () => {
+    show(payWithBills())
+    const said = await card()
+    expect(said).toHaveTextContent(
+      'Start with the bills that go there, about $131 a month. Change how each is paid once, and it stops costing interest.',
+    )
+    expect(within(said).getByRole('link', { name: /Insurance.*\$120/ })).toHaveAttribute(
+      'href',
+      billPath('insurance'),
+    )
   })
 
   it('leaves out what a free card asks for with none', async () => {

@@ -1,9 +1,11 @@
 // What each way to pay costs, in words, for the debts page in both looks. Each
 // look passes the class it colors a cost with.
 
+import { Link } from 'react-router-dom'
 import { useApp } from '../lib/app'
+import { billPath } from '../lib/calendar'
 import { shortDate } from '../lib/format'
-import type { PayWith } from '../lib/payWith'
+import { freeWays, type PayWith } from '../lib/payWith'
 import { Money } from './design/Money'
 
 /** What a free card asks for, wherever one is suggested. */
@@ -26,6 +28,31 @@ export const WhyItMatters = ({ yearlyCents, tone }: { yearlyCents: number; tone:
     )}
   </>
 )
+
+/**
+ * The bills that go on a card that charges, each a tap from its page: the
+ * easiest part to move, as one change to each lasts. Null with none, or with
+ * no free way to pay them.
+ */
+export function BillsToSwitch({ ways }: { ways: PayWith }) {
+  const bills = ways.charging.flatMap((card) => card.bills)
+  if (bills.length === 0 || freeWays(ways) === null) return null
+  const monthlyCents = bills.reduce((sum, bill) => sum + bill.monthlyCents, 0)
+  return (
+    <div>
+      <p>
+        Start with the bills that go there, about <Money cents={monthlyCents} /> a month. Change how
+        each is paid once, and it stops costing interest.
+      </p>
+      {bills.map((bill) => (
+        <Link key={bill.id} to={billPath(bill.id)} className="list-row clickrow">
+          <span className="grow">{bill.name}</span>
+          <Money cents={bill.monthlyCents} />
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 export const ChargesFromDayOne = ({
   card: { perHundredCents },

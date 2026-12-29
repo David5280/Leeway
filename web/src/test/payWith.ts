@@ -13,6 +13,7 @@ export function payWith(fields: Partial<PayWith> = {}): PayWith {
         perHundredCents: 233,
         monthlyCents: 120_000,
         yearlyCents: 16_800,
+        bills: [],
       },
     ],
     free: [
@@ -28,4 +29,14 @@ export function payWith(fields: Partial<PayWith> = {}): PayWith {
     yearlyCents: 16_800,
     ...fields,
   }
+}
+
+/** The same, with two bills on the card that charges. */
+export function payWithBills(fields: Partial<PayWith> = {}): PayWith {
+  const [old] = payWith().charging
+  const bills = [
+    { id: 'insurance', name: 'Insurance', monthlyCents: 12_000 },
+    { id: 'music', name: 'Music', monthlyCents: 1_100 },
+  ]
+  return payWith({ charging: [{ ...old!, bills }], ...fields })
 }

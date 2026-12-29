@@ -6,6 +6,7 @@
 
 import { useAction } from '../../api/hooks'
 import {
+  BillsToSwitch,
   ChargesFromDayOne,
   FREE_CARD_NOTE,
   FreeWhile,
@@ -37,6 +38,7 @@ function Answer({ ways }: { ways: PayWith }) {
       <p>
         <WhyItMatters yearlyCents={ways.yearlyCents} tone="hz-tone-owe" />
       </p>
+      <BillsToSwitch ways={ways} />
       {ways.free.length > 0 && <p className="hz-lately-next">{FREE_CARD_NOTE}</p>}
     </>
   )
