@@ -21,7 +21,7 @@ async function openLoanForm(owed?: string) {
     list_accounts: () => [card],
     list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),
     add_owned_or_owed: (input) => ({ id: 'loan-family', ...input }),
-    plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
+    plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche', leftOut: [] }),
   })
   renderPlanning(paths.cardPayoff())
   const user = userEvent.setup()

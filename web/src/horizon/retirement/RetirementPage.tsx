@@ -142,7 +142,7 @@ function Retirement({ facts, horizon }: { facts: RetirementInput; horizon: Horiz
           </button>
         )}
       </div>
-      <LoansThatEnd title="Loans that end">
+      <LoansThatEnd title="Loans and leases that end">
         Once one is paid off, its payment can go to your savings, and you need that much less to
         live on.
       </LoansThatEnd>

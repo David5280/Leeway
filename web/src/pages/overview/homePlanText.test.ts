@@ -128,11 +128,11 @@ describe('gainWords', () => {
 
   it('says when the cards are clear and how much less interest the plan pays than the minimums', () => {
     expect(gainWords(option('statement'), 'en-US', money)).toBe(
-      'Debt free Jun 2027, and $1260 less interest than paying minimums.',
+      'Cards paid off Jun 2027, and $1260 less interest than paying minimums.',
     )
   })
 
   it('says only when the cards are clear for the minimums themselves', () => {
-    expect(gainWords(option('minimums'), 'en-US', money)).toBe('Debt free Dec 2030.')
+    expect(gainWords(option('minimums'), 'en-US', money)).toBe('Cards paid off Dec 2030.')
   })
 })

@@ -108,6 +108,7 @@ export function layersOf({ debts }: DebtsAhead, span: number): DebtLayer[] {
 export interface DebtRow {
   id: string
   name: string
+  isCard: boolean
   owedCents: number
   aprBps: number
   months: number | null
@@ -130,10 +131,12 @@ export function rowsOf(today: string, payoff: DebtsAhead | null, plans: DebtPlan
     owedCents: number,
     place: number | null,
   ): DebtRow[] => {
-    const aprBps = termsOf.get(id)?.aprBps
-    if (aprBps === undefined) return []
+    const terms = termsOf.get(id)
+    if (!terms) return []
+    const { type, aprBps } = terms
+    const isCard = type === 'credit'
     const goneIn = payoffMonth(today, months)
-    return [{ id, name, owedCents, aprBps, months, goneIn, interestCents, place }]
+    return [{ id, name, isCard, owedCents, aprBps, months, goneIn, interestCents, place }]
   }
   const paidEarly = new Set(early.map((debt) => debt.id))
   return [

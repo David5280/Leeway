@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  endingsOf,
-  readsLikeLoan,
-  spendingIn,
-  type Ending,
-} from '../src/domain/retirement/endings.js'
+import { endingsOf, spendingIn, type Ending } from '../src/domain/retirement/endings.js'
 import { billOf } from './fixtures/playbook.js'
 
 const TODAY = '2026-11-17'
@@ -58,20 +53,5 @@ describe('spendingIn', () => {
 
   it('leaves alone what was never spending', () => {
     expect(spendingIn(400_000, [ending({ inSpending: false })], 24)).toBe(400_000)
-  })
-})
-
-describe('readsLikeLoan', () => {
-  it.each(['Car loan', 'Acme Motor Finance', 'Home mortgage', 'Affirm', 'Bike financing'])(
-    'takes %s as one',
-    (name) => expect(readsLikeLoan({ name, matchPattern: null })).toBe(true),
-  )
-
-  it('goes by what pays it too', () => {
-    expect(readsLikeLoan({ name: 'Truck', matchPattern: 'acme auto lending' })).toBe(true)
-  })
-
-  it.each(['Rent', 'Internet', 'Financial Times', 'Sloane Gym'])('does not take %s', (name) => {
-    expect(readsLikeLoan({ name, matchPattern: null })).toBe(false)
   })
 })

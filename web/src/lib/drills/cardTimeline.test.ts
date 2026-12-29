@@ -15,12 +15,12 @@ describe('cardTimelineDrill', () => {
   const drill = cardTimelineDrill(option, {
     plan: 'Split with savings',
     about: 'Every spare dollar goes to cards.',
-    debtFree: 'Debt free Aug 2027',
+    debtFree: 'Cards paid off Aug 2027',
     paidOff: (debt) => `Paid off ${debt.paidOffDate}`,
   })
 
   it('answers with when every card is paid off, under the plan', () => {
-    expect(drill.figure).toEqual({ text: 'Debt free Aug 2027' })
+    expect(drill.figure).toEqual({ text: 'Cards paid off Aug 2027' })
     expect(drill.subtitle).toBe('Split with savings')
   })
 

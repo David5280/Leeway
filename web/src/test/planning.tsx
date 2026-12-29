@@ -231,6 +231,7 @@ export function debtPlans(
     extraCents,
     // No money plan unless a test gives one: the minimums' date stands.
     yourPlan: null,
+    leftOut: [],
   }
 }
 

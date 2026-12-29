@@ -538,6 +538,7 @@ describe('Net worth', () => {
         // History from long ago, so every range has more to show.
         historyStart: '2020-01-01',
         estimatedBefore: null,
+        leftOut: [],
       }),
     })
     renderPlanning('/wealth')
@@ -586,6 +587,7 @@ describe('Net worth', () => {
         history: history.slice(0, 1),
         historyStart: '2026-06-01',
         estimatedBefore: null,
+        leftOut: [],
       }),
     })
     renderPlanning('/wealth')
@@ -611,6 +613,7 @@ describe('Net worth', () => {
         // Rebuilt from transactions back to March; recorded from Nov 17.
         historyStart: '2026-03-14',
         estimatedBefore: '2026-11-17',
+        leftOut: [],
       }),
     })
     renderPlanning('/wealth')

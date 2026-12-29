@@ -40,6 +40,7 @@ const worth = () => ({
   ],
   historyStart: '2026-06-01',
   estimatedBefore: null,
+  leftOut: [],
 })
 
 /** Wealth at `route`, with a stand-in for each page it opens. */

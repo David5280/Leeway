@@ -16,7 +16,7 @@ interface Words {
   plan: string
   /** What the plan does with the money, from the page's plan list. */
   about: string
-  /** When every card is paid off: "Debt free Jan 2028". */
+  /** When every card is paid off: "Cards paid off Jan 2028". */
   debtFree: string
   /** When one card is paid off: "Paid off May 2027". */
   paidOff: (debt: Debt) => string

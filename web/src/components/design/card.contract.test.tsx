@@ -163,6 +163,7 @@ function serve() {
       liabilitiesCents: 200000,
       netWorthCents: 700000,
       history: [worthPoint('2026-01-01', 500000), worthPoint('2026-11-17', 700000)],
+      leftOut: [],
     }),
     // Wealth's net worth: nothing entered by hand, and a usual month of saving.
     list_owned_and_owed: () => ({ owned: [], owed: [], ownedCents: 0, owedCents: 0 }),

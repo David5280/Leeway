@@ -6,10 +6,11 @@
 // assumptions made are on Retirement, which looks closer at stopping work.
 
 import { useMemo, useState } from 'react'
+import type { NetWorth } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import { BirthYearForm } from '../../components/BirthYearForm'
+import { LeftOutCard } from '../../components/LeftOutCard'
 import { Shell } from '../../components/Shell'
-import type { NetWorth } from '../../../../server/src/domain/netWorth'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { couldStop } from '../../../../server/src/domain/retirement/stopping'
 import { useMediaQuery } from '../../lib/useMediaQuery'
@@ -66,6 +67,7 @@ export function WealthPage() {
       </div>
       {read && (
         <Cards title="What it is built from">
+          <LeftOutCard loans={worth.data.leftOut} />
           <InvestmentMixCard />
           <OwnedCard />
           <SavingsRateCard />

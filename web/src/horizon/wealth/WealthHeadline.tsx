@@ -1,9 +1,10 @@
 // The page's answer: what the owner is worth, how a year has changed it and
 // why, and what it is on its way to become.
 
-import type { NetWorth } from '../../../../server/src/domain/netWorth'
+import type { NetWorth } from '../../api/client'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
+import { leftOutWords } from '../../lib/leftOutWords'
 import { monthYear } from '../../lib/format'
 import { About } from '../About'
 import { Answer } from '../PageAnswer'
@@ -11,7 +12,7 @@ import { yearChange, type Behind, type YearChange } from './behind'
 import type { Future } from './future'
 
 export function WealthHeadline({
-  worth: { netWorthCents },
+  worth: { netWorthCents, leftOut },
   behind,
   future,
   extraMonthlyCents,
@@ -41,7 +42,7 @@ export function WealthHeadline({
       }
     >
       {change && <Why change={change} />}
-      {future && <Later future={future} extraCents={extraMonthlyCents} />}
+      {future && <Later future={future} extraCents={extraMonthlyCents} />} {leftOutWords(leftOut)}
     </Answer>
   )
 }

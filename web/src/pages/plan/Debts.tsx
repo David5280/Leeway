@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { DebtPlans } from '../../api/client'
 import { useAction } from '../../api/hooks'
+import { LeftOutCard } from '../../components/LeftOutCard'
 import { LoadingOrError, Setting } from '../../components/ui'
 import { AmountNote, useAmountField } from '../../components/AmountNote'
 import { isCounted, isOwed } from '../../lib/accounts'
@@ -139,6 +140,12 @@ function AddLoanButton({ onOpen }: { onOpen: () => void }) {
   )
 }
 
+/** The loans no plan above counts, since Leeway sees only their payment. */
+function LoansNotCounted() {
+  const plans = useAction('plan_debt_payoff', {})
+  return plans.data ? <LeftOutCard loans={plans.data.leftOut} /> : null
+}
+
 export function DebtsSection() {
   const [adding, setAdding] = useState(false)
   const [extra, setExtra] = useState('')
@@ -157,6 +164,7 @@ export function DebtsSection() {
     return (
       <>
         {form}
+        <LoansNotCounted />
         <NoDebts hasAccounts={accounts.data.length > 0} addButton={addButton} />
       </>
     )
@@ -164,6 +172,7 @@ export function DebtsSection() {
   return (
     <>
       {form}
+      <LoansNotCounted />
       <Card static="list" label="Your debts" className="stack-sm">
         <div className="row-between wrap">
           <h2>Your debts</h2>

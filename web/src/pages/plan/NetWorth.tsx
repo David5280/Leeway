@@ -7,6 +7,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useAction } from '../../api/hooks'
 import { LineChart } from '../../components/charts/LineChart'
+import { LeftOutCard } from '../../components/LeftOutCard'
 import { Card } from '../../components/design/Card'
 import { HeroFigure } from '../../components/design/HeroFigure'
 import { Money } from '../../components/design/Money'
@@ -16,6 +17,7 @@ import { useApp } from '../../lib/app'
 import { netWorthDrill } from '../../lib/drills/plan'
 import { longDate, shortDate } from '../../lib/format'
 import { isoDaysAgo } from '../../lib/dates'
+import { leftOutWords } from '../../lib/leftOutWords'
 import { historyNote, rangesWithMore, startReference, worthChange } from '../../lib/worth'
 
 const RANGES = [
@@ -51,7 +53,7 @@ export function NetWorthSection() {
     setHistoryStart(worth.data.historyStart)
   }
   if (!worth.data) return <LoadingOrError error={worth.error} />
-  const { assetsCents, liabilitiesCents, netWorthCents, history } = worth.data
+  const { assetsCents, liabilitiesCents, netWorthCents, history, leftOut } = worth.data
   const points = history.map((p) => ({ date: p.date, cents: p.netWorthCents }))
   const change = worthChange(worth.data)
   // With the year: history can start a year or more back.
@@ -72,7 +74,9 @@ export function NetWorthSection() {
             </>
           }
         />
+        {leftOut.length > 0 && <span className="small muted">{leftOutWords(leftOut)}</span>}
       </Card>
+      <LeftOutCard loans={leftOut} />
       {/* The hero above opens the math; this card is the chart, read under a finger. */}
       <Card static="chart" label="Net worth over time" className="stack">
         <h2>Is your net worth growing?</h2>

@@ -18,6 +18,7 @@ const worth = (netWorthCents: number, liabilitiesCents: number): NetWorth => ({
   history: [],
   historyStart: null,
   estimatedBefore: null,
+  leftOut: [],
 })
 
 describe('Your money now', () => {

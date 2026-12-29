@@ -62,7 +62,7 @@ export function server(accounts: Account[] = everyAccount, extra: Handlers = {})
     list_recent_balances: () => [],
     list_goals: () => [],
     list_alerts: () => [],
-    get_net_worth: () => ({ history: [] }),
+    get_net_worth: () => ({ history: [], leftOut: [] }),
     summarize_accounts: (input) => {
       const ids = (input.accountIds as string[] | undefined) ?? []
       const picked = ids.length ? accounts.filter((a) => ids.includes(a.id)) : accounts

@@ -277,7 +277,7 @@ describe('Paying off your debts', () => {
       'Until your $1,000 safety fund is full, 50% of spare money goes to it.Your plan',
     )
     expect(card.querySelector('.plan-figures')).toHaveTextContent(
-      'WhenDebt free Aug 2027Interest in all$310',
+      'WhenCards paid off Aug 2027Interest in all$310',
     )
     expect(card).toHaveTextContent('Dates assume your pay, bills and budgets stay the same')
   })
@@ -300,7 +300,7 @@ describe('Paying off your debts', () => {
   it('draws the balance falling to nothing over the same two years as every plan', async () => {
     show()
     await plans()
-    const chart = screen.getByRole('img', { name: 'Paid off. Debt free Aug 2027.' })
+    const chart = screen.getByRole('img', { name: 'Paid off. Cards paid off Aug 2027.' })
     const line = chart.querySelector('.plan-chart-line')!.getAttribute('d')!
     expect(line.startsWith('M0 0 L13.3 15 ')).toBe(true)
     // Paid off at 8 of the 24 months: a third of the way across, at the bottom.
@@ -315,10 +315,10 @@ describe('Paying off your debts', () => {
   it('looks at another plan without saving it, then keeps it from Make this my plan', async () => {
     const { server, user } = show()
     await user.click((await plans()).getByRole('button', { name: 'Minimum payments' }))
-    const chart = screen.getByRole('img', { name: 'Still $1,000 owed. Debt free Dec 2030.' })
+    const chart = screen.getByRole('img', { name: 'Still $1,000 owed. Cards paid off Dec 2030.' })
     expect(chart).toHaveTextContent('Still $1,000 owed')
     expect(screen.getByRole('region', { name: 'How to pay them' })).toHaveTextContent(
-      'Debt free Dec 2030Interest in all$1,510',
+      'Cards paid off Dec 2030Interest in all$1,510',
     )
     expect(server.actions('update_settings')).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Make this my plan' }))
@@ -401,7 +401,7 @@ describe('Paying off your debts', () => {
     await plans()
     expect(screen.getByText('No card debt')).toBeInTheDocument()
     // Nothing to pay down draws no line.
-    expect(screen.queryByRole('img', { name: /Debt free|No card debt/ })).toBeNull()
+    expect(screen.queryByRole('img', { name: /Cards paid off|No card debt/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'When each card is paid off' })).toBeNull()
   })
 

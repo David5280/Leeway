@@ -218,6 +218,7 @@ describe('netWorthDrill', () => {
     history: [worthPoint('2026-01-01', 500000), worthPoint('2026-11-17', 700000)],
     historyStart: '2026-01-01',
     estimatedBefore: null,
+    leftOut: [],
   }
 
   it('takes what is owed from what is owned, with the year as its trend', () => {
