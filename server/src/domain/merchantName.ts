@@ -16,9 +16,16 @@
 // The raw text itself stays stored and is shown in the transaction's details.
 // How a name is cased is merchantCase.ts; the place a line ends with, merchantPlace.ts.
 
+import { remember } from '../lib/remember.js'
 import { asciiDigits } from './accountNumber.js'
 import { readableName } from './merchantCase.js'
 import { withoutPlace } from './merchantPlace.js'
+
+/**
+ * How many names are remembered once read. Every page reads a year of the
+ * same lines, most of them for several of its figures, and this holds them all.
+ */
+const NAMES_KEPT = 10_000
 
 /** What a transaction is called when the bank's text holds nothing readable or safe to show. */
 export const GENERIC_NAME = 'Bank transaction'
@@ -206,7 +213,7 @@ function merchantWords(text: string): string {
  * A readable name for a bank's raw transaction text. See the top of this
  * file for what it promises.
  */
-export function cleanMerchantName(raw: string): string {
+export const cleanMerchantName = remember((raw: string): string => {
   // "BP#1234": a store number glued to the brand is split off, so the brand stays.
   const text = words(raw.replace(/(\p{L})#(?=\p{N})/gu, '$1 #')).join(' ')
   if (CARD_PAYMENT.test(text)) return CARD_PAYMENT_NAME
@@ -214,16 +221,16 @@ export function cleanMerchantName(raw: string): string {
   if (transfer) return transferName(transfer[1]!, transfer[2]!)
   const name = merchantWords(text)
   return name ? readableName(name) : GENERIC_NAME
-}
+}, NAMES_KEPT)
 
 /**
  * A merchant name Plaid already gave, made safe and readable: shouting is
  * calmed and any number is taken out, but the words are the bank's own.
  */
-export function tidyMerchantName(merchantName: string): string {
+export const tidyMerchantName = remember((merchantName: string): string => {
   const name = trimEnds(withoutNumbers(words(merchantName).join(' ')))
   return name ? readableName(name) : GENERIC_NAME
-}
+}, NAMES_KEPT)
 
 /**
  * Whether a name cleanMerchantName gave names no merchant: nothing readable,
