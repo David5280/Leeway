@@ -6,11 +6,11 @@ import {
   accountPatchSchema,
   createManualAccount,
   deleteAccount,
-  listAccounts,
   manualAccountInputSchema,
 } from '../domain/accounts.js'
 import { DEFAULT_LOW_BALANCE_CENTS, FEE_DAYS } from '../domain/accountAlerts.js'
 import { getAccountsView } from '../domain/accountView.js'
+import { listAccountsToAdd } from '../domain/moneyLeaving.js'
 import { listAlerts } from '../domain/alerts.js'
 import { BILL_CHANGE_THRESHOLD } from '../domain/billAmountChange.js'
 import { DUPLICATE_DAYS } from '../domain/leaks/duplicates.js'
@@ -19,7 +19,7 @@ import { NEW_BILL_DAYS } from '../domain/leaks/newBills.js'
 import { RENEWAL_NOTICE_DAYS } from '../domain/leaks/renewals.js'
 import { updateAccountWithinPensionLimit } from '../domain/retirement/pensionStore.js'
 import { defineAction } from './action.js'
-import { settingsAndToday } from './today.js'
+import { settingsAndToday, today } from './today.js'
 
 /** Some accounts by id; none, or ids that match no account, mean every account. */
 const accountIdsInput = z.object({
@@ -30,11 +30,11 @@ export const listAccountsAction = defineAction({
   name: 'list_accounts',
   title: 'List accounts',
   description:
-    'List bank and manual accounts with balances in cents. For credit and loan accounts the balance is the amount owed. kind says what each account is (checking, savings, retirement, pension, investment, credit_card, loan or other), from the bank or as the owner set it (kindChoice). unsharedAt is set when the bank no longer shares the account: its balance is as of balanceUpdatedAt and stays out of every total. includeHidden false lists only counted accounts, leaving out hidden and unshared ones.',
+    'List bank and manual accounts with balances in cents. For credit and loan accounts the balance is the amount owed. kind says what each account is (checking, savings, retirement, pension, investment, credit_card, loan or other), from the bank or as the owner set it (kindChoice). unsharedAt is set when the bank no longer shares the account: its balance is as of balanceUpdatedAt and stays out of every total. leavingCents, 0 for most, is money the balance still holds that has already landed in another account, like a card payment not posted here yet: take it off before adding accounts up, as net worth does. includeHidden false lists only counted accounts, leaving out hidden and unshared ones.',
   input: z.object({ includeHidden: z.boolean().default(true) }),
   scope: 'read',
   surface: 'all',
-  run: (ctx, { includeHidden }) => listAccounts(ctx.db, includeHidden),
+  run: async (ctx, { includeHidden }) => listAccountsToAdd(ctx.db, await today(ctx), includeHidden),
 })
 
 export const createAccountAction = defineAction({

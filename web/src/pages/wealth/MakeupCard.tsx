@@ -7,6 +7,7 @@ import { useAction } from '../../api/hooks'
 import { ShareRows, ShareStrip } from '../../components/charts/ShareStrip'
 import { Card } from '../../components/design/Card'
 import { Money } from '../../components/design/Money'
+import { LeavingNote } from '../../components/LeavingNote'
 import { SectionHead } from '../../components/design/SectionHead'
 import { makeupInsight, wealthMakeup, type MakeupPart } from './makeup'
 
@@ -20,6 +21,7 @@ export function MakeupCard() {
       <SectionHead icon="wallet" title="What it's made of" />
       <p className="small muted">{makeupInsight(makeup)}</p>
       <MakeupSide title="What you own" cents={makeup.ownCents} parts={makeup.own} />
+      <LeavingNote accounts={accounts.data} className="small muted" />
       <MakeupSide title="What you owe" cents={makeup.oweCents} parts={makeup.owe} />
     </Card>
   )
