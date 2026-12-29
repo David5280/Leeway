@@ -94,6 +94,12 @@ describe('HomeMoves', () => {
     cleanup()
     show([{ ...REFUND, monthsWith: 14 } as BestMove])
     expect(await card()).not.toHaveTextContent('sooner')
+    cleanup()
+    const mayBeTaxed = { amountCents: 800_000, cameOn: '2026-05-06' }
+    show([{ ...REFUND, mayBeTaxed } as BestMove])
+    expect(await card()).toHaveTextContent(
+      'If the $8,000 that came in May 6 was from a retirement account, tax on it could shrink the refund or leave you owing.',
+    )
   })
 
   it('says only the budgets while the usual spending is not known', async () => {

@@ -4,11 +4,11 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { monthsUntil } from '../savings/debtFreeBy.js'
-import type { LastRefund } from '../tax/lastRefund.js'
+import type { NextRefund } from '../tax/lastRefund.js'
 import { CARDS, lookAhead } from './ahead.js'
 import type { MonthsAhead } from './changedMonth.js'
 
-export interface RefundEarly extends LastRefund {
+export interface RefundEarly extends NextRefund {
   /** Interest until the debt is gone when it lands as late as the last one, and when it lands soon. */
   lateInterestCents: number
   soonInterestCents: number
@@ -21,7 +21,7 @@ export interface RefundEarly extends LastRefund {
 /** Null with nothing owed, or no end to it in sight. */
 export function refundEarly(
   { facts, choice }: Pick<MonthsAhead, 'facts' | 'choice'>,
-  last: LastRefund,
+  last: NextRefund,
   today: IsoDate,
 ): RefundEarly | null {
   const landingOn = (day: IsoDate) => {

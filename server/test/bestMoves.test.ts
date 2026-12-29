@@ -153,7 +153,7 @@ describe('bestMovesOf', () => {
 
   it('files early for a refund like the last one while it would pay debt', () => {
     const last = { refundCents: 150_000, cameOn: '2026-04-20' }
-    const refund = { ...last, usualOn: '2027-04-20', soonOn: '2027-02-22' }
+    const refund = { ...last, usualOn: '2027-04-20', soonOn: '2027-02-22', mayBeTaxed: null }
     const owing = monthsAhead({ debts: [{ ...CARD, paydownCents: 400_000 }] })
     const early = refundEarly(owing, refund, '2026-12-15')!
     expect(moves({ ahead: owing, refund }).find((move) => move.kind === 'file_early')).toEqual({

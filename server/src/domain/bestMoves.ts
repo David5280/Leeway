@@ -19,7 +19,7 @@ import { readOutsideRetirement, type OutsideRetirement } from './investments/out
 import { readPayWith, type ChargingCard, type FreeCard, type PayWith } from './payWith.js'
 import type { Settings } from './settings.js'
 import { readShopAround, type ShopAround } from './shopAround.js'
-import { readLastRefund, type LastRefund } from './tax/lastRefund.js'
+import { readNextRefund, type NextRefund } from './tax/lastRefund.js'
 
 /** Less than this is not worth the owner's time. */
 const LEAST_WORTH_CENTS = 5_000
@@ -65,7 +65,7 @@ export interface MoveSources extends OutsideRetirement {
   costs: ShopAround[]
   cards: CardYearFee[]
   /** Null without one to plan by, or once filing now gains nothing. */
-  refund: LastRefund | null
+  refund: NextRefund | null
   today: IsoDate
 }
 
@@ -171,7 +171,7 @@ export async function readBestMoves(
     readAvoidableFees(db, today),
     readShopAround(db, today),
     readCardYearFees(db, today),
-    readLastRefund(db, today),
+    readNextRefund(db, today),
   ])
   const { returnPercent } = settings.retirement
   return bestMovesOf({

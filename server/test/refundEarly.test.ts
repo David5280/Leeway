@@ -3,9 +3,11 @@
 // Every name and amount is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { recategorize } from '../src/domain/categorize.js'
 import { CARDS, lookAhead, type AheadFacts } from '../src/domain/horizon/ahead.js'
 import { refundEarly } from '../src/domain/horizon/refundEarly.js'
-import { readLastRefund, refundAhead } from '../src/domain/tax/lastRefund.js'
+import { readNextRefund, refundAhead } from '../src/domain/tax/lastRefund.js'
+import { actionCaller } from './actionCaller.js'
 import { CARD } from './fixtures/split.js'
 import {
   createTestContext,
@@ -38,7 +40,7 @@ const facts: AheadFacts = {
   ...{ costs: [], endings: [], goals: [] },
 }
 const choice = { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 }
-const REFUND = { ...LAST, usualOn: '2027-04-20', soonOn: '2027-02-22' }
+const REFUND = { ...LAST, usualOn: '2027-04-20', soonOn: '2027-02-22', mayBeTaxed: null }
 const early = (changes: Partial<AheadFacts> = {}, refund = REFUND) =>
   refundEarly({ facts: { ...facts, ...changes }, choice }, refund, '2026-12-15')
 
@@ -68,9 +70,10 @@ describe('refundEarly', () => {
   })
 })
 
-describe('readLastRefund', () => {
+describe('readNextRefund', () => {
   let ctx: Awaited<ReturnType<typeof createTestContext>>
   let accountId: string
+  const { call } = actionCaller(() => ctx)
 
   beforeAll(async () => {
     ctx = await createTestContext()
@@ -86,7 +89,7 @@ describe('readLastRefund', () => {
       ...{ date, name, amountCents: -amountCents },
       ...{ primary: 'INCOME', detailed: 'INCOME_TAX_REFUND' },
     })
-  const readOn = (today: string) => readLastRefund(ctx.db, today)
+  const readOn = (today: string) => readNextRefund(ctx.db, today)
 
   it('takes the biggest refund of the last season', async () => {
     expect(await readOn('2026-12-15')).toBeNull()
@@ -100,6 +103,26 @@ describe('readLastRefund', () => {
     expect(await readOn('2026-12-15')).toEqual(REFUND)
     // Before the next season is near, there is nothing to do about it.
     expect(await readOn('2026-10-15')).toBeNull()
+  })
+
+  it('names the largest sum from outside that year, which may be taxed', async () => {
+    await refund('2026-04-20', 150_000)
+    await call('create_category', {
+      ...{ name: 'Moves', kind: 'transfer', providerCategories: ['TRANSFER_IN'] },
+    })
+    const moneyIn = (date: string, amountCents: number) =>
+      insertBankTransaction(ctx.db, accountId, {
+        ...{ date, name: 'DEPOSIT', amountCents: -amountCents },
+        ...{ primary: 'TRANSFER_IN', detailed: 'TRANSFER_IN_OTHER_TRANSFER_IN' },
+      })
+    await moneyIn('2026-03-03', 499_900)
+    await recategorize(ctx.db)
+    expect((await readOn('2026-12-15'))?.mayBeTaxed).toBeNull()
+    await moneyIn('2026-05-06', 800_000)
+    await recategorize(ctx.db)
+    expect((await readOn('2026-12-15'))?.mayBeTaxed).toEqual({
+      ...{ amountCents: 800_000, cameOn: '2026-05-06' },
+    })
   })
 
   it('is over once this season’s has come, and leaves a small one alone', async () => {

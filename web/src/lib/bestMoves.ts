@@ -50,6 +50,12 @@ const refundEnds = ({ months, monthsWith }: MoveOf<'file_early'>) =>
   months > monthsWith &&
   `One like it, put to your debt, ends it ${plural(months - monthsWith, 'month')} sooner.`
 
+/** Why it may differ: a large sum from outside is taxed if it came out of a retirement account. */
+const refundDoubt = (taxed: MoveOf<'file_early'>['mayBeTaxed'], { money, date }: Say) =>
+  taxed
+    ? `If the ${money(taxed.amountCents)} that came in ${date(taxed.cameOn)} was from a retirement account, tax on it could shrink the refund or leave you owing.`
+    : 'It may be more or less this time.'
+
 const WORDS: ByKind<MoveWords> = {
   sell_to_pay: ({ paidCents, grows, asUsual, lossCountsBy }, { money, date }) => ({
     name: 'Pay debt with your investments',
@@ -102,7 +108,7 @@ const WORDS: ByKind<MoveWords> = {
     about: [
       `Your last refund, ${money(move.refundCents)}, came ${date(move.cameOn)}. File online once every W-2 is in, and the next could land around ${date(move.soonOn)}.`,
       refundEnds(move),
-      'It may be more or less this time.',
+      refundDoubt(move.mayBeTaxed, { money, date }),
     ]
       .filter(Boolean)
       .join(' '),

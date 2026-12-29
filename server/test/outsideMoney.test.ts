@@ -56,8 +56,8 @@ describe('get_outside_money', () => {
   })
 
   it('counts what no known account sent, the most first', async () => {
-    await arrives('2026-04-10', 500_000)
-    await arrives('2026-06-02', 1_900_000)
+    await arrives('2026-04-14', 500_000)
+    await arrives('2026-06-02', 1_600_000)
     // From savings, a day later: only the owner's own money moving.
     await leaves('2026-07-01', 80_000, savings)
     await arrives('2026-07-02', 80_000)
@@ -65,10 +65,10 @@ describe('get_outside_money', () => {
     await leaves('2026-08-01', 60_000, checking)
     await recategorize(ctx.db)
     const outside = await call('get_outside_money', YEAR)
-    expect(outside).toMatchObject({ totalCents: 2_400_000, count: 2 })
+    expect(outside).toMatchObject({ totalCents: 2_100_000, count: 2 })
     expect(outside.biggest.map((one) => [one.date, one.amountCents])).toEqual([
-      ['2026-06-02', -1_900_000],
-      ['2026-04-10', -500_000],
+      ['2026-06-02', -1_600_000],
+      ['2026-04-14', -500_000],
     ])
   })
 
