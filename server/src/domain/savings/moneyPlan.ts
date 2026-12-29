@@ -30,7 +30,7 @@ import {
 } from '../playbook/split.js'
 import { readSplitFacts } from '../playbook/splitFacts.js'
 import { steadyPaycheck } from '../playbook/steady.js'
-import { freeByMonth, type FreeMoney } from '../retirement/freeMoney.js'
+import { beyondMinimums, type FreeMoney } from '../retirement/freeMoney.js'
 import { readEndings } from '../retirement/readEndings.js'
 import { periodConfig, type Settings } from '../settings.js'
 import { cardOutlooks, inOutlook, payoffDebts, type CardOutlook } from './planOutlook.js'
@@ -335,7 +335,7 @@ export async function readYourPlan(
   const debtsLeft = debtsAfter(facts.debts, share.toCardsCents, choice.payoffOrder)
   const minimumsCents = startingMinimums(payoffDebts(debtsLeft))
   // A yearly cost next month takes from that month alone, never from the pace.
-  const extraIn = (money: FreeMoney) => Math.max(0, freeByMonth(money)(1) - minimumsCents)
+  const extraIn = (money: FreeMoney) => beyondMinimums(money, minimumsCents)(1)
   const costCents = extraIn({ ...free, costs: [] }) - extraIn(free)
   const extraCents = Math.max(0, outlook.firstMonthCents - minimumsCents) + costCents
   const { endings, costs } = free

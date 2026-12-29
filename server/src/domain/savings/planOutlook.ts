@@ -29,7 +29,7 @@ import {
 } from '../payoff.js'
 import { LOW_RATE_BPS, type SplitDebt } from '../playbook/split.js'
 import { debtsAfter } from '../playbook/debtsAfter.js'
-import { freeByMonth, type FreeMoney } from '../retirement/freeMoney.js'
+import { beyondMinimums, type FreeMoney } from '../retirement/freeMoney.js'
 import { CARD_PLANS, type CardPlan, type PayoffOrder } from './planSettings.js'
 import type { SentToday } from './sentToday.js'
 
@@ -132,9 +132,7 @@ function outlookRun(facts: OutlookFacts, cardPlan: CardPlan): PayoffRun {
   const { toCardsCents, toCushionCents } = facts.sent[cardPlan]
   const debts = payoffDebts(debtsAfter(facts.debts, toCardsCents, facts.payoffOrder))
   if (cardPlan === 'minimums') return planPayoff(debts, 0, 'minimums')
-  const minimums = startingMinimums(debts)
-  const freeIn = freeByMonth(facts.free)
-  const poolIn = (month: number) => Math.max(0, freeIn(month) - minimums)
+  const poolIn = beyondMinimums(facts.free, startingMinimums(debts))
   const shortCents = cardPlan === 'split' ? facts.cushionShortCents - toCushionCents : 0
   return planPayoff(
     debts,

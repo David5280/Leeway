@@ -38,8 +38,12 @@ const comingIn = (costs: YearlyCost[], month: number): number =>
     .filter(({ first }) => month >= first && (month - first) % MONTHS_A_YEAR === 0)
     .reduce((sum, { amountCents }) => sum + amountCents, 0)
 
-/** What is free in each month from now, 1 the next. Months may be asked for in any order. */
-export function freeByMonth(free: FreeMoney): (month: number) => number {
+/**
+ * What is free in each month from now, 1 the next. Months may be asked for in
+ * any order. A cost never takes `keepCents`, what the debts must be paid every
+ * month: the rest of it waits for the next month.
+ */
+export function freeByMonth(free: FreeMoney, keepCents = 0): (month: number) => number {
   if (free.costs.length === 0) return (month) => withEndings(free, month)
   // Worked out as far as asked (index 0 is month 1), with what the costs are still owed.
   const known: number[] = []
@@ -49,12 +53,18 @@ export function freeByMonth(free: FreeMoney): (month: number) => number {
       const next = known.length + 1
       const has = withEndings(free, next)
       owedCents += comingIn(free.costs, next)
-      const paid = Math.min(owedCents, Math.max(0, has))
+      const paid = Math.min(owedCents, Math.max(0, has - keepCents))
       owedCents -= paid
       known.push(has - paid)
     }
     return known[month - 1]!
   }
+}
+
+/** What each month has for the debts beyond their minimums, never below 0. */
+export function beyondMinimums(free: FreeMoney, minimumsCents: number): (month: number) => number {
+  const freeIn = freeByMonth(free, minimumsCents)
+  return (month) => Math.max(0, freeIn(month) - minimumsCents)
 }
 
 /** The same money on what a usual month leaves, which has a share of the yearly costs taken out already. */
