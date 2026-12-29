@@ -67,6 +67,21 @@ describe('bills charged to a card', () => {
     await bill('Streaming', 1_599, card.accountId)
   })
 
+  it('holds an autopay bill just due until its payment shows', async () => {
+    const { rows } = await ctx.db.query<{ id: string; checking: string }>(
+      `UPDATE bills SET autopay = true, anchor_date = '2026-11-16', created_at = '2026-11-01'
+       WHERE name = 'Rent' RETURNING id, account_id AS checking`,
+    )
+    const flow = async () => getCashFlow(ctx.db, await getSettings(ctx.db), TODAY)
+    expect((await flow()).billsDue).toMatchObject([
+      { name: 'Rent', dueDate: '2026-11-16', amountCents: 50_000, overdue: false },
+    ])
+    await insertBankTransaction(ctx.db, rows[0]!.checking, {
+      ...{ date: '2026-11-17', name: 'RENT', amountCents: 50_000 },
+    })
+    expect((await flow()).billsDue).toEqual([])
+  })
+
   /** Shows the card again, owed the charge the last test puts on it. */
   const countCard = async (): Promise<string> => {
     const { rows } = await ctx.db.query<{ id: string }>(

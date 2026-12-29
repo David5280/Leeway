@@ -31,6 +31,8 @@ export function billStatus(
   switch (bill.status) {
     case 'overdue':
       return { text: 'No payment found yet', tone: 'over' }
+    case 'on_its_way':
+      return { text: `Due ${shortDate(bill.nextDueDate, locale)}, on its way`, tone: '' }
     case 'paid':
       return { text: `Paid ${shortDate(bill.lastPaidDate!, locale)}`, tone: 'good' }
     case 'due_soon':

@@ -37,6 +37,14 @@ describe('billStatus', () => {
     })
     expect(billStatus(missed, 'en-US')).toEqual({ text: 'No payment found yet', tone: 'over' })
   })
+
+  it('says when an autopay payment has yet to show', () => {
+    const power = {
+      ...bill({ name: 'Power', amountCents: 4000, anchorDate: '2026-11-15' }),
+      ...{ status: 'on_its_way' as const, nextDueDate: '2026-11-15' },
+    }
+    expect(billStatus(power, 'en-US')).toEqual({ text: 'Due Nov 15, on its way', tone: '' })
+  })
 })
 
 describe('durationText', () => {

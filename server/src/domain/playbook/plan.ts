@@ -13,7 +13,7 @@
 import { addDays, daysBetween, type IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
 import { dueBetween } from '../../lib/schedule.js'
-import { covers, type Bill } from '../bills.js'
+import { covers, isOverdue, type Bill } from '../bills.js'
 import type { SetAside } from '../budget.js'
 
 export type PlanLineKind = 'bill' | 'set_aside' | 'sinking_fund'
@@ -106,7 +106,7 @@ export function periodBills(bills: Bill[], start: IsoDate, payday: IsoDate, toda
             amountCents: bill.amountCents,
             dueDate,
             paid: !owed && covers(bill, dueDate),
-            overdue: owed && dueDate < today,
+            overdue: owed && isOverdue(bill, dueDate, today),
           }
         })
         // Paid means a payment was seen, so lastPaidDate is there.

@@ -72,6 +72,22 @@ describe('scheduleOf', () => {
     expect(rent).toMatchObject({ nextDueDate: '2026-12-01', status: 'upcoming' })
   })
 
+  it('holds an autopay bill just due until its payment shows, for five days at most', () => {
+    const power = (anchorDate: string, change: Parameters<typeof bill>[0] = {}) =>
+      scheduleOf(bill({ autopay: true, anchorDate, trackedOn: '2026-10-01', ...change }), TODAY)
+    expect(power('2026-10-12')).toMatchObject({
+      ...{ nextDueDate: '2026-11-12', daysUntilDue: -5, status: 'on_its_way' },
+    })
+    expect(power('2026-10-11').nextDueDate).toBe('2026-12-11')
+    expect(power('2026-10-12', { lastPaidDate: '2026-11-13' })).toMatchObject({
+      ...{ nextDueDate: '2026-12-12', status: 'paid' },
+    })
+    // Due before Leeway knew of it, or with nothing to see its payment by.
+    expect(power('2026-10-12', { trackedOn: '2026-11-13' }).nextDueDate).toBe('2026-12-12')
+    const unseen = { matchPattern: null, categoryId: null }
+    expect(power('2026-10-12', unseen).nextDueDate).toBe('2026-12-12')
+  })
+
   it('marks a bill due within a week as due soon', () => {
     const phone = scheduleOf(bill({ anchorDate: '2026-01-20', lastPaidDate: '2026-10-19' }), TODAY)
     expect(phone).toMatchObject({ nextDueDate: '2026-11-20', daysUntilDue: 3, status: 'due_soon' })
