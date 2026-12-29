@@ -196,6 +196,7 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
     subtype: null,
     balanceCents: 123456,
     availableCents: null,
+    leavingCents: 0,
     creditLimitCents: null,
     currency: 'USD',
     hidden: false,

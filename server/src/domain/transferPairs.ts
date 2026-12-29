@@ -205,6 +205,8 @@ export interface StoredLeg extends PairCandidate {
   filedElsewhere: boolean
   /** On a card or loan hidden from budgets. */
   hiddenDebt: boolean
+  /** Not posted by the bank yet. */
+  pending: boolean
 }
 
 /**
@@ -232,7 +234,7 @@ export async function readPairLegs(
        t.amount_cents AS "amountCents", t.provider_category_primary AS "providerCategoryPrimary",
        t.provider_category_detailed AS "providerCategoryDetailed", a.type AS "accountType",
        t.category_source AS "categorySource", c.kind AS "categoryKind",
-       (a.hidden AND a.type IN ('credit', 'loan')) AS "hiddenDebt"
+       (a.hidden AND a.type IN ('credit', 'loan')) AS "hiddenDebt", t.pending
      FROM transactions t JOIN accounts a ON a.id = t.account_id
        LEFT JOIN categories c ON c.id = t.category_id
      WHERE t.date BETWEEN $1 AND $2 AND t.amount_cents <> 0 AND NOT t.excluded

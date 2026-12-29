@@ -3,12 +3,14 @@
 // credit card (the bank owes the owner) is something owned, and an overdrawn
 // account is something owed, so neither total ever reads as a negative. A
 // home or vehicle owned with someone else counts only the owner's share, and
-// so does the loan tied to it (ownedShare.ts), today and in the history.
+// so does the loan tied to it (ownedShare.ts), today and in the history. Money
+// between two accounts counts where it has landed (moneyLeaving.ts).
 
 import type { Db } from '../db/pool.js'
 import { addDays, type IsoDate } from '../lib/dates.js'
 import { yourShare } from './accountSharing.js'
 import { LIABILITY_TYPES } from './accounts.js'
+import { readMoneyLeaving } from './moneyLeaving.js'
 import { OWNED_PERCENT_COLUMN, OWNED_PERCENT_JOIN } from './ownedShare.js'
 import {
   historyStart,
@@ -103,7 +105,8 @@ export interface CountedAccount extends RebuildAccount {
  * The accounts net worth counts, and every balance recorded for them up to
  * today, each at the owner's share. Only a home, a vehicle and the loan tied
  * to it are ever shared, and none of those is walked back through its
- * transactions, so a rebuild from these is right too.
+ * transactions, so a rebuild from these is right too. An account money is
+ * leaving counts without it, as today's balance.
  */
 export async function countedBalances(
   db: Db,
@@ -121,15 +124,27 @@ export async function countedBalances(
     [today],
   )
   const percents = new Map(rows.map((a) => [a.id, a.ownedPercent]))
+  const leaving = await readMoneyLeaving(db, today)
+  const accounts = rows.map(({ ownedPercent, balanceCents, ...account }) => ({
+    ...account,
+    balanceCents:
+      balanceCents === null
+        ? null
+        : yourShare(balanceCents - (leaving.get(account.id) ?? 0), ownedPercent),
+  }))
+  // Last, so it stands in for a balance recorded earlier today.
+  const withoutLeaving = accounts
+    .filter(({ id }) => leaving.has(id))
+    .map(({ id, balanceCents }) => ({ accountId: id, day: today, balanceCents: balanceCents! }))
   return {
-    accounts: rows.map(({ ownedPercent, balanceCents, ...account }) => ({
-      ...account,
-      balanceCents: balanceCents === null ? null : yourShare(balanceCents, ownedPercent),
-    })),
-    recorded: real.map((one) => ({
-      ...one,
-      balanceCents: yourShare(one.balanceCents, percents.get(one.accountId) ?? 100),
-    })),
+    accounts,
+    recorded: [
+      ...real.map((one) => ({
+        ...one,
+        balanceCents: yourShare(one.balanceCents, percents.get(one.accountId) ?? 100),
+      })),
+      ...withoutLeaving,
+    ],
   }
 }
 

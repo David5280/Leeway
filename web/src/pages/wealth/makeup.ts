@@ -65,7 +65,14 @@ const ORDER = Object.keys(KINDS) as MakeupKey[]
 
 type Counted = Pick<
   Account,
-  'kind' | 'type' | 'subtype' | 'balanceCents' | 'ownedPercent' | 'hidden' | 'unsharedAt'
+  | 'kind'
+  | 'type'
+  | 'subtype'
+  | 'balanceCents'
+  | 'leavingCents'
+  | 'ownedPercent'
+  | 'hidden'
+  | 'unsharedAt'
 >
 
 /** Which kind an account counts under: a home or vehicle entered by hand is its own. */
@@ -94,12 +101,15 @@ function side(entries: { key: MakeupKey; cents: number }[]): {
   return { parts, cents }
 }
 
-/** What an account adds to net worth, below zero for money owed: the owner's share of it, as net worth counts it. */
+/**
+ * What an account adds to net worth, below zero for money owed: the owner's
+ * share of it, without money that has already landed in another account.
+ */
 export function worthOf(
-  account: Pick<Account, 'type' | 'balanceCents' | 'ownedPercent'>,
+  account: Pick<Account, 'type' | 'balanceCents' | 'leavingCents' | 'ownedPercent'>,
 ): number | null {
   if (account.balanceCents === null) return null
-  const yours = yourShare(account.balanceCents, account.ownedPercent)
+  const yours = yourShare(account.balanceCents - account.leavingCents, account.ownedPercent)
   // A debt account shows what is owed as a positive balance, so it counts the other way.
   return isOwed(account) ? -yours : yours
 }

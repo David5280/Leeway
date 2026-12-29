@@ -4,6 +4,7 @@
 import { Link } from 'react-router-dom'
 import { useAction } from '../../api/hooks'
 import { Money } from '../../components/design/Money'
+import { LeavingNote } from '../../components/LeavingNote'
 import { paths } from '../../routes'
 import { holdingGroups, type HoldingGroup } from './holdings'
 
@@ -20,6 +21,7 @@ export function MadeOf() {
           <Group key={group.tone} group={group} most={most} />
         ))}
       </div>
+      <LeavingNote accounts={accounts ?? []} className="hz-hint" />
       {accounts && accounts.length > 1 && (
         <Link to={paths.compareAccounts()} className="hz-link">
           Look at some of them together

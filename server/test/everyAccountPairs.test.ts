@@ -35,6 +35,7 @@ function leg(fields: Partial<StoredLeg> & Pick<StoredLeg, 'id' | 'amountCents'>)
     categoryKind: null,
     filedElsewhere: false,
     hiddenDebt: false,
+    pending: false,
     ...fields,
   }
 }
