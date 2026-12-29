@@ -14,6 +14,7 @@ import {
 import { listAccounts } from '../domain/accounts.js'
 import { readBillDays } from '../domain/billDays.js'
 import { markBillPaid } from '../domain/billMarks.js'
+import { cancelBill } from '../domain/cancelBill.js'
 import { billOfTransaction } from '../domain/billPayments.js'
 import { paymentsDue } from '../domain/liabilities/cardDue.js'
 import { dismissRecurring, untrackedRecurring } from '../domain/untrackedRecurring.js'
@@ -115,13 +116,15 @@ export const markBillPaidAction = defineAction({
 export const deleteBillAction = defineAction({
   name: 'delete_bill',
   title: 'Delete a bill',
-  description: 'Stop tracking a bill. Its transactions are not touched.',
-  input: z.object({ id: z.uuid() }),
+  description:
+    'Stop tracking a bill. Its transactions are not touched. Pass cancelled true only when the owner says they cancelled it: Leeway then warns them (list_alerts, charged_again) if it charges after all, and watching says whether it can, which takes past payments it knew by name. Leeway cancels nothing itself.',
+  input: z.object({ id: z.uuid(), cancelled: z.boolean().default(false) }),
   scope: 'write',
   surface: 'all',
-  run: async (ctx, { id }) => {
+  run: async (ctx, { id, cancelled }) => {
+    if (cancelled) return { deleted: id, watching: await cancelBill(ctx.db, id, await today(ctx)) }
     await deleteBill(ctx.db, id)
-    return { deleted: id }
+    return { deleted: id, watching: false }
   },
 })
 
@@ -140,12 +143,16 @@ export const dismissRecurringAction = defineAction({
   name: 'dismiss_recurring',
   title: 'Dismiss a recurring charge',
   description:
-    'Stop suggesting a recurring charge from find_recurring, by the key it gave. It can still be added as a bill by hand.',
-  input: z.object({ key: z.string().trim().min(1).max(200) }),
+    'Stop suggesting a recurring charge from find_recurring, by the key it gave. It can still be added as a bill by hand. Pass cancelled true only when the owner says they cancelled it: Leeway then warns them (list_alerts, charged_again) if it charges again.',
+  input: z.object({
+    key: z.string().trim().min(1).max(200),
+    cancelled: z.boolean().default(false),
+  }),
   scope: 'write',
   surface: 'all',
-  run: async (ctx, { key }) => {
-    await dismissRecurring(ctx.db, key, await today(ctx), { forAssistant: ctx.agent })
+  run: async (ctx, { key, cancelled }) => {
+    const asked = { forAssistant: ctx.agent, cancelled }
+    await dismissRecurring(ctx.db, key, await today(ctx), asked)
     return { dismissed: key }
   },
 })

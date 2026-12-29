@@ -51,6 +51,10 @@ const ALERT_WORDS: Record<
       `${a.bill?.name ?? 'A bill'} cost ${a.amountCents > (a.bill?.usualCents ?? 0) ? 'more' : 'less'} than usual.`,
   },
   // A merchant's name comes from the bank's text, so a locked screen shows none.
+  charged_again: {
+    title: 'Charged after you cancelled',
+    push: () => 'Something you cancelled charged you again.',
+  },
   duplicate_charge: {
     title: 'Charged twice?',
     push: () => 'A charge may have gone through twice.',

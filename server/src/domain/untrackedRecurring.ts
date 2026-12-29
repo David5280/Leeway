@@ -13,6 +13,7 @@ import { notFound } from '../errors.js'
 import type { IsoDate } from '../lib/dates.js'
 import { accountMasks } from './accounts.js'
 import { listEveryBill, type Bill } from './bills.js'
+import { markCancelled } from './cancelled.js'
 import type { KnownShops } from './knownShops.js'
 import { bankTextKey, textKey } from './merchantKey.js'
 import { neutralLabel } from './modelLabels.js'
@@ -178,18 +179,20 @@ export function namedByKey(found: Untracked, key: string, forAssistant: boolean)
  * Stops suggesting a series. The owner's app passes the series' own key. An
  * assistant passes the key it was given, which dismisses every series
  * suggested now under that shown name, now or earlier (namedByKey), and is
- * not found when none is.
+ * not found when none is. One the owner `cancelled` is watched from today on
+ * too (cancelled.ts).
  */
 export async function dismissRecurring(
   db: Db,
   key: string,
   today: IsoDate,
-  { forAssistant = false }: Asker = {},
+  { forAssistant = false, cancelled = false }: Asker & { cancelled?: boolean } = {},
 ): Promise<void> {
   const keys = forAssistant
     ? (await untracked(db, today)).filter((f) => namedByKey(f, key, true)).map((f) => f.series.key)
     : [key]
   if (keys.length === 0) throw notFound('Recurring charge')
+  if (cancelled) return markCancelled(db, keys, today)
   await db.query(
     'INSERT INTO dismissed_recurring (merchant_key) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING',
     [keys],

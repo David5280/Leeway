@@ -2,7 +2,9 @@
 // being tracked as a bill or a subscription: the owner picks which right on
 // the row, with the kind the charges suggest drawn first. The bill takes the
 // name, usual amount, due day, cadence and account found (track_recurring),
-// and a toast offers Undo. It can be changed afterwards like any other.
+// and a toast offers Undo. It can be changed afterwards like any other. A
+// subscription the owner cancelled is said so instead, and Leeway warns if it
+// charges again.
 // Above them, the first few by name and what they come to a month, since
 // safe to spend holds nothing back for a charge until it is tracked.
 
@@ -46,7 +48,7 @@ function UntrackedLead({ charges }: { charges: RecurringSeries[] }) {
       {namesOf(charges)} {one ? 'repeats' : 'repeat'} on a schedule, about{' '}
       <Money cents={monthlyCostOf(charges)} /> a month, and {one ? "isn't" : "aren't"} tracked yet,
       so safe to spend holds nothing back for {one ? 'it' : 'them'}. Track {one ? 'it' : 'each'} as
-      a bill or a subscription.
+      a bill or a subscription, or say you cancelled it.
     </p>
   )
 }
@@ -62,11 +64,13 @@ function FoundRow({
   busy,
   onTrack,
   onIgnore,
+  onCancelled,
 }: {
   series: RecurringSeries
   busy: boolean
   onTrack: (kind: Kind) => void
   onIgnore: () => void
+  onCancelled: () => void
 }) {
   const { settings } = useApp()
   return (
@@ -100,6 +104,11 @@ function FoundRow({
         <button type="button" className="btn" disabled={busy} onClick={onIgnore}>
           Ignore
         </button>
+        {series.suggestedKind === 'subscription' && (
+          <button type="button" className="btn" disabled={busy} onClick={onCancelled}>
+            I cancelled it
+          </button>
+        )}
       </span>
     </div>
   )
@@ -111,8 +120,13 @@ export function FoundCharges() {
   const track = useActionMutation('track_recurring')
   const undo = useActionMutation('delete_bill')
   const [tracked, setTracked] = useState<Bill | null>(null)
+  /** The name of the one just said to be cancelled. */
+  const [cancelled, setCancelled] = useState<string | null>(null)
   // Stable, so the toast's timer is not restarted by each render.
-  const closeToast = useCallback(() => setTracked(null), [])
+  const closeToast = useCallback(() => {
+    setTracked(null)
+    setCancelled(null)
+  }, [])
   const charges = chargesIn(found.data ?? [])
   const toast = tracked && (
     <Toast
@@ -142,9 +156,22 @@ export function FoundCharges() {
               busy={track.isPending || dismiss.isPending}
               onTrack={(kind) => track.mutate({ key: series.key, kind }, { onSuccess: setTracked })}
               onIgnore={() => dismiss.mutate({ key: series.key })}
+              onCancelled={() =>
+                dismiss.mutate(
+                  { key: series.key, cancelled: true },
+                  { onSuccess: () => setCancelled(series.name) },
+                )
+              }
             />
           ))}
         </Card>
+      )}
+      {cancelled && (
+        <Toast
+          key={cancelled}
+          message={`Leeway will warn you if ${cancelled} charges you again`}
+          onClose={closeToast}
+        />
       )}
       {/* Undo's error takes the toast's place, so it shows even once the card has gone. */}
       {toast || <ErrorNote error={undo.error} />}

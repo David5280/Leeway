@@ -57,6 +57,11 @@ export function BillEditor({
         onSubmit={save}
         onCancel={onClose}
         onDelete={bill ? () => remove.mutate({ id: bill.id }, close) : undefined}
+        onCancelled={
+          bill?.kind === 'subscription'
+            ? () => remove.mutate({ id: bill.id, cancelled: true }, close)
+            : undefined
+        }
       />
     </FormCard>
   )

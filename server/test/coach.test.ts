@@ -169,7 +169,7 @@ describe('get_checkin', () => {
       'Trip passed its target date of 2026-10-31 with $1,000 still to go. Ask whether to move the date or the target.',
       'Payoff plans leave out Rewards card until it has an interest rate and payment. Ask the owner for them (they are on each statement) and save them with update_account.',
       '1 transaction needs a category this period.',
-      '1 charge repeats, about $11.99 a month, and no bill tracks it, so safe to spend holds nothing back for it. Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.',
+      '1 charge repeats, about $11.99 a month, and no bill tracks it, so safe to spend holds nothing back for it. Ask whether each is still wanted: track it as a bill, or dismiss it, with cancelled true if they cancelled it.',
     ])
     // Where a message speaks to an assistant, the owner gets their own words (the weekly email).
     expect(attention.filter((a) => a.forOwner).map((a) => a.forOwner)).toEqual([
@@ -177,7 +177,7 @@ describe('get_checkin', () => {
       'A bank stopped syncing. Open Banks in Leeway to see why.',
       'Trip passed its target date of 2026-10-31 with $1,000 still to go. You could move the date or the target.',
       'Payoff plans leave out Rewards card until you add its interest rate and payment, from the statement.',
-      expect.stringContaining('Track each one you keep, and ignore what you cancelled.'),
+      expect.stringContaining('Track each one you keep, and say which you cancelled.'),
     ])
   })
 
@@ -216,7 +216,7 @@ describe('get_checkin', () => {
         'leave out Test Car loan and Test Store card until they have an interest rate',
       ),
       '3 transactions need a category this period.',
-      'Pine Streaming and 1 more repeat, about $23.98 a month, and no bill tracks them, so safe to spend holds nothing back for them. Ask whether each is still wanted: track it as a bill, or dismiss it once it is cancelled.',
+      'Pine Streaming and 1 more repeat, about $23.98 a month, and no bill tracks them, so safe to spend holds nothing back for them. Ask whether each is still wanted: track it as a bill, or dismiss it, with cancelled true if they cancelled it.',
     ])
   })
 
@@ -237,7 +237,7 @@ describe('get_checkin', () => {
     expect(message).toMatch(
       /^[\w ]+ and [\w ]+ and [\w ]+ and 2 more repeat, about \$59\.95 a month/,
     )
-    expect(forOwner).toContain('Track each one you keep, and ignore what you cancelled.')
+    expect(forOwner).toContain('Track each one you keep, and say which you cancelled.')
     expect(`${message} ${forOwner}`).not.toMatch(/payroll|gym/i)
   })
 

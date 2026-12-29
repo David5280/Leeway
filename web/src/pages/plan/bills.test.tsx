@@ -41,7 +41,7 @@ function serve(start: Bill[] = [phone, netflix], extra: Handlers = {}, routes = 
       update_bill: (input) => ({ ...phone, ...input }),
       delete_bill: (input) => {
         bills = bills.filter((b) => b.id !== input.id)
-        return { deleted: input.id }
+        return { deleted: input.id, watching: false }
       },
       ...extra,
     },
@@ -307,6 +307,18 @@ describe('Bills', () => {
     expect(screen.queryByRole('form', { name: /Edit/ })).not.toBeInTheDocument()
   })
 
+  it('takes a cancelled subscription off, to be warned of if it charges again', async () => {
+    const server = serve([bill({ ...phone, kind: 'subscription' })])
+    renderPlanning(`/spending/bills?bill=${phone.id}`)
+    const user = userEvent.setup()
+    await screen.findByRole('form', { name: 'Edit Phone' })
+    expect(screen.getByText(/it warns you if you are charged again/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'I cancelled it' }))
+    await waitFor(() =>
+      expect(server.actions('delete_bill')).toEqual([{ id: phone.id, cancelled: true }]),
+    )
+  })
+
   it('deletes a bill', async () => {
     const server = serve()
     renderPlanning('/spending/bills')
@@ -379,7 +391,7 @@ describe('Recurring charges found in history', () => {
     // $11.99 + $90.00 + a quarter's $300.00 over three months.
     expect(await suggestions()).toHaveTextContent(
       'SPOTIFY P1A2, CITY POWER and ACME INSURANCE repeat on a schedule, about $202 a month, ' +
-        "and aren't tracked yet, so safe to spend holds nothing back for them. Track each as a bill or a subscription.",
+        "and aren't tracked yet, so safe to spend holds nothing back for them. Track each as a bill or a subscription, or say you cancelled it.",
     )
   })
 
@@ -388,7 +400,7 @@ describe('Recurring charges found in history', () => {
     renderPlanning('/spending/bills')
     expect(await suggestions()).toHaveTextContent(
       "CITY POWER repeats on a schedule, about $90 a month, and isn't tracked yet, so safe to " +
-        'spend holds nothing back for it. Track it as a bill or a subscription.',
+        'spend holds nothing back for it. Track it as a bill or a subscription, or say you cancelled it.',
     )
   })
 
@@ -426,7 +438,7 @@ describe('Recurring charges found in history', () => {
       delete_bill: (input) => {
         bills = []
         found = [power]
-        return { deleted: input.id }
+        return { deleted: input.id, watching: false }
       },
     })
     return server
@@ -553,6 +565,26 @@ describe('Recurring charges found in history', () => {
     await waitFor(() =>
       expect(server.actions('dismiss_recurring')).toEqual([{ key: 'spotify p a' }]),
     )
+  })
+
+  it('tells the server which subscription the owner cancelled, and offers it on no bill', async () => {
+    const server = serve([], {
+      find_recurring: () => [spotify, power],
+      dismiss_recurring: ({ key }) => ({ dismissed: key as string }),
+    })
+    renderPlanning('/spending/bills')
+    const cancelled = within(await suggestions()).getAllByRole('button', { name: 'I cancelled it' })
+    expect(cancelled).toHaveLength(1)
+    await userEvent.setup().click(cancelled[0]!)
+    await waitFor(() =>
+      expect(server.actions('dismiss_recurring')).toEqual([
+        { key: 'spotify p a', cancelled: true },
+      ]),
+    )
+    const toast = await screen.findByText('Leeway will warn you if SPOTIFY P1A2 charges you again')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }))
+    expect(toast).not.toBeInTheDocument()
   })
 
   it('shows why a charge could not be dismissed, or suggestions could not load', async () => {

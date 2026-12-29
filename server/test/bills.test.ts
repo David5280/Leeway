@@ -92,7 +92,7 @@ describe('bills', () => {
     const bill = await call('create_bill', { ...netflix, autopay: true })
     const updated = await call('update_bill', { id: bill.id, amountCents: 1799 })
     expect(updated).toMatchObject({ amountCents: 1799, autopay: true, matchPattern: 'netflix.com' })
-    expect(await call('delete_bill', { id: bill.id })).toEqual({ deleted: bill.id })
+    expect(await call('delete_bill', { id: bill.id })).toMatchObject({ deleted: bill.id })
     expect((await call('list_bills')).bills).toEqual([])
     expect((await callError('delete_bill', { id: bill.id })).code).toBe('not_found')
     expect((await callError('update_bill', { id: bill.id, name: 'Gone' })).code).toBe('not_found')
