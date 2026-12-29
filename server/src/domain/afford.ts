@@ -1,13 +1,14 @@
 // "Can I afford this?": a purchase checked against what is safe to spend
 // before payday (cashFlow.ts), its category's budget, the one spending limit
-// (spendingLimit.ts) and what goals hold back. Pure: the
-// cash flow, budget and what can be spent now (spendable.ts) come in, nothing
-// is read here. Its money a day is the hero's (spendable.perDayCents), before
+// (spendingLimit.ts), how fast the owner usually spends, and what goals hold
+// back. Pure: the cash flow, budget and what can be spent now (spendable.ts)
+// come in, nothing is read here. Its money a day is the hero's (spendable.perDayCents), before
 // and after the purchase, so every surface quotes the same figure.
 
 import type { BudgetSummary } from './budget.js'
 import { cashAfterBills, type CashFlow } from './cashFlow.js'
 import { dailyRoom, spendingRoom, type Spendable } from './spendable.js'
+import type { SpendingLimit } from './spendingLimit.js'
 import { owedOnCards, untilWords } from './spendableNote.js'
 
 export type Verdict = 'yes' | 'tight' | 'no'
@@ -68,6 +69,20 @@ interface Weighed {
   cashFlow: CashFlow
   budget: BudgetSummary
   room: Spendable
+  /** What a day usually costs until the limit ends (usualDayCents); null when unknown. */
+  usualDayCents: number | null
+}
+
+/**
+ * What the owner usually spends on each day still to come before the limit
+ * ends, repeating charges among them, as the limit projects it; null with no
+ * limit, or on its last day.
+ */
+export function usualDayCents(limit: SpendingLimit | null): number | null {
+  if (limit === null) return null
+  const daysAhead = limit.days - limit.cumulative.length
+  if (daysAhead <= 0) return null
+  return Math.round((limit.projectedCents - limit.spentCents) / daysAhead)
 }
 
 /**
@@ -120,6 +135,23 @@ function squeezeReason(perDay: { before: number; after: number }, money: Money):
   return {
     level: 'tight',
     text: `What you can spend a day would drop from ${money(perDay.before)} to ${money(perDay.after)}.`,
+  }
+}
+
+/**
+ * Whether the days left would have to cost less than they usually do. A
+ * purchase no bigger than a usual day is in that day already, so it says nothing.
+ */
+function paceReason(
+  { usualDayCents: usual }: Weighed,
+  amountCents: number,
+  perDayAfter: number,
+  money: Money,
+): Reason | null {
+  if (usual === null || amountCents <= usual || perDayAfter >= usual) return null
+  return {
+    level: 'tight',
+    text: `It fits if the days after it cost about ${money(perDayAfter)} each. Yours usually cost about ${money(usual)}.`,
   }
 }
 
@@ -178,8 +210,8 @@ function fitsReason(room: Spendable, perDayAfter: number, money: Money): string 
 /**
  * Weighs a purchase three ways: whether the cash covers it and the bills due
  * by payday ("no" if not), whether it pushes a budget over or into what
- * goals hold back, and how much it squeezes what can be spent a day (either
- * of those makes it "tight"). With no checking balance the cash cannot be
+ * goals hold back, and how much it squeezes what can be spent a day, against
+ * a usual day or what it was (any of those makes it "tight"). With no checking balance the cash cannot be
  * weighed, so the budget alone decides, and the reasons say so.
  */
 export function affordability(
@@ -202,11 +234,14 @@ export function affordability(
       cashKnown ? { cents: leftAfterBills, days: cashFlow.daysToSpend } : null,
     ),
   }
-  const reasons = [
+  const over = [
     cashKnown ? cashReason(weighed, amountCents, money, locale) : null,
     limitReason(after, budget, money),
-    squeezeReason(perDay, money),
   ].filter((reason) => reason !== null)
+  // Past the cash or a limit, "it fits if" would not be true.
+  const pace = over.length > 0 ? null : paceReason(weighed, amountCents, perDay.after, money)
+  const squeeze = pace ?? squeezeReason(perDay, money)
+  const reasons = squeeze ? [...over, squeeze] : over
 
   let verdict: Verdict = 'yes'
   if (reasons.length > 0) verdict = reasons.some((r) => r.level === 'no') ? 'no' : 'tight'
