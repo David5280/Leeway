@@ -163,8 +163,11 @@ export async function readPaycheckHistory(
   const windows = recentPeriods(pay, today)
   if (windows.length === 0) return { periods: [], period: null }
   // spendingByRange reads its ranges oldest first, so they go in reversed and come back newest first.
-  const byRange = async (ranges: Window[]) =>
-    (await spendingByRange(db, ranges.map((range) => readWindow(range, today)).reverse())).reverse()
+  // Pending purchases count as the spending limit counts them, so this paycheck reads one way.
+  const byRange = async (ranges: Window[]) => {
+    const oldestFirst = ranges.map((range) => readWindow(range, today)).reverse()
+    return (await spendingByRange(db, oldestFirst, settings.includePending)).reverse()
+  }
   const spending = await byRange(windows)
   // Money in by the days paychecks landed, so one paid a day early counts in its own period.
   const moneyIn = await byRange(windows.map((window) => moneyInWindow(window, pay.landed)))

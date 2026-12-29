@@ -134,7 +134,7 @@ describe('splitting a transaction', () => {
       amountCents: -6000,
     })
     const month = [{ start: '2026-11-01', end: '2026-12-01' }]
-    const spent = async () => (await spendingByRange(ctx.db, month))[0]?.spentCents
+    const spent = async () => (await spendingByRange(ctx.db, month, false))[0]?.spentCents
     expect(await spent()).toBe(10000)
     // The rest, $60, now matches the deposit, but a share is not a charge of its own.
     await call('split_transaction', { id: out, parts: [{ categoryId: null, amountCents: 4000 }] })

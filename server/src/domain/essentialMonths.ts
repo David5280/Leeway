@@ -31,7 +31,7 @@ export async function readEssentialMonths(db: Db, ranges: DateRange[]): Promise<
     cardPayments: 'skipAll',
   })
   const codedByRange = await essentialCodedByRange(db, ranges)
-  const spending = await spendingByRange(db, ranges)
+  const spending = await spendingByRange(db, ranges, false)
   return totalsByRange.map((totals, at) => ({
     totals,
     essentialCoded: codedByRange[at]!,

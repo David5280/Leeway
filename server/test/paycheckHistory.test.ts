@@ -150,6 +150,17 @@ describe('get_paycheck_history', () => {
     ])
   })
 
+  it('counts what is still pending, unless the owner leaves it out', async () => {
+    const checking = await paidChecking()
+    await insertBankTransaction(ctx.db, checking, {
+      ...{ date: '2026-11-16', name: 'CORNER CAFE', amountCents: 1_500, pending: true },
+    })
+    const spent = async () => (await call('get_paycheck_history', {})).periods[0]!.spentCents
+    expect(await spent()).toBe(16_500)
+    await call('update_settings', { includePending: false })
+    expect(await spent()).toBe(15_000)
+  })
+
   it('counts a paycheck paid a day early in its own period, not the one before', async () => {
     // The Oct 30 paycheck landed on Thursday, Oct 29.
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
