@@ -58,7 +58,11 @@ function inWealthSections() {
 
 describe('How much you save, on Net worth', () => {
   it('shows the savings rate, then money in and out by month', async () => {
-    planServer({ ...saving, list_accounts: () => [], get_net_worth: () => ({ history: [] }) })
+    planServer({
+      ...saving,
+      list_accounts: () => [],
+      get_net_worth: () => ({ history: [], leftOut: [] }),
+    })
     renderPlanning(paths.wealth())
     expect(screen.getByRole('heading', { level: 1, name: 'Net worth' })).toBeVisible()
     // The card is drawn anew once the rates arrive, so it is found again after.
@@ -75,7 +79,7 @@ describe('How much you save, on Net worth', () => {
 
 describe('Things you own and owe, on Net worth', () => {
   it('holds what is entered by hand, with a way to add more', async () => {
-    planServer({ list_accounts: () => [], get_net_worth: () => ({ history: [] }) })
+    planServer({ list_accounts: () => [], get_net_worth: () => ({ history: [], leftOut: [] }) })
     renderPlanning(paths.wealth())
     const card = await screen.findByRole('region', { name: 'Entered by you' })
     expect(within(card).getByRole('button', { name: 'Add' })).toBeInTheDocument()
@@ -132,7 +136,7 @@ describe('Adding a loan on Paying off your debts', () => {
           all.push({ ...loan, subtype: null, mask: null, balanceCents: 300_000 })
           return { id: 'loan-family', ...input }
         },
-        plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche' }),
+        plan_debt_payoff: () => ({ debts: [], needsDetails: [], chosen: 'avalanche', leftOut: [] }),
       },
       routes,
     )

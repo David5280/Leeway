@@ -161,10 +161,10 @@ describe('the ways to pay the cards', () => {
     await openPlan()
     const [first, second, third] = within(await plans()).getAllByRole('button')
     expect(first).toHaveTextContent(
-      'Split with savings Your planDebt free Aug 2027 $310 of interest',
+      'Split with savings Your planCards paid off Aug 2027 $310 of interest',
     )
-    expect(second).toHaveTextContent('Debt free Jun 2027 $250 of interest')
-    expect(third).toHaveTextContent('Debt free Dec 2030 $1,510 of interest')
+    expect(second).toHaveTextContent('Cards paid off Jun 2027 $250 of interest')
+    expect(third).toHaveTextContent('Cards paid off Dec 2030 $1,510 of interest')
     expect(await plans()).toHaveTextContent('$2,000 owed now')
     expect(screen.queryByRole('button', { name: 'Make this my plan' })).toBeNull()
   })

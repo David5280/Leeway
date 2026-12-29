@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { NetWorth } from '../../../../server/src/domain/netWorth'
+import type { NetWorth } from '../../api/client'
 import type { RetirementInput } from '../../../../server/src/domain/retirement/plan'
 import { account, failing, fakeServer, renderSignedIn, type Handlers } from '../../test/fake'
 import { exampleHorizon } from '../../test/horizon'
@@ -27,6 +27,7 @@ const worthNow = (fields: Partial<NetWorth> = {}): NetWorth => ({
   history: HISTORY,
   historyStart: '2025-01-10',
   estimatedBefore: '2025-12-01',
+  leftOut: [],
   ...fields,
 })
 
@@ -109,6 +110,14 @@ describe('the answer', () => {
   ])('says so when it fell or stood still', async (fields, words) => {
     const { heading } = await openWealth({ get_net_worth: () => worthNow(fields) })
     expect(heading).toHaveTextContent(words)
+  })
+
+  it('says which loan it leaves out, with the way to add it below', async () => {
+    const boat = { billId: 'boat', name: 'Boat loan', monthlyCents: 21_000, isLoan: true }
+    await openWealth({ get_net_worth: () => worthNow({ leftOut: [boat] }) })
+    expect(why()).toHaveTextContent('This leaves out what’s left on Boat loan.')
+    const card = await screen.findByRole('region', { name: 'Not counted yet' })
+    expect(within(card).getByRole('button', { name: 'Add what’s left' })).toBeVisible()
   })
 
   it('is plain when more is owed than owned, and says what did not change', async () => {

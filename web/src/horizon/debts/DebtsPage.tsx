@@ -101,6 +101,7 @@ function UntilGone({
           today={horizon.today}
           now={now}
           rows={rows}
+          leftOut={plans?.leftOut ?? []}
           joining={joiningOf(horizon, now)}
           costs={costsOf(horizon, now)}
         />
@@ -130,9 +131,9 @@ function UntilGone({
   )
 }
 
-/** The loans no account shows here, only a bill. */
+/** The loans and leases no account shows here, only a bill. */
 const BillLoans = () => (
-  <LoansThatEnd title="Loans you pay as bills">
+  <LoansThatEnd title="Loans and leases you pay as bills">
     Once one is paid off, what you paid on it goes to the rest of your list.
   </LoansThatEnd>
 )
@@ -151,7 +152,7 @@ function OwnSchedule({
   const span = monthsDrawn(plans.minimumsOnly)
   return (
     <div className="hz-view">
-      <OwedOnly planned={horizon.ahead !== null} rows={rows} />
+      <OwedOnly planned={horizon.ahead !== null} rows={rows} leftOut={plans.leftOut} />
       {lately}
       <WhenGone rows={rows} span={span} missing={plans.needsDetails} />
       <BillLoans />

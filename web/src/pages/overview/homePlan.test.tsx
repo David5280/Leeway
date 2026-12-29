@@ -81,7 +81,7 @@ describe('HomePlan', () => {
     show(playbookOf({ split: SPLIT }))
     const card = await screen.findByRole('region', { name: 'What your plan gets you' })
     expect(card).toHaveTextContent(
-      'Debt free Jun 2027, and $1,260 less interest than paying minimums.',
+      'Cards paid off Jun 2027, and $1,260 less interest than paying minimums.',
     )
     expect(card).toHaveTextContent('Your planJun 2027$250 interest in all')
     expect(card).toHaveTextContent('Minimums onlyDec 2030$1,510 interest in all')
@@ -112,7 +112,7 @@ describe('HomePlan', () => {
   it('draws one bar when the minimums are the plan', async () => {
     show(playbookOf({ split: SPLIT }), moneyPlan(), 'minimums')
     const card = await screen.findByRole('region', { name: 'What your plan gets you' })
-    expect(card).toHaveTextContent('Debt free Dec 2030.')
+    expect(card).toHaveTextContent('Cards paid off Dec 2030.')
     expect(card).not.toHaveTextContent('Minimums only')
     expect(card.querySelectorAll('.payoff-fast.is-slow')).toHaveLength(0)
   })

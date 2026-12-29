@@ -113,6 +113,39 @@ describe('a bill that ends', () => {
     )
   })
 
+  it('can be said to be a lease, which its name alone does not tell', async () => {
+    const car = bill({ name: 'Acme Motor Finance', amountCents: 32_000, anchorDate: '2026-12-14' })
+    const server = serve([car, phone])
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await billsCard()).getByRole('button', { name: /^Acme/ }))
+    const form = within(await screen.findByRole('form', { name: 'Edit Acme Motor Finance' }))
+    const paysOff = form.getByRole('combobox', { name: 'Pays off' })
+    expect(paysOff).toHaveDisplayValue('Not said')
+    await user.selectOptions(paysOff, 'A lease')
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(server.actions('update_bill')).toMatchObject([{ financing: 'lease' }]),
+    )
+  })
+
+  it('says what its name already tells, and asks nothing of an everyday bill', async () => {
+    const server = serve([{ ...loan, financing: 'neither' }, phone])
+    renderPlanning('/spending/bills')
+    const user = userEvent.setup()
+    await user.click(within(await billsCard()).getByRole('button', { name: /^Car loan/ }))
+    const form = within(await screen.findByRole('form', { name: 'Edit Car loan' }))
+    const paysOff = form.getByRole('combobox', { name: 'Pays off' })
+    expect(paysOff).toHaveDisplayValue('Neither')
+    // Back to what the name says.
+    await user.selectOptions(paysOff, 'A loan, by its name')
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(server.actions('update_bill')).toMatchObject([{ financing: null }]))
+    await user.click(within(await billsCard()).getByRole('button', { name: /^Phone/ }))
+    const everyday = within(await screen.findByRole('form', { name: 'Edit Phone' }))
+    expect(everyday.queryByRole('combobox', { name: 'Pays off' })).toBeNull()
+  })
+
   it('goes on again once its last day is cleared', async () => {
     const server = serve([loan])
     renderPlanning('/spending/bills')
@@ -232,6 +265,7 @@ describe('Bills', () => {
       autopay: true,
       lastDueOn: null,
       averageCents: null,
+      financing: null,
     })
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument(),

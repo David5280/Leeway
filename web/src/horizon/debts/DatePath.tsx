@@ -50,7 +50,12 @@ export function DatePath({ path }: { path: ForecastDay[] }) {
   }).join('. ')
   return (
     <div ref={measure}>
-      <svg width="100%" height={HEIGHT} role="img" aria-label={`Debt free ${said}`}>
+      <svg
+        width="100%"
+        height={HEIGHT}
+        role="img"
+        aria-label={`When your cards are paid off ${said}`}
+      >
         {lines.map((line) => (
           <g key={line.pace} className={`hz-${line.tone}`}>
             <polyline

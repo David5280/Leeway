@@ -20,6 +20,7 @@ const worth = (netWorthCents: number, history: NetWorth['history']): NetWorth =>
   history,
   historyStart: history[0]?.date ?? null,
   estimatedBefore: null,
+  leftOut: [],
 })
 
 describe('worthChange', () => {

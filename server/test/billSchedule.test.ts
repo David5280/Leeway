@@ -25,6 +25,7 @@ function bill(
     autopay: false,
     lastDueOn: null,
     averageCents: null,
+    financing: null,
     learnedAverageCents: null,
     reads: 'bank_text' as const,
     accountId: null,

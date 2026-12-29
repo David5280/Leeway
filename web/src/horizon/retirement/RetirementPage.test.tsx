@@ -283,7 +283,7 @@ describe('loans that end', () => {
   const listBills = (...bills: ReturnType<typeof bill>[]) => ({
     list_bills: () => ({ bills, ended: [], monthlyCents: 0, subscriptionsMonthlyCents: 0 }),
   })
-  const loans = () => screen.findByRole('region', { name: 'Loans that end' })
+  const loans = () => screen.findByRole('region', { name: 'Loans and leases that end' })
   const needLine = () => covers().querySelector('.hz-average-line')!.getAttribute('d')!
   /** The heights the line of what is lived on is drawn at. */
   const heights = () =>
@@ -341,6 +341,19 @@ describe('loans that end', () => {
     )
   })
 
+  it('say what a lease gives back is only the owner’s without another one', async () => {
+    const lease = bill({
+      name: 'Truck lease',
+      amountCents: 30_000,
+      anchorDate: '2026-12-14',
+      lastDueOn: '2027-11-14',
+    })
+    await openRetirement({}, {}, listBills(lease))
+    expect(await loans()).toHaveTextContent(
+      'Truck lease gives back $300 a month after Nov 2027, 12 payments from now, unless you buy it or lease again.',
+    )
+  })
+
   it('are asked about while Leeway takes them as going on for life, and kept', async () => {
     const boat = bill({ name: 'Boat financing', amountCents: 20_000, anchorDate: '2026-12-14' })
     const handlers = { ...listBills(boat), update_bill: () => boat }
@@ -361,7 +374,7 @@ describe('loans that end', () => {
   it('are left out when there are none', async () => {
     const { server } = await openRetirement({}, {}, listBills())
     await waitFor(() => expect(server.actions('list_bills')).toHaveLength(1))
-    expect(screen.queryByRole('region', { name: 'Loans that end' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Loans and leases that end' })).toBeNull()
   })
 })
 

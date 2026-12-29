@@ -157,6 +157,42 @@ describe('get_net_worth', () => {
   })
 })
 
+describe('a loan known only by its bill', () => {
+  const monthly = { cadence: 'month', anchorDate: '2026-12-05' }
+  /** What both figures say they leave out: net worth and the payoff plans. */
+  async function leftOut() {
+    const worth = await call('get_net_worth', {})
+    const plans = await call('plan_debt_payoff', {})
+    expect(plans.leftOut).toEqual(worth.leftOut)
+    return worth.leftOut
+  }
+
+  it('is named beside both figures until what is left on it is added', async () => {
+    const loan = { ...monthly, name: 'Boat loan', amountCents: 21_000 }
+    const { id: billId } = await call('create_bill', loan)
+    const left = { billId, name: 'Boat loan', monthlyCents: 21_000, isLoan: true }
+    expect(await leftOut()).toEqual([left])
+    const owed = { kind: 'loan', name: 'Boat loan', amountCents: 640_000 }
+    await call('add_owned_or_owed', owed)
+    expect(await leftOut()).toEqual([])
+    expect(await call('get_net_worth', {})).toMatchObject({ liabilitiesCents: 640_000 })
+  })
+
+  it('is asked about when it may be a lease, and settled by what the owner says', async () => {
+    const car = { ...monthly, name: 'Acme Motor Finance', amountCents: 32_000 }
+    const { id } = await call('create_bill', car)
+    expect(await leftOut()).toMatchObject([{ billId: id, isLoan: false }])
+    expect(await call('update_bill', { id, financing: 'loan' })).toMatchObject({
+      financing: 'loan',
+    })
+    expect(await leftOut()).toMatchObject([{ billId: id, isLoan: true }])
+    await call('update_bill', { id, financing: 'lease' })
+    // Another change to the bill keeps the answer.
+    await call('update_bill', { id, amountCents: 33_000 })
+    expect(await leftOut()).toEqual([])
+  })
+})
+
 describe('plan_debt_payoff', () => {
   it('plans the debts with their terms and lists the ones missing terms', async () => {
     const card = await insertBankAccount(ctx.db, {

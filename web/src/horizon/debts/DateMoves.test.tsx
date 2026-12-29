@@ -83,7 +83,9 @@ describe('DateMoves', () => {
 
   it('draws each week and today, the later date named over its dot', async () => {
     show({})
-    const drawing = within(await section()).getByRole('img', { name: /^Debt free at your usual/ })
+    const drawing = within(await section()).getByRole('img', {
+      name: /^When your cards are paid off at your usual/,
+    })
     expect(drawing.querySelectorAll('circle')).toHaveLength(4)
     const [pace, planned] = [...drawing.querySelectorAll('g')].map((line) => ({
       dot: Number(line.querySelector('circle:last-of-type')!.getAttribute('cy')),

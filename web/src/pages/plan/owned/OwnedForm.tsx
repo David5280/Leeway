@@ -123,17 +123,20 @@ export function OwnedForm({
   item,
   owned,
   onlyKind,
+  start,
   onClose,
 }: {
   item?: OwnedItem
   owned: OwnedItem[]
   onlyKind?: NewKind
+  /** What is known of a new one already. */
+  start?: Partial<OwnedText>
   onClose: () => void
 }) {
   const actions = useOwnedActions(onClose)
   const accounts = useAction('list_accounts')
   const [newKind, setNewKind] = useState<NewKind>(onlyKind ?? 'home')
-  const [text, setText] = useState<OwnedText>(() => ownedText(item))
+  const [text, setText] = useState<OwnedText>(() => ({ ...ownedText(item), ...start }))
   const [problem, setProblem] = useState<string | null>(null)
   const kind = item ? item.kind : newKind
   const owed = isOwedKind(kind)

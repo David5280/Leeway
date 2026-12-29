@@ -9,6 +9,7 @@ import { isoDateSchema } from '../lib/schemas.js'
 import { convertCadence, type Cadence } from '../lib/periods.js'
 import { dueBetween, lastBefore, nextOnOrAfter } from '../lib/schedule.js'
 import { patchOf } from '../lib/schemas.js'
+import { FINANCINGS } from './billFinancing.js'
 import { withMarkedPayment } from './billMarks.js'
 import { MATCHED_IN_SQL, PAYMENT, PAYS_BILL } from './billMatchSql.js'
 import { paidByShownName } from './billPayments.js'
@@ -49,6 +50,8 @@ export const billInputSchema = z.object({
   autopay: z.boolean().default(false),
   /** The day the last payment is due, for a bill that ends; null for one that goes on. */
   lastDueOn: isoDateSchema.nullable().default(null),
+  /** What it pays off, in the owner's word; null until they say (billFinancing.ts). */
+  financing: z.enum(FINANCINGS).nullable().default(null),
 })
 
 export const billPatchSchema = patchOf(billInputSchema)
@@ -221,7 +224,7 @@ const SELECT = `
     b.learned_average_cents AS "learnedAverageCents", b.cadence,
     b.anchor_date AS "anchorDate", b.match_pattern AS "matchPattern",
     b.category_id AS "categoryId", b.autopay, b.reads,
-    b.last_due_on AS "lastDueOn",
+    b.last_due_on AS "lastDueOn", b.financing,
     coalesce(paid.account_id, b.account_id) AS "accountId",
     to_char(b.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "trackedOn",
     b.marked_paid_on AS "markedPaidOn",
@@ -298,8 +301,8 @@ export async function createBill(
   if (input.categoryId) await assertCategoryExists(db, input.categoryId)
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO bills (name, kind, amount_cents, cadence, anchor_date, match_pattern, category_id,
-       autopay, reads, account_id, amount_varies, last_due_on, average_cents)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+       autopay, reads, account_id, amount_varies, last_due_on, average_cents, financing)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
     [
       input.name,
       input.kind,
@@ -314,6 +317,7 @@ export async function createBill(
       amountVaries,
       input.lastDueOn,
       input.averageCents,
+      input.financing,
     ],
   )
   return getBill(db, rows[0]!.id, today)
@@ -358,7 +362,7 @@ export async function updateBill(
     `UPDATE bills SET name = $2, kind = $3,
        amount_cents = CASE WHEN $11::boolean THEN $4 ELSE amount_cents END,
        cadence = $5, anchor_date = $6, match_pattern = $7, category_id = $8, autopay = $9,
-       reads = $10, last_due_on = $13, average_cents = $14,
+       reads = $10, last_due_on = $13, average_cents = $14, financing = $15,
        learned_average_cents = CASE WHEN cadence = $5 AND match_pattern IS NOT DISTINCT FROM $7
          THEN learned_average_cents END,
        amount_set_at = CASE WHEN $11::boolean THEN $12::timestamptz ELSE amount_set_at END
@@ -378,6 +382,7 @@ export async function updateBill(
       now,
       next.lastDueOn,
       next.averageCents,
+      next.financing,
     ],
   )
   return getBill(db, id, today)

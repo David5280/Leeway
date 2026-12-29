@@ -65,7 +65,9 @@ export function debtFreeWords(option: PlanOption, locale: string): string {
   const { debtFreeDate, months, debts } = option.outlook
   // Cards that today's payment clears are still listed; with none, nothing was owed.
   if (months === 0) return debts.length > 0 ? 'Paid off today' : 'No card debt'
-  return debtFreeDate ? `Debt free ${monthYear(debtFreeDate, locale)}` : 'Not debt free in 50 years'
+  return debtFreeDate
+    ? `Cards paid off ${monthYear(debtFreeDate, locale)}`
+    : 'Cards not paid off in 50 years'
 }
 
 /** Whether paying each statement in full is out of reach from this paycheck. */

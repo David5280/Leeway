@@ -122,6 +122,24 @@ describe('the answer', () => {
     expect(gone()).toHaveTextContent('Paid off today')
   })
 
+  it('never says debt free while a loan is left out of it', async () => {
+    const horizon = slowHorizon()
+    const boat = { billId: 'boat', name: 'Boat loan', monthlyCents: 21_000, isLoan: true }
+    const cards = { ...debtPlans(cardsOf(horizon)), leftOut: [boat] }
+    await openDebts({ horizon, plans: cards })
+    await waitFor(() => expect(heading()).toHaveTextContent(/^Your cards are paid off in/))
+    expect(why()).toHaveTextContent('This leaves out what’s left on Boat loan.')
+  })
+
+  it('names what it can see when a loan it counts goes with the cards', async () => {
+    const horizon = slowHorizon()
+    const boat = { billId: 'boat', name: 'Boat loan', monthlyCents: 21_000, isLoan: true }
+    const plans = { ...debtPlans(cardsOf(horizon)), leftOut: [boat] }
+    plans.debts[0]!.type = 'loan'
+    await openDebts({ horizon, plans })
+    await waitFor(() => expect(heading()).toHaveTextContent(/^The debt Leeway can see is gone in/))
+  })
+
   it('says so when the pace never gets there', async () => {
     const horizon = endless()
     await openDebts({ horizon })
@@ -281,6 +299,13 @@ describe('with nothing to pay early', () => {
     expect(screen.queryByRole('region', { name: 'When each is gone' })).toBeNull()
   })
 
+  it('says only the cards are done while a loan is left out', async () => {
+    const boat = { billId: 'boat', name: 'Boat loan', monthlyCents: 21_000, isLoan: true }
+    await openDebts({ horizon: without(), plans: { ...debtPlans([]), leftOut: [boat] } })
+    expect(heading()).toHaveTextContent('No card to pay down')
+    expect(why()).toHaveTextContent('This leaves out what’s left on Boat loan.')
+  })
+
   it('leaves a cheap loan to its schedule', async () => {
     await openDebts({ horizon: without(), plans: debtPlans([CAR]) })
     expect(heading()).toHaveTextContent('Nothing you owe is worth rushing')
@@ -311,7 +336,7 @@ describe('the rest of the page', () => {
     renderSignedIn(<DebtsPage />, { route: '/plan/cards' })
     const cards = await screen.findByRole('region', { name: 'Your debts, up close' })
     expect(await within(cards).findByText('How to pay them')).toBeInTheDocument()
-    expect(within(cards).getByText('Debt free by')).toBeInTheDocument()
+    expect(within(cards).getByText('Cards paid off by')).toBeInTheDocument()
     expect(within(cards).queryByText('When each card is paid off')).toBeNull()
   })
 
@@ -373,7 +398,7 @@ describe('loans paid as bills', () => {
   it('are listed, and asked about when no end is known', async () => {
     const loan = bill({ name: 'Car loan', amountCents: 60_000, anchorDate: '2026-04-14' })
     await openDebts({ bills: [loan] })
-    const loans = await screen.findByRole('region', { name: 'Loans you pay as bills' })
+    const loans = await screen.findByRole('region', { name: 'Loans and leases you pay as bills' })
     expect(loans).toHaveTextContent(
       'When is the last payment on Car loan? Until you say, Leeway plans on you paying its $600 a month for good.',
     )
@@ -387,7 +412,7 @@ describe('loans paid as bills', () => {
       plans: debtPlans([CAR]),
     })
     expect(
-      await screen.findByRole('region', { name: 'Loans you pay as bills' }),
+      await screen.findByRole('region', { name: 'Loans and leases you pay as bills' }),
     ).toBeInTheDocument()
   })
 })

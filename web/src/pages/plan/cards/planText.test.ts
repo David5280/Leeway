@@ -50,7 +50,7 @@ describe('planWords', () => {
 
 describe('debtFreeWords', () => {
   it('names the month the cards are paid off, or says there is nothing to pay or no end', () => {
-    expect(debtFreeWords(planOption('split'), 'en-US')).toBe('Debt free Aug 2027')
+    expect(debtFreeWords(planOption('split'), 'en-US')).toBe('Cards paid off Aug 2027')
     const clear = planOption('split')
     clear.outlook = { ...clear.outlook, months: 0, debtFreeDate: '2026-12-03' }
     expect(debtFreeWords(clear, 'en-US')).toBe('Paid off today')
@@ -58,7 +58,7 @@ describe('debtFreeWords', () => {
     expect(debtFreeWords(clear, 'en-US')).toBe('No card debt')
     const never = planOption('minimums')
     never.outlook = { ...never.outlook, months: null, debtFreeDate: null }
-    expect(debtFreeWords(never, 'en-US')).toBe('Not debt free in 50 years')
+    expect(debtFreeWords(never, 'en-US')).toBe('Cards not paid off in 50 years')
   })
 })
 

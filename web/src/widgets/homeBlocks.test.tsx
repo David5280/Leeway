@@ -123,7 +123,13 @@ describe('the tab row', () => {
     fakeServer({
       get_cash_flow: () => cashFlow(),
       list_goals: () => [],
-      get_net_worth: () => ({ assetsCents: 0, liabilitiesCents: 0, netWorthCents: 0, history: [] }),
+      get_net_worth: () => ({
+        assetsCents: 0,
+        liabilitiesCents: 0,
+        netWorthCents: 0,
+        history: [],
+        leftOut: [],
+      }),
       get_spending_limit: () => null,
     })
     renderSignedIn(<TabRowWidget />)

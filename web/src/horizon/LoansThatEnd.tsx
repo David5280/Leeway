@@ -1,11 +1,11 @@
-// The loans and plans paid as bills that end: when each does, and what comes
+// The loans, leases and plans paid as bills that end: when each does, and what comes
 // back a month. One Leeway only knows as a bill that goes on forever is asked
 // about right here, where the answer moves the dates on the page: Debts, for
 // when the cards are clear, and Retirement, for when work is a choice.
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { readsLikeLoan } from '../../../server/src/domain/retirement/endings'
+import { financingOf, paysOff } from '../../../server/src/domain/billFinancing'
 import { plural } from '../../../server/src/lib/words'
 import type { Bill } from '../api/client'
 import { useAction, useActionMutation } from '../api/hooks'
@@ -26,7 +26,7 @@ export function LoansThatEnd({
 }) {
   const title = useId()
   const { data } = useAction('list_bills')
-  const loans = (data?.bills ?? []).filter((bill) => bill.lastDueOn !== null || readsLikeLoan(bill))
+  const loans = (data?.bills ?? []).filter((bill) => bill.lastDueOn !== null || paysOff(bill))
   if (loans.length === 0) return null
   return (
     <section className="hz-wide hz-loans" aria-labelledby={title}>
@@ -58,7 +58,7 @@ function Dated({ loan, lastDueOn }: { loan: Bill; lastDueOn: string }) {
           <Money cents={loan.monthlyCents} /> a month
         </strong>{' '}
         after {monthYear(lastDueOn, settings.locale)}, {plural(loan.paymentsLeft!, 'payment')} from
-        now.
+        now{financingOf(loan) === 'lease' && ', unless you buy it or lease again'}.
       </p>
       <Link to={paths.bills(loan.id)} className="hz-link">
         Change it

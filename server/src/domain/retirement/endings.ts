@@ -47,14 +47,3 @@ export function spendingIn(nowCents: number, endings: Ending[], months: number):
     .filter((one) => one.inSpending && one.inMonths <= months)
     .reduce((left, one) => Math.max(0, left - one.monthlyCents), nowCents)
 }
-
-/** Words a loan or a plan paid off over time goes by. */
-const LOAN_WORDS =
-  /\b(loan|loans|mortgage|mtg|financ(?:e|ing)|lending|lease|heloc|installments?|affirm|klarna|afterpay|navient|nelnet|mohela|sallie)\b/i
-
-/** A bill that reads like a loan: it ends some day, whether or not Leeway knows when. */
-export const readsLikeLoan = ({
-  name,
-  matchPattern,
-}: Pick<Bill, 'name' | 'matchPattern'>): boolean =>
-  LOAN_WORDS.test(name) || LOAN_WORDS.test(matchPattern ?? '')

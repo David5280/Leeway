@@ -33,8 +33,8 @@ export function DebtFreeBy({ plan }: { plan: MoneyPlan }) {
   const shown = changed ? preview.data?.debtFreeGoal : plan.debtFreeGoal
   const save = () => update.mutate({ savingsPlan: { debtFreeBy: picked === NONE ? null : picked } })
   return (
-    <Card static="form" label="Debt free by" className="stack-sm">
-      <SectionHead icon="target" title="Debt free by" />
+    <Card static="form" label="Cards paid off by" className="stack-sm">
+      <SectionHead icon="target" title="Cards paid off by" />
       <label className="stack-xs">
         <span className="small muted">
           Pick a month and each paycheck holds what your cards need for it before fun money.

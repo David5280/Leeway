@@ -99,6 +99,7 @@ describe('a bill tracking labelled payments', () => {
       categoryId: null,
       autopay: false,
       lastDueOn: null,
+      financing: null,
       averageCents: null,
     })
     for (const [name, pattern] of [

@@ -8,19 +8,30 @@ import { debtPayoff } from '../domain/debtPayoff.js'
 import { getNetWorth } from '../domain/netWorth.js'
 import { readWorthMoves } from '../domain/netWorthMoves.js'
 import { getAccountHistory } from '../domain/accountHistory.js'
+import { readLoansLeftOut } from '../domain/readLoansLeftOut.js'
 import { recentBalances } from '../domain/recentBalances.js'
 import { defineAction } from './action.js'
 import { settingsAndToday, today } from './today.js'
 
+/** What net worth and the payoff plans can't count, said the same by both. */
+const LEFT_OUT =
+  'leftOut lists the loans Leeway knows only by their monthly bill, so what is left on them is in none of this: say so beside the figure, and never call the owner debt free while one is there. isLoan is false for a bill that may be a loan or a lease: ask which before calling it either, and save the answer with update_bill (financing). Once the owner says what is left on a loan, add it with add_owned_or_owed. A lease has nothing left to owe, only an end.'
+
 export const getNetWorthAction = defineAction({
   name: 'get_net_worth',
   title: 'Get net worth',
-  description:
-    "Net worth from counted accounts: assets minus what is owed on cards and loans, in cents (a home or vehicle owned with someone else, and the loan tied to it, count at the owner's share), plus its history (one point per day a balance changed) over the last `days`. Before Leeway first saw a balance, history is estimated: bank and card balances walked back through their transactions, and investment, loan and hand-kept accounts held at their first recorded balance. Points dated before estimatedBefore are such estimates (null when none are); say so when quoting them. historyStart is the first day history reaches, so a longer range shows nothing more.",
+  description: `Net worth from counted accounts: assets minus what is owed on cards and loans, in cents (a home or vehicle owned with someone else, and the loan tied to it, count at the owner's share), plus its history (one point per day a balance changed) over the last days asked for. Before Leeway first saw a balance, history is estimated: bank and card balances walked back through their transactions, and investment, loan and hand-kept accounts held at their first recorded balance. Points dated before estimatedBefore are such estimates (null when none are); say so when quoting them. historyStart is the first day history reaches, so a longer range shows nothing more. ${LEFT_OUT}`,
   input: z.object({ days: z.number().int().min(7).max(3660).default(365) }),
   scope: 'read',
   surface: 'all',
-  run: async (ctx, { days }) => getNetWorth(ctx.db, await today(ctx), days, { estimate: true }),
+  run: async (ctx, { days }) => {
+    const day = await today(ctx)
+    const [worth, leftOut] = await Promise.all([
+      getNetWorth(ctx.db, day, days, { estimate: true }),
+      readLoansLeftOut(ctx.db, day),
+    ])
+    return { ...worth, leftOut }
+  },
 })
 
 export const getWorthMovesAction = defineAction({
@@ -63,14 +74,17 @@ export const listRecentBalancesAction = defineAction({
 export const planDebtPayoffAction = defineAction({
   name: 'plan_debt_payoff',
   title: 'Plan paying off debt',
-  description:
-    "Payoff plans for counted credit cards and loans with a balance, paying every minimum plus an extra a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). Each debt is planned from carriedCents, what it carried from its latest statement (a card paid in full carries nothing): newer charges are spending this month, paid from the budget. With a money plan every date starts from what is owed once the payment that plan makes today is in, as get_horizon does. A card minimum in the plans is the usual 1% plus interest, at least $25, falling as the balance does; minimumsCents is what the banks ask this month. The money plan (get_money_plan) plans the same way, so the dates agree. Without extraCents the plans pay the extra the owner's money plan pays the cards this month (extraCents in the result says what was used). yourPlan is the owner's own card plan (cardPlan: split, statement or minimums, as get_money_plan names them), with debtFreeDate, months, totalInterestCents and monthlyPaymentCents: the one debt-free date to give the owner, the same on every screen (null without a money plan or with no card worth paying down early). costs are the yearly costs it pays before that date (amountCents, inMonths from today), which no bill tracks and nothing is saved for: say them beside the date. chosen is the strategy the money plan of the owner pays extra by (update_settings savingsPlan.payoffOrder: rate is avalanche, balance is snowball); lead with it. This only plans; it never makes a payment.",
+  description: `Payoff plans for counted credit cards and loans with a balance, paying every minimum plus an extra a month. Compares avalanche (highest rate first, least interest), snowball (smallest balance first, quickest wins) and minimums only: months to debt-free, the date, total interest and when each debt clears. Debts missing an APR (or, for loans, a payment) are listed under needsDetails and left out; set them with update_account (aprPercent, minimumPaymentCents). Each debt is planned from carriedCents, what it carried from its latest statement (a card paid in full carries nothing): newer charges are spending this month, paid from the budget. With a money plan every date starts from what is owed once the payment that plan makes today is in, as get_horizon does. A card minimum in the plans is the usual 1% plus interest, at least $25, falling as the balance does; minimumsCents is what the banks ask this month. The money plan (get_money_plan) plans the same way, so the dates agree. Without extraCents the plans pay the extra the owner's money plan pays the cards this month (extraCents in the result says what was used). yourPlan is the owner's own card plan (cardPlan: split, statement or minimums, as get_money_plan names them), with debtFreeDate, months, totalInterestCents and monthlyPaymentCents: the one debt-free date to give the owner, the same on every screen (null without a money plan or with no card worth paying down early). costs are the yearly costs it pays before that date (amountCents, inMonths from today), which no bill tracks and nothing is saved for: say them beside the date. chosen is the strategy the money plan of the owner pays extra by (update_settings savingsPlan.payoffOrder: rate is avalanche, balance is snowball); lead with it. This only plans; it never makes a payment. ${LEFT_OUT}`,
   input: z.object({ extraCents: z.number().int().min(0).max(100_000_000).optional() }),
   scope: 'read',
   surface: 'all',
   run: async (ctx, { extraCents }) => {
     const { settings, today } = await settingsAndToday(ctx)
-    return debtPayoff(ctx.db, settings, today, ctx.now(), extraCents)
+    const [plans, leftOut] = await Promise.all([
+      debtPayoff(ctx.db, settings, today, ctx.now(), extraCents),
+      readLoansLeftOut(ctx.db, today),
+    ])
+    return { ...plans, leftOut }
   },
 })
 

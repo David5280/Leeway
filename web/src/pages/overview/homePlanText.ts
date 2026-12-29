@@ -104,7 +104,7 @@ export function planBars(plan: MoneyPlan, chosen: CardPlan, locale: string): Pla
 
 /**
  * What the chosen plan gets the owner over paying only the minimums, in one
- * line: "Debt free Jul 2027, and $10,613 less interest than paying minimums."
+ * line: "Cards paid off Jul 2027, and $1,260 less interest than paying minimums."
  */
 export function gainWords(option: PlanOption, locale: string, money: Money): string {
   const free = debtFreeWords(option, locale)

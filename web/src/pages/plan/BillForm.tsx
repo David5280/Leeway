@@ -10,6 +10,7 @@ import { typedAmount } from '../../lib/money'
 import { AverageField, averageOf, averageReads } from './AverageField'
 import { EndsField } from './EndsField'
 import { MatchField } from './MatchField'
+import { PaysOffField } from './PaysOffField'
 import { BILL_CADENCES, type BillCadence } from './text'
 
 export type BillFields = Required<Input<'create_bill'>>
@@ -37,6 +38,7 @@ export function billFields(bill: Partial<BillFields> = {}, today: string): BillF
     categoryId: bill.categoryId ?? null,
     autopay: bill.autopay ?? false,
     lastDueOn: bill.lastDueOn ?? null,
+    financing: bill.financing ?? null,
   }
 }
 
@@ -155,6 +157,7 @@ export function BillForm({
         nextDueDate={nextDueDate}
         onChange={(lastDueOn) => set({ lastDueOn })}
       />
+      <PaysOffField fields={fields} onChange={(financing) => set({ financing })} />
       <MatchField
         billName={fields.name}
         value={fields.matchPattern ?? ''}
