@@ -7,6 +7,7 @@ import { computeBudget, type BudgetSummary, type CategoryTotal, type SetAside } 
 import { listCategories, type Category } from './categories.js'
 import { accountMasks } from './accounts.js'
 import { billCategoryIds } from './bills.js'
+import { readCancelled } from './cancelled.js'
 import {
   categoryTotals,
   categoryTotalsByRange,
@@ -18,7 +19,7 @@ import { cycleStarts, withCycleRollover } from './lumpyCharges.js'
 import { readCurrentPay } from './pay/source.js'
 import { moneyInWindow } from './playbook/window.js'
 import { listGoals } from './goals.js'
-import { recentDays, recentOf, type RecentSpending } from './projection.js'
+import { recentDays, usualOf, usualTotals, type RecentSpending } from './projection.js'
 import { findSeries, historyReader, type HistoryReader } from './recurring.js'
 import { rolloverCarries } from './rollover.js'
 import { fundSetAsides } from './sinkingFunds/setAsides.js'
@@ -61,8 +62,9 @@ export async function setAsides(db: Db, settings: Settings, today: IsoDate): Pro
 /**
  * Spending per category over the recent days, the rate projections run on,
  * with repeating charges kept on their schedule instead and what is not usual
- * left out (projection.ts, usualSpending.ts). A shorter history uses the days
- * it has, from the first transaction that counts; with none yet there is
+ * left out (projection.ts, usualSpending.ts), and with it whatever the owner
+ * cancelled (cancelled.ts), as neither comes again. A shorter history uses the
+ * days it has, from the first transaction that counts; with none yet there is
  * nothing to go on (null).
  */
 export async function recentSpending(
@@ -71,11 +73,25 @@ export async function recentSpending(
   today: IsoDate,
   readHistory?: HistoryReader,
 ): Promise<RecentSpending | null> {
-  const past = await readSpendingHistory(db, settings, today, readHistory)
+  const [past, cancelled] = await Promise.all([
+    readSpendingHistory(db, settings, today, readHistory),
+    readCancelled(db),
+  ])
   if (past === null) return null
+  const stopped = past.found.filter(({ series }) => cancelled.has(series.key))
+  const found = past.found.filter((one) => !stopped.includes(one))
+  const over = [...past.oneOffs, ...stopped.flatMap(({ charges }) => charges)]
   const ranges = recentDays(today, past.first)
-  const totals = await categoryTotalsByRange(db, ranges, settings.includePending)
-  return recentOf(totals, past.found, past.oneOffs, ranges)
+  const soFar = { start: today, end: addDays(today, 1) }
+  const [ofToday = [], ...totals] = await categoryTotalsByRange(
+    db,
+    [soFar, ...ranges],
+    settings.includePending,
+  )
+  return {
+    ...usualOf(totals, found, over, ranges),
+    today: usualTotals([ofToday], found, over, [soFar]),
+  }
 }
 
 /**

@@ -111,7 +111,7 @@ describe("Spending's lead", () => {
     })
     renderSpending()
     expect(await screen.findByText(/Eating out usually takes/)).toHaveTextContent(
-      "At your recent pace you'd end $50 past it. Eating out usually takes about $51 over the 9 days left, so holding off on $50 of it keeps you inside.",
+      "At your recent pace you'd end $50 past it. Eating out usually takes about $57 over the 10 days left, so holding off on $50 of it keeps you inside.",
     )
   })
 

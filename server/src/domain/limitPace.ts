@@ -14,16 +14,11 @@ type Limit = Omit<SpendingLimit, 'parts'>
 export const daysToGo = ({ days, cumulative }: Limit): number => days - cumulative.length + 1
 
 /**
- * What the owner usually spends on each day still to come before the limit
- * ends, repeating charges among them, as the limit projects it; null with no
- * limit, or on its last day.
+ * What each day still to come usually takes, counting today and with
+ * repeating charges among them, as the limit projects it.
  */
-export function usualDayCents(limit: Limit | null): number | null {
-  if (limit === null) return null
-  const daysAhead = daysToGo(limit) - 1
-  if (daysAhead <= 0) return null
-  return Math.round((limit.projectedCents - limit.spentCents) / daysAhead)
-}
+export const usualDayCents = (limit: Limit): number =>
+  Math.round((limit.projectedCents - limit.spentCents) / daysToGo(limit))
 
 /** How much less to spend each day, today among them, to end inside the limit, to the next dollar; 0 when the pace does. */
 export function lessPerDayCents(limit: Limit): number {
@@ -33,14 +28,14 @@ export function lessPerDayCents(limit: Limit): number {
 
 /**
  * The first day the money left does not cover at the usual pace; null when it
- * lasts, and once it is spent already.
+ * lasts, once it is spent already, and on the last day, with no pace left to change.
  */
 export function runsOutOn(limit: Limit): IsoDate | null {
-  const usual = usualDayCents(limit)
+  const days = daysToGo(limit)
   const lasts = limit.projectedCents <= limit.limitCents
-  if (usual === null || lasts || limit.leftCents < 0) return null
-  const today = addDays(limit.end, 1 - daysToGo(limit))
-  return addDays(today, Math.floor(limit.leftCents / usual) + 1)
+  if (days === 1 || lasts || limit.leftCents < 0) return null
+  const today = addDays(limit.end, 1 - days)
+  return addDays(today, Math.floor(limit.leftCents / usualDayCents(limit)))
 }
 
 /** Ending this far past the limit is worth a warning: a pace is never exact. */

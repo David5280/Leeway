@@ -14,15 +14,15 @@ describe('easing', () => {
   it('asks for no more than the pace ends past, from the biggest thing for fun', () => {
     expect(easing(lately)).toEqual({
       name: 'Eating out',
-      usualCents: 5_143,
-      days: 9,
+      usualCents: 5_714,
+      days: 10,
       lessCents: 5_000,
       stillPastCents: 0,
     })
   })
 
   it('says how far past going without it would still leave things', () => {
-    expect(easing(running({}, 70_000))).toMatchObject({ lessCents: 5_143, stillPastCents: 4_857 })
+    expect(easing(running({}, 70_000))).toMatchObject({ lessCents: 5_714, stillPastCents: 4_286 })
   })
 
   it('asks for nothing when the pace ends inside, or there is no telling', () => {
@@ -35,7 +35,7 @@ describe('easing', () => {
   it('never asks for less food, nor names something too small to help', () => {
     const everyday = lately.categories.filter((one) => one.job !== 'fun')
     expect(easing(running({ categories: everyday }))).toBeNull()
-    const small = lately.categories.map((one) => ({ ...one, usualCents: 3_000 }))
+    const small = lately.categories.map((one) => ({ ...one, usualCents: 2_500 }))
     expect(easing(running({ categories: small }))).toBeNull()
     const unknown = lately.categories.map((one) => ({ ...one, usualCents: null }))
     expect(easing(running({ categories: unknown }))).toBeNull()

@@ -165,10 +165,10 @@ describe('get_spending_limit, by the paycheck plan', () => {
 
   it('projects to the next payday at the recent rate', async () => {
     await keepPlan([ESSENTIALS, FUN])
-    // $280 over the last 28 days is $10 a day, for the 9 days after today.
-    await spend('2026-10-21', 18_000)
+    // $280 over the 28 days before today is $10 a day, for today and the 9 days after it.
+    await spend('2026-10-20', 18_000)
     await spend('2026-11-14', 10_000)
-    expect((await call('get_spending_limit'))!.projectedCents).toBe(10_000 + 9 * 1_000)
+    expect((await call('get_spending_limit'))!.projectedCents).toBe(10_000 + 10 * 1_000)
   })
 })
 
@@ -208,9 +208,7 @@ describe('get_spending_limit, by the budgets', () => {
 })
 
 describe('chargesAhead', () => {
-  const recent = (amountCents: number): RecentSpending => ({
-    days: 28,
-    totals: [],
+  const recent = (amountCents: number): Pick<RecentSpending, 'scheduled'> => ({
     scheduled: [{ categoryId: 'home', cadence: 'month', nextDate: '2026-11-20', amountCents }],
   })
   const ahead = (cents: number, paidCents: number) =>

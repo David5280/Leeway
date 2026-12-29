@@ -68,7 +68,7 @@ interface Weighed {
   cashFlow: CashFlow
   budget: BudgetSummary
   room: Spendable
-  /** What a day usually costs until the limit ends (limitPace.ts); null when unknown. */
+  /** What a day usually costs until the limit ends (limitPace.ts); null with no limit. */
   usualDayCents: number | null
 }
 

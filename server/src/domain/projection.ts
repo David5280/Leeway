@@ -1,16 +1,18 @@
 // Where spending lands by the end of a budget period: what is spent so far,
-// plus the recent daily rate for each day still to come, plus the repeating
-// charges due before it ends. The recent rate looks back over the last four
-// weeks, whatever the period, so a projection does not start over every
-// payday and one big purchase early in a period does not get stretched
-// across all of it. A repeating charge (a car payment, a subscription) is
-// taken out of that rate and kept on its own schedule instead: four weeks can
-// hold two monthly charges, and a rate would spread them over days they never
-// fall on. A one-off purchase is taken out too, and once a season of higher
-// spending is over the rate skips its days (usualSpending.ts), so neither is
-// expected again tomorrow. Pure, no database.
+// plus the recent daily rate for each day still to come and for what is left
+// of today, plus the repeating charges due before it ends. The recent rate
+// looks back over the last four weeks of whole days, whatever the period, so a
+// projection does not start over every payday and one big purchase early in a
+// period does not get stretched across all of it. Today is not in the rate: a
+// morning with nothing spent yet says nothing about a day. A repeating charge
+// (a car payment, a subscription) is taken out of that rate and kept on its
+// own schedule instead: four weeks can hold two monthly charges, and a rate
+// would spread them over days they never fall on. A one-off purchase is taken
+// out too, and once a season of higher spending is over the rate skips its
+// days (usualSpending.ts), so neither is expected again tomorrow. Pure, no
+// database.
 
-import { addDays, maxDate, type IsoDate } from '../lib/dates.js'
+import { addDays, maxDate, minDate, type IsoDate } from '../lib/dates.js'
 import { addCadence, type Cadence } from '../lib/periods.js'
 import type { CategoryTotal } from './budget.js'
 import type { DateRange } from './categoryTotals.js'
@@ -30,15 +32,23 @@ export interface ScheduledCharge {
 }
 
 /**
- * Net amount per category over the recent days (today included), repeating
- * charges and one-off purchases taken out, and how many days that covers:
- * RECENT_DAYS, or fewer when the history is shorter. `scheduled` holds the
+ * Net amount per category over the recent days, repeating charges and one-off
+ * purchases taken out, and how many days that covers. `scheduled` holds the
  * repeating charges.
  */
-export interface RecentSpending {
+export interface UsualSpending {
   days: number
   totals: CategoryTotal[]
   scheduled: ScheduledCharge[]
+}
+
+/**
+ * The usual spending of the days before today, RECENT_DAYS of them or fewer
+ * when the history is shorter, and what today has taken so far, counted the
+ * same way.
+ */
+export interface RecentSpending extends UsualSpending {
+  today: CategoryTotal[]
 }
 
 /** Where the period would land, given what is spent and the days around today. */
@@ -46,42 +56,46 @@ export interface ProjectionInput {
   spentCents: number
   daysElapsed: number
   periodDays: number
-  /** Net amount over the recent days, read the way spentCents is; null when there is no history. */
+  /** Net amount over the recent days before today, read the way spentCents is; null when there is no history. */
   recentCents: number | null
   recentDays: number
+  /** What today has taken so far, counted the way recentCents is. */
+  todayCents: number
   /** Repeating charges due from today until the period ends, read the way spentCents is. */
   scheduledCents: number
 }
 
 /**
- * Spent so far plus the recent daily rate for each day left, plus the
- * repeating charges still to come. With no recent history it falls back to
- * this period's own daily rate, stretched across the period (no history means
- * nothing repeats yet). The days ahead never add less than nothing: a refund
- * already in hand is in spentCents, and none is expected to repeat.
+ * Spent so far, plus the recent daily rate for each day after today and for
+ * what today has not taken yet, plus the repeating charges still to come. With
+ * no recent history it falls back to this period's own daily rate, stretched
+ * across the period (no history means nothing repeats yet). The days ahead
+ * never add less than nothing: a refund already in hand is in spentCents, and
+ * none is expected to repeat.
  */
 export function projectSpending(input: ProjectionInput): number {
   const { spentCents, daysElapsed, periodDays, recentCents, recentDays, scheduledCents } = input
-  const daysLeft = Math.max(0, periodDays - daysElapsed)
   if (recentCents === null || recentDays <= 0) {
     return daysElapsed > 0 ? Math.round((spentCents / daysElapsed) * periodDays) : spentCents
   }
-  const steady = Math.max(0, Math.round((recentCents / recentDays) * daysLeft))
-  return spentCents + steady + scheduledCents
+  const aDay = Math.max(0, recentCents / recentDays)
+  const restOfToday = Math.max(0, aDay - Math.max(0, input.todayCents))
+  const daysAfter = Math.max(0, periodDays - daysElapsed)
+  return spentCents + Math.round(aDay * daysAfter + restOfToday) + scheduledCents
 }
 
 /**
- * The days a recent rate looks back over, ending with today: the last
+ * The days a recent rate looks back over, ending with yesterday: the last
  * RECENT_DAYS, or since `first` in a shorter history. Once a season of higher
  * spending is over its days are skipped, further back for as many others, as
  * long as there are LEAST_USUAL_DAYS of them. While one is on, spending does
  * run higher, so its days count.
  */
 export function recentDays(today: IsoDate, first: IsoDate): DateRange[] {
-  const end = addDays(today, 1)
-  const latest = [{ start: maxDate(addDays(end, -RECENT_DAYS), first), end }]
+  const start = minDate(maxDate(addDays(today, -RECENT_DAYS), first), today)
+  const latest = [{ start, end: today }]
   if (seasonAt(today)) return latest
-  const usual = latestUsualDays(end, RECENT_DAYS, first)
+  const usual = latestUsualDays(today, RECENT_DAYS, first)
   return daysIn(usual) >= LEAST_USUAL_DAYS ? usual : latest
 }
 
@@ -89,18 +103,37 @@ export function recentDays(today: IsoDate, first: IsoDate): DateRange[] {
 const LEAST_USUAL_DAYS = 14
 
 /**
- * Recent spending over `ranges` of days, with one-off purchases and the
- * charges of each repeating series taken out of the totals, and the series
- * kept on its schedule instead. Each charge comes out of the category it is
- * filed under, as the totals count it; a series comes next under its usual
- * category. `totals` holds each range's, in the ranges' order.
+ * Usual spending over `ranges` of days, the charges of each repeating series
+ * kept on its schedule instead (usualTotals). `totals` holds each range's, in
+ * the ranges' order. A series comes next under its usual category.
  */
-export function recentOf(
+export function usualOf(
   totals: CategoryTotal[][],
   found: Found<PastTransaction>[],
   oneOffs: PastTransaction[],
   ranges: DateRange[],
-): RecentSpending {
+): UsualSpending {
+  const scheduled = found.map(({ series }) => ({
+    categoryId: series.categoryId,
+    cadence: series.cadence,
+    nextDate: series.nextDate,
+    amountCents:
+      series.direction === 'out' ? series.typicalAmountCents : -series.typicalAmountCents,
+  }))
+  return { days: daysIn(ranges), totals: usualTotals(totals, found, oneOffs, ranges), scheduled }
+}
+
+/**
+ * The totals of `ranges` as one, with one-off purchases and the charges of
+ * each repeating series taken out, each out of the category it is filed
+ * under, as the totals count it.
+ */
+export function usualTotals(
+  totals: CategoryTotal[][],
+  found: Found<PastTransaction>[],
+  oneOffs: PastTransaction[],
+  ranges: DateRange[],
+): CategoryTotal[] {
   const within = ({ date }: PastTransaction) =>
     ranges.some((range) => date >= range.start && date < range.end)
   const taken = new Map<string | null, { cents: number; count: number }>()
@@ -108,7 +141,7 @@ export function recentOf(
     const sum = taken.get(charge.categoryId) ?? { cents: 0, count: 0 }
     taken.set(charge.categoryId, { cents: sum.cents + charge.amountCents, count: sum.count + 1 })
   }
-  const steady = addedUp(totals)
+  return addedUp(totals)
     .map((total) => {
       const out = taken.get(total.categoryId) ?? { cents: 0, count: 0 }
       const left = total.amountCents - out.cents
@@ -120,14 +153,6 @@ export function recentOf(
       }
     })
     .filter((total) => total.count > 0)
-  const scheduled = found.map(({ series }) => ({
-    categoryId: series.categoryId,
-    cadence: series.cadence,
-    nextDate: series.nextDate,
-    amountCents:
-      series.direction === 'out' ? series.typicalAmountCents : -series.typicalAmountCents,
-  }))
-  return { days: daysIn(ranges), totals: steady, scheduled }
 }
 
 /** Several ranges' totals as one, by category. */
