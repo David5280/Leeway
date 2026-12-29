@@ -1,7 +1,6 @@
 // What each way to pay costs, in words, for the debts page in both looks. Each
 // look passes the class it colors a cost with.
 
-import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../lib/app'
 import { billPath } from '../lib/calendar'
@@ -40,17 +39,18 @@ export function BillsToSwitch({ ways }: { ways: PayWith }) {
   if (bills.length === 0 || freeWays(ways) === null) return null
   const monthlyCents = bills.reduce((sum, bill) => sum + bill.monthlyCents, 0)
   return (
-    <p>
-      Start with the bills that go there:{' '}
-      {bills.map(({ id, name }, index) => (
-        <Fragment key={id}>
-          {index > 0 && (index === bills.length - 1 ? ' and ' : ', ')}
-          <Link to={billPath(id)}>{name}</Link>
-        </Fragment>
+    <div>
+      <p>
+        Start with the bills that go there, about <Money cents={monthlyCents} /> a month. Change how
+        each is paid once, and it stops costing interest.
+      </p>
+      {bills.map((bill) => (
+        <Link key={bill.id} to={billPath(bill.id)} className="list-row clickrow">
+          <span className="grow">{bill.name}</span>
+          <Money cents={bill.monthlyCents} />
+        </Link>
       ))}
-      , about <Money cents={monthlyCents} /> a month. Change how each is paid once, and it stops
-      costing interest.
-    </p>
+    </div>
   )
 }
 

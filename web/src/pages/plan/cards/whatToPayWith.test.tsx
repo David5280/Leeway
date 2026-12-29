@@ -31,9 +31,9 @@ describe('What to pay with, on paying off your debts', () => {
     show(payWithBills())
     const said = await card()
     expect(said).toHaveTextContent(
-      'Start with the bills that go there: Insurance and Music, about $131 a month. Change how each is paid once, and it stops costing interest.',
+      'Start with the bills that go there, about $131 a month. Change how each is paid once, and it stops costing interest.',
     )
-    expect(within(said).getByRole('link', { name: 'Insurance' })).toHaveAttribute(
+    expect(within(said).getByRole('link', { name: /Insurance.*\$120/ })).toHaveAttribute(
       'href',
       billPath('insurance'),
     )
