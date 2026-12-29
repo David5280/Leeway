@@ -247,6 +247,13 @@ describe('withoutAccountNumber', () => {
 })
 
 describe('asciiDigits', () => {
+  it('leaves text already in ASCII as it is', () => {
+    const line = String.fromCharCode(...Array(128).keys())
+    expect(asciiDigits(line)).toBe(line)
+    // One character past it is read the long way, the rest of the line included.
+    expect(asciiDigits(`${line}é４`)).toBe(`${line}e4`)
+  })
+
   it('writes digits of every form and script as 0 to 9', () => {
     expect(asciiDigits('４４１７')).toBe('4417')
     expect(asciiDigits('𝟒𝟒𝟏𝟕')).toBe('4417')

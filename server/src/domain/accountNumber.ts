@@ -88,6 +88,8 @@ type NumberMark = 'plain' | 'spacedX' | 'loose'
 /** Words that lead up to an account number, as in "ENDING IN 4417" or "(ACCT 4417)". */
 const NUMBER_LEAD_INS = new Set(['account', 'acct', 'ending', 'in', 'no', 'num', 'number'])
 
+const ASCII_ONLY = /^\p{ASCII}*$/u
+
 /**
  * Text as the guarantee reads it: every digit written as 0 to 9, and letters
  * without their accents. NFKD folds fullwidth "４", math "𝟒", superscript "⁴"
@@ -95,9 +97,11 @@ const NUMBER_LEAD_INS = new Set(['account', 'acct', 'ending', 'in', 'no', 'num',
  * enclosed numbers NFKD leaves, like "❹" and "⓿", are mapped by hand. A
  * digit of another script, like Arabic-Indic "٤" or Devanagari "४", is read
  * by its place in its run of ten, as Unicode lays out every set of decimal
- * digits. Any other number, like "ↀ", stays; see hasUnreadNumber.
+ * digits. Any other number, like "ↀ", stays; see hasUnreadNumber. Text already
+ * in ASCII, as nearly every bank line is, reads as itself, so it skips the work.
  */
 export function asciiDigits(text: string): string {
+  if (ASCII_ONLY.test(text)) return text
   const folded = [...text].map(enclosedNumber).join('').normalize('NFKD').replace(/\p{M}/gu, '')
   return folded.replace(/\p{Nd}/gu, (digit) => {
     const point = digit.codePointAt(0)!
