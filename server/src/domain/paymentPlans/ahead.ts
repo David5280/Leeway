@@ -5,7 +5,13 @@
 
 import { addMonths, type IsoDate } from '../../lib/dates.js'
 import type { FreeMoney } from '../retirement/freeMoney.js'
-import { monthlyPayment, planPayment, plansLeft, type PlannedCard } from './plan.js'
+import {
+  monthlyPayment,
+  planPayment,
+  plansLeft,
+  type PaymentPlan,
+  type PlannedCard,
+} from './plan.js'
 
 /** What the plans take each month, and when each one's payments stop. */
 export type OnPlans = Pick<FreeMoney, 'monthlyCents' | 'endings'>
@@ -20,8 +26,15 @@ export function onPlans(cards: PlannedCard[]): OnPlans {
   return { monthlyCents: endings.reduce((sum, one) => sum + one.monthlyCents, 0), endings }
 }
 
+/** The same for a purchase still to be made, all of its payments ahead. */
+export function planToCome(plan: Pick<PaymentPlan, 'name' | 'amountCents' | 'months'>): OnPlans {
+  const { name, months } = plan
+  const monthlyCents = monthlyPayment(plan)
+  return { monthlyCents, endings: [{ name, monthlyCents, inMonths: months }] }
+}
+
 /** The free money once the plans are paid each month, theirs too as each ends. */
-export const besidePlans = (free: FreeMoney, plans: OnPlans): FreeMoney => ({
+export const besidePlans = <Free extends FreeMoney>(free: Free, plans: OnPlans): Free => ({
   ...free,
   monthlyCents: free.monthlyCents - plans.monthlyCents,
   endings: [...free.endings, ...plans.endings],

@@ -70,6 +70,33 @@ describe('Can I afford it?', () => {
     expect(server.actions('get_pay_with')).toHaveLength(0)
   })
 
+  it('says what a payment plan would do for what does not fit, for the length pressed', async () => {
+    const result = {
+      ...{ monthlyCents: 10_000, months: 12, addedInterestCents: 0 },
+      debtGoneIn: { without: 0, with: 0 },
+    }
+    const { server, user } = show(affordPlan(checkOf(120_000, 'no', [SHORT])), {
+      try_pay_over_time: () => ({ result }),
+    })
+    await ask(user, '', '1200')
+    expect(await screen.findByText(/^At 0% for 12 months/)).toHaveTextContent('it is $100 a month')
+    await user.click(screen.getByRole('button', { name: '24 months' }))
+    await waitFor(() =>
+      expect(server.actions('try_pay_over_time')).toEqual([
+        { amountCents: 120_000, months: 12 },
+        { amountCents: 120_000, months: 24 },
+      ]),
+    )
+  })
+
+  it('leaves the payment plan out for what fits, and with no plan to look ahead from', async () => {
+    const none = { try_pay_over_time: () => ({ result: null }) }
+    const { server, user } = show(affordPlan(checkOf(120_000, 'no', [SHORT])), none)
+    await ask(user, '', '1200')
+    await waitFor(() => expect(server.actions('try_pay_over_time')).toHaveLength(1))
+    expect(screen.queryByRole('group', { name: 'Or pay over time' })).toBeNull()
+  })
+
   it('says not yet, when saving gets there, and starts a goal filled in from it', async () => {
     const { user } = show(affordPlan(checkOf(120_000, 'no', [SHORT])))
     await ask(user, 'Road bike', '1200')
