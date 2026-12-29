@@ -26,6 +26,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>
 let provider: FakeProvider
@@ -235,7 +236,7 @@ describe('answering a question', () => {
     const [transactions, merchants, accounts] = toolResults(0).map((result) => result.content)
     for (const content of [transactions!, merchants!, accounts!]) {
       expect(content).not.toMatch(/jane|doe|zoë|ruiz|rosalind|fairweather|vanterpool|skye/i)
-      expect(content).not.toContain('4417')
+      expect(withoutUuids(content)).not.toContain('4417')
       expect(content).not.toContain('JPM99A1B2C3')
       expect(content).not.toContain('PP0ABC')
     }

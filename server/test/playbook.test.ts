@@ -19,6 +19,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 // The test clock reads Tue, Nov 17, 2026. Pay comes every other Friday, the
 // newest on Nov 13, so the period that just closed ran Oct 30 to Nov 12.
@@ -376,7 +377,7 @@ describe('get_payday_playbook', () => {
     await paidChecking()
     await groceries()
     const playbook = await call('get_payday_playbook')
-    expect(JSON.stringify(playbook)).not.toContain('9876')
+    expect(withoutUuids(JSON.stringify(playbook))).not.toContain('9876')
   })
 
   it('has nothing to close out while no pay is known', async () => {

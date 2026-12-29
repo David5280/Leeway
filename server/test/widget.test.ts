@@ -18,6 +18,7 @@ import {
   resetData,
   TEST_SETUP_CODE,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>
 let app: FastifyInstance
@@ -331,7 +332,7 @@ describe('GET /api/widget: what it says', () => {
     const token = await widgetToken()
     const response = await widget(`Bearer ${token}`, fresh)
     expect(response.json().alerts).toEqual({ count: 1, urgent: 1 })
-    expect(response.body).not.toMatch(/9876|4321/)
+    expect(withoutUuids(response.body)).not.toMatch(/9876|4321/)
     expect(response.body).not.toMatch(/SAVINGS|Test Bank|CORNER|acme/i)
     expect(response.body).not.toMatch(/"(mask|bankName|accountName|institution|matchPattern)"/)
     expect(response.body).not.toContain(token)

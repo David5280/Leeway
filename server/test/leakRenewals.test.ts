@@ -9,6 +9,7 @@ import { refreshInbox } from '../src/domain/notifications/notifier.js'
 import { actionCaller } from './actionCaller.js'
 import { everyday, leakFormat } from './fixtures/leaks.js'
 import { createTestContext, insertBankTransaction, resetData } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 describe('the words', () => {
   const place = { accountId: 'card', accountName: 'Card', merchant: 'Acme Club' }
@@ -101,7 +102,7 @@ describe('a yearly charge about to come back', () => {
       charge: { id: last, previousCents: 12_000, previousId: before },
     })
     expect(alert!.message).toContain('around Dec 17')
-    expect(JSON.stringify(alert)).not.toContain('4417')
+    expect(withoutUuids(JSON.stringify(alert))).not.toContain('4417')
   })
 
   it('waits until a month before, and goes once the day has passed', async () => {

@@ -3,6 +3,7 @@ import type { AppContext } from '../src/context.js'
 import { actionCaller } from './actionCaller.js'
 import { filed, household, MONTHS } from './fixtures/emergency.js'
 import { createTestContext, insertBankAccount, resetData } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 // The test clock reads 2026-11-19 at noon in Denver.
 let ctx: AppContext
@@ -153,7 +154,7 @@ describe('the emergency fund offer', () => {
   it('never shows an account mask', async () => {
     await owner()
     await insertBankAccount(ctx.db, { name: 'Vault', subtype: 'savings', mask: '9876' })
-    expect(JSON.stringify(await call('get_emergency_fund'))).not.toContain('9876')
+    expect(withoutUuids(JSON.stringify(await call('get_emergency_fund')))).not.toContain('9876')
   })
 })
 

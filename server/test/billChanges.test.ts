@@ -15,6 +15,7 @@ import {
   insertBankTransaction,
   resetData,
 } from './helpers.js'
+import { withoutUuids } from './uuids.js'
 
 const TODAY = '2026-11-17'
 
@@ -294,7 +295,7 @@ describe('bill change alerts', () => {
         resolved: false,
       },
     ])
-    expect(JSON.stringify([await changes(), await inbox()])).not.toContain('4417')
+    expect(withoutUuids(JSON.stringify([await changes(), await inbox()]))).not.toContain('4417')
   })
 
   it('stays quiet under the threshold', async () => {
