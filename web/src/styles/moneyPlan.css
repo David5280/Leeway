@@ -408,3 +408,14 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* The yearly costs nothing is saved for, under the year of paychecks (PaycheckYearWords.tsx). */
+.unsaved-costs {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unsaved-costs li {
+  color: var(--ink);
+}

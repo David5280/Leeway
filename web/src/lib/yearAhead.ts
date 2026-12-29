@@ -1,7 +1,7 @@
-// What the drawing of the next year of paychecks (PaycheckYear.tsx) says and
-// marks, from get_paycheck_year alone. Pure.
+// What the next year of paychecks says and marks on Plan, in both looks, from
+// get_paycheck_year alone. Pure.
 
-import type { Output } from '../../api/client'
+import type { Output } from '../api/client'
 
 export type PaycheckYearData = NonNullable<Output<'get_paycheck_year'>['year']>
 export type YearPaycheck = PaycheckYearData['paychecks'][number]
