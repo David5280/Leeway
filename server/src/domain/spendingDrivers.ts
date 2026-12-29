@@ -13,6 +13,7 @@ import type { IsoDate } from '../lib/dates.js'
 import { perMonth } from '../lib/periods.js'
 import { listCategories, type Category } from './categories.js'
 import type { DateRange } from './categoryTotals.js'
+import { notBought } from './notBought.js'
 import type { PastTransaction } from './recurringSeries.js'
 import type { Settings } from './settings.js'
 import { readSpendingHistory } from './spendingHistory.js'
@@ -24,9 +25,6 @@ export const DRIVER_DAYS = 56
 /** A change under this much a month is noise. */
 const LEAST_CHANGE_CENTS = 2_000
 const MOST_LISTED = 5
-
-/** The bank's codes for money paid because of a debt or an account, not to buy something. */
-export const NOT_BOUGHT = new Set(['BANK_FEES', 'LOAN_PAYMENTS'])
 
 /** How a category was bought in one stretch. */
 export interface Buying {
@@ -104,7 +102,7 @@ export function spendingDriversOf(
   now: DateRange[],
   before: DateRange[],
 ): SpendingDrivers {
-  const bought = purchases.filter((one) => !NOT_BOUGHT.has(one.providerCategoryPrimary ?? ''))
+  const bought = purchases.filter((one) => !notBought(one))
   const [inNow, inBefore] = [bought.filter(within(now)), bought.filter(within(before))]
   const changes = categories
     .filter((category) => category.kind === 'expense')

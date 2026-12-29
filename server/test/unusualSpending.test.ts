@@ -101,6 +101,26 @@ describe('get_unusual_spending', () => {
     expect(await call('get_unusual_spending')).toEqual({ holidays: before, oneOffs: [] })
   })
 
+  it('counts no card interest or bank fee as holiday or one-off spending', async () => {
+    const shopping = await call('create_category', { name: 'Shopping' })
+    const charges = await call('create_category', { name: 'Charges' })
+    const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
+    await everydayShops(accountId, '2026-09-01', 20)
+    await everydayShops(accountId, '2026-11-20', 9, 12_000)
+    await call('create_rule', { pattern: 'acme', field: 'description', categoryId: shopping.id })
+    const before = await call('get_unusual_spending')
+    for (const [name, amountCents] of [
+      ['PURCHASE INTEREST CHARGE', 88_800],
+      ['ATM FEE', 300],
+    ] as const) {
+      const id = await insertBankTransaction(ctx.db, accountId, {
+        ...{ date: '2026-12-17', name, amountCents, primary: 'BANK_FEES' },
+      })
+      await call('update_transaction', { id, categoryId: charges.id })
+    }
+    expect(await call('get_unusual_spending')).toEqual(before)
+  })
+
   it('compares nothing with too few usual days before the holidays', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { subtype: 'checking' })
     await everydayShops(accountId, '2026-11-01', 14, 12_000)
