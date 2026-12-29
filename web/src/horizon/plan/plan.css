@@ -68,10 +68,6 @@
 }
 
 /* Yearly costs to come, under the year they are drawn in. */
-.hz-unsaved li {
-  color: var(--ink);
-}
-
 /* A usual month as steps down from pay, between the paycheck and its year. */
 .hz-usual-month {
   display: grid;

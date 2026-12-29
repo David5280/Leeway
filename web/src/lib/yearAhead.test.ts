@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { examplePaycheckYear } from '../../test/paycheckYear'
+import { examplePaycheckYear } from '../test/paycheckYear'
 import { expectedCosts, helpOf, monthStarts, roomiest } from './yearAhead'
 
 const year = examplePaycheckYear()

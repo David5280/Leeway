@@ -5,7 +5,7 @@ import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
 import { shortMonth } from '../../lib/format'
 import { labelEvery, textWidth } from '../picture/scale'
-import { monthStarts, type PaycheckYearData, type YearPaycheck } from './yearAhead'
+import { monthStarts, type PaycheckYearData, type YearPaycheck } from '../../lib/yearAhead'
 
 const ABOVE = 6
 /** Under the drawing for the months. */
