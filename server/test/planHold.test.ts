@@ -4,7 +4,8 @@
 // is made up.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { getCashFlow, safeToSpend, type BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
+import { getCashFlow, safeToSpend } from '../src/domain/cashFlow.js'
 import { keepSplit } from '../src/domain/playbook/keptPlans.js'
 import { NO_PAY } from '../src/domain/pay/current.js'
 import { planHolds, readPlanState, spendingLeft } from '../src/domain/playbook/planHold.js'

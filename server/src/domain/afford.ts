@@ -5,10 +5,12 @@
 // come in, nothing is read here. Its money a day is the hero's (spendable.perDayCents), before
 // and after the purchase, so every surface quotes the same figure.
 
+import { listed } from '../lib/words.js'
 import type { BudgetSummary } from './budget.js'
 import { cashAfterBills, type CashFlow } from './cashFlow.js'
+import { onCardsCents, onCardsWords } from './onCards.js'
 import { dailyRoom, spendingRoom, type Spendable } from './spendable.js'
-import { owedOnCards, untilWords } from './spendableNote.js'
+import { untilWords } from './spendableNote.js'
 
 export type Verdict = 'yes' | 'tight' | 'no'
 
@@ -73,8 +75,8 @@ interface Weighed {
 }
 
 /**
- * Whether the cash covers the purchase, the bills before payday and what is
- * already on cards since the last one ("no" if not: that money is spent),
+ * Whether the cash covers the purchase, the bills before payday, what is
+ * already on cards since the last one and the bills still to go on them ("no" if not: that money is spent),
  * then what the money plan still holds for cards, savings and later bills, and the goals
  * ("tight" when it dips into either: both can wait or change).
  */
@@ -94,11 +96,11 @@ function cashReason(
       text: `It would leave ${money(-afterBills)} too little for ${owed} due ${untilWords(room, locale)}.`,
     }
   }
-  const afterCards = afterBills - cashFlow.cardChargesCents
-  if (cashFlow.cardChargesCents > 0 && afterCards < 0) {
+  const afterCards = afterBills - onCardsCents(cashFlow)
+  if (afterCards < 0) {
     return {
       level: 'no',
-      text: `It would leave ${money(-afterCards)} too little for the ${money(cashFlow.cardChargesCents)} ${owedOnCards(cashFlow, locale)}.`,
+      text: `It would leave ${money(-afterCards)} too little for the ${listed(onCardsWords(cashFlow, money, locale))}.`,
     }
   }
   if (afterCards < cashFlow.planHeldCents) {

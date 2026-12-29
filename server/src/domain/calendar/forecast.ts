@@ -6,9 +6,7 @@
 import type { Db } from '../../db/pool.js'
 import { addDays, maxDate, type IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
-import { listBills } from '../bills.js'
-import { billsOnCards } from '../cardBills.js'
-import { billsBefore, readBillsAhead } from '../cashFlow.js'
+import { readBillsAhead, readCardBills } from '../billsAhead.js'
 import { paydayFrom, paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { Settings } from '../settings.js'
@@ -186,7 +184,7 @@ async function paydayItems(
 
 /**
  * Bills and card payments due in the window: the same list as the bills
- * before payday (cashFlow.ts readBillsAhead), run on to the window's end. One
+ * before payday (billsAhead.ts readBillsAhead), run on to the window's end. One
  * overdue is shown on its due day, so it leads the first week rather than
  * drop out of sight.
  */
@@ -207,26 +205,20 @@ async function billItems(db: Db, today: IsoDate, to: IsoDate): Promise<ForecastI
 /**
  * Bills charged to a card in the window, each with its card: they leave
  * checking only as that card's payment, so they are never in a week's bills,
- * but they show which paycheck's card payment carries them. Their dates come
- * from the same schedule the bills paid from cash run on (billsBefore).
+ * but they show which paycheck's card payment carries them.
  */
 async function cardBillsAhead(db: Db, today: IsoDate, to: IsoDate): Promise<CardBillDue[]> {
-  // Hidden cards count, since a hidden card still charges (cardBills.ts).
-  const accounts = await listAccounts(db)
-  const onCards = billsOnCards(await listBills(db, today), accounts)
-  const cardOf = new Map(onCards.map((bill) => [bill.id, bill.accountId]))
-  const names = new Map(accounts.map((account) => [account.id, account.name]))
-  return billsBefore(onCards, [], to, today).map((due) => {
-    const cardId = cardOf.get(due.billId!)!
-    return {
-      date: due.dueDate,
-      billId: due.billId!,
-      name: due.name,
-      amountCents: due.amountCents,
+  // Hidden cards count, since a hidden card still charges.
+  return (await readCardBills(db, await listAccounts(db), today, to)).map(
+    ({ dueDate: date, billId, name, amountCents, cardId, cardName }) => ({
+      date,
+      billId,
+      name,
+      amountCents,
       cardId,
-      cardName: names.get(cardId)!,
-    }
-  })
+      cardName,
+    }),
+  )
 }
 
 /**

@@ -2,6 +2,7 @@
 // (the server's billsDue, and the forecast's bill items). A bill has its own
 // page; a payment opens the card it is for.
 
+import type { CashFlow } from '../api/client'
 import { accountDetailPath } from './accounts'
 import { billPath } from './calendar'
 
@@ -29,4 +30,12 @@ export function duePath(item: DueItem): string {
 /** A key unique among due items: two cards can be due the same day, and neither has a bill. */
 export function dueKey(item: DueItem & { dueDate: string }): string {
   return `${item.accountId ?? item.billId}-${item.dueDate}`
+}
+
+/** A bill or card payment due before payday, with the card's name for a bill that goes on one. */
+export type DueBeforePayday = CashFlow['billsDue'][number] & { cardName?: string }
+
+/** All that is due before payday, soonest first: what leaves checking, and the bills that go on cards. */
+export function dueBeforePayday({ billsDue, cardBills }: CashFlow): DueBeforePayday[] {
+  return [...billsDue, ...cardBills].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

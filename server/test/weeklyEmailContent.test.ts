@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
 import type { Checkin } from '../src/domain/checkin.js'
 import type { AttentionItem } from '../src/domain/coach.js'
 import {

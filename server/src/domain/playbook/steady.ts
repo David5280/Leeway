@@ -9,12 +9,12 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
+import type { Bill } from '../bills.js'
 import { debtFreeReserve } from '../savings/debtFreeBy.js'
-import type { SteadyBills } from './steadyBills.js'
 import { splitPaycheck, type PaycheckSplit, type SplitDebt, type SplitFacts } from './split.js'
 
 export interface SteadyInputs {
-  bills: { [Paid in keyof SteadyBills]: Pick<SteadyBills[Paid][number], 'monthlyCents'>[] }
+  bills: Pick<Bill, 'monthlyCents'>[]
   payCadence: Cadence
   today: IsoDate
 }
@@ -22,9 +22,6 @@ export interface SteadyInputs {
 /** One paycheck alone, with its even share of a month's bills and card minimums. */
 export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): PaycheckSplit {
   const share = (monthlyCents: number) => convertCadence(monthlyCents, 'month', inputs.payCadence)
-  const shareOf = (bills: { monthlyCents: number }[]) =>
-    share(bills.reduce((sum, bill) => sum + bill.monthlyCents, 0))
-  const { fromCash, onCards } = inputs.bills
   const debts = facts.debts.map((debt): SplitDebt => ({
     ...debt,
     sentCents: 0,
@@ -33,7 +30,8 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
   // The months ahead charge the cards' interest themselves, so what everyday money holds for it is free.
   const charged = share(facts.debts.reduce((sum, debt) => sum + debt.interestCents, 0))
   const { essentialsCents: essentials, interestCents: held } = facts.spending
-  const essentialsCents = essentials - Math.min(held, charged) + shareOf(onCards)
+  const essentialsCents = essentials - Math.min(held, charged)
+  const billsCents = share(inputs.bills.reduce((sum, bill) => sum + bill.monthlyCents, 0))
   return splitPaycheck({
     ...facts,
     debts,
@@ -44,7 +42,7 @@ export function steadyPaycheck(facts: SplitFacts, inputs: SteadyInputs): Paychec
     savedCents: 0,
     carriedCents: 0,
     keepAhead: null,
-    bills: [{ name: 'Bills', amountCents: shareOf(fromCash), dueDate: null }],
+    bills: [{ name: 'Bills', amountCents: billsCents, dueDate: null }],
     debtFreeReserveCents: debtFreeReserve({ ...facts, ...inputs, debts }),
   })
 }

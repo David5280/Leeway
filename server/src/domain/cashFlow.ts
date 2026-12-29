@@ -12,43 +12,26 @@
 // liabilities/cardDue.ts), less what an overdrawn account needs to get back to
 // zero, less what the money plan still sends from checking this pay period
 // (playbook/planHold.ts), less what was put on cards since payday
-// (cardCharges.ts), and never below zero: what the bills and overdraft
-// outrun the cash by is the shortfall, and what everything taken out does is
-// uncovered, each a figure of its own.
+// (cardCharges.ts) and the bills still to be charged to one before the next
+// (billsAhead.ts readCardBills), and never below zero: what the bills and
+// overdraft outrun the cash by is the shortfall, and what everything taken
+// out does is uncovered, each a figure of its own.
 
 import type { Db } from '../db/pool.js'
 import { addDays, daysBetween, type IsoDate } from '../lib/dates.js'
 import { paysBills } from './accountKinds.js'
 import { listAccounts, type Account } from './accounts.js'
-import { dueAmountCents, dueBefore, listBills, type Bill } from './bills.js'
-import { readBillsFromCash } from './cardBills.js'
+import { readBillsAhead, readCardBills, type BillDue, type CardBill } from './billsAhead.js'
 import { chargesToCover, readNewCharges, type CardCharge, type CardCharges } from './cardCharges.js'
 import { readFundHome } from './emergencyGoal.js'
-import { paymentsDue, type PaymentDue } from './liabilities/cardDue.js'
+import { onCardsCents, type OnCards } from './onCards.js'
 import { paydayFrom, type Payday, type PaydaySource } from './pay/payday.js'
 import { readCurrentPay } from './pay/source.js'
-import { planPaymentsDue } from './paymentPlans/ahead.js'
 import { readLatestPayday } from './playbook/payPeriod.js'
 import { readPlanState, type PlanHold } from './playbook/planHold.js'
 import type { Settings } from './settings.js'
 
 export type { Payday, PaydaySource, PlanHold }
-
-export interface BillDue {
-  /** The bill, or null for a card's or loan's payment (accountId) or a month of a 0% payment plan. */
-  billId: string | null
-  /** The card a payment is for; absent for a bill. */
-  accountId?: string
-  name: string
-  dueDate: IsoDate
-  /** For a card: what is still owed toward its minimum. */
-  amountCents: number
-  /** For a card: what is still owed toward its statement balance, which leaves no interest. */
-  statementCents?: number | null
-  /** For a card: the part of the minimum its 0% payment plans ask for (cardDue.ts). */
-  onPlansCents?: number
-  overdue: boolean
-}
 
 export interface CashFlow {
   today: IsoDate
@@ -80,7 +63,10 @@ export interface CashFlow {
   cardChargesCents: number
   /** The payday the card charges are counted from. */
   cardChargesSince: IsoDate
-  /** Cash less the bills before payday, any overdraft, what the plan holds and the card charges, never below zero. */
+  /** The bills still to be charged to a card before payday: owed on it once they are, and out of what is safe already. */
+  cardBills: CardBill[]
+  cardBillsCents: number
+  /** Cash less the bills before payday, any overdraft, what the plan holds, the card charges and the card's bills, never below zero. */
   safeCents: number
   /** How far all of those together outrun the cash; 0 when they fit or the cash is unknown. */
   uncoveredCents: number
@@ -90,14 +76,11 @@ export interface CashFlow {
    * no split is kept. What can be spent goes by it (spendable.ts).
    */
   planSpendingLeftCents: number | null
-  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold and card charges never add to it. */
+  /** How far the bills and overdrafts outrun the cash; 0 when they fit or the cash is unknown. The plan's hold and what goes on cards never add to it. */
   shortfallCents: number
   /** Safe to spend per day until payday, counting today. */
   perDayCents: number
 }
-
-const soonestFirst = (due: BillDue[]): BillDue[] =>
-  due.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
 
 /**
  * The last day whose bills come out of the money there is now: the day before
@@ -109,66 +92,6 @@ const soonestFirst = (due: BillDue[]): BillDue[] =>
  */
 export function lastDayDue(today: IsoDate, { date, source }: Pick<Payday, 'date' | 'source'>) {
   return source === 'period_end' || date <= today ? date : addDays(date, -1)
-}
-
-/**
- * Every unpaid bill date up to and including `through`, and every card
- * payment due by then, soonest first, each bill at what it is likely to be
- * that far ahead (dueAmountCents). A card payment counts at what is still
- * owed toward its minimum, the least that has to leave checking.
- */
-export function billsBefore(
-  bills: Bill[],
-  payments: PaymentDue[],
-  through: IsoDate,
-  today: IsoDate,
-): BillDue[] {
-  const billDates = bills.flatMap((bill) =>
-    dueBefore(bill, addDays(through, 1)).map((dueDate) => ({
-      billId: bill.id,
-      name: bill.name,
-      dueDate,
-      amountCents: dueAmountCents(bill, dueDate, today),
-      overdue: dueDate < today,
-    })),
-  )
-  const paymentDates = payments
-    .filter((payment) => payment.dueDate <= through)
-    .map((payment) => ({
-      billId: null,
-      accountId: payment.accountId,
-      name: `${payment.name} payment`,
-      dueDate: payment.dueDate,
-      amountCents: payment.minimumCents,
-      statementCents: payment.statementCents,
-      ...(payment.onPlansCents && { onPlansCents: payment.onPlansCents }),
-      overdue: payment.overdue,
-    }))
-  return soonestFirst([...billDates, ...paymentDates])
-}
-
-/**
- * Every bill, card payment and month of a payment plan to pay from cash
- * through `through` (billsBefore), read fresh: the one list behind the bills
- * before payday on every screen and the weeks ahead (calendar/forecast.ts). A
- * bill charged to a card leaves checking as the card's payment, so it is
- * counted there, once.
- */
-export async function readBillsAhead(
-  db: Db,
-  accounts: Account[],
-  today: IsoDate,
-  through: IsoDate,
-): Promise<BillDue[]> {
-  // One at a time: db may be a transaction's client, which runs one query at once.
-  const bills = await readBillsFromCash(db, await listBills(db, today))
-  const payments = await paymentsDue(db, accounts, today)
-  const onPlans = planPaymentsDue(accounts, through).map((payment) => ({
-    ...payment,
-    billId: null,
-    overdue: false,
-  }))
-  return soonestFirst([...billsBefore(bills, payments, through, today), ...onPlans])
 }
 
 type CheckingAccount = Pick<Account, 'availableCents' | 'balanceCents'> & {
@@ -214,23 +137,25 @@ export interface PlanLeft {
 /** What has to leave checking before payday, and the cash to do it. */
 type MustLeave = Pick<CashFlow, 'cashCents' | 'billsDueCents' | 'overdraftCents'>
 
+const totalOf = (items: { amountCents: number }[]): number =>
+  items.reduce((sum, item) => sum + item.amountCents, 0)
+
 /** The cash once what has to leave checking has: below zero is a shortfall. */
 export const cashAfterBills = (flow: MustLeave): number =>
   flow.cashCents - flow.billsDueCents - flow.overdraftCents
 
 /**
- * What is left to spend once the plan's hold and the card charges are taken
+ * What is left to spend once the plan's hold and what goes on cards are taken
  * out too, below zero when they outrun the cash: the one sum behind safe to
  * spend, today's and each plan's the owner could pick (savings/moneyPlan.ts).
  */
-export const cashLeft = (
-  flow: MustLeave & Pick<CashFlow, 'planHeldCents' | 'cardChargesCents'>,
-): number => cashAfterBills(flow) - flow.planHeldCents - flow.cardChargesCents
+export const cashLeft = (flow: MustLeave & OnCards & Pick<CashFlow, 'planHeldCents'>): number =>
+  cashAfterBills(flow) - flow.planHeldCents - onCardsCents(flow)
 
 /**
  * Safe to spend from checking, the bills before payday, the payday, what
  * the money plan holds back and leaves to spend (playbook/planHold.ts), and
- * what was put on cards since the last payday. Pure.
+ * what cards take: charges since the last payday and bills still to come. Pure.
  */
 export function safeToSpend(
   checking: CheckingAccount[],
@@ -239,18 +164,24 @@ export function safeToSpend(
   today: IsoDate,
   plan: PlanLeft = { holds: [], spendingLeftCents: null },
   charges: CardCharges = { since: today, cards: [] },
+  cardBills: CardBill[] = [],
 ): CashFlow {
   const planHeld = plan.holds
   const each = checking.map(accountCash)
   const cashCents = each.reduce((sum, account) => sum + account.cashCents, 0)
   const overdraftCents = each.reduce((sum, account) => sum + account.overdraftCents, 0)
-  const billsDueCents = billsDue.reduce((sum, bill) => sum + bill.amountCents, 0)
+  const billsDueCents = totalOf(billsDue)
   const cashKnown = checking.some(
     (account) => (account.availableCents ?? account.balanceCents) !== null,
   )
-  const planHeldCents = planHeld.reduce((sum, hold) => sum + hold.amountCents, 0)
-  const cardChargesCents = charges.cards.reduce((sum, card) => sum + card.amountCents, 0)
-  const spokenFor = { cashCents, billsDueCents, overdraftCents, planHeldCents, cardChargesCents }
+  const spokenFor = {
+    cashCents,
+    billsDueCents,
+    overdraftCents,
+    planHeldCents: totalOf(planHeld),
+    cardChargesCents: totalOf(charges.cards),
+    cardBillsCents: totalOf(cardBills),
+  }
   const left = cashLeft(spokenFor)
   const safeCents = Math.max(0, left)
   // How far below zero, with no balance to go by never said to be.
@@ -271,11 +202,12 @@ export function safeToSpend(
     planHeld,
     cardCharges: charges.cards,
     cardChargesSince: charges.since,
+    cardBills,
     safeCents,
     uncoveredCents: outrunBy(left),
     planSpendingLeftCents: plan.spendingLeftCents,
     // A shortfall is what must leave checking before payday and cannot: the
-    // plan's hold is a choice, and a card's new charges are due later.
+    // plan's hold is a choice, and what goes on a card is due later.
     shortfallCents: outrunBy(cashAfterBills(spokenFor)),
     // Today counts as a day to spend, so a payday tomorrow divides by one.
     perDayCents: Math.floor(safeCents / days),
@@ -342,7 +274,8 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
   const pay = await readCurrentPay(db, settings, today)
   const payday = paydayFrom(pay, settings, today)
   const accounts = await listAccounts(db, false)
-  const due = await readBillsAhead(db, accounts, today, lastDayDue(today, payday))
+  const through = lastDayDue(today, payday)
+  const due = await readBillsAhead(db, accounts, today, through)
   const plan = await readPlanState(db, settings, today, due, pay)
   const checking = await spendingAccounts(db, settings, today, accounts)
   const pending = await pendingDeposits(
@@ -355,5 +288,7 @@ export async function getCashFlow(db: Db, settings: Settings, today: IsoDate): P
     pendingInCents: pending.get(account.id) ?? 0,
   }))
   const charges = await readCardCharges(db, settings, today, accounts, [...due, ...plan.holds])
-  return safeToSpend(withPending, due, payday, today, plan, charges)
+  // On counted cards alone, as their charges are: a hidden card's are never seen, so its bill would never read as paid.
+  const cardBills = await readCardBills(db, accounts, today, through)
+  return safeToSpend(withPending, due, payday, today, plan, charges, cardBills)
 }

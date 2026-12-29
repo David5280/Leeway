@@ -8,6 +8,7 @@ import { debtFreeReserve } from '../savings/debtFreeBy.js'
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { convertCadence, type Cadence } from '../../lib/periods.js'
+import { listBills } from '../bills.js'
 import type { SetAside } from '../budget.js'
 import { listCategories } from '../categories.js'
 import { readFundHome } from '../emergencyGoal.js'
@@ -27,7 +28,6 @@ import { splitDebts } from './splitDebts.js'
 import { splitSpending, type SpendingInputs } from './splitSpending.js'
 import { readKeepAhead } from './keepAhead.js'
 import { steadyPaycheck } from './steady.js'
-import { readSteadyBills } from './steadyBills.js'
 
 /** The plan's bills, as the split plans them. */
 export const splitBills = (lines: PlanLine[]): SplitBill[] =>
@@ -125,9 +125,8 @@ export function splitSetAsides(period: Omit<SplitPeriod, 'plan'>): SplitSetAside
 
 /**
  * Essentials and fun money for one paycheck, from the budgets
- * (splitSpending.ts). Only the bills that are lines of their own come out of
- * their budget: one charged to a card is spent from the budget, as its
- * purchase is.
+ * (splitSpending.ts). Every tracked bill comes out of its budget, since each
+ * is a line of its own in the paycheck it is due in.
  */
 async function readSpending(
   db: Db,
@@ -152,10 +151,10 @@ export async function readSplitFacts(
   // One at a time: db may be a transaction's client, which runs one query at once.
   const profile = await getFinancialProfile(db, settings, today)
   const { payCadence } = period
-  const bills = await readSteadyBills(db, today)
+  const bills = await listBills(db, today)
   const spending = await readSpending(db, settings, {
     ...everydayPerPaycheck(profile.monthly, payCadence),
-    bills: bills.fromCash,
+    bills,
     payCadence,
   })
   if (spending === null) return null

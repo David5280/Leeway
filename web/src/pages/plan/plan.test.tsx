@@ -6,7 +6,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Account, CashFlow } from '../../api/client'
 import { failing } from '../../test/fake'
-import { account, cashFlow, debtPlans, planServer, renderPlanning } from '../../test/planning'
+import {
+  account,
+  cashFlow,
+  debtPlans,
+  planServer,
+  renderPlanning,
+  STREAMING,
+} from '../../test/planning'
 import { worthPoint } from '../../test/worth'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -53,7 +60,7 @@ describe('Until payday', () => {
     const card = await show(cashFlow({ planHeld: [hold], planHeldCents: 40000, safeCents: 104000 }))
     expect(card).toHaveTextContent('at its lowest $1,440 on Nov 20.')
     expect(card).toHaveTextContent(
-      'Your plan holds $400 of that for cards, savings and later bills, leaving $1,040 safe to spend.',
+      'Of that, $400 is held by your plan for cards, savings and later bills, leaving $1,040 safe to spend.',
     )
   })
 
@@ -67,7 +74,26 @@ describe('Until payday', () => {
       }),
     )
     expect(both).toHaveTextContent(
-      'You still owe $500 on card charges since Nov 6 and your plan holds $400 for cards, savings and later bills, leaving $540 safe to spend.',
+      'Of that, $500 is owed on card charges since Nov 6 and $400 is held by your plan for cards, savings and later bills, leaving $540 safe to spend.',
+    )
+  })
+
+  it('takes out a bill that still goes on a card, and lists it with its card', async () => {
+    const card = await show(
+      cashFlow({
+        cardChargesCents: 50000,
+        cardBills: [STREAMING],
+        cardBillsCents: 1600,
+        safeCents: 92400,
+      }),
+    )
+    // What leaves checking is as it was.
+    expect(card).toHaveTextContent('at its lowest $1,440 on Nov 20.')
+    expect(card).toHaveTextContent(
+      'Of that, $500 is owed on card charges since Nov 6 and $16 is for bills that still go on your cards, leaving $924 safe to spend.',
+    )
+    expect(within(card).getByText('Streaming').parentElement).toHaveTextContent(
+      'Nov 18Streaming on Acme Card$16.00',
     )
   })
 
@@ -76,7 +102,7 @@ describe('Until payday', () => {
       cashFlow({ cardChargesCents: 200000, safeCents: 0, uncoveredCents: 56000 }),
     )
     expect(card).toHaveTextContent(
-      'You still owe $2,000 on card charges since Nov 6, so nothing is safe to spend.',
+      'But $2,000 is owed on card charges since Nov 6, so nothing is safe to spend.',
     )
   })
 

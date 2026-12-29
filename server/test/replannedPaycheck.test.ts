@@ -6,6 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lastDayDue } from '../src/domain/cashFlow.js'
+import { onCardsCents } from '../src/domain/onCards.js'
 import { alreadySent, withSent } from '../src/domain/playbook/alreadySent.js'
 import { keepPaycheckPlan } from '../src/domain/playbook/keepPlan.js'
 import { keepSplit, readKept } from '../src/domain/playbook/keptPlans.js'
@@ -99,7 +100,7 @@ async function told() {
     toSpend: {
       plan: left(['essentials', 'fun']),
       safeToSpend: flow.safeCents,
-      horizon: flow.cashCents - flow.billsDueCents - total(now.moves),
+      horizon: flow.cashCents - flow.billsDueCents - onCardsCents(flow) - total(now.moves),
     },
   }
 }
@@ -188,6 +189,39 @@ describe('a plan made again once its cards are paid', () => {
 
   it('leaves a card nothing was sent to as it is', () => {
     expect(withSent([CARD], { cards: [] })).toEqual([CARD])
+  })
+})
+
+describe('a bill that goes on a card before payday', () => {
+  it('has its line and is out of what is safe to spend, the same before and after its charge', async () => {
+    const card = await insertCard('Acme Card', 900_000)
+    await keep()
+    const without = await told()
+    await ctx.db.query(
+      `INSERT INTO bills (name, amount_cents, cadence, anchor_date, match_pattern, account_id)
+       VALUES ('Insurance', 12000, 'month', '2026-11-20', 'insurance', $1)`,
+      [card],
+    )
+    expect(await keep()).toBe(true)
+    const line = async () => (await split()).lines.find(({ label }) => label === 'Insurance')
+    expect(await line()).toMatchObject({ kind: 'bill', amountCents: 12_000, done: false })
+    const planned = await told()
+    expect(planned.toSend).toEqual(same(planned.toSend.plan))
+    expect(planned.toSpend).toEqual(same(planned.toSpend.plan))
+    // Every dollar still has one job: the bill's came out of what was left to send or spend.
+    const freeIn = ({ toSend, toSpend }: typeof planned) => toSend.plan + toSpend.plan
+    expect(freeIn(planned)).toBe(freeIn(without) - 12_000)
+
+    await insertBankTransaction(ctx.db, card, {
+      date: TODAY,
+      name: 'ACME INSURANCE',
+      amountCents: 12_000,
+    })
+    await ctx.db.query('UPDATE accounts SET balance_cents = balance_cents + 12000 WHERE id = $1', [
+      card,
+    ])
+    expect(await line()).toMatchObject({ done: true })
+    expect(await told()).toEqual(planned)
   })
 })
 

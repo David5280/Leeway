@@ -3,7 +3,7 @@
 // DrillDown for DrillSheet.
 
 import type { CashFlow, NetWorth, Output } from '../../api/client'
-import { dueKey, duePath, dueWords } from '../billsDue'
+import { dueBeforePayday, dueKey, duePath, dueWords, type DueBeforePayday } from '../billsDue'
 import { shortTone } from '../cashPath'
 import type { DrillDown } from '../drill'
 import { startReference, worthChange } from '../worth'
@@ -30,6 +30,12 @@ function shortNote(flow: CashFlow): string {
   return flow.paydayEstimate
     ? `${owed} due before payday may come to more than checking holds.`
     : `${owed} due before payday come to more than checking holds.`
+}
+
+/** When a due item is due, and the card a bill goes on. */
+function dueDetail(due: DueBeforePayday, date: (iso: string) => string): string {
+  if (due.overdue) return 'No payment found yet'
+  return due.cardName ? `Due ${date(due.dueDate)}, on ${due.cardName}` : `Due ${date(due.dueDate)}`
 }
 
 /** A term taken away, left out when it is nothing. */
@@ -61,9 +67,9 @@ function cashResult(flow: CashFlow): Pick<NonNullable<DrillDown['math']>, 'resul
 
 /**
  * Safe to spend until payday: checking, less the bills and card payments due
- * first, any overdraft, what was put on cards since the last payday and what
- * the money plan still holds for cards, savings and later bills, the same terms the server
- * takes away (cashFlow.ts).
+ * first, any overdraft, what was put on cards since the last payday, the bills
+ * still to go on them and what the money plan still holds for cards, savings
+ * and later bills, the same terms the server takes away (cashFlow.ts).
  */
 export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): DrillDown {
   const overdraft = minus('to bring an overdraft back to zero', flow.overdraftCents)
@@ -76,9 +82,11 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
             `still owed on card charges since ${date(flow.cardChargesSince)}`,
             flow.cardChargesCents,
           ),
+          ...minus('bills that still go on your cards', flow.cardBillsCents),
           ...minus('your plan holds for cards, savings and later bills', flow.planHeldCents),
         ]
   const due = dueWords(flow.billsDue)
+  const listed = dueBeforePayday(flow)
   const bills = {
     label: `${due} due before payday`,
     value: { cents: flow.billsDueCents },
@@ -108,13 +116,13 @@ export function cashFlowDrill(flow: CashFlow, date: (iso: string) => string): Dr
     figure: math.result.value,
     math,
     items:
-      flow.billsDue.length > 0
+      listed.length > 0
         ? {
             title: `${due[0]!.toUpperCase()}${due.slice(1)} due before payday`,
-            rows: flow.billsDue.map((bill) => ({
+            rows: listed.map((bill) => ({
               key: dueKey(bill),
               label: bill.name,
-              detail: bill.overdue ? 'No payment found yet' : `Due ${date(bill.dueDate)}`,
+              detail: dueDetail(bill, date),
               value: { cents: bill.amountCents },
               // A card's payment opens the card; a bill, the bills list.
               to: bill.accountId ? duePath(bill) : paths.bills(),

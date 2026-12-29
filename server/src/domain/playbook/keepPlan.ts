@@ -11,7 +11,6 @@ import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
 import { listEveryBill } from '../bills.js'
-import { readBillsFromCash } from '../cardBills.js'
 import { planChoice } from '../savings/planSettings.js'
 import type { Settings } from '../settings.js'
 import { keepSplit, readKept, stands } from './keptPlans.js'
@@ -37,8 +36,8 @@ async function readStanding(
   const kept = await readKept(db, periodStart)
   if (!kept) return null
   // The same bills the plan counts (read.ts), so a kept split compares like for like.
-  const fromCash = await readBillsFromCash(db, await listEveryBill(db, today))
-  const bills = periodBills(fromCash, periodStart, kept.nextPayday, today)
+  const every = await listEveryBill(db, today)
+  const bills = periodBills(every, periodStart, kept.nextPayday, today)
   if (!stands(kept.split, planChoice(settings.savingsPlan), splitBills(bills))) return null
   return (await overtakenByStatement(db, kept.split, { ...kept, periodStart }, today)) ? null : kept
 }

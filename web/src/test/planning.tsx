@@ -138,6 +138,17 @@ export function account(fields: Partial<Account> & Pick<Account, 'id' | 'name'>)
   return baseAccount({ balanceCents: 250000, ...fields })
 }
 
+/** A bill still to go on a card before payday. */
+export const STREAMING: CashFlow['cardBills'][number] = {
+  billId: 'bill-streaming',
+  name: 'Streaming',
+  dueDate: '2026-11-18',
+  amountCents: 1600,
+  overdue: false,
+  cardId: 'acct-card',
+  cardName: 'Acme Card',
+}
+
 /**
  * get_cash_flow's answer, with its below zero warning and its path to payday
  * worked out by the server's own math from these figures and savings, unless
@@ -170,6 +181,8 @@ export function cashFlow(fields: Partial<CashFlow> = {}, savings: SavingsSource[
     cardCharges: [],
     cardChargesCents: 0,
     cardChargesSince: '2026-11-06',
+    cardBills: [],
+    cardBillsCents: 0,
     uncoveredCents: 0,
     safeCents: 144000,
     planSpendingLeftCents: null,

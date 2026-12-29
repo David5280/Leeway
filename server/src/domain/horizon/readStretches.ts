@@ -1,11 +1,13 @@
 // The paychecks ahead, read fresh: the paydays, and every bill and card
-// payment due before the last one looked at. The one read behind Home's next
-// paychecks and what a paycheck keeps for a later one (playbook/keepAhead.ts).
+// payment due before the last one looked at, a bill charged to a card on its
+// own day, since the paycheck it falls in pays for it. The one read behind
+// Home's next paychecks and what a paycheck keeps for a later one
+// (playbook/keepAhead.ts).
 
 import type { Db } from '../../db/pool.js'
 import type { IsoDate } from '../../lib/dates.js'
 import { listAccounts } from '../accounts.js'
-import { readBillsAhead } from '../cashFlow.js'
+import { readBillsAhead, readCardBills } from '../billsAhead.js'
 import { paydaysAhead } from '../pay/payday.js'
 import { readCurrentPay } from '../pay/source.js'
 import type { PaycheckSplit } from '../playbook/split.js'
@@ -46,13 +48,15 @@ export async function readStretches(
   const pay = await readCurrentPay(db, settings, today)
   const paydays = paydaysAhead(pay, settings, today, paydaysNeededTo(today, leastDays))
   const end = stretchesEnd(today, paydays, leastDays)
-  const bills = await readBillsAhead(db, await listAccounts(db, false), today, end)
+  const accounts = await listAccounts(db, false)
+  const bills = await readBillsAhead(db, accounts, today, end)
+  const onCards = await readCardBills(db, accounts, today, end)
   const facts = {
     ...now,
     today,
     paydays,
     paycheckCents: steady.paycheckCents,
-    due: dueAhead(bills, end),
+    due: dueAhead([...bills, ...onCards], end),
     everydayPerPaycheckCents: everydayOf(steady.lines),
   }
   return stretchesAhead(facts, end)

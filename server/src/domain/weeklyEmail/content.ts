@@ -6,7 +6,7 @@
 
 import type { IsoDate } from '../../lib/dates.js'
 import { periodWord, shortDate } from '../../lib/words.js'
-import type { BillDue } from '../cashFlow.js'
+import type { BillDue } from '../billsAhead.js'
 import type { Checkin } from '../checkin.js'
 import { limitPeriodWord, PAST_LIMIT } from '../limitWords.js'
 import type { Settings } from '../settings.js'

@@ -63,7 +63,7 @@ export async function getIdleCash(
     cashKnown: flow.cashKnown,
     // Every bill is held back, even one a card pays whose balance is also kept
     // back (cardsOwed): deliberate, as counting it twice errs safe.
-    billsCents: flow.billsDueCents,
+    billsCents: flow.billsDueCents + flow.cardBillsCents,
     cardsOwedCents: cardsOwed(accounts),
     dailySpendCents: dailySpend(monthly.everydaySpendingCents),
     daysToSpend: flow.daysToSpend,

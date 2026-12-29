@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BillDue } from '../src/domain/cashFlow.js'
+import type { BillDue } from '../src/domain/billsAhead.js'
 import { movesToday, type MoveFacts } from '../src/domain/horizon/moves.js'
 import { trackSplit, type ProgressFacts } from '../src/domain/playbook/progress.js'
 import { splitPaycheck, type SplitDebt, type SplitFacts } from '../src/domain/playbook/split.js'
@@ -62,6 +62,7 @@ function moves(
       overdraftCents: 0,
       billsDue: [PHONE],
       cardChargesCents: 0,
+      cardBillsCents: 0,
       ...flow,
     },
   })
@@ -206,8 +207,8 @@ describe('movesToday', () => {
     const setAsides = [
       { goalId: 'trip', name: 'Trip', amountCents: 15_000, kind: 'set_aside' as const },
     ]
-    const result = moves({ setAsides }, { cardChargesCents: 12_000 })
-    expect(result.keptCents).toBe(20_000 + 200_000 + 15_000 + 12_000)
+    const result = moves({ setAsides }, { cardChargesCents: 12_000, cardBillsCents: 3_000 })
+    expect(result.keptCents).toBe(20_000 + 200_000 + 15_000 + 12_000 + 3_000)
   })
 
   it('goes by the plan alone while no balance is known', () => {
@@ -230,6 +231,7 @@ describe('movesToday', () => {
         overdraftCents: 0,
         billsDue: [MINIMUM],
         cardChargesCents: 0,
+        cardBillsCents: 0,
       },
     })
     expect(list(result)).toEqual([['Acme Card', 5_000]])
@@ -296,6 +298,7 @@ describe('cash no plan covers', () => {
         overdraftCents: 0,
         billsDue: [PHONE],
         cardChargesCents: 0,
+        cardBillsCents: 0,
       },
     })
     expect(list(result)).toEqual([
