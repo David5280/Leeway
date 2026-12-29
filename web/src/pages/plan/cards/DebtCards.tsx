@@ -1,11 +1,12 @@
 // The cards on paying off debts, which both of its pages are drawn around,
 // the current one and the rebuilt one: whether the cards are going down, what
-// they cost a month in interest, what is on a 0% payment plan, the three card plans drawn one at a time
-// with the owner's own marked, the month the owner wants them paid off by,
-// when each card is paid off under the chosen plan, the interest the cards
-// actually charged this past year, and which debt extra goes to first. Then
-// every debt, loans included: the terms of each and how fast each order
-// clears them all (DebtsSection).
+// they cost a month in interest, which way to pay costs nothing now, what is
+// on a 0% payment plan, the three card plans drawn one at a time with the
+// owner's own marked, the month the owner wants them paid off by, when each
+// card is paid off under the chosen plan, the interest the cards actually
+// charged this past year, and which debt extra goes to first. Then every
+// debt, loans included: the terms of each and how fast each order clears
+// them all (DebtsSection).
 
 import { useAction } from '../../../api/hooks'
 import { useUpdateSettings } from '../../../api/settings'
@@ -30,9 +31,10 @@ import {
   type PayoffOrder,
 } from './planText'
 import { UsualDebtDate } from './UsualDebtDate'
+import { WhatToPayWithCard } from './WhatToPayWith'
 
 interface Drawn {
-  /** Whether the page draws how the cards moved lately and when each is paid off, so no card repeats it. */
+  /** Whether the page draws how the cards moved, what to pay with and when each is paid off, so no card repeats it. */
   drawnAbove?: boolean
 }
 
@@ -42,6 +44,7 @@ export function DebtCards({ drawnAbove = false }: Drawn) {
       {!drawnAbove && <CardDirection />}
       {/* What the cards cost needs only their balances and rates, not the plans. */}
       <CardCost />
+      {!drawnAbove && <WhatToPayWithCard />}
       <PaymentPlans />
       <PlansOrWhy drawnAbove={drawnAbove} />
       {/* Loans are paid off whether or not the card plans are worked out yet. */}

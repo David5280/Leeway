@@ -3,7 +3,7 @@
 
 import { useAction } from '../api/hooks'
 import { Money } from '../components/design/Money'
-import { freeWays } from './payWith'
+import { freeWays } from '../lib/payWith'
 
 export function WayToPay({ cents }: { cents: number }) {
   const ways = useAction('get_pay_with').data
