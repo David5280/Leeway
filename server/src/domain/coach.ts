@@ -109,6 +109,14 @@ function cashItems({ cashFlow }: CoachSources, money: Money): AttentionItem[] {
  */
 function overdueItem(b: Bill, money: Money): AttentionItem {
   const bill = `${b.name} (${money(b.amountCents)}), due ${b.nextDueDate}`
+  if (b.autopay) {
+    return {
+      priority: 'now',
+      topic: 'bill',
+      message: `No payment has shown for ${bill}, though it is on autopay. Check that it went through.`,
+      tool: 'list_bills',
+    }
+  }
   if (b.matchPattern) {
     return {
       priority: 'now',

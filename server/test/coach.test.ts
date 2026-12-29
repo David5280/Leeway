@@ -200,6 +200,24 @@ describe('get_checkin', () => {
     ])
   })
 
+  it('says at once when a payment on autopay never showed', async () => {
+    const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 500_000 })
+    await spend(accountId, 'City Water', 5_000)
+    await ctx.db.query(`UPDATE transactions SET date = '2026-10-09' WHERE name = 'City Water'`)
+    await call('create_bill', {
+      ...{ name: 'Water', amountCents: 5_000, cadence: 'month', matchPattern: 'city water' },
+      ...{ anchorDate: '2026-10-10', autopay: true },
+    })
+    const { attention } = await call('get_checkin')
+    expect(attention.filter((a) => a.topic === 'bill')).toEqual([
+      expect.objectContaining({
+        priority: 'now',
+        message:
+          'No payment has shown for Water ($50), due 2026-11-10, though it is on autopay. Check that it went through.',
+      }),
+    ])
+  })
+
   it('counts several debts, transactions and charges in plain words', async () => {
     const { accountId } = await insertBankAccount(ctx.db, { balanceCents: 500000 })
     await insertBankAccount(ctx.db, { name: 'Store card', type: 'credit', balanceCents: 30000 })

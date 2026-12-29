@@ -422,8 +422,8 @@ every few minutes and after each bank sync, and tells you about:
   under its low-balance warning;
 - a budget reaching a share you choose (100% by default), until it is back
   under;
-- a bill not on autopay coming due (2 days before, by default), until it is
-  paid;
+- a bill not on autopay coming due (2 days before, by default), or any bill overdue,
+  until it is paid;
 - a single charge of at least an amount you choose ($500 by default);
 - the same charge at one place twice within 3 days (not a habit there, and not
   refunded since), or a charge that repeats quarterly or more often and isn't a

@@ -224,6 +224,13 @@ describe('bills', () => {
     })
   })
 
+  it('tells of a bill on autopay once its payment is overdue', () => {
+    const late = { autopay: true, daysUntilDue: -6, nextDueDate: '2026-11-11' }
+    const found = billCandidates([bill({ ...late, status: 'overdue' })], 0, FORMAT)
+    expect(found.map((one) => one.pushBody)).toEqual(['Rent was due 6 days ago.'])
+    expect(billCandidates([bill({ ...late, status: 'on_its_way' })], 0, FORMAT)).toEqual([])
+  })
+
   it('leaves out bills on autopay, paid, or past a due date with no payment to look for', () => {
     const found = billCandidates(
       [

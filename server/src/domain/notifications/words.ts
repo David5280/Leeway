@@ -210,13 +210,13 @@ function dueWhen(days: number): string {
 
 /**
  * Bills due within `days`, once per due date, and still there while overdue.
- * Paying one clears it. Bills on autopay pay themselves, so they are left out.
+ * Paying one clears it. Bills on autopay pay themselves, so they are left out until one is overdue.
  */
 export function billCandidates(bills: DueBill[], days: number, format: AlertFormat): Candidate[] {
   return bills
     .filter(
       (bill) =>
-        !bill.autopay &&
+        (!bill.autopay || bill.status === 'overdue') &&
         bill.status !== 'paid' &&
         bill.daysUntilDue <= days &&
         (bill.daysUntilDue >= 0 || bill.status === 'overdue'),
