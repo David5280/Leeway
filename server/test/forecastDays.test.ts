@@ -53,6 +53,7 @@ describe('forecastOf', () => {
     payoffOrder: 'rate',
     minimumsOnly: false,
     monthlyCents: 50_000,
+    costs: [],
     endings: [],
     goals: [
       {

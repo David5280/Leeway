@@ -27,7 +27,7 @@ function monthsAhead(facts: Partial<AheadFacts> = {}): MonthsAhead {
   return {
     facts: {
       ...{ debts: [CARD], payoffOrder: 'rate', minimumsOnly: false },
-      ...{ monthlyCents: 10_000, endings: [], goals: [], ...facts },
+      ...{ monthlyCents: 10_000, costs: [], endings: [], goals: [], ...facts },
     },
     choice: { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 },
     usual: { monthlyCents: 10_000 },

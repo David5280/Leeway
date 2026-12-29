@@ -18,7 +18,7 @@ const LOW_RATE: SplitDebt = { ...CARD, accountId: 'car', name: 'Car loan', aprBp
 
 const FACTS: OutlookFacts = {
   debts: [CARD, STORE_CARD, LOW_RATE],
-  free: { monthlyCents: 60_000, endings: [] },
+  free: { monthlyCents: 60_000, costs: [], endings: [] },
   cushionShortCents: 100_000,
   cushionSharePercent: 50,
   payoffOrder: 'rate',
@@ -144,7 +144,7 @@ describe('cardOutlooks', () => {
     const stuck = byPlan({
       ...FACTS,
       debts: [{ ...CARD, paydownCents: 1_000_000_000 }],
-      free: { monthlyCents: 0, endings: [] },
+      free: { monthlyCents: 0, costs: [], endings: [] },
     })
     expect(stuck.minimums).toMatchObject({ months: null, debtFreeDate: null })
     // A debt with no known rate, or nothing left to pay down, is left out too.

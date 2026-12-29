@@ -7,7 +7,7 @@
 // return and inflation the owner's retirement assumptions hold. So it is a
 // range, never a promise, and every screen says what it rests on beside it.
 
-import type { FreeMoney } from '../retirement/endings.js'
+import { atUsual, freeEvenly, type FreeMoney } from '../retirement/freeMoney.js'
 import type { RetirementPlan } from '../retirement/plan.js'
 import { couldStop, freedBy, type CouldStop, type FreeLater } from '../retirement/stopping.js'
 import type { Band } from '../retirement/projection.js'
@@ -28,13 +28,13 @@ export interface LaterFacts extends FreeMoney {
 /** What the far view is worked out from; null until the owner gives a birth year. */
 export function laterFacts(
   { projection, assumptions }: Pick<RetirementPlan, 'projection' | 'assumptions'>,
-  { monthlyCents, endings }: FreeMoney,
+  { monthlyCents, endings, costs }: FreeMoney,
 ): LaterFacts | null {
   if (!projection) return null
   const { returnPercent, inflationPercent } = assumptions
   return {
     monthlyCents,
-    endings,
+    ...{ endings, costs },
     age: projection.age,
     atAge: projection.atAge,
     monthsToGo: projection.yearsToGo * 12,
@@ -52,18 +52,16 @@ export function listDoneIn({ doneIn }: Pick<Ahead, 'doneIn'>): number | null {
 
 /**
  * The money free every month and when from: the plan's own once the list is
- * done, and each payment that ends, once it has and the list is done too.
+ * done, less a share of the yearly costs, and each payment that ends, once it
+ * has and the list is done too.
  * None when the list never is.
  */
-export function freeLater(
-  { monthlyCents, endings }: FreeMoney,
-  ahead: Pick<Ahead, 'doneIn'>,
-): FreeLater[] {
+export function freeLater(free: FreeMoney, ahead: Pick<Ahead, 'doneIn'>): FreeLater[] {
   const done = listDoneIn(ahead)
   if (done === null) return []
   return [
-    { monthlyCents, fromMonth: done },
-    ...endings.map((one) => ({
+    { monthlyCents: freeEvenly(free), fromMonth: done },
+    ...free.endings.map((one) => ({
       monthlyCents: one.monthlyCents,
       fromMonth: Math.max(done, one.inMonths),
     })),
@@ -85,7 +83,7 @@ export interface BothPaces {
  */
 export function freeAsLived({ facts, plan, usual }: BothPaces): FreeLater[] {
   if (!usual) return freeLater(facts, plan)
-  return usual.plan ? freeLater({ ...facts, monthlyCents: usual.monthlyCents }, usual.plan) : []
+  return usual.plan ? freeLater(atUsual(facts, usual.monthlyCents), usual.plan) : []
 }
 
 /** When work could be a choice, with that money joining the savings once the list is done. */

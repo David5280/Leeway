@@ -2,6 +2,7 @@
 // it ends, could grow each year once the list is done, as a low, middle and high case. Pure.
 
 import { freeLater, listDoneIn, type LaterFacts } from '../../../../server/src/domain/horizon/later'
+import { atUsual } from '../../../../server/src/domain/retirement/freeMoney'
 import type { Band } from '../../../../server/src/domain/retirement/projection'
 import { freedBy } from '../../../../server/src/domain/retirement/stopping'
 import type { Ahead } from '../outcome'
@@ -32,7 +33,7 @@ export const usualMiddle = (
   usual: { monthlyCents: number; ahead: Pick<Ahead, 'doneIn'> },
   fan: LaterPoint[],
 ): number[] => {
-  const free = freeLater({ ...facts, monthlyCents: usual.monthlyCents }, usual.ahead)
+  const free = freeLater(atUsual(facts, usual.monthlyCents), usual.ahead)
   return fan.map(({ month }) => freedBy(free, month, facts).mid)
 }
 

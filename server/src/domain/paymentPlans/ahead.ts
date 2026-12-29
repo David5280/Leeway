@@ -4,7 +4,7 @@
 // was spending on the day it was made. Pure.
 
 import { addMonths, type IsoDate } from '../../lib/dates.js'
-import type { FreeMoney } from '../retirement/endings.js'
+import type { FreeMoney } from '../retirement/freeMoney.js'
 import { monthlyPayment, planPayment, plansLeft, type PlannedCard } from './plan.js'
 
 /** What the plans take each month, and when each one's payments stop. */
@@ -22,6 +22,7 @@ export function onPlans(cards: PlannedCard[]): OnPlans {
 
 /** The free money once the plans are paid each month, theirs too as each ends. */
 export const besidePlans = (free: FreeMoney, plans: OnPlans): FreeMoney => ({
+  ...free,
   monthlyCents: free.monthlyCents - plans.monthlyCents,
   endings: [...free.endings, ...plans.endings],
 })

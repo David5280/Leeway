@@ -19,7 +19,7 @@ import {
   plansLeft,
   type PaymentPlan,
 } from '../src/domain/paymentPlans/plan.js'
-import { freeIn } from '../src/domain/retirement/endings.js'
+import { freeByMonth } from '../src/domain/retirement/freeMoney.js'
 import { actionCaller } from './actionCaller.js'
 import { NO_DETAILS } from './bankDetails.js'
 import { BIWEEKLY, insertPaychecks } from './fixtures/pay.js'
@@ -120,12 +120,13 @@ describe('what a plan leaves out', () => {
 describe('the months ahead', () => {
   const free = {
     monthlyCents: 50_000,
+    costs: [],
     endings: [{ name: 'Car', monthlyCents: 30_000, inMonths: 3 }],
   }
 
   it('takes each month of a plan off the free money, until its last', () => {
     const left = besidePlans(free, onPlans([card()]))
-    expect([1, 3, 4, 11, 12].map((month) => freeIn(left, month))).toEqual([
+    expect([1, 3, 4, 11, 12].map(freeByMonth(left))).toEqual([
       40_000, 40_000, 70_000, 70_000, 80_000,
     ])
   })

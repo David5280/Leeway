@@ -11,7 +11,7 @@ const HOLIDAYS = suggestion({ key: 'holidays', name: 'Holidays', amountCents: 18
 /** A yearly bill, which the plan pays when it comes. */
 const TRACKED = suggestion({ key: 'bill:b', billId: 'b', name: 'Insurance', amountCents: 90_000 })
 
-/** The example plan with this much free a month, and these costs left out of it. */
+/** The example plan with this much free a month, and these costs with nothing saved for them. */
 function show(monthlyCents: number, suggestions = [CLUB, HOLIDAYS, TRACKED]) {
   const { today, ahead } = exampleHorizon()
   const { facts, choice } = ahead!
@@ -24,13 +24,13 @@ function show(monthlyCents: number, suggestions = [CLUB, HOLIDAYS, TRACKED]) {
   return { ...page, server }
 }
 
-const said = async () => (await screen.findByText(/^Your plan leaves out/)).textContent
+const said = async () => (await screen.findByText(/^Your plan pays for/)).textContent
 
 describe('SaveYearly', () => {
-  it('names what the plan leaves out, what saving takes, and the date that makes', async () => {
+  it('names what the plan pays as it comes, what saving takes, and how the date moves', async () => {
     show(110_000)
     expect(await said()).toMatch(
-      /^Your plan leaves out Club and Holidays\. Saving \$200 a month puts them in, and your debt is paid off in \w+ \d{4}\.$/,
+      /^Your plan pays for Club and Holidays in the month each comes\. Saving \$200 a month spreads them out, and your debt is paid off in \w+ \d{4} instead of \w+ \d{4}\.$/,
     )
   })
 
@@ -46,7 +46,9 @@ describe('SaveYearly', () => {
 
   it('gives no date the budgets have no room for', async () => {
     show(15_000, [CLUB])
-    expect(await said()).toBe('Your plan leaves out Club. Saving $200 a month puts it in.')
+    expect(await said()).toBe(
+      'Your plan pays for Club in the month it comes. Saving $200 a month spreads it out.',
+    )
     expect(screen.getByRole('button', { name: 'Save for it' })).toBeEnabled()
   })
 

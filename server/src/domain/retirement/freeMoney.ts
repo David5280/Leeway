@@ -1,0 +1,73 @@
+// The money free each month for cards, goals and savings, as the months ahead
+// go: a payment that ends joins it, and a cost that comes once a year is paid
+// from it in the month it comes. One reading for every date the plan gives. Pure.
+
+import type { Ending } from './endings.js'
+
+/** A cost that comes once a year, with no bill and nothing saved for it. */
+export interface YearlyCost {
+  name: string
+  amountCents: number
+  /** Months from today until it next comes. */
+  inMonths: number
+  /** Set when the name could be anyone's: what a model is shown instead (modelLabels.ts). */
+  modelLabel?: string
+}
+
+export interface FreeMoney {
+  /** Free each month now, for cards, goals and savings, before any yearly cost. */
+  monthlyCents: number
+  /** Payments that end, their money free from the month after the last one. */
+  endings: Pick<Ending, 'name' | 'monthlyCents' | 'inMonths'>[]
+  /** Paid from the month each comes in, and the months after it when that one is not enough. */
+  costs: YearlyCost[]
+}
+
+const MONTHS_A_YEAR = 12
+
+/** What a month holds once every payment that ended before it has joined. */
+const withEndings = ({ monthlyCents, endings }: FreeMoney, month: number): number =>
+  endings
+    .filter((one) => one.inMonths < month)
+    .reduce((sum, one) => sum + one.monthlyCents, monthlyCents)
+
+/** What comes due in a month: this month's costs count in the next, the first one planned. */
+const comingIn = (costs: YearlyCost[], month: number): number =>
+  costs
+    .map(({ amountCents, inMonths }) => ({ amountCents, first: Math.max(1, inMonths) }))
+    .filter(({ first }) => month >= first && (month - first) % MONTHS_A_YEAR === 0)
+    .reduce((sum, { amountCents }) => sum + amountCents, 0)
+
+/** What is free in each month from now, 1 the next. Months may be asked for in any order. */
+export function freeByMonth(free: FreeMoney): (month: number) => number {
+  if (free.costs.length === 0) return (month) => withEndings(free, month)
+  // Worked out as far as asked (index 0 is month 1), with what the costs are still owed.
+  const known: number[] = []
+  let owedCents = 0
+  return (month) => {
+    while (known.length < month) {
+      const next = known.length + 1
+      const has = withEndings(free, next)
+      owedCents += comingIn(free.costs, next)
+      const paid = Math.min(owedCents, Math.max(0, has))
+      owedCents -= paid
+      known.push(has - paid)
+    }
+    return known[month - 1]!
+  }
+}
+
+/** The same money on what a usual month leaves, which has a share of the yearly costs taken out already. */
+export const atUsual = <Free extends FreeMoney>(free: Free, monthlyCents: number): Free => ({
+  ...free,
+  monthlyCents,
+  costs: [],
+})
+
+/** The costs that come before something is done in this many months; null for never, so all of them do. */
+export const costsWithin = (costs: YearlyCost[], months: number | null): YearlyCost[] =>
+  costs.filter(({ inMonths }) => months === null || inMonths <= months)
+
+/** A month of it with the yearly costs spread evenly, for the years once the list is done. */
+export const freeEvenly = ({ monthlyCents, costs }: Omit<FreeMoney, 'endings'>): number =>
+  monthlyCents - Math.round(costs.reduce((sum, one) => sum + one.amountCents, 0) / MONTHS_A_YEAR)

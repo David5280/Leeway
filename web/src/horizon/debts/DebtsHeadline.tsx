@@ -2,9 +2,11 @@
 // that takes a month and in interest. Loans too cheap to rush are said apart.
 
 import { LOW_RATE_BPS } from '../../../../server/src/domain/playbook/split'
+import type { YearlyCost } from '../../../../server/src/domain/retirement/freeMoney'
 import { plural } from '../../../../server/src/lib/words'
 import { Money } from '../../components/design/Money'
 import { useApp } from '../../lib/app'
+import { CostsOnTheWay } from '../../lib/CostsOnTheWay'
 import { monthYear } from '../../lib/format'
 import { useDoneDate } from '../../lib/useDoneDate'
 import { owedAfter, type joiningOf, type DebtRow, type DebtsAhead } from './payoff'
@@ -18,12 +20,15 @@ export function DebtsHeadline({
   now,
   rows,
   joining,
+  costs,
 }: {
   today: string
   now: DebtsAhead
   rows: DebtRow[]
   /** Loans that end on the way, their payments then going here. */
   joining: ReturnType<typeof joiningOf>
+  /** Yearly costs paid on the way. */
+  costs: YearlyCost[]
 }) {
   const doneDate = useDoneDate(today)
   const scheduled = rows.filter((row) => row.place === null)
@@ -70,6 +75,7 @@ export function DebtsHeadline({
           in.{' '}
         </span>
       ))}
+      <CostsOnTheWay costs={costs} today={today} />
       <Scheduled rows={scheduled} />
     </Answer>
   )

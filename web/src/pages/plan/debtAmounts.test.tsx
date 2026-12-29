@@ -122,10 +122,13 @@ describe('the extra each month', () => {
       months: 8,
       totalInterestCents: 62_502,
       monthlyPaymentCents: 62_258,
+      costs: [{ name: 'Club dues', amountCents: 40_000, inMonths: 4 }],
     })
     renderPlanning('/plan/cards')
     const plan = within(await screen.findByRole('region', { name: 'Cards and loans, paid off' }))
-    expect(await plan.findByText(/a month in all/)).toHaveTextContent('the pace your plan keeps')
+    expect(await plan.findByText(/a month in all/)).toHaveTextContent(
+      /the pace your plan keeps\. This date counts \$400 for Club dues in \w+ \d{4}\.$/,
+    )
     // The date the cards are paid off is said once, by Debt free by, not again here.
     expect(plan.queryByText(/pays off your cards by/)).toBeNull()
     expect(server.actions('plan_debt_payoff')).toEqual([{}])

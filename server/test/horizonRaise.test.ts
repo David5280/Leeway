@@ -25,7 +25,7 @@ const RAISE = 50_000
 const monthsAhead = (usualCents: number | null = 20_000) => {
   const facts: AheadFacts = {
     ...{ debts: [CARD], payoffOrder: 'rate', minimumsOnly: false },
-    ...{ monthlyCents: 50_000, endings: [], goals: [] },
+    ...{ monthlyCents: 50_000, costs: [], endings: [], goals: [] },
   }
   const usual = usualCents === null ? null : { monthlyCents: usualCents }
   return { facts, choice: { order: [CARDS], toCardsCents: 0, toGoalsCents: 0 }, usual }

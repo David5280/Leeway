@@ -178,7 +178,7 @@ describe('couldStop', () => {
   })
 
   it('puts by what a usual month leaves, as what is lived on is usual spending too', () => {
-    const facts = { monthlyCents: 100_000, endings: [] }
+    const facts = { monthlyCents: 100_000, costs: [], endings: [] }
     const plan = { doneIn: { cards: 6 } }
     const usual = { monthlyCents: 40_000, plan: { doneIn: { cards: 20 } } }
     expect(freeAsLived({ facts, plan, usual })).toEqual([{ monthlyCents: 40_000, fromMonth: 20 }])
@@ -193,6 +193,7 @@ describe('couldStop', () => {
     const plan = { facts: factsOf() }
     const later = {
       monthlyCents: 100_000,
+      costs: [],
       endings: [{ name: 'Car loan', monthlyCents: 5_000, inMonths: 3 }],
     }
     const doneIn = (cards: number | null, usual: BothPaces['usual'] = null) =>

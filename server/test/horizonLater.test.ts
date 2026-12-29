@@ -6,6 +6,7 @@ import { retirement } from './fixtures/profile.js'
 const RATES = { returnPercent: 6, inflationPercent: 2.5 }
 const FACTS: LaterFacts = {
   monthlyCents: 50_000,
+  costs: [],
   endings: [],
   age: 40,
   atAge: 65,
@@ -56,6 +57,6 @@ describe('a payment that ends', () => {
 
 describe('laterFacts', () => {
   it('waits for a birth year', () => {
-    expect(laterFacts(retirement(), { monthlyCents: 50_000, endings: [] })).toBeNull()
+    expect(laterFacts(retirement(), { monthlyCents: 50_000, costs: [], endings: [] })).toBeNull()
   })
 })

@@ -5,6 +5,7 @@
 
 import { debtsAhead, type DebtsAhead } from '../../../../server/src/domain/horizon/ahead'
 import { payoffMonth } from '../../../../server/src/domain/payoff'
+import { costsWithin } from '../../../../server/src/domain/retirement/freeMoney'
 import type { DebtPlans } from '../../api/client'
 import type { Horizon } from '../outcome'
 
@@ -17,6 +18,10 @@ export const payoffOf = ({ ahead }: Horizon, moreCents: number): DebtsAhead | nu
 /** The loans that end while these debts still owe, so their payments join in. */
 export const joiningOf = ({ ahead }: Horizon, { months }: Pick<DebtsAhead, 'months'>) =>
   (ahead?.facts.endings ?? []).filter(({ inMonths }) => inMonths < (months ?? Infinity))
+
+/** The yearly costs paid while these debts still owe, which hold them back. */
+export const costsOf = ({ ahead }: Horizon, { months }: Pick<DebtsAhead, 'months'>) =>
+  costsWithin(ahead?.facts.costs ?? [], months)
 
 /** What is owed in all after some months; index 0 is now. */
 export const owedAfter = ({ debts }: DebtsAhead, month: number): number =>
